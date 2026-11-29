@@ -4943,7 +4943,8 @@ function mosqBuild(M=MOSQ){const g=new THREE.Group(),dk=std({color:0x1d1b19,roug
   g.scale.setScalar(1.1);g.visible=false;scene.add(g);M.g=g;M.p=new THREE.Vector3();M.q=new THREE.Vector3();M.V=new THREE.Vector3();}
 function mosqStart(t0){const M=MOSQ,i=PL.idx;if(!M.g)mosqBuild();M.on=1;M.armed=0;M.t=t0||0;M.got=0;M.ta=0;M.lift=null;M.g.scale.setScalar(1.1);
   M.bay=Terrain.landAt(...(at(i*SEG,250,0,M.V),[M.V.x,M.V.z]))<.2?1:-1;M.from=-M.bay;say('BZZZZZZZ!','',1.6);mosqSnd(1);}
-function mosqTick(rdt){const M=MOSQ;if(!DRIVE||!CLF)return;const pe=ents.find(e=>e.player);if(!pe)return;const ex=Z.sq-Math.round(610/SEG),i=PL.idx;
+function mosqTick(rdt){const M=MOSQ;if(!DRIVE||!CLF)return;const pe=ents.find(e=>e.player);if(!pe)return;const ex=Z.sq-Math.round(500/SEG),i=PL.idx;   // (owner 2026-11-29: a little more open road out of the redwoods before he comes - was 610 m before San Quentin)
+ 
   if(i<ex-Math.round(300/SEG)||i>Z.rb0)M.armed=1;   // ready again for the next pass
   if(!M.on&&M.armed&&G.state==='race'&&i>=ex-Math.round(40/SEG)&&i<ex+Math.round(40/SEG))mosqStart(0);
   if(!M.on)return;if(G.state!=='race'){if(M.lift){M.lift.force=1;mosqCarry(0,pe);}M.on=0;M.g.visible=false;mosqSnd(0);return;}
@@ -4959,7 +4960,7 @@ function mosqTick(rdt){const M=MOSQ;if(!DRIVE||!CLF)return;const pe=ents.find(e=
   if(M.snd){const d=M.p.distanceTo(camera.position),k=clamp(1-d/220,0,1),ct=AC.currentTime,L=hold?M.lift:null;M.snd.g.gain.setTargetAtTime(L?.95:.55*k*k+.02,ct,.05);const vr=M.pd!==undefined?(d-M.pd)/Math.max(rdt,.001):0;M.pd=d;const f=L?1.15+.1*(L.wr||0):clamp(1-vr/260,.75,1.3);M.snd.o1.frequency.setTargetAtTime(520*f,ct,.05);M.snd.o2.frequency.setTargetAtTime(527*f,ct,.05);}   // a loud straining buzz while he holds the car
   if(M.got&&!hold&&M.ta>7){M.on=0;M.g.visible=false;mosqSnd(0);}}
 // he grips the car and hauls it 30-38 m up over the road for about 2.6 s, holds it a moment, then lets go (tapping the throttle or steering twice makes him let go early). The car falls, hits the road with a thump and dust and bounces forward in shrinking hops, keeping its speed, then drives on; carried along the road and always landing on it, upright, pointing the same way; no crashing meanwhile or for a second after
-function mosqGrab(pe){let dh=PL.h-yaw(PL.idx);dh=Math.atan2(Math.sin(dh),Math.cos(dh));const lk=CLF&&PL.idx>=CLF[0]+15&&PL.idx<CLF[1]-30?1:0;MOSQ.lift={lake:lk,s0:pe.s,lat0:pe.lat,t:0,v:clamp(pe.v,8,40),lat:pe.lat,dh:clamp(dh,-.35,.35),H:R(30,38),h:0,vh:0,b:0,wb:0,taps:0,pr:1,drop:0,wr:0};if(lk)MOSQ.lift.v=Math.min(MOSQ.lift.v,12);
+function mosqGrab(pe){let dh=PL.h-yaw(PL.idx);dh=Math.atan2(Math.sin(dh),Math.cos(dh));const lk=CLF&&PL.idx>=CLF[0]+15&&PL.idx<Z.sq-Math.round(300/SEG)?1:0;   /* he grabs later now: anywhere from the cliff to 300 m short of San Quentin he can still drop you in the lake */MOSQ.lift={lake:lk,s0:pe.s,lat0:pe.lat,t:0,v:clamp(pe.v,8,40),lat:pe.lat,dh:clamp(dh,-.35,.35),H:R(30,38),h:0,vh:0,b:0,wb:0,taps:0,pr:1,drop:0,wr:0};if(lk)MOSQ.lift.v=Math.min(MOSQ.lift.v,12);
   PL.safe=Math.max(PL.safe,1.5);endSkid();G.shake=Math.max(G.shake,.6);sfxThump(.5);say('THE MOSQUITO HAS YOU !','tap the throttle or steer to make him let go',2.2);}
 function mosqCarry(dt,pe){const L=MOSQ.lift,M=MOSQ;L.t+=dt;PL.safe=Math.max(PL.safe,1.5);
   const[st,thr]=readInput(true),on=thr>.5||Math.abs(st)>.5;if(on&&!L.pr&&!L.drop){L.taps++;L.wr=1;G.shake=Math.max(G.shake,.5);}L.pr=on;L.wr=Math.max(0,L.wr-dt*3);
