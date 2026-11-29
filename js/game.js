@@ -5984,9 +5984,47 @@ function lakeBuild(){const L=LAKE,g=new THREE.Group(),D2=THREE.DoubleSide,A=(geo
    L.vip=[];for(let k=0;k<3;k++){const f=new THREE.Group();A(gs,dkf,0,0,0,f).scale.set(.12,.16,.5);A(gs,dkf,0,.02,.42,f).scale.set(.11,.13,.16);   // viperfish: long dark body, huge fangs, a lure on a stalk
      for(const sd of[-1,1])for(const z of[.5,.56]){const t=A(new THREE.ConeGeometry(.012,.16,5),std({color:0xf0eee0,roughness:.3}),sd*.04,-.03,z,f);t.rotation.x=.4;}
      const st=A(new THREE.CylinderGeometry(.006,.006,.5,4),dkf,0,.32,.4,f);st.rotation.x=.6;A(gs,lure,0,.48,.62,f).scale.setScalar(.04);for(const sd of[-1,1])A(gs,glow,sd*.08,.06,.46,f).scale.setScalar(.025);
-     f.scale.setScalar(R(2.2,3));g.add(f);L.vip.push({f,a:R(0,6.28),r:R(5,10),y:R(0,3),sp:R(.15,.3)*(k%2?1:-1)});}}
+     f.scale.setScalar(R(2.2,3));g.add(f);L.vip.push({f,a:R(0,6.28),r:R(5,10),y:R(0,3),sp:R(.15,.3)*(k%2?1:-1)});}
+   eelBuild(L,g);}
   L.ig=[0,1].map(n=>{const k=bigIguMk(1);scene.remove(k.g);k.g.scale.setScalar(1.8);k.g.rotation.order='YXZ';k.g.visible=true;g.add(k.g);return Object.assign(k,{n,px:0,pz:0});});   // two marine iguanas, nearly a car each (owner 2026-11-29: bigger)
   g.visible=false;scene.add(g);L.g=g;}
+// electric eels in the lake (owner 2026-11-29): three, 3-4 m long, smooth bodies that bend as they swim - dark olive-grey backs, an orange throat and belly,
+// a flat broad head with little eyes, and the long ribbon fin under the belly rippling. Every few seconds one discharges: it glows, blue arcs crackle off its body
+// (and, when it is close, across to the car: a jolt and a ZAP), the water flashes. One hand-made tube mesh per eel, its vertices swung by a travelling wave each frame.
+function eelBuild(L,g){const NL=72,NR=16,NF=56;L.eel=[];
+  for(let k=0;k<3;k++){const len=R(3,4),Rr=len*.05,n=NL*NR,pos=new Float32Array(n*3),col=new Float32Array(n*3),base=new Float32Array(n*3),idx=[];
+    const back=new THREE.Color(0x2a2e24),belly=new THREE.Color(0xd08a2c),dull=new THREE.Color(0x6a5a38),cc=new THREE.Color();
+    const rad=t=>{const fh=Math.sqrt(Math.min(1,t/.07)),tp=t<.35?1:Math.pow(1-(t-.35)/.65,.9);const rx=Math.max(.002,Rr*fh*tp);return[rx*(t<.12?1.15:1),rx*(t<.12?.8:.85+.75*t)];};   // round snout, broad flat head, laterally flattened toward the tail
+    for(let i=0;i<NL;i++){const t=i/(NL-1),[rx,ry]=rad(t);for(let j=0;j<NR;j++){const a=j/NR*Math.PI*2,v=i*NR+j,sn=Math.sin(a);
+      base[v*3]=Math.cos(a)*rx;base[v*3+1]=sn*ry;base[v*3+2]=-t*len;
+      const b=clamp((-sn-.15)/.5,0,1)*(1-sst(t,.45,.8));cc.copy(back).lerp(t<.5?belly:dull,b);cc.multiplyScalar(.85+.3*Math.random());col[v*3]=cc.r;col[v*3+1]=cc.g;col[v*3+2]=cc.b;}}   // dark back, orange belly at the front; mottled
+    for(let i=0;i<NL-1;i++)for(let j=0;j<NR;j++){const a=i*NR+j,b=i*NR+(j+1)%NR,c2=a+NR,d=b+NR;idx.push(a,c2,b,b,c2,d);}
+    pos.set(base);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+    const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.32,clearcoat:1,clearcoatRoughness:.15,emissive:0x000000});
+    const f=new THREE.Group(),body=new THREE.Mesh(geo,mat);body.frustumCulled=false;f.add(body);
+    const fp=new Float32Array(NF*2*3),fb=[],fi=[];for(let i=0;i<NF;i++){const t=.18+.8*i/(NF-1),[,ry]=rad(t),h=Rr*1.3*Math.pow(Math.sin(Math.PI*(t-.18)/.8),.6);fb.push([t,-ry*.85,h]);}   // the ribbon fin along the underside
+    for(let i=0;i<NF-1;i++){const a=i*2;fi.push(a,a+1,a+2,a+2,a+1,a+3);}const fgeo=new THREE.BufferGeometry();fgeo.setAttribute('position',new THREE.BufferAttribute(fp,3));fgeo.setIndex(fi);fgeo.computeVertexNormals();
+    const fin=new THREE.Mesh(fgeo,std({color:0x4a3e26,roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.7}));fin.frustumCulled=false;f.add(fin);
+    const eyes=new THREE.Group();f.add(eyes);const em=new THREE.MeshPhysicalMaterial({color:0x080808,roughness:.05,clearcoat:1}),es=new THREE.SphereGeometry(1,10,8);
+    {const[rx,ry]=rad(.05);for(const sd of[-1,1]){const e=new THREE.Mesh(es,em);e.scale.setScalar(Rr*.2);e.position.set(sd*rx*.82,ry*.45,-.05*len);eyes.add(e);}}
+    const arcs=[];for(let q=0;q<4;q++){const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12*3),3));const ln=new THREE.Line(ag,new THREE.LineBasicMaterial({color:q?0x9fe8ff:0xe8fbff,fog:false,transparent:true}));ln.frustumCulled=false;ln.visible=false;f.add(ln);arcs.push(ln);}
+    f.visible=true;g.add(f);L.eel.push({f,body,fin,eyes,arcs,mat,base,fb,len,Rr,NL,NR,a:R(0,6.28),r:R(4.5,9),y:R(.6,3.2),sp:R(.12,.22)*(k%2?1:-1),w:R(0,6),fl:0});}}
+function eelTick(L,D,u,tm,c){if(!L.eel)return;const ox=c.x-L.g.position.x,oy=c.y-L.g.position.y,oz=c.z-L.g.position.z;if(!D.ez)D.ez=L.eel.map((e,k)=>2.6+k*1.6);
+  let flash=0;L.eel.forEach((e,k)=>{const an=e.a+tm*e.sp,sg=Math.sign(e.sp);e.f.position.set(ox+Math.cos(an)*e.r,oy+e.y+Math.sin(tm*.5+e.w)*.35,oz+Math.sin(an)*e.r);e.f.rotation.set(Math.sin(tm*.4+e.w)*.06,Math.atan2(-Math.sin(an)*sg,Math.cos(an)*sg),0);
+    const ph=tm*3.2+e.w,K=Math.PI*2*1.25,W=t=>e.len*(.015+.075*t*t)*Math.sin(ph-K*t);   // the travelling wave down the body: little at the head, big at the tail
+    const p=e.body.geometry.attributes.position,a=p.array,b=e.base;for(let i=0;i<e.NL;i++){const t=i/(e.NL-1),w=W(t),dw=(W(t+.01)-w)/(.01*e.len),ca=Math.cos(Math.atan(dw)),sa=Math.sin(Math.atan(dw));
+      for(let j=0;j<e.NR;j++){const v=(i*e.NR+j)*3,x=b[v];a[v]=w+x*ca;a[v+1]=b[v+1];a[v+2]=b[v+2]-x*sa;}}   // each ring shifted sideways and turned to follow the curve
+    p.needsUpdate=true;e.body.geometry.computeVertexNormals();e.eyes.position.x=W(.05);
+    {const fa=e.fin.geometry.attributes.position,q=fa.array;e.fb.forEach(([t,y,h],i)=>{const w=W(t),rip=Math.sin(tm*9-t*28)*h*.35;q[i*6]=w;q[i*6+1]=y;q[i*6+2]=-t*e.len;q[i*6+3]=w+rip;q[i*6+4]=y-h;q[i*6+5]=-t*e.len;});fa.needsUpdate=true;e.fin.geometry.computeVertexNormals();}
+    if(u>D.ez[k]&&u<9.6){D.ez[k]=u+R(2.4,3.6);e.fl=.55;   // a discharge
+      V.set(c.x,c.y+.6,c.z);e.f.worldToLocal(V);e.near=V.length()<7.5;if(e.near){e.tc=V.clone();G.shake=Math.max(G.shake,.35);if(!D.zap){D.zap=1;say('ZAP !','',1.2);}}sfxZap(e.near?1:.55);}
+    if(e.fl>0){e.fl-=1/60;const on=Math.random()<.75;flash=Math.max(flash,e.fl);e.mat.emissive.setRGB(.15*on,.5*on*e.fl/.55+.1,.9*on*e.fl/.55+.15);
+      e.arcs.forEach((ln,q)=>{ln.visible=on;if(!on)return;const ar=ln.geometry.attributes.position.array,t0=R(.05,.8),sx=W(t0),sz=-t0*e.len;let ex,ey,ez;
+        if(q===0&&e.near){ex=e.tc.x;ey=e.tc.y;ez=e.tc.z;}else{const aa=R(0,6.28),rr=R(.8,2.2);ex=sx+Math.cos(aa)*rr;ey=Math.sin(aa)*rr*.7;ez=sz+R(-1,1);}
+        const dl=Math.hypot(ex-sx,ey,ez-sz);for(let m=0;m<12;m++){const f=m/11,j=(m&&m<11)?dl*.09:0;ar[m*3]=lerp(sx,ex,f)+R(-j,j);ar[m*3+1]=lerp(0,ey,f)+R(-j,j);ar[m*3+2]=lerp(sz,ez,f)+R(-j,j);}ln.geometry.attributes.position.needsUpdate=true;ln.material.opacity=.6+.4*Math.random();});
+      if(e.fl<=0){e.mat.emissive.setRGB(0,0,0);for(const ln of e.arcs)ln.visible=false;}}});
+  if(flash>0&&Math.random()<.7)SEA.dome.material.color.setHex(0xa8c8d8);}   // the water lights up blue-white for a moment
+function sfxZap(k){if(!AC)return;const t=AC.currentTime;for(let i=0;i<9;i++)hit(t+i*.04+Math.random()*.02,.05,.55*k,2400+Math.random()*3500,'highpass',master);tone('sawtooth',110,t,.5,.22*k,master,{to:50,lp:1100});tone('square',60,t,.35,.12*k,master,{lp:500});}
 function lakeStart(o){const L=LAKE,pe=ents.find(e=>e.player);if(!L.g)lakeBuild();if(pe)pe.v=0;L.n=(L.n||0)+1;const i=PL.idx;
   L.wy=P[i].y-H[i]+.35+bkY(i,11);   // the water line (the lake's surface follows the banking of the road above it)
   PL.crash={t:0,dive:1,lake:1,ph:0,tt:0,sd:1,x:o.x,y:o.y,z:o.z,vx:o.vx,vz:o.vz,vy:o.vy,idx:i,rs:o.rs,src:o.src,h:PL.h,rep:L.n>1};PL.vx=PL.vz=0;endSkid();G.shake=Math.max(G.shake,.6);
@@ -6031,6 +6069,7 @@ function lakeScene(tm){const D=PL.crash,L=LAKE;if(D.ph<1){L.g.visible=false;G.uw
    for(const sn of L.sn){const an=sn.a+tm*sn.sp,hx=ox+Math.cos(an)*sn.r,hz=oz+Math.sin(an)*sn.r,hy=oy+sn.y+Math.sin(tm*.6+sn.a)*.8,dx=-Math.sin(an)*Math.sign(sn.sp),dz=Math.cos(an)*Math.sign(sn.sp);
      sn.segs.forEach((m,q)=>{const back=q*.17,w=Math.sin(tm*5-q*.7)*.22*Math.min(1,q/4);m.position.set(hx-dx*back+dz*w,hy-Math.min(q,8)*.0,hz-dz*back-dx*w);});}
    for(const v of L.vip){const an=v.a+tm*v.sp,x=ox+Math.cos(an)*v.r,z=oz+Math.sin(an)*v.r;v.f.position.set(x,oy+v.y+Math.sin(tm*.5+v.a)*.4,z);v.f.rotation.y=Math.atan2(-Math.sin(an)*Math.sign(v.sp),Math.cos(an)*Math.sign(v.sp));}}
+  eelTick(L,D,u,tm,c);
   if(u<9&&Math.random()<.35){NOGY=1;V.set(c.x+R(-1.8,1.8),c.y+R(0,1),c.z+R(-1.8,1.8));puff(V,R(-.2,.2),R(.5,1.3),R(-.2,.2),R(.04,.08),R(.08,.15),R(1.4,2.4),.6,0xd6e2b0);NOGY=0;}}
 // Off the Richmond-San Rafael bridge (owner 2026-11-23): no manatee dive here. The car goes over the rail and down into the murky bay, the lake's under-water scene
 // (lakeStart/lakeTick, src 'rsr'), but it is the one-eyed monster who looms out of the murk: his huge glowing eye comes up close to peer at the car, head tilting,
