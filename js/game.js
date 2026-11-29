@@ -3265,8 +3265,8 @@ function startDrive(){clearCrack();fqArm();initAudio();if(AC&&AC.state==='suspen
 // Jump points: the Alameda drive can start partway round instead of at the house (chosen on the home screen, ?from=bb|sf|gg|i80). The car sits stopped in the right-hand lane,
 // and the distance already "driven" is counted from the house, so getting home still finishes the drive.
 const JUMPS=DRIVE?{bb:[Z.b0-Math.round(200/SEG),'BAY BRIDGE','THE TOLL PLAZA BEHIND YOU · WEST TO SAN FRANCISCO'],sf:[Z.b1,'SAN FRANCISCO','OFF THE BAY BRIDGE · DOWNTOWN'],
-  gg:[Z.gg0-Math.round(250/SEG),'GOLDEN GATE BRIDGE','NORTH TO MARIN'],i80:[Z.i80,'I-80 SOUTH','BERKELEY, EMERYVILLE, OAKLAND · THEN HOME'],i880:[Z.tu1+20,'I-880 NORTH','OUT OF THE TUBE · OAKLAND AND THE PORT'],marin:[Z.gg1+20,'MARIN','THE REDWOODS · NORTH OF THE GOLDEN GATE']}:{};
-const JUMPN={'':'THE HOUSE',bb:'THE BAY BRIDGE',sf:'SAN FRANCISCO',gg:'THE GOLDEN GATE',i80:'I-80',i880:'I-880',marin:'MARIN'};
+  gg:[Z.gg0-Math.round(250/SEG),'GOLDEN GATE BRIDGE','NORTH TO MARIN'],i80:[Z.i80,'I-80 SOUTH','BERKELEY, EMERYVILLE, OAKLAND · THEN HOME'],i880:[Z.tu1+20,'I-880 NORTH','OUT OF THE TUBE · OAKLAND AND THE PORT'],marin:[Z.gg1+20,'MARIN','THE REDWOODS · NORTH OF THE GOLDEN GATE'],richmond:[Z.shane-Math.round(150/SEG),'RICHMOND','SHANE DR · GRANDPA\'S HOUSE AHEAD · THEN LUCY']}:{};
+const JUMPN={'':'THE HOUSE',bb:'THE BAY BRIDGE',sf:'SAN FRANCISCO',gg:'THE GOLDEN GATE',i80:'I-80',i880:'I-880',marin:'MARIN',richmond:'RICHMOND'};
 let JUMP=JUMPS[QS.get('from')]?QS.get('from'):'';
 function jumpTo(j){j=wrapI(j);PL.auto=null;G.mist=0;const pe=ents.find(e=>e.player),lat=-(RW+XW[j])/2;pe.s=j*SEG;pe.lat=lat;pe.v=0;pe.dist=wrapI(j-START_I)*SEG;at(pe.s,lat,0,V);
   PL.x=V.x;PL.z=V.z;PL.idx=j;PL.h=G.camH=yaw(j);PL.vx=PL.vz=0;PL.cy=PL.gy=H[j];PL.air=0;PL.vy=0;PL.steer=0;resetVehicle(VS,hero.M.dyn,0);placeAll(0);first=true;}
