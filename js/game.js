@@ -2762,6 +2762,7 @@ function readInput(racing){let st=0,thr=0,brk=0;if(!racing)return[0,0,0];
   st=((keys.ArrowLeft||keys.KeyA)?1:0)-((keys.ArrowRight||keys.KeyD)?1:0);thr=(keys.ArrowUp||keys.KeyW)?1:0;brk=(keys.ArrowDown||keys.KeyS||keys.Space)?1:0;
   const gp=navigator.getGamepads?[...navigator.getGamepads()].find(p=>p):null;G.pad=!!gp&&(Math.abs(gp.axes[0]||0)>.08||(gp.buttons[7]&&gp.buttons[7].value>.05)||(gp.buttons[6]&&gp.buttons[6].value>.05));
   if(gp){const ax=gp.axes[0]||0;if(Math.abs(ax)>.08)st=-ax;if(gp.buttons[7])thr=Math.max(thr,gp.buttons[7].value);if(gp.buttons[6])brk=Math.max(brk,gp.buttons[6].value);}
+  const TC=window.TOUCH;if(TC&&TC.active){st=TC.st;G.pad=true;}   // phone: the steering thumb works like an analogue stick (js/touch.js)
   if(G.autoSt!=null)st=G.autoSt;return[st,thr,brk];}
 function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt||0)*.1),racing=G.state==='race';
   if(PL.crash){PL.crash.t+=dt/Math.max(G.slow,.3);return;}
@@ -5861,6 +5862,7 @@ const KMAP={ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',Arro
 const codeOf=e=>e.code||KMAP[e.key]||(e.key&&e.key.length===1?'Key'+e.key.toUpperCase():e.key);
 // Home screen is two steps: first choose the track, then (on that track) the car, colours, weather and steering.
 let HOME=!QS.get('go')&&!QS.has('auto'),trkSel=DRIVE?1:0;
+window.VQH={get state(){return G.state;},get home(){return HOME;},drive:DRIVE};   // read by js/touch.js to show the touch controls only while driving
 function showHome(){$('title').classList.toggle('home',HOME);$('trk1').classList.toggle('on',HOME?trkSel===0:!DRIVE);$('trk2').classList.toggle('on',HOME?trkSel===1:DRIVE);
   for(const b of document.querySelectorAll('#jmp button'))b.classList.toggle('on',DRIVE&&b.dataset.j===JUMP);
   if(DRIVE)document.querySelector('#title h2').textContent=JUMP?'A FREE DRIVE FROM '+JUMPN[JUMP]+' TO 1611 SAN ANTONIO AVE':'A FREE DRIVE FROM 1611 SAN ANTONIO AVE AND HOME AGAIN';}

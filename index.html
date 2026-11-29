@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="24 Heures">
+<script src="js/touch.js"></script>
 <title>Vingt-Quatre Heures</title>
 <meta name="description" content="A 3D driving film you can play: Le Mans 1970, and a 34 km drive from Alameda round San Francisco Bay.">
 <meta name="theme-color" content="#000000">
@@ -120,6 +125,17 @@
   @keyframes ldBreathe{50%{transform:scale(1.08);opacity:.8}}
   @keyframes ldTip{0%{opacity:0}3%,22%{opacity:1}25%,100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){#ldDash,#ldSun{animation:none}}
+  /* phones held sideways: a short screen, so the menus shrink, drop the long hints and scroll if they still do not fit */
+  @media (max-height:520px){
+    #title,#res{top:max(9vh,env(safe-area-inset-top));left:max(3vw,env(safe-area-inset-left));max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 40px 10px 14px;box-sizing:border-box}
+    #homeH{font-size:26px;margin-bottom:8px}#title h1{font-size:28px}#title h2{margin:4px 0 10px;font-size:10px}
+    #title.home #trk button{padding:8px 10px}#title.home #trk button b{font-size:17px}#title.home #trk button em{font-size:12px}#trk button span{display:none}
+    #bonus,#trkH{display:none!important}#title #trk #jmp button{padding:8px 24px 8px 9px}
+    .opt{margin:4px 0}#title .opt b{font-size:16px}.opt span{display:none}.go{margin-top:10px}.keys{margin-top:8px}
+    #card{bottom:3vh;left:auto;right:max(3vw,env(safe-area-inset-right));width:280px;padding:8px 12px}#card p,#card dl{display:none}#card h3{font-size:19px}
+    #title.lm{right:auto;max-width:calc(100vw - 280px - 9vw)}#title.lm h2{display:none}
+  }
+
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}

@@ -73,6 +73,8 @@ The original single-file version of the game is kept, untouched and playable, in
 | R | put the car back on the road |
 | Esc | back to the home screen |
 
+On a phone or tablet (touch screen, held sideways): drag left or right in the left part of the screen to steer, GAS and BRAKE pedals on the right, and buttons along the top for camera, reverse (hold), back on the road, weather, pause and menu. On the menus, tap an option row (left half / right half) to change it, and tap START. The touch controls are in `js/touch.js`; steering reaches the game through `window.TOUCH`, read in `readInput()` like a gamepad stick, and everything else is sent as the same key presses as the keyboard.
+
 ## Changes on 15 November 2026
 
 - **Home screen:** *Les 24 Heures du Mans* (The 24 Hours of Le Mans) and *Alameda* (Around the Bay and Back). Classic cars carry no race numbers.
