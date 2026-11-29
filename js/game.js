@@ -70,6 +70,8 @@ const DRIVE=QS.get('mode')==='drive',RW=DRIVE?6.6:9.5,LAPS=3;   // RW: half-widt
 const D2R=Math.PI/180;
 // Marina Blvd: the turn off the foot of Hyde St is a wide, smooth sweep (radius MR). Hyde St and the Marina straight are each shortened by MR-60 so the turn ends exactly where the old 60 m corner did, and the Golden Gate, Marin and the rest of the loop do not move.
 const MR=220;
+// The turn onto the Golden Gate: instead of a tight 90-degree right-hander (radius 120), the road eases left a little and then sweeps right on a much wider curve
+// (radius 195), which ends at exactly the same point and heading, so the bridge and everything after it stay where they were.
 // Alameda: every corner is a wide sweep. PR: San Antonio onto Paru (the straight before it is shortened by PR-52 so Paru St stays where it was), CR: Paru onto Central, WR: Central onto Wilma Chan Way,
 // HR1..HR3: the way home (San Antonio from Grand, Grand from Buena Vista, Buena Vista from the Webster Tube). Grand St stays where it was too.
 const PB=72,PLEN=PB*9+62,PR=110,CR=160,WR=260,HR1=120,HR2=110,HR3=110;
@@ -82,18 +84,19 @@ function buildRoute(X80=-600){
   // Corners are swept, not square: every junction on the loop has about twice the radius it had, so it can be driven as a corner rather than stopped for.
   // The two straights into the Posey Tube are trimmed to suit, so that the tube mouth - and with it the port, the bridges and the coastlines - stays exactly where it was.
   const old=routeTurtle(0,0,-90*D2R).S(40).S(260).R(90,24).S(920).L(90,24).S(400).R(70,45).S(560).R(20,200);
-  const lead=(a,b)=>routeTurtle(0,0,-90*D2R).M('t0').S(40).M('start').S(120).M('central').S(a).R(70,WR).M('wilma').S(b).R(20,420).M('tu0');   // the last bend into the Posey Tube: a long, wide, banked sweep
+  const DX=250;   // San Antonio Ave before Central (the run from 1611 to the shops) is 250 m longer: the house sits further east, and Buena Vista on the way home is longer to match
+  const lead=(a,b)=>routeTurtle(DX,0,-90*D2R).M('t0').S(40).M('start').S(120+DX).M('central').S(a).R(70,WR).M('wilma').S(b).R(20,420).M('tu0');   // the last bend into the Posey Tube: a long, wide, banked sweep
   const p0=lead(1,1),wd=-160*D2R,wl=1+(old.z-p0.z)/Math.cos(wd),cl=1-(old.x-p0.x-(wl-1)*Math.sin(wd));
   const f=lead(cl,wl);
   f.S(580,40).M('tu1')
    .S(260).L(12,500).M('i880').S(1700,60).M('detour').S(380,60).L(78,420).M('toll').S(520,52).M('b0').S(3300,70).M('b1')
-   .S(791,35).M('downtown').R(90,100).M('hyde').S(655,30).M('marina').L(90,MR).S(415,45).R(90,120).M('gg0').S(1560,60).M('gg1')
+   .S(791,35).M('downtown').R(90,100).M('hyde').S(655,30).M('marina').L(90,MR).S(101.866,34).L(35,220).R(125,195.0634).M('gg0').S(1560,60).M('gg1')
    .S(260).R(25,500).M('woods').S(700,50).R(30,400).S(600,50).M('sq').R(35,300).S(700,50).M('rb0').S(2150,70).M('rb1')
    .S(380,40).M('richmond').L(25,260).S(400,40).M('shane').S(300,40).R(25,260);
   f.S(X80-700-f.x,50).M('refinery').R(90,700).M('i80');   // a wide, gentle sweep onto I-80, banked for speed
   // the way home, driven backwards from the house so the two ends can be made to meet: east on San Antonio, north on Grand, west on Buena Vista, north through the Webster Tube, then up to the I-80 line
-  const tu=f.pts[f.mk.tu0],Xt=tu[0]+90,r1=HR1,r2=HR2,r3=HR3,S0=280-r1,n=-tu[1]-r1-r2-r3-250,w=S0+r1-r2-r3-Xt;
-  const ret=d=>{const r=routeTurtle(0,0,90*D2R);r.S(S0).L(90,r1).S(n).M('bv').L(90,r2).S(w).R(90,r3).S(250).M('wt0').S(580,40).M('wt1').S(80).R(35,700).S(d,60).L(35,700);return r;};
+  const tu=f.pts[f.mk.tu0],Xt=tu[0]+90,r1=HR1,r2=HR2,r3=HR3,S0=280-r1,n=-tu[1]-r1-r2-r3-250,w=DX+S0+r1-r2-r3-Xt;
+  const ret=d=>{const r=routeTurtle(DX,0,90*D2R);r.S(S0).L(90,r1).S(n).M('bv').L(90,r2).S(w).R(90,r3).S(250).M('wt0').S(580,40).M('wt1').S(80).R(35,700).S(d,60).L(35,700);return r;};
   const g=d=>ret(d).x-X80;let a=50,b=4000;for(let k=0;k<60;k++){const mid=(a+b)/2;if(g(a)*g(mid)<=0)b=mid;else a=mid;}const r=ret((a+b)/2);
   // I-80 south: a climb, then two winding S-bends (each cancels out, so the road comes back to the I-80 line), a short run to Berkeley, the Emeryville interchange, then straight on towards Oakland to meet the way home
   f.S(120,60).R(8,1100).S(100,60).L(16,1100).S(100,60).R(8,1100).M('berkeley').S(100,60).L(10,1100).S(120,60).R(20,1100).S(120,60).L(10,1100).M('emeryville').S(1650,60).M('oakland');f.S(r.z-f.z,60);
@@ -600,7 +603,7 @@ await BOOT.step('LAND AND WATER',.22);
   const landM=std({map:landTex,roughness:1}),urbanM=std({color:0x4e5052,roughness:.95}),rockM=std({color:0x6f6452,roughness:1});LANDM.push(landM,urbanM);
   const land=(pts,mm,top=0)=>{Terrain.addLand(pts,mm===urbanM?'urban':'land');const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,z))),{depth:45+top,bevelEnabled:false});g.rotateX(Math.PI/2);g.translate(0,top,0);const me=new THREE.Mesh(g,mm);me.receiveShadow=true;scene.add(me);return me;};
   const flat=(pts,mm,y=.04)=>{const g=new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);g.translate(0,y,0);const me=new THREE.Mesh(g,mm);me.receiveShadow=true;scene.add(me);return me;};
-  land([[-1350,350],[600,350],[600,-1500],[-600,-1640],[-1350,-1640]],landM);                                                                   // Alameda
+  land([[-1350,350],[900,350],[900,-1500],[-600,-1640],[-1350,-1640]],landM);                                                                   // Alameda
   land([[-1780,-2130],[4200,-2130],[4200,-12800],[-2500,-12800],[-3060,-10300],[-3060,-9200],[-1650,-8100],[-1950,-6000],[-2520,-5680],[-2520,-5300],[-1900,-4900]],landM);   // Oakland, Emeryville, Berkeley, Richmond
   land([[-5960,-2400],[-5960,-5300],[-5920,-5700],[-6080,-6670],[-7700,-6670],[-8900,-6510],[-8900,-2400]],urbanM);                              // San Francisco
   land([[-9200,-8108],[-6900,-8108],[-6200,-8780],[-5560,-9250],[-5560,-10150],[-6300,-10700],[-9200,-12800]],landM);                           // Marin
@@ -1580,7 +1583,7 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
     board(Z.richmond-m(30),-12,8,3,sign(1024,384,'RICHMOND','#1f5a3a','#f4f1e8','900 130px Arial','CITY LIMIT · WATCH FOR TURKEYS'));
     const tankM=std({color:0xe8e6de,roughness:.6,metalness:.2});for(let k=0;k<26;k++){gpos(Z.refinery-m(320)+k*m(12),rr(60,240),V);const r=rr(10,22);if(!farFromRoad(V.x,V.z,r+14))continue;const t=new THREE.Mesh(cyl(r,r,rr(8,16),20),tankM);t.position.set(V.x,6,V.z);t.castShadow=true;scene.add(t);}
     gpos(Z.refinery-m(120),210,V);const fl=new THREE.Mesh(cyl(1.2,1.8,70,8),steelM);fl.position.set(V.x,35,V.z);scene.add(fl);BURN.push({x:V.x,y:72,z:V.z,s:1.2,flare:1});
-    for(let k=0;k<8;k++){gpos(Z.refinery-m(260)+k*m(20),rr(50,140),V);if(!farFromRoad(V.x,V.z,20))continue;const h=rr(30,55);
+    for(let k=0;k<8;k++){gpos(Z.refinery-m(260)+k*m(20),rr(38,58),V);if(!farFromRoad(V.x,V.z,20))continue;const h=rr(30,55);   // the stacks stand right behind the houses along the road (38-58 m out)
       if(DSTK.length<2&&k%3===0){const i0=Z.refinery-m(260)+k*m(20),c=off(i0,0,0,new THREE.Vector3()),g=new THREE.Group(),secs=[],hs=[];let dx=V.x-c.x,dz=V.z-c.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;   // one the daddy beetle can topple: in three sections, pivoting at its foot; two houses stand beyond it, away from the road
         g.position.set(V.x,0,V.z);for(let q=0;q<3;q++){const s=new THREE.Mesh(cyl(2.4,2.4,h/3,10),steelM);s.position.y=h/6+q*h/3;g.add(s);secs.push(s);}scene.add(g);
         for(const f of[.6,.92]){const j=rr(-3,3),x=V.x+dx*h*f-dz*j,z=V.z+dz*h*f+dx*j;ranch(x,groundAt(x,z),z,Math.atan2(-dx,-dz),RC[n++%RC.length],'');hs.push(scene.children[scene.children.length-1]);}
@@ -3497,23 +3500,50 @@ function iguanaTick(rdt){const I_=IGU,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
 // The giant iguana of San Antonio Ave: about 2.3 m long, green and turquoise, a spiny crest and a dewlap. Now and then one walks slowly out of the open field on the right
 // just past 1611, its body swinging side to side (spine, tail and legs all moving), crosses the street and goes on into the gardens opposite. One the car hits is flung up, lands and walks on. Never a crash, no slowdown.
 const BIGI={l:[],gaps:null,V:new THREE.Vector3()};
-function bigIguMk(mar){const M=c=>std({color:c,roughness:mar?.88:.7}),gr=M(mar?0x2b2c2d:0x3f9a52),tq=M(mar?0x3b3a37:0x2bb3a3),dk=M(mar?0x161718:0x2a6a44),be=M(mar?0x4b4945:0xa9dba2),cr=M(mar?0x5e5a52:0x6fd6c0),ey=std({color:0x15110a,roughness:.3}),g=new THREE.Group(),b=new THREE.Group();g.add(b);
-  const bx=(par,sx,sy,sz,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;};
-  const D=[[.98,.28,.19,.16,gr],[.74,.22,.23,.2,tq],[.46,.36,.34,.26,gr],[.12,.34,.36,.25,gr],[-.2,.3,.24,.19,dk],[-.46,.26,.18,.15,tq],[-.69,.24,.14,.12,dk],[-.9,.22,.11,.1,tq],[-1.08,.2,.08,.08,dk],[-1.24,.18,.05,.06,tq]],segs=[];   // the spine, head to tail tip: z, length, width, height, colour
-  D.forEach(([z,l,w,h,m],n)=>{const sg=new THREE.Group();sg.position.set(0,0,z);b.add(sg);const y=.13+h/2*(n<4?1:.7);bx(sg,w,h,l+.04,m,0,y,0);if(n===2||n===3)bx(sg,w*.8,.04,l,be,0,y-h/2-.01,0);   // pale belly
-    const ns=n===0?1:n<4?3:n<7?2:0;for(let q=0;q<ns;q++){const sp=bx(sg,.025,(n<4?.13:.08)*(n===0?.6:1),.05,cr,0,y+h/2+.05,l/2-(q+.5)*l/ns);sp.rotation.x=-.35;}   // spiny crest
+// smooth model (Nov 29): rounded, overlapping body segments on the same rig (segs that swing side to side, a head that bobs, four leg pivots), a scaly bump texture,
+// a crest of tapering spines, a long snout and jaw, the big round cheek scale, eyes with lids, a dewlap, and legs with elbows, wrists and five clawed toes.
+const IGB={};   // shared geometries and materials, built once (the same model is used for every big iguana, a few dozen meshes each)
+function bigIguMk(mar){const C=IGB[mar?1:0]||(IGB[mar?1:0]=(()=>{
+    const sc=canvas(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);const S=18;for(let r=0;r<h/S*2+2;r++)for(let k=-1;k<w/S+1;k++){const x=k*S+(r&1)*S/2,y=r*S/2-S/2,gr=g.createRadialGradient(x,y,1,x,y,S*.6);gr.addColorStop(0,'#e8e8e8');gr.addColorStop(.7,'#909090');gr.addColorStop(1,'#303030');g.fillStyle=gr;g.beginPath();g.arc(x,y,S*.6,0,7);g.fill();}},false);
+    sc.wrapS=sc.wrapT=THREE.RepeatWrapping;sc.repeat.set(1.2,1);
+    const Mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:mar?.85:.55,bumpMap:sc,bumpScale:mar?1.1:.6});
+    const m={gr:Mt(mar?0x2b2c2d:0x3f9a52),tq:Mt(mar?0x3b3a37:0x2bb3a3),dk:Mt(mar?0x1c1d1e:0x2a6a44),be:Mt(mar?0x4b4945:0xa9dba2),cr:Mt(mar?0x5e5a52:0x6fd6c0),cap:Mt(0xa8a399),
+      ey:new THREE.MeshPhysicalMaterial({color:0x2a1a0a,roughness:.15,clearcoat:1}),ir:new THREE.MeshStandardMaterial({color:mar?0x8a5a2a:0xc28a2a,roughness:.4}),cl:new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.5})};
+    const sphG=new THREE.SphereGeometry(1,28,18),spine=new THREE.ConeGeometry(1,1,8).translate(0,.5,0),cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,12);
+    // toes: five tapering cylinders with claws, merged into one mesh per foot
+    const toes=[];for(let t=0;t<5;t++){const a=(t-2)*.42,L=.06+.025*(2-Math.abs(t-2.3)),tg=new THREE.CylinderGeometry(.008,.012,L,6).rotateX(Math.PI/2).translate(0,0,L/2);
+      const cw=new THREE.ConeGeometry(.008,.03,6).rotateX(Math.PI/2).translate(0,-.004,L+.012);const q=mergeGeometries([tg,cw]);q.rotateY(a);toes.push(q);}
+    return{m,sphG,spine,cap,toeG:mergeGeometries(toes),ulG:cap(.045,.12),llG:cap(.034,.12),footG:new THREE.SphereGeometry(1,14,10)};})());
+  const m=C.m,g=new THREE.Group(),b=new THREE.Group();g.add(b);
+  const add=(par,geo,mt,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;par.add(o);return o;};
+  const D=[[.98,.28,.19,.16,m.gr],[.74,.22,.23,.2,m.gr],[.46,.36,.34,.26,m.gr],[.12,.34,.36,.25,m.gr],[-.2,.3,.24,.19,m.gr],[-.46,.26,.18,.15,m.dk],[-.69,.24,.14,.12,m.gr],[-.9,.22,.11,.1,m.dk],[-1.08,.2,.08,.08,m.gr],[-1.24,.18,.05,.06,m.dk]],segs=[];   // the spine, head to tail tip: z, length, width, height, colour (dark bands down the tail)
+  D.forEach(([z,l,w,h,mt],n)=>{const sg=new THREE.Group();sg.position.set(0,0,z);b.add(sg);const y=.13+h/2*(n<4?1:.7),tail=n>=4;
+    if(n)add(sg,C.sphG,mt,0,y,0,w*.56,h*.55,l*.68+.06);                                                     // a rounded segment, long enough to overlap its neighbours
+    if(n===2||n===3)add(sg,C.sphG,m.be,0,y-h*.18,0,w*.48,h*.38,l*.62);                                     // pale belly
+    const ns=n===0?2:n<4?5:n<7?3:n<9?2:0;for(let q=0;q<ns;q++){const t=(q+.5)/ns,hh=(n<4?.15:tail?.07:.1)*(n===0?.55:1)*(1-.25*Math.abs(t-.5));   // crest: tapering spines leaning back
+      const sp=add(sg,C.spine,m.cr,0,y+h*.5-.01,l/2-t*l,.012,hh,.022);sp.rotation.x=-.45;}
     segs.push({g:sg,z});});
-  const hd=segs[0].g;if(mar){bx(hd,.17,.12,.06,gr,0,.17,.13);bx(hd,.15,.03,.13,M(0xa8a399),0,.245,.02);}else bx(hd,.13,.1,.12,gr,0,.17,.17);   /* marine iguana (mar): dark grey-black, blunt snout, pale salt-crusted cap */
- for(const s of[-1,1]){bx(hd,.035,.045,.045,ey,s*.095,.24,.06);bx(hd,.02,.07,.07,cr,s*.097,.17,-.03);}   // snout, eyes, round cheek scales
-  if(!mar)bx(segs[1].g,.03,.14,.18,tq,0,.05,.04);   // dewlap
-  const legs=[];for(const[si,zz]of[[2,.08],[3,-.06]])for(const s of[-1,1]){const lg=new THREE.Group();lg.position.set(s*D[si][2]/2,.2,zz);segs[si].g.add(lg);
-    bx(lg,.2,.07,.08,gr,s*.1,0,0);bx(lg,.06,.18,.07,dk,s*.2,-.08,0);bx(lg,.1,.03,.14,dk,s*.22,-.17,.04);legs.push({g:lg,s,f:si===2?1:-1});}
+  const hd=segs[0].g,hy=.2;
+  add(hd,C.sphG,m.gr,0,hy,-.02,.1,.085,.15);                                                                // skull
+  if(mar){add(hd,C.sphG,m.gr,0,hy-.01,.11,.085,.065,.07);add(hd,C.sphG,m.cap,0,hy+.06,0,.08,.03,.1);}         // marine iguana: blunt snout, pale salt-crusted cap
+  else{add(hd,C.sphG,m.gr,0,hy-.012,.13,.06,.055,.1);add(hd,C.sphG,m.dk,0,hy-.05,.07,.072,.03,.12);}            // long snout and the jaw under it
+  for(const s of[-1,1]){add(hd,C.sphG,m.cr,s*.085,hy-.035,-.04,.012,.045,.045);                               // the big round cheek scale
+    add(hd,C.sphG,m.ir,s*.07,hy+.03,.04,.026,.026,.026);add(hd,C.sphG,m.ey,s*.082,hy+.03,.045,.016,.019,.019);   // eye: a golden ring and a dark pupil
+    const lid=add(hd,C.sphG,m.gr,s*.072,hy+.045,.04,.028,.014,.03);lid.rotation.z=-s*.3;                        // heavy upper lid
+    add(hd,C.sphG,m.cl,s*.025,hy+.012,mar?.17:.22,.008,.006,.008);}                                            // nostrils
+  if(!mar){const dw=add(segs[1].g,C.sphG,m.be,0,.1,.06,.01,.07,.08);dw.rotation.x=.25;add(segs[1].g,C.spine,m.cr,0,.0,.05,.008,.05,.012).rotation.x=Math.PI;}   // dewlap, with its spine at the front
+  const legs=[];for(const[si,zz]of[[2,.08],[3,-.06]])for(const s of[-1,1]){const lg=new THREE.Group();lg.position.set(s*D[si][2]/2*.95,.21,zz);segs[si].g.add(lg);
+    const up=add(lg,C.ulG,m.gr,s*.085,-.01,0);up.rotation.z=s*Math.PI/2*.92;                                   // upper leg, out sideways
+    add(lg,C.sphG,m.gr,s*.17,-.025,0,.045,.045,.045);                                                         // elbow / knee
+    const lo=add(lg,C.llG,m.dk,s*.19,-.1,.015);lo.rotation.z=s*.25;                                            // lower leg, down to the ground
+    add(lg,C.sphG,m.dk,s*.21,-.175,.04,.04,.018,.05);const t=add(lg,C.toeG,m.dk,s*.21,-.18,.07);t.rotation.y=s*.15;   // foot and five clawed toes
+    legs.push({g:lg,s,f:si===2?1:-1});}
   g.visible=false;scene.add(g);return{g,b,segs,legs};}
 function bigIguTick(rdt){const B_=BIGI,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;
   if(!B_.gaps){B_.gaps=[];for(let i=Math.ceil((Z.start+3)/9)*9;i<Z.start+Math.round(200/SEG)&&B_.gaps.length<2;i+=9)if((i/9|0)%3===1&&zoneArr[i]===1)B_.gaps.push(i);   // the open spaces between the houses on the right
-    for(const i of B_.gaps)B_.l.push(Object.assign(bigIguMk(),{i,st:0,cd:B_.l.length*4,s:0,lat:0,y:0,vy:0,vs:0,vl:0,v:1,t:0,ph:0,sp:0,pz:0}));}
+    for(const i of B_.gaps){const o=bigIguMk();o.g.scale.setScalar(1.8);B_.l.push(Object.assign(o,{i,st:0,cd:B_.l.length*4,s:0,lat:0,y:0,vy:0,vs:0,vl:0,v:1,t:0,ph:0,sp:0,pz:0}));}}   // 1.8: about 4 m long
   for(const k of B_.l){
-    if(!k.st){k.cd-=rdt;const d0=wdiff(k.i*SEG-pe.s);if(k.cd<=0&&d0>12&&d0<260){const w=RW+XW[k.i];k.st=1;k.s=k.i*SEG+R(-4,4);k.lat=-(w+R(1.5,7));k.v=R(.8,1.1);k.t=0;k.y=0;k.pz=0;k.b.rotation.set(0,0,0);k.g.visible=true;}continue;}
+    if(!k.st){k.cd-=rdt;const d0=wdiff(k.i*SEG-pe.s);if(k.cd<=0&&d0>12&&d0<260){const w=RW+XW[k.i];k.st=1;k.s=k.i*SEG+R(-4,4);k.lat=-(w+R(1.5,7));k.v=R(1.2,1.6);k.t=0;k.y=0;k.pz=0;k.b.rotation.set(0,0,0);k.g.visible=true;}continue;}
     const ds=wdiff(k.s-pe.s),j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j];k.t+=rdt;
     if(ds<-60||ds>420||k.lat>w+26){k.st=0;k.g.visible=false;k.cd=R(4,10);continue;}
     if(k.st===2){k.vy-=14*rdt;k.y+=k.vy*rdt;k.s=wrapS(k.s+k.vs*rdt);k.lat+=k.vl*rdt;k.b.rotation.x+=k.sp*rdt;k.b.rotation.z+=k.sp*.4*rdt;if(k.y<=0&&k.vy<0){k.y=0;k.st=1;k.b.rotation.set(0,0,0);}}   // flung up; lands and walks on
@@ -3523,7 +3553,7 @@ function bigIguTick(rdt){const B_=BIGI,pe=ents.find(e=>e.player);if(!pe||!DRIVE)
     const ph=k.ph,K=3.2;for(const sg of k.segs){const z=sg.z,A=.04+.1*Math.max(0,.6-z)/1.9;sg.g.position.x=A*Math.sin(ph-K*z);sg.g.rotation.y=Math.atan(-A*K*Math.cos(ph-K*z));}   // the side-to-side wave down the body and tail
     k.segs[0].g.rotation.x=k.pz>0?-Math.max(0,Math.sin(k.t*6))*.3:0;
     for(const L of k.legs){const q=Math.sin(ph)*L.s*L.f;L.g.rotation.y=q*.55;L.g.rotation.z=L.s*Math.max(0,Math.cos(ph)*L.s*L.f)*.25;}   // diagonal pairs swing together, the forward one lifted
-    if(k.st===1){const dx=B_.V.x-PL.x,dz=B_.V.z-PL.z;if(dx*dx+dz*dz<2.1*2.1&&Math.abs(pe.v)>2&&!PL.crash){k.st=2;k.vy=R(6,8);k.vs=clamp(pe.v*.5,-12,12)+R(-1,1);k.vl=R(-1.5,1.5);k.sp=R(-6,6);sfxBoing(.9);}}}}
+    if(k.st===1){const dx=B_.V.x-PL.x,dz=B_.V.z-PL.z;if(dx*dx+dz*dz<3.6*3.6&&Math.abs(pe.v)>2&&!PL.crash){k.st=2;k.vy=R(6,8);k.vs=clamp(pe.v*.5,-12,12)+R(-1,1);k.vl=R(-1.5,1.5);k.sp=R(-6,6);sfxBoing(.9);}}}}
 // Richmond, past the end of Shane Drive on the way to the I-80 on-ramp: a few giant iguanas (3 to 5 times the big model) slithering slowly among the trees beside
 // the road, bodies and tails swinging, stopping now and then to bob their heads. They keep well off the road (visual only) (WIGU, woodIguTick).
 const WIGU={l:null,V:new THREE.Vector3()};
@@ -3535,7 +3565,7 @@ function woodIguTick(rdt){const W_=WIGU;if(!DRIVE||!(Z.rb1>0)||!Z.refinery)retur
         for(let q=0;q<4;q++){const c=new THREE.Mesh(new THREE.IcosahedronGeometry(R(2.6,3.8),0),lf[q%3]);c.position.set(R(-2,2),h+R(-.5,1.5),R(-2,2));g.add(c);}
         g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.position.set(x,y,z);scene.add(g);tr.push([x,z,i,0]);}}
     W_.tr=tr;const hm=tr.filter(p=>p[3]<45*45);if(hm.length<4)hm.push(...tr);hm.sort((p,q)=>p[2]-q[2]);const N=Math.min(4,hm.length);   // homes: trees fairly near the road, spread along the stretch
-    for(let n=0;n<N;n++){const h=hm[Math.floor((n+.5)/N*hm.length)],o=bigIguMk(),sc=R(3.8,5);o.g.scale.setScalar(sc);
+    for(let n=0;n<N;n++){const h=hm[Math.floor((n+.5)/N*hm.length)],o=bigIguMk(),sc=R(5,6.5);o.g.scale.setScalar(sc);
       W_.l.push(Object.assign(o,{sc,hx:h[0],hz:h[1],x:h[0]+R(-4,4),z:h[1]+R(-4,4),hd:R(0,6.28),tx:0,tz:0,v:R(.45,.7)*sc,ph:0,pz:R(0,2),t:R(0,5)}));}
     for(const k of W_.l){k.tx=k.x;k.tz=k.z;}}
   const near=G.state==='race'&&PL.idx>a-m_(500)&&PL.idx<b+m_(150);for(const k of W_.l)k.g.visible=near;if(!near)return;
@@ -3563,7 +3593,7 @@ function boof(txt='BOOF!'){let el=document.getElementById('boof');if(!el){el=doc
   el.animate([{opacity:1,transform:'scale(.1) rotate(-25deg)'},{opacity:1,transform:'scale(1.25) rotate(6deg)',offset:.14},{opacity:1,transform:'scale(1) rotate(-4deg)',offset:.24},{opacity:1,transform:'scale(1.06) rotate(-3deg)',offset:.8},{opacity:0,transform:'scale(1.5) rotate(4deg)'}],{duration:1150,easing:'ease-out',fill:'forwards'});}
 function wcIguTick(rdt){const W_=WCIG;if(!DRIVE||!Z.wilma||!Z.tu0)return;const pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),WL=Math.min(Z.tu0-Z.wilma,m_(464)),a=Math.round(Z.wilma+WL*.66),b=Z.tu0-m_(40);if(b-a<m_(40))return;
   const vl=j=>RW+XW[j]+4;   // where they wait, just off the tarmac
-  if(!W_.l){W_.l=[[1,.25],[-1,.55]].map(([sd,f])=>{const o=bigIguMk(),sc=5.5;o.g.scale.setScalar(sc);o.g.rotation.order='YXZ';const s=(a+(b-a)*f)*SEG;return Object.assign(o,{sc,sd,s,s0:s,lat:sd*vl(Math.round(s/SEG)),st:0,tl:0,y:0,vy:0,vs:0,vl:0,ro:0,rx:0,sp:0,cd:R(0,.5),kc:0,dir:1,h:0,ph:0,pz:0,t:R(0,5)});});}
+  if(!W_.l){W_.l=[[1,.25],[-1,.55]].map(([sd,f])=>{const o=bigIguMk(),sc=7.5;o.g.scale.setScalar(sc);o.g.rotation.order='YXZ';const s=(a+(b-a)*f)*SEG;return Object.assign(o,{sc,sd,s,s0:s,lat:sd*vl(Math.round(s/SEG)),st:0,tl:0,y:0,vy:0,vs:0,vl:0,ro:0,rx:0,sp:0,cd:R(0,.5),kc:0,dir:1,h:0,ph:0,pz:0,t:R(0,5)});});}
   const near=G.state==='race'&&PL.idx>Z.wilma-m_(100)&&PL.idx<Z.tu0+m_(20);for(const k of W_.l)k.g.visible=near;
   if(!near){for(const k of W_.l){k.st=0;k.s=k.s0;k.sd=Math.sign(k.lat)||k.sd;k.y=0;k.cd=R(0,.5);}return;}
   const vc=Math.max(Math.abs(pe.v),6);
@@ -4338,6 +4368,10 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),lr=(()=>{let s=4471;return()=>(s=(s*1680
     G1.add(g);return {g,legs,nk,tl};};
   for(let k=0;k<12;k++){const grp=k%3,i=Math.round(lerp(a,b,[.22,.5,.78][grp])+LR(-30,30)),lat=edgeAt[i]+LR(5,26),V=off(i,lat,0),c=cow(cowMs[lr()*cowMs.length|0]);
     const sc=LR(.9,1.08);c.g.scale.setScalar(sc);Object.assign(c,{x:V.x,y:V.y+.06,z:V.z,x0:V.x,z0:V.z,h:LR(0,6.283),dh:0,st:'graze',tm:LR(1,9),th:1.2,ph:lr()*6.283,yw:0});MAR.cows.push(c);}
+  // the extra-large iguana: some 35 m long, lying out in the middle of the field among the cows. It swings its tail, turns its head to watch the car go by,
+  // bobs its head now and then and every so often takes a few slow steps round to face another way (MAR.xig, read in marinaTick)
+  {const i=Math.round(lerp(a,b,.4)),V=off(i,edgeAt[i]+52,0),k=bigIguMk();scene.remove(k.g);G1.add(k.g);k.g.visible=true;k.g.scale.setScalar(15);k.g.rotation.order='YXZ';
+   k.g.position.set(V.x,V.y+.05,V.z);MAR.xig=Object.assign(k,{i,h:yaw(i)+Math.PI*.75,th:yaw(i)+Math.PI*.75,ph:0,t:0,bob:0,walk:0,cd:LR(6,12)});k.g.rotation.y=MAR.xig.h;}
   // the sea wall: a plain concrete wall just beyond the lamps, with the water lapping high against it
   const concM=std({color:0x8c8a84,roughness:.95,side:D2}),w0=i=>-(edgeAt[i]+.6),w1=i=>-(edgeAt[i]+1.3);
   add(ribbon(w0,w0,0,1.05,concM,8,a,b));add(ribbon(w0,w1,1.05,1.05,concM,8,a,b));add(ribbon(w1,w1,-1,1.05,concM,8,a,b));
@@ -4411,7 +4445,13 @@ function marSpawn(big,s,lat,kind){let d=null;for(const q of MAR.deb)if((q.kind==
   const i=wrapI(Math.floor(s/SEG));at(s,lat,.02,d.g.position);d.gy=d.g.position.y;d.g.rotation.y=Math.random()*6.283;d.g.scale.setScalar(1);d.g.visible=true;
   Object.assign(d,{on:true,i,age:0,life:R(55,120),flop:d.kind==='fish'?R(3,9):d.kind==='big'?R(4,7):0,ph:Math.random()*6,fly:false});if(d.o){d.o.x=d.g.position.x;d.o.z=d.g.position.z;}return d;}
 MAR.tick=rdt=>marinaTick(rdt);MAR.stick=d=>marStick(d);   /* for scripted tests: the autopilot only steps sim(), and this runs per frame */
-function marinaTick(rdt){if(!DRIVE||!MAR.g)return;const LW=40;   /* the length of road one wave washes over, as in the build above */
+function marinaTick(rdt){if(!DRIVE||!MAR.g)return;const LW=40;
+  {const k=MAR.xig;if(k&&MAR.g.visible){k.t+=rdt;k.cd-=rdt;if(k.cd<=0&&!k.walk){k.walk=R(3,5);k.th=k.h+R(-1.2,1.2);k.cd=R(10,18);}   // the extra-large iguana in the field
+    if(k.walk>0){k.walk=Math.max(0,k.walk-rdt);k.h+=(k.th-k.h)*clamp(rdt*.6,0,1);k.ph+=rdt*1.6;const sp=1.6*rdt;k.g.position.x+=Math.sin(k.h)*sp;k.g.position.z+=Math.cos(k.h)*sp;k.g.rotation.y=k.h;}
+    else k.ph+=rdt*.25;iguGait(k,k.walk>0?1:.35);
+    const hx=PL.x-k.g.position.x,hz=PL.z-k.g.position.z,want=clamp(((Math.atan2(hx,hz)-k.h+Math.PI*3)%(Math.PI*2))-Math.PI,-.9,.9),hd=k.segs[0].g;   // the head turns to follow the car when it is near
+    const near=hx*hx+hz*hz<140*140;k.look=(k.look||0)+((near?want:0)-(k.look||0))*clamp(rdt*1.5,0,1);hd.rotation.y+=k.look;
+    if(k.bob>0){k.bob-=rdt;hd.rotation.x=-Math.max(0,Math.sin(k.t*5))*.25;}else{hd.rotation.x*=.9;if(Math.random()<rdt*.12)k.bob=R(1.2,2.4);}}}   /* the length of road one wave washes over, as in the build above */
  const pe=ents.find(e=>e.player);if(!pe)return;
   const i0=PL.idx,BK=i0>MAR.ba-Math.round(150/SEG)&&i0<MAR.bb+Math.round(250/SEG),on=i0>Z.hyde&&i0<Z.gg0+Math.round(500/SEG)||BK;   /* BK: the stretch of I-80 before Berkeley, where the stormy bay comes up over the viaduct (no field, cows, swell, whales or big fish there) */PL.wash=Math.max(0,(PL.wash||0)-rdt*1.4);
   if(on!==MAR.on||on&&BK!==!!MAR.bk){if(MAR.on){MAR.gust=0;MAR.stk=null;for(const W of MAR.whs||[]){W.st=0;W.g.visible=false;for(const o of W.os)o.x=1e9;}for(const d of MAR.deb){if(d.stk){MAR.gw.add(d.g);d.stk=0;d.g.scale.setScalar(1);}d.on=false;d.g.visible=false;if(d.o)d.o.x=1e9;}for(const w of MAR.waves){w.t=-1;w.g.visible=false;}}   /* clear the road first (also when a reset jumps straight from one stretch to the other) */
@@ -5152,17 +5192,17 @@ function bigfootTick(rdt){const B=BIGF;if(!DRIVE||!Z.sq)return;const pe=ents.fin
   if(B.st===7){   // both huge hands on the side of the truck and a mighty shove: it swerves away across the road and the logs spill off
     lean=.6;if(!B.bang){B.s=L.s+1;for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[-1.45,-sx*.3];}
       if(B.t2>.4){B.bang=1;if(L.act&&!L.spill){L.bt=.7;L.wob=1;L.sw=1.6;L.swd=-B.sd;logSpill(B.sd,false);}sfxThump(clamp(kd*2,.4,1.4));sfxBigStomp(kd);G.shake=Math.max(G.shake,.5*kd);say('BIGFOOT SHOVES THE LOG TRUCK!','LOGS ON THE ROAD',2.6);}}
-    else{for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[-1.2,-sx*.45];}if(B.t2>1.5){B.st=4;B.t2=0;sfxBigfootRoar(clamp(kd*1.8,.3,1));}}}
+    else{for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[-1.2,-sx*.45];}if(B.t2>1.2){B.st=1;B.t=B.t2=0;B.bang=0;sfxBigfootRoar(clamp(kd*1.8,.3,1));}}}   // then he turns to wait for the car at the edge of the road (owner 2026-11-29: he smacks the roof as you go by)
   if(B.st===1){   // stepping out from between the trees, right to the edge of the road
     B.lat=Math.max(.6,B.lat-rdt*8);run=B.lat>.6?.5:0;
     if(!B.said&&cd<300){B.said=1;say('BIGFOOT !','OUT OF THE REDWOODS',2.2);}
     if(ds<Math.max(22,Math.abs(pe.v)*.8)){B.st=2;B.t2=0;}else if(B.t>30||ds<-80){B.st=4;B.t2=0;}}
   if(B.st===2){   // both fists up, then BANG: he hammers them down on the car as it goes by (a thump and a jolt; the car is not touched in the game)
-    lean=.25;B.lat=Math.max(.2,B.lat-rdt*3);
+    lean=.35;B.lat=Math.max(-1.4,B.lat-rdt*4);   // leaning out over the road
     if(!B.bang){for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[-2.9,-sx*.15];}
-      if(ds<4||B.t2>1.6){B.bang=1;B.tb=B.t2;sfxThump(1.6);sfxBigStomp(.7);G.shake=Math.max(G.shake,.9);}}
+      if(ds<4||B.t2>1.6){B.bang=1;B.tb=B.t2;sfxThump(1.8);sfxBigStomp(.8);G.shake=Math.max(G.shake,1.1);PL.bump=Math.max(PL.bump||0,1.4);B.rs=1.4;say('WHAM!','BIGFOOT SMACKS THE ROOF',1.8);}}   // the fists come down on the roof: a big thump, the car squats on its springs and the roof caves in for a moment
     else{const d=B.t2-B.tb;lean=.55;for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[d<.22||(d>.3&&d<.5)?-.55:-1.9,-sx*.2];}
-      if(B.bang===1&&d>.3){B.bang=2;sfxThump(1.1);G.shake=Math.max(G.shake,.6);}
+      if(B.bang===1&&d>.3){B.bang=2;sfxThump(1.3);G.shake=Math.max(G.shake,.7);PL.bump=Math.max(PL.bump||0,.8);B.rs=Math.max(B.rs||0,1);}
       if(d>1){B.st=3;B.t2=0;sfxBigfootRoar(clamp(kd*1.6,.3,1));}}}
   if(B.st===3){   // the chase: pounds along the edge of the road after you
     run=1;face=1;lean=.25;B.s+=15*rdt;if(B.s>pe.s-12)B.s=Math.max(B.s-15*rdt,pe.s-12);B.lat=Math.min(2.5,B.lat+rdt);
@@ -5173,6 +5213,7 @@ function bigfootTick(rdt){const B=BIGF;if(!DRIVE||!Z.sq)return;const pe=ents.fin
     else if(tt<4){for(let k=0;k<2;k++){const sx=k?1:-1,bt=Math.sin(tt*13+k*Math.PI);A[k]=[-1.15-.15*bt,-sx*(.55+.25*Math.max(0,bt))];}
       const nb=Math.floor(tt*13/Math.PI);if(nb!==B.nb){B.nb=nb;sfxThump(clamp(kd*2,.15,1));}}
     else B.st=5;}
+  if(B.rs>0&&hero&&hero.canopy&&!hero.wreck){B.rs=Math.max(0,B.rs-rdt);const cy=(hero.M.cy||1)*(1-.22*Math.min(1,B.rs/.9)),c=hero.canopy;c.scale.y=cy;c.position.y=CYB*(1-cy);}   // the roof springs back after the smack
   if(B.st===5&&(ds<-700||i>Z.sq||i<Z.gg1)){B.st=0;g.visible=false;return;}
   // place him at the edge of the road, feet on it (road height there), turning towards the car (or along the road while chasing)
   const j=wrapI(Math.floor(B.s/SEG)),w=RW+XW[j],V=at(B.s,B.sd*(w+B.lat),0,B.V);
@@ -5420,7 +5461,7 @@ function hydMosq3(rdt,pe){const M=HMQ,H_=HYI,k=H_.k,ip=k.g.position,T_=M.T,HG=11
 const HYI={k:null,on:0,armed:1,V:new THREE.Vector3(),D:new THREE.Vector3()};
 function hydIguTick(rdt){const H_=HYI;if(!DRIVE)return;const i=PL.idx,m_=x=>Math.round(x/SEG),pe=ents.find(e=>e.player);if(!pe)return;
   if(i<Z.hyde-m_(40)||i>Z.gg0)H_.armed=1;
-  if(!H_.on){if(H_.armed&&G.state==='race'&&i>=Z.hyde-m_(30)&&i<Z.hyde+m_(80)){if(!H_.k){H_.k=bigIguMk();H_.k.g.scale.setScalar(9);H_.k.g.rotation.order='YXZ';}const k=H_.k,s=pe.s+55,j=wrapI(Math.floor(s/SEG));
+  if(!H_.on){if(H_.armed&&G.state==='race'&&i>=Z.hyde-m_(30)&&i<Z.hyde+m_(80)){if(!H_.k){H_.k=bigIguMk();H_.k.g.scale.setScalar(10.5);H_.k.g.rotation.order='YXZ';}const k=H_.k,s=pe.s+55,j=wrapI(Math.floor(s/SEG));
       Object.assign(H_,{on:1,armed:0,t:0,st:0,s,lat:-(edgeAt[j]+7),ph:0,y:null,sp:0,vy:0,v:8,mq:0});k.b.rotation.set(0,0,0);k.g.visible=true;NOGY=1;off(j,-(edgeAt[j]+1),1,V);for(let q=0;q<16;q++)puff(V,R(-3,3),R(1,4),R(-3,3),3,9,R(1.2,2),.5,0x8a7e70);NOGY=0;sfxCrunch(.7);}return;}
   const k=H_.k,V_=H_.V;H_.t+=rdt;let v=0;
   if(G.state!=='race'||H_.t>150||i>Z.gg0){H_.on=0;k.g.visible=false;return;}
@@ -5912,15 +5953,39 @@ function lakeBuild(){const L=LAKE,g=new THREE.Group(),D2=THREE.DoubleSide,A=(geo
   for(let k=0;k<70;k++){const a=R(0,6.28),r=R(7,40),h=R(1.5,5),w=A(new THREE.BoxGeometry(.05,h,.25).translate(0,h/2,0),wm[k%2],Math.cos(a)*r,-9,Math.sin(a)*r);w.rotation.y=R(0,3);L.weed.push(w);}   // weed swaying up off the bottom
   for(let k=0;k<26;k++){const a=R(0,6.28),r=R(3,45),o=A(new THREE.DodecahedronGeometry(R(.6,2),0),rk,Math.cos(a)*r,-9,Math.sin(a)*r);o.rotation.set(R(0,3),R(0,3),R(0,3));}
   // the giant fish: about 6.5 m (a car and a half), dark olive-brown and mottled, pale belly, whiskers, glowing red eyes; its lower jaw drops open (F.jaw), the tail sweeps (F.tail)
-  const F=new THREE.Group(),fm=std({color:0x4a4628,roughness:.65}),fb=std({color:0x8c8458,roughness:.7}),ff=std({color:0x35321c,roughness:.8,side:D2}),sp=std({color:0x2c2a16,roughness:.7}),red=new THREE.MeshBasicMaterial({color:0xff2a10,fog:false}),blk=new THREE.MeshBasicMaterial({color:0x080604,side:THREE.BackSide,fog:false});
+  const wart=canvas(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let k=0;k<420;k++){const x=R(0,w),y=R(0,h),r=R(2,9),gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'#f0f0f0');gr.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r);}},false);wart.wrapS=wart.wrapT=THREE.RepeatWrapping;wart.repeat.set(3,2);
+  const slick=o=>new THREE.MeshPhysicalMaterial({roughness:.3,clearcoat:1,clearcoatRoughness:.12,bumpMap:wart,bumpScale:2.5,...o});   // wet, slimy skin: a glossy coat over warty bumps
+  const F=new THREE.Group(),fm=slick({color:0x4a4628}),fb=slick({color:0x8c8458,bumpScale:1}),ff=std({color:0x35321c,roughness:.8,side:D2}),sp=std({color:0x2c2a16,roughness:.7}),red=new THREE.MeshBasicMaterial({color:0xff2a10,fog:false}),blk=new THREE.MeshBasicMaterial({color:0x080604,side:THREE.BackSide,fog:false});
   A(sg,fm,0,0,0,F).scale.set(1.05,1.2,3.1);A(sg,fb,0,-.45,.3,F).scale.set(.85,.7,2.6);for(let k=0;k<14;k++)A(sg,sp,R(-.6,.6),R(.3,.95),R(-2.4,2),F).scale.set(R(.15,.3),.06,R(.2,.4));   // body, belly, dark blotches
   A(sg,fm,0,.05,2.35,F).scale.set(1,.85,1.15);A(sg,blk,0,-.5,3.05,F).scale.set(.8,.5,.75);   // head; the dark inside of the mouth
   F.jaw=new THREE.Group();F.jaw.position.set(0,-.45,2.1);F.add(F.jaw);A(sg,fb,0,-.05,.85,F.jaw).scale.set(.95,.3,1.15);
   for(const s of[-1,1]){A(sg,red,s*.78,.32,2.85,F).scale.setScalar(.2);const b=A(cyl(.02,.04,1.6,5),fm,s*.6,-.35,3.4,F);b.rotation.set(1.2,0,s*.5);const fn=A(new THREE.BoxGeometry(1,.05,.6),ff,s*1.2,-.45,1.2,F);fn.rotation.z=s*.3;(F.pf||(F.pf=[])).push([fn,s]);}   // red eyes, whiskers, side fins
   A(new THREE.BoxGeometry(.07,.9,1.8),ff,0,1.25,.1,F).rotation.x=-.25;   // the fin on its back
   F.tail=new THREE.Group();F.tail.position.set(0,0,-2.9);F.add(F.tail);A(sg,fm,0,0,-.5,F.tail).scale.set(.55,.7,1.1);A(new THREE.BoxGeometry(.08,2.4,1.3),ff,0,0,-1.7,F.tail);
+  {const wt=slick({color:0x5a5430,bumpScale:1}),sl=new THREE.MeshPhysicalMaterial({color:0xb8c890,roughness:.1,transmission:.4,transparent:true,opacity:.55,clearcoat:1}),tth=std({color:0xd8d0a8,roughness:.4}),gs=new THREE.SphereGeometry(1,10,8);   // more slimy detail
+   for(let k=0;k<46;k++){const z=R(-2.6,2.6),a=R(-1.2,1.2)+(Math.random()<.5?0:Math.PI),o=A(gs,wt,Math.sin(a)*.98*Math.sqrt(1-(z/3.2)**2),Math.cos(a)*1.1*Math.sqrt(1-(z/3.2)**2),z,F);o.scale.setScalar(R(.05,.13));}   // warts and lumps
+   for(let k=0;k<18;k++){const a=(k/17-.5)*2.4,t=A(new THREE.ConeGeometry(.045,R(.18,.32),6),tth,Math.sin(a)*.62,-.36,2.95+Math.cos(a)*.18-.18,F);t.rotation.x=Math.PI;}   // ragged teeth along the upper jaw
+   F.slime=[];for(let k=0;k<12;k++){const len=R(.6,1.8),x=R(-.6,.6),z=R(1.5,3),gr=new THREE.Group();gr.position.set(x,-.7-Math.abs(x)*.2,z);(k<6?F.jaw:F).add(gr);if(k<6)gr.position.set(x*.8,-.2,R(.2,1.6));
+     const pts=[];for(let q=0;q<=6;q++)pts.push(new THREE.Vector3(Math.sin(q)*.04,-len*q/6,0));A(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),12,R(.012,.03),5),sl,0,0,0,gr);
+     const dr=A(gs,sl,0,-len,0,gr);dr.scale.setScalar(R(.04,.08));F.slime.push(gr);}   // strands of slime hanging off the jaw and belly, with a drop at the end
+   for(const s of[-1,1])for(const[y,l]of[[-.25,2.6],[-.55,1.9]]){const pts=[];for(let q=0;q<=8;q++){const t=q/8;pts.push(new THREE.Vector3(s*(.5+t*l*.55),y-t*t*1.1,3.1+t*l*.3));}A(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),16,.03,6),fm,0,0,0,F);}}   // long, drooping barbels
+  F.scale.setScalar(1.8);   // owner 2026-11-29: bigger - about 12 m, nearly three cars
   F.traverse(o=>{if(o.isMesh)o.castShadow=false;});g.add(F);L.F=F;
-  L.ig=[0,1].map(n=>{const k=bigIguMk(1);scene.remove(k.g);k.g.scale.setScalar(.95);k.g.rotation.order='YXZ';k.g.visible=true;g.add(k.g);return Object.assign(k,{n,px:0,pz:0});});   // two marine iguanas, half a car each
+  // weird things in the murk (owner 2026-11-29): a shoal of lantern fish with glowing blue lights down their sides, banded sea snakes, and a few fanged viperfish with lures
+  {const glow=new THREE.MeshBasicMaterial({color:0x7fe8ff,fog:false}),lure=new THREE.MeshBasicMaterial({color:0xc8ff70,fog:false}),dkf=slick({color:0x1a1c20,bumpScale:.5}),gs=new THREE.SphereGeometry(1,12,8),ph=new THREE.SphereGeometry(.018,6,4);
+   const lnm=std({color:0x2a3440,roughness:.45,metalness:.3}),fin=std({color:0x1a2028,roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.8}),eyeM=std({color:0x0a0a0a,roughness:.1}),fs=new THREE.Shape();fs.moveTo(0,0);fs.lineTo(-.12,.07);fs.lineTo(-.1,0);fs.lineTo(-.12,-.07);fs.closePath();
+   const tailG=new THREE.ShapeGeometry(fs).rotateY(Math.PI/2);
+   L.lan=[];for(let k=0;k<22;k++){const f=new THREE.Group();A(gs,lnm,0,0,0,f).scale.set(.035,.06,.2);A(tailG,fin,0,0,-.18,f);const df=A(tailG,fin,0,.06,0,f);df.scale.set(1,.5,.5);df.rotation.x=-.4;   // slim dark body, forked tail, a little back fin
+     for(const sd of[-1,1]){A(gs,eyeM,sd*.026,.018,.14,f).scale.setScalar(.022);for(let q=0;q<7;q++)A(ph,glow,sd*.03,-.03+(q%2)*.012,.12-q*.045,f).scale.setScalar(.7);}A(gs,glow,0,.01,.2,f).scale.setScalar(.01);   // big eyes, rows of glowing photophores, a light on the nose
+     f.scale.setScalar(R(1.2,1.8));g.add(f);L.lan.push({f,a:R(0,6.28),r:R(3,9),y:R(-1.5,3.5),sp:R(.5,.9)*(k%2?1:-1),w:R(0,6)});}
+   const bandA=std({color:0x141414,roughness:.35}),bandB=std({color:0xd8cf8a,roughness:.35});
+   L.sn=[];for(let k=0;k<4;k++){const segs=[];for(let q=0;q<18;q++){const m=A(gs,q%3===0?bandB:bandA,0,0,0);m.scale.setScalar(.09*(q<2?1.1:1-q/26));segs.push(m);}   // sea snakes: black and pale yellow bands, a flat paddle tail
+     const tl=A(gs,bandA,0,0,0);tl.scale.set(.02,.12,.14);segs.push(tl);L.sn.push({segs,a:R(0,6.28),r:R(4,11),y:R(-2,3),sp:R(.25,.45)*(k%2?1:-1),hist:[]});}
+   L.vip=[];for(let k=0;k<3;k++){const f=new THREE.Group();A(gs,dkf,0,0,0,f).scale.set(.12,.16,.5);A(gs,dkf,0,.02,.42,f).scale.set(.11,.13,.16);   // viperfish: long dark body, huge fangs, a lure on a stalk
+     for(const sd of[-1,1])for(const z of[.5,.56]){const t=A(new THREE.ConeGeometry(.012,.16,5),std({color:0xf0eee0,roughness:.3}),sd*.04,-.03,z,f);t.rotation.x=.4;}
+     const st=A(new THREE.CylinderGeometry(.006,.006,.5,4),dkf,0,.32,.4,f);st.rotation.x=.6;A(gs,lure,0,.48,.62,f).scale.setScalar(.04);for(const sd of[-1,1])A(gs,glow,sd*.08,.06,.46,f).scale.setScalar(.025);
+     f.scale.setScalar(R(2.2,3));g.add(f);L.vip.push({f,a:R(0,6.28),r:R(5,10),y:R(0,3),sp:R(.15,.3)*(k%2?1:-1)});}}
+  L.ig=[0,1].map(n=>{const k=bigIguMk(1);scene.remove(k.g);k.g.scale.setScalar(1.8);k.g.rotation.order='YXZ';k.g.visible=true;g.add(k.g);return Object.assign(k,{n,px:0,pz:0});});   // two marine iguanas, nearly a car each (owner 2026-11-29: bigger)
   g.visible=false;scene.add(g);L.g=g;}
 function lakeStart(o){const L=LAKE,pe=ents.find(e=>e.player);if(!L.g)lakeBuild();if(pe)pe.v=0;L.n=(L.n||0)+1;const i=PL.idx;
   L.wy=P[i].y-H[i]+.35+bkY(i,11);   // the water line (the lake's surface follows the banking of the road above it)
@@ -5951,15 +6016,21 @@ function lakeScene(tm){const D=PL.crash,L=LAKE;if(D.ph<1){L.g.visible=false;G.uw
   L.g.visible=true;L.g.position.set(D.wx,L.wy,D.wz);G.uw=sst(u,.1,.6);G.uwCol=L.col;G.uwFar=19;G.uwLt=70;SEA.dome.material.color.setHex(0x7a8448);mcq.visible=false;
   for(const w of L.weed)w.rotation.z=Math.sin(tm*.8+w.position.x)*.12;
   // the fish: out of the murk ahead and to one side, slowly up to the car; then it hangs there, opens its mouth wide, and lunges
-  const a=sst(u,2.2,7.6),lun=sst(u,8.3,9.1),dd=lerp(lerp(34,7.5,a),3,lun),sd=lerp(12,0,a),wob=Math.sin(tm*.7)*1.2*(1-a);
-  F.position.set(c.x-D.wx+fx*dd+sx*(sd+wob),c.y-L.wy+lerp(2.5,.55,a)+lun*.75,c.z-D.wz+fz*dd+sz*(sd+wob));
+  const a=sst(u,2.2,7.6),lun=sst(u,8.3,9.1),dd=lerp(lerp(40,13,a),6.5,lun),sd=lerp(14,0,a),wob=Math.sin(tm*.7)*1.2*(1-a);   // further off than before: the fish is bigger, its head a long way ahead of its middle
+  F.position.set(c.x-D.wx+fx*dd+sx*(sd+wob),c.y-L.wy+lerp(3.5,1.6,a)+lun*.75,c.z-D.wz+fz*dd+sz*(sd+wob));
+  for(const[k,gr]of F.slime.entries())gr.rotation.set(Math.sin(tm*1.1+k)*.18,0,Math.sin(tm*.8+k*2)*.15);
   F.rotation.set(0,Math.atan2(-(fx*dd+sx*sd)+sx*0,-(fz*dd+sz*sd)),0);
   const sw=1.6+lun*3;F.tail.rotation.y=Math.sin(tm*sw)*.35;F.rotation.y+=Math.sin(tm*sw+1.2)*.05;F.jaw.rotation.x=1.05*sst(u,7.7,8.4);for(const[fn,s]of F.pf)fn.rotation.z=s*(.3+Math.sin(tm*2.4)*.25);F.visible=!D.eye;if(L.eye||D.eye)lakeEye(D,u,tm,c,a,lun);
   // two marine iguanas: they swim in close round the car, tails sculling, then drift away on their own
-  for(const k of L.ig){const n=k.n,an=tm*(.45+n*.1)+n*Math.PI,r=u<6?lerp(10,2.6+n*.8,sst(u,.8,4.2)):lerp(2.6+n*.8,32,sst(u,6,10.5)),y=c.y-L.wy+(n?1.4:.5)+Math.sin(tm*.9+n)*.35;
+  for(const k of L.ig){const n=k.n,an=tm*(.45+n*.1)+n*Math.PI,r=u<6?lerp(12,4+n*1.2,sst(u,.8,4.2)):lerp(4+n*1.2,34,sst(u,6,10.5)),y=c.y-L.wy+(n?1.4:.5)+Math.sin(tm*.9+n)*.35;
     const x=c.x-D.wx+Math.cos(an)*r,z=c.z-D.wz+Math.sin(an)*r;k.g.position.set(x,y,z);const vx=x-k.px,vz=z-k.pz;if(vx*vx+vz*vz>1e-6)k.g.rotation.set(0,Math.atan2(vx,vz),0);k.px=x;k.pz=z;
     const ph=tm*4.5+n,K=3.2;for(const sg of k.segs){const zz=sg.z,A_=.05+.22*Math.max(0,.6-zz)/1.9;sg.g.position.x=A_*Math.sin(ph-K*zz);sg.g.rotation.y=Math.atan(-A_*K*Math.cos(ph-K*zz));}   // the tail sweeps side to side
     for(const lg of k.legs){lg.g.rotation.y=-lg.f*.2-.9*lg.s*(lg.f>0?.4:1);lg.g.rotation.z=lg.s*.3;}}   // legs tucked back along the body
+  {const ox=c.x-D.wx,oy=c.y-L.wy,oz=c.z-D.wz;   // the lantern fish, sea snakes and viperfish drifting round the car
+   for(const q of L.lan){const an=q.a+tm*q.sp*.25,sg=Math.sign(q.sp),x=ox+Math.cos(an)*q.r,z=oz+Math.sin(an)*q.r,y=oy+q.y+Math.sin(tm*1.3+q.w)*.3;q.f.position.set(x,y,z);q.f.rotation.y=Math.atan2(-Math.sin(an)*sg,Math.cos(an)*sg);q.f.rotation.z=Math.sin(tm*6+q.w)*.08;}
+   for(const sn of L.sn){const an=sn.a+tm*sn.sp,hx=ox+Math.cos(an)*sn.r,hz=oz+Math.sin(an)*sn.r,hy=oy+sn.y+Math.sin(tm*.6+sn.a)*.8,dx=-Math.sin(an)*Math.sign(sn.sp),dz=Math.cos(an)*Math.sign(sn.sp);
+     sn.segs.forEach((m,q)=>{const back=q*.17,w=Math.sin(tm*5-q*.7)*.22*Math.min(1,q/4);m.position.set(hx-dx*back+dz*w,hy-Math.min(q,8)*.0,hz-dz*back-dx*w);});}
+   for(const v of L.vip){const an=v.a+tm*v.sp,x=ox+Math.cos(an)*v.r,z=oz+Math.sin(an)*v.r;v.f.position.set(x,oy+v.y+Math.sin(tm*.5+v.a)*.4,z);v.f.rotation.y=Math.atan2(-Math.sin(an)*Math.sign(v.sp),Math.cos(an)*Math.sign(v.sp));}}
   if(u<9&&Math.random()<.35){NOGY=1;V.set(c.x+R(-1.8,1.8),c.y+R(0,1),c.z+R(-1.8,1.8));puff(V,R(-.2,.2),R(.5,1.3),R(-.2,.2),R(.04,.08),R(.08,.15),R(1.4,2.4),.6,0xd6e2b0);NOGY=0;}}
 // Off the Richmond-San Rafael bridge (owner 2026-11-23): no manatee dive here. The car goes over the rail and down into the murky bay, the lake's under-water scene
 // (lakeStart/lakeTick, src 'rsr'), but it is the one-eyed monster who looms out of the murk: his huge glowing eye comes up close to peer at the car, head tilting,
