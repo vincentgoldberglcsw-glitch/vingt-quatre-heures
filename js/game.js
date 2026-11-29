@@ -2007,14 +2007,14 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
     if(o.bare){put(g,X(L(60)),YT(0),PI/2,()=>{tag(g,36,7,'S - 917','#ecebe4','#202224',5);g.strokeStyle='#202224';g.lineWidth=.5;g.strokeRect(-18,-3.5,36,7);});   // slim plate on the nose, little Porsche crest behind it
       put(g,X(L(150)),YT(0),PI/2,()=>{g.fillStyle='#b8943c';g.beginPath();g.moveTo(-6,-7);g.lineTo(6,-7);g.lineTo(6,1.5);g.quadraticCurveTo(5.5,6,0,8);g.quadraticCurveTo(-5.5,6,-6,1.5);g.closePath();g.fill();
         g.fillStyle='#b3241c';g.fillRect(-4.6,-5.6,4.2,2.8);g.fillRect(.4,.4,4.2,2.8);g.fillStyle='#141414';g.fillRect(.4,-5.6,4.2,2.8);g.fillRect(-4.6,.4,4.2,2.8);g.fillStyle='#e3b63a';g.fillRect(-1.8,-2.4,3.6,3.6);});}
-    else{put(g,X(L(186)),YT(0),PI/2,()=>disc(g,20,o.num,26));   // race number on the nose
+    else if(!m.cls){put(g,X(L(186)),YT(0),PI/2,()=>disc(g,20,o.num,26));   // race number on the nose (the classic cars carry no numbers or stickers)
       sides((sd,r)=>put(g,X(-.12),YS(sd,.12),r,()=>disc(g,19,o.num,24)));}   // and on each door
     if(o.logos==='shell'){put(g,X(L(262)),YT(0),PI/2,()=>{tag(g,36,10,'Shell','#f3efe2','#c4231a',8);g.fillStyle='#f3efe2';g.font='900 6px Arial';g.textAlign='center';g.fillText('PORSCHE',0,-10);});
       sides((sd,r)=>{put(g,X(.5),YS(sd,-.15),r,()=>tag(g,24,8,'Shell','#f3efe2','#c4231a',7));put(g,X(.05),YS(sd,-.55),r,()=>tag(g,62,10,'PORSCHE','#c4281c','#f3efe2',8.5));});}
     if(o.logos==='gulf'){const badge=s=>()=>{g.fillStyle='#1c2f55';g.beginPath();g.arc(0,0,9*s,0,7);g.fill();g.fillStyle='#e0612a';g.beginPath();g.arc(0,0,7.5*s,0,7);g.fill();g.fillStyle='#1c2f55';g.font=`900 ${5.5*s}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('Gulf',0,.4*s);};
       put(g,X(L(262)),YT(0),PI/2,badge(1));sides((sd,r)=>put(g,X(-.44),YS(sd,.12),r,badge(.9)));}
-    else if(!o.logos&&!o.bare)sides((sd,r)=>{put(g,X(.5),YS(sd,.05),r,()=>tag(g,24,8,'HUILES','#f2ead2','#a3301f',6));put(g,X(.5),YS(sd,-.3),r,()=>tag(g,24,8,'PNEUS','#e3b63a','#111',6));put(g,X(-.62),YS(sd,.05),r,()=>tag(g,24,8,'BOUGIES','#1f4f8a','#f2ead2',6));});
-    if(!o.bare)[[.8,250,'HUILES','#f2ead2','#a3301f'],[-.8,250,'PNEUS','#e3b63a','#111'],[.83,292,'BOUGIES','#1f4f8a','#f2ead2'],[-.83,292,'FREINS','#f2ead2','#111']].forEach(([la,y,t,bg,fg])=>put(g,X(L(y)),YT(la),PI/2,()=>tag(g,17,6,t,bg,fg,4.5)));
+    else if(!o.logos&&!o.bare&&!m.cls)sides((sd,r)=>{put(g,X(.5),YS(sd,.05),r,()=>tag(g,24,8,'HUILES','#f2ead2','#a3301f',6));put(g,X(.5),YS(sd,-.3),r,()=>tag(g,24,8,'PNEUS','#e3b63a','#111',6));put(g,X(-.62),YS(sd,.05),r,()=>tag(g,24,8,'BOUGIES','#1f4f8a','#f2ead2',6));});
+    if(!o.bare&&!m.cls)[[.8,250,'HUILES','#f2ead2','#a3301f'],[-.8,250,'PNEUS','#e3b63a','#111'],[.83,292,'BOUGIES','#1f4f8a','#f2ead2'],[-.83,292,'FREINS','#f2ead2','#111']].forEach(([la,y,t,bg,fg])=>put(g,X(L(y)),YT(la),PI/2,()=>tag(g,17,6,t,bg,fg,4.5)));
     g.fillStyle='#0d0e0f';if(p9)for(const s of[-1,1])topPoly(g,[[s*.66,L(268)],[s*.74,L(268)],[s*.72,L(306)],[s*.68,L(306)]],2);   // vents on the front wings
     if(p9)for(let y=792;y<980;y+=11){const z=L(y);if(z<m.zR+.12)break;g.fillRect(X(z),YT(.34),.02*kx,YT(.05)-YT(.34));g.fillRect(X(z),YT(-.05),.02*kx,YT(-.34)-YT(-.05));}   // engine-cover slats
     if(p9)for(const s of[-1,1])for(let y=742;y<800;y+=9){const z=L(y);g.fillRect(X(z),Math.min(YT(s*.68),YT(s*.86)),.018*kx,Math.abs(YT(s*.86)-YT(s*.68)));}
