@@ -50,8 +50,8 @@ The original single-file version of the game is kept, untouched and playable, in
 - I-80 south on a viaduct: the Berkeley hills and the campanile on the left, Emeryville, Oakland, then the Webster Tube back to Alameda, Buena Vista Ave, Grand St and home.
 
 **Cars:**
-- Racing: Porsche 917 (1969), 917K, 917LH, 917LH Aluminium, Ferrari 512 S, Ford GT40, Ferrari 250 LM.
-- Classic: BMW M1, Porsche 904, Maserati Ghibli, Ferrari 512 BB.
+- Racing: Porsche 917 (1969), 917K, 917LH, 917LH Aluminium, Ferrari 512 S, Ford GT40.
+- Classic: BMW M1, Porsche 904, Ferrari 250 LM, Maserati Ghibli, Ferrari 512 BB.
 - Each has three colour schemes.
 
 **Weather:** sun (a heatwave: melting tyres, wildfires), overcast, rain (with lightning), hail, snow. Each changes grip.
