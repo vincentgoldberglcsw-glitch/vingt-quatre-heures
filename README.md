@@ -50,7 +50,7 @@ The original single-file version of the game is kept, untouched and playable, in
 - I-80 south on a viaduct: the Berkeley hills and the campanile on the left, Emeryville, Oakland, then the Webster Tube back to Alameda, Buena Vista Ave, Grand St and home.
 
 **Cars:**
-- Racing: Porsche 917 (1969), 917K, 917LH, Ferrari 512 S, Ford GT40 Spyder.
+- Racing: Porsche 917 (1969), 917K, 917LH, 917LH Aluminium, Ferrari 512 S, Ford GT40, Ferrari 250 LM.
 - Classic: BMW M1, Porsche 904, Maserati Ghibli, Ferrari 512 BB.
 - Each has three colour schemes.
 
@@ -104,7 +104,7 @@ On a phone or tablet (touch screen, held sideways): drag left or right in the le
 - The player's car: `playerUpdate()` hands the car's speed to `stepVehicle()` in the car's own frame each time and takes back position, heading and speed, so walls, bumps and other cars can still push it between steps. `window.__test.VS` is the live vehicle state; `__test.dyn()` the current car's numbers.
 - The track is a closed spline sampled into `P[]` (points), `T[]` (tangents), `Nn[]` (left normals), about 2 m apart. `H[]` is road height and `XW[]` extra half-width (free drive only). `off(i, lateral, heightAboveRoad)` and `at(s, lateral, heightAboveRoad)` place things; `ribbon(...)` builds strips along the road and accepts functions for offsets and heights.
 - `DRIVE` is true for the Alameda free drive (`?mode=drive`). The loop is built by `buildRoute()` (a turtle: S straight, L/R turns, M marks a named point). `Z` holds those marks as track indices (`start`, `paru`, `central`, `wilma`, `tu0`/`tu1`, `detour`, `toll`, `b0`/`b1`, `hyde`, `marina`, `gg0`/`gg1`, `sq`, `rb0`/`rb1`, `shane`, `i80`, `wt1`/`wt0`, `bv`) and scenery is placed relative to them. Static scenery is merged by `bakeStatic()` and culled beyond 3 km; dynamic things (traffic, cable car, train, hawks) live in the extras block near `extrasTick()`.
-- URL options for testing: `?auto=1` skips the home screen, `&drive=1` autopilot, `&cam=0..3`, `&wx=sun|overcast|rain|hail|snow`, `&model=k|o|lh|f512|gt40|m1|p904|ghibli|bb`, `&t=<hour>`, `&mode=drive`, `&go=1` (skip the track choice).
+- URL options for testing: `?auto=1` skips the home screen, `&drive=1` autopilot, `&cam=0..3`, `&wx=sun|overcast|rain|hail|snow`, `&model=k|o|lh|f512|gt40|lm250|m1|p904|ghibli|bb`, `&t=<hour>`, `&mode=drive`, `&go=1` (skip the track choice).
 - `window.__test` exposes `step(n)`, `autopilot(n)`, `goto(index)`, `startDrive()`, and the game state (`G`, `PL`, `ents`, `Z`) for scripted checks.
 - Large edits were made by replacing exact marker strings; always check the browser console after a change, since one stray comment on a shared line can swallow code.
 - Marina Blvd (`MAR`, `marinaTick()`): the turn radius is `MR`; Hyde St and the Marina straight are each shortened by `MR-60` so the Golden Gate does not move, and the Marina is georeferenced at the old corner. `marinaTick` runs per frame, not in `sim()`, so scripted tests call `__MAR.tick(1/60)` after each `__test.autopilot(1)` (and set `__MAR.hold=true` to stop the frame loop moving the waves). `PL.wash` (0..1) is the wave on the car, read in `playerUpdate()`.

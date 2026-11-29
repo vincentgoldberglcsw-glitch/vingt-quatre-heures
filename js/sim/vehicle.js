@@ -49,6 +49,7 @@ const SPEC = {
   lhs:    { m: 925,  hp: 620, cla: 0.98, wf: 0.42, mu: 1.43, h: 0.37 },   // bare-aluminium long tail: a little less downforce and grip
   f512:   { m: 940,  hp: 610, cla: 1.45, wf: 0.43, mu: 1.45, h: 0.38 },
   gt40:   { m: 1060, hp: 430, cla: 0.60, wf: 0.44, mu: 1.42, h: 0.40 },
+  lm250:  { m: 920,  hp: 320, cla: 0.35, wf: 0.43, mu: 1.40, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
   m1:     { m: 1420, hp: 277, cla: 0.18, wf: 0.44, mu: 1.12, h: 0.47 },
   p904:   { m: 760,  hp: 180, cla: 0.10, wf: 0.44, mu: 1.12, h: 0.44 },
   ghibli: { m: 1650, hp: 330, cla: 0.05, wf: 0.52, mu: 1.08, h: 0.52 },
