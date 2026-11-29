@@ -4474,10 +4474,13 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),lr=(()=>{let s=4471;return()=>(s=(s*1680
     G1.add(g);return {g,legs,nk,tl};};
   for(let k=0;k<12;k++){const grp=k%3,i=Math.round(lerp(a,b,[.22,.5,.78][grp])+LR(-30,30)),lat=edgeAt[i]+LR(5,26),V=off(i,lat,0),c=cow(cowMs[lr()*cowMs.length|0]);
     const sc=LR(.9,1.08);c.g.scale.setScalar(sc);Object.assign(c,{x:V.x,y:V.y+.06,z:V.z,x0:V.x,z0:V.z,h:LR(0,6.283),dh:0,st:'graze',tm:LR(1,9),th:1.2,ph:lr()*6.283,yw:0});MAR.cows.push(c);}
-  // the extra-large iguana: some 35 m long, lying out in the middle of the field among the cows. It swings its tail, turns its head to watch the car go by,
-  // bobs its head now and then and every so often takes a few slow steps round to face another way (MAR.xig, read in marinaTick)
-  {const i=Math.round(lerp(a,b,.4)),V=off(i,edgeAt[i]+52,0),k=bigIguMk();scene.remove(k.g);G1.add(k.g);k.g.visible=true;k.g.scale.setScalar(15);k.g.rotation.order='YXZ';
-   k.g.position.set(V.x,V.y+.05,V.z);MAR.xig=Object.assign(k,{i,h:yaw(i)+Math.PI*.75,th:yaw(i)+Math.PI*.75,ph:0,t:0,bob:0,walk:0,cd:LR(6,12)});k.g.rotation.y=MAR.xig.h;}
+  // the giant iguana (owner 2026-11-29: even bigger, about 60 m long, some thirteen cars), lying out in the field among the cows well back from the road. It swings its tail,
+  // bobs its head and now and then takes a few slow steps round. When a car comes along Marina Blvd it turns to the road and scuttles over until its head is
+  // poking out just past the edge of the road, low and curious, tilting to follow the car by; once the car has gone it backs off into the field again (MAR.xig, marinaTick)
+  {const i=Math.round(lerp(a,b,.4)),n=Nn[i],nl=Math.hypot(n.x,n.z)||1,V=off(i,edgeAt[i]+82,0),k=bigIguMk();scene.remove(k.g);G1.add(k.g);k.g.visible=true;k.g.scale.setScalar(26);k.g.rotation.order='YXZ';
+   k.g.position.set(V.x,V.y+.05,V.z);const nx=n.x/nl,nz=n.z/nl,fh=Math.atan2(-nx,-nz);   // fh: the heading that faces the road
+   MAR.xig=Object.assign(k,{i,nx,nz,fh,hx:V.x,hz:V.z,y:V.y+.05,h:fh+Math.PI*.6,th:fh+Math.PI*.6,ph:0,t:0,bob:0,walk:0,cd:LR(6,12),mode:0});k.g.rotation.y=k.h;
+   k.g.updateMatrixWorld(true);const hp=k.segs[0].g.getWorldPosition(new THREE.Vector3());k.reach=Math.abs((hp.x-V.x)*Math.sin(k.h)+(hp.z-V.z)*Math.cos(k.h))+.35*26;}   // how far the snout is ahead of the body's middle
   // the sea wall: a plain concrete wall just beyond the lamps, with the water lapping high against it
   const concM=std({color:0x8c8a84,roughness:.95,side:D2}),w0=i=>-(edgeAt[i]+.6),w1=i=>-(edgeAt[i]+1.3);
   add(ribbon(w0,w0,0,1.05,concM,8,a,b));add(ribbon(w0,w1,1.05,1.05,concM,8,a,b));add(ribbon(w1,w1,-1,1.05,concM,8,a,b));
@@ -4552,12 +4555,25 @@ function marSpawn(big,s,lat,kind){let d=null;for(const q of MAR.deb)if((q.kind==
   Object.assign(d,{on:true,i,age:0,life:R(55,120),flop:d.kind==='fish'?R(3,9):d.kind==='big'?R(4,7):0,ph:Math.random()*6,fly:false});if(d.o){d.o.x=d.g.position.x;d.o.z=d.g.position.z;}return d;}
 MAR.tick=rdt=>marinaTick(rdt);MAR.stick=d=>marStick(d);   /* for scripted tests: the autopilot only steps sim(), and this runs per frame */
 function marinaTick(rdt){if(!DRIVE||!MAR.g)return;const LW=40;
-  {const k=MAR.xig;if(k&&MAR.g.visible){k.t+=rdt;k.cd-=rdt;if(k.cd<=0&&!k.walk){k.walk=R(3,5);k.th=k.h+R(-1.2,1.2);k.cd=R(10,18);}   // the extra-large iguana in the field
-    if(k.walk>0){k.walk=Math.max(0,k.walk-rdt);k.h+=(k.th-k.h)*clamp(rdt*.6,0,1);k.ph+=rdt*1.6;const sp=1.6*rdt;k.g.position.x+=Math.sin(k.h)*sp;k.g.position.z+=Math.cos(k.h)*sp;k.g.rotation.y=k.h;}
-    else k.ph+=rdt*.25;iguGait(k,k.walk>0?1:.35);
-    const hx=PL.x-k.g.position.x,hz=PL.z-k.g.position.z,want=clamp(((Math.atan2(hx,hz)-k.h+Math.PI*3)%(Math.PI*2))-Math.PI,-.9,.9),hd=k.segs[0].g;   // the head turns to follow the car when it is near
-    const near=hx*hx+hz*hz<140*140;k.look=(k.look||0)+((near?want:0)-(k.look||0))*clamp(rdt*1.5,0,1);hd.rotation.y+=k.look;
-    if(k.bob>0){k.bob-=rdt;hd.rotation.x=-Math.max(0,Math.sin(k.t*5))*.25;}else{hd.rotation.x*=.9;if(Math.random()<rdt*.12)k.bob=R(1.2,2.4);}}}   /* the length of road one wave washes over, as in the build above */
+  {const k=MAR.xig;if(k&&MAR.g.visible){k.t+=rdt;k.cd-=rdt;const g=k.g.position,di=PL.idx-k.i,M_=x=>Math.round(x/SEG),ang=x=>((x+Math.PI*3)%(Math.PI*2))-Math.PI;   // the giant iguana in the field
+    const P0=P[k.i],tgx=P0.x+k.nx*(edgeAt[k.i]+3.5+k.reach),tgz=P0.z+k.nz*(edgeAt[k.i]+3.5+k.reach);   // where its middle stands when its head pokes out over the edge of the road
+    if(k.mode===0&&di>-M_(240)&&di<M_(20)){k.mode=1;k.walk=0;k.said=0;}   // a car coming: over to the road
+    if(k.mode>=1&&k.mode<3&&(di>M_(70)||di<-M_(320))){k.mode=3;}   // gone by: back into the field
+    let mv=0;
+    if(k.mode===1||k.mode===2||k.mode===3){const back=k.mode===3,tx=back?k.hx:tgx,tz=back?k.hz:tgz,dx=tx-g.x,dz=tz-g.z,d=Math.hypot(dx,dz);
+      k.h+=ang(k.fh-k.h)*clamp(rdt*(back?1.2:2.2),0,1);k.g.rotation.y=k.h;   // it faces the road, coming and going (it backs away)
+      if(d>.6){const sp=Math.min(d,(back?5:14)*rdt);g.x+=dx/d*sp;g.z+=dz/d*sp;mv=1;k.ph+=rdt*(back?-2.2:4.2);}
+      else if(k.mode===1){k.mode=2;if(!k.said){k.said=1;sfxCurious(.8);say('THE GIANT IGUANA','HAS A GOOD LOOK AT YOU',2);}}
+      else if(k.mode===3){k.mode=0;k.cd=LR(4,8);}}
+    else{if(k.cd<=0&&!k.walk){k.walk=R(3,5);k.th=k.h+R(-1.2,1.2);k.cd=R(10,18);}   // at rest in the field: now and then a few slow steps round
+      if(k.walk>0){k.walk=Math.max(0,k.walk-rdt);k.h+=(k.th-k.h)*clamp(rdt*.6,0,1);k.ph+=rdt*1.6;const sp=1.6*rdt;g.x+=Math.sin(k.h)*sp;g.z+=Math.cos(k.h)*sp;k.g.rotation.y=k.h;mv=1;}}
+    if(!mv)k.ph+=rdt*.25;iguGait(k,mv?1:.35);g.y=k.y;
+    const hx=PL.x-g.x,hz=PL.z-g.z,want=clamp(ang(Math.atan2(hx,hz)-k.h),-.9,.9),hd=k.segs[0].g,poke=k.mode===2?1:0;   // the head turns to follow the car
+    const near=hx*hx+hz*hz<260*260;k.look=(k.look||0)+((near?want:0)-(k.look||0))*clamp(rdt*1.5,0,1);hd.rotation.y+=k.look;
+    k.pk=(k.pk||0)+(poke-(k.pk||0))*clamp(rdt*1.8,0,1);   // poking: the head down low and stretched out, cocked to one side and then the other, curious
+    hd.rotation.z=k.pk*Math.sin(k.t*.9)*.28;hd.position.z=k.segs[0].z+k.pk*.12;
+    if(k.pk>.05)hd.rotation.x=k.pk*(.22+Math.sin(k.t*1.7)*.06);
+    else if(k.bob>0){k.bob-=rdt;hd.rotation.x=-Math.max(0,Math.sin(k.t*5))*.25;}else{hd.rotation.x*=.9;if(Math.random()<rdt*.12)k.bob=R(1.2,2.4);}}}   /* the length of road one wave washes over, as in the build above */
  const pe=ents.find(e=>e.player);if(!pe)return;
   const i0=PL.idx,BK=i0>MAR.ba-Math.round(150/SEG)&&i0<MAR.bb+Math.round(250/SEG),on=i0>Z.hyde&&i0<Z.gg0+Math.round(500/SEG)||BK;   /* BK: the stretch of I-80 before Berkeley, where the stormy bay comes up over the viaduct (no field, cows, swell, whales or big fish there) */PL.wash=Math.max(0,(PL.wash||0)-rdt*1.4);
   if(on!==MAR.on||on&&BK!==!!MAR.bk){if(MAR.on){MAR.gust=0;MAR.stk=null;for(const W of MAR.whs||[]){W.st=0;W.g.visible=false;for(const o of W.os)o.x=1e9;}for(const d of MAR.deb){if(d.stk){MAR.gw.add(d.g);d.stk=0;d.g.scale.setScalar(1);}d.on=false;d.g.visible=false;if(d.o)d.o.x=1e9;}for(const w of MAR.waves){w.t=-1;w.g.visible=false;}}   /* clear the road first (also when a reset jumps straight from one stretch to the other) */
@@ -5604,8 +5620,8 @@ function tnkBuild(){const K=TNK,hullM=std({color:0x2a2c30,roughness:.7}),redM=st
     g.visible=false;scene.add(g);return g;};
   K.bow=half(1);K.stern=half(-1);K.b={};beetleBuild(K.b);K.C=new THREE.Vector3();K.u=new THREE.Vector3();K.v=new THREE.Vector3();
   K.slick=new THREE.Mesh(new THREE.RingGeometry(.55,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x0c0b0a,transparent:true,opacity:0,depthWrite:false}));K.slick.visible=false;scene.add(K.slick);}
-function tnkStart(small){const K=TNK,pe=ents.find(e=>e.player);if(!pe)return;if(!K.bow)tnkBuild();K.on=1;K.armed=0;K.t=0;K.hit=0;K.pa=0;K.roar=0;K.small=small?1:0;K.W=small?.25:null;   // small: the toll-plaza version, out on the rough sea there (its water is at road level)
-  const s0=pe.s+(small?700:900);let ok=null;for(const[ds,la]of small?[[0,330],[0,280],[80,400],[-80,300],[150,460],[0,250]]:[[0,215],[40,190],[-40,240],[0,280],[0,330],[80,400]]){   // (owner 2026-11-23: off San Quentin it breaks a little closer in to the bridge)
+function tnkStart(small){const K=TNK,pe=ents.find(e=>e.player);if(!pe)return;if(!K.bow)tnkBuild();K.on=1;K.armed=0;K.t=0;K.hit=0;K.pa=0;K.roar=0;K.p2=0;K.roar2=0;K.small=small?1:0;K.W=small?.25:null;   // small: the toll-plaza version, out on the rough sea there (its water is at road level)
+  const s0=pe.s+(small?700:900);let ok=null;for(const[ds,la]of small?[[0,330],[0,280],[80,400],[-80,300],[150,460],[0,250]]:[[0,120],[40,110],[-40,135],[0,150],[0,185],[80,220]]){   // (owner 2026-11-29: much closer in to the road, about 120 m out)
   at(s0+ds,la,0,K.v);if(Terrain.landAt(K.v.x,K.v.z)<.2&&Terrain.landAt(K.v.x+60,K.v.z)<.2&&Terrain.landAt(K.v.x-60,K.v.z)<.2&&Terrain.landAt(K.v.x,K.v.z+60)<.2&&Terrain.landAt(K.v.x,K.v.z-60)<.2){ok=[ds,la];break;}}
   if(!ok)ok=[0,330];at(s0+ok[0],ok[1],0,K.C);const i=wrapI(Math.round((s0+ok[0])/SEG));K.ry=yaw(i)+.45;K.u.set(Math.sin(K.ry),0,Math.cos(K.ry));
   // the beetle stands on the far side of the ship from the road, facing it
@@ -5621,13 +5637,18 @@ function tnkTick(rdt){const K=TNK;if(!DRIVE||!Z.rb0)return;const i=PL.idx,m_=x=>
   if(!K.on)return;if(G.state!=='race'){tnkOff();return;}
   K.t+=rdt;const t=K.t,b=K.b,g=b.g,W=K.W??TNK.wat,V=K.v;
   // him: rise 0-6 s, both arms up 5-7.6, the claw slams at 8.1, then down again from 10.5
-  const rise=sst(t,0,6)*(1-sst(t,10.5,16));g.position.set(K.bp[0],W-112+109*rise+Math.sin(t*1.6)*.8,K.bp[1]);g.rotation.set(0,K.byaw,Math.sin(t*.8)*.04);g.visible=rise>0;
-  b.T.rotation.x=.38+Math.sin(t*1.3)*.03-.25*sst(t,5,7.4)*(1-sst(t,7.6,8.1));b.H.rotation.y=Math.sin(t*.6)*.1;b.A2.rotation.x=-.55-2.2*sst(t,5,7.4)*(1-sst(t,9,10.5));g.updateMatrixWorld(true);
+  if(!K.small&&t>=12.6&&!K.p2){K.p2=1;const pe=ents.find(e=>e.player);let ok=null;   // (owner 2026-11-29) after the blast he ducks under, and comes up again round on the RIGHT of the road, ahead of the car
+    for(const[ds,la]of[[260,-110],[300,-125],[230,-140],[340,-105],[280,-170],[380,-150]]){at(pe.s+ds,la,0,V);const L=Terrain.landAt;if(L(V.x,V.z)<.2&&L(V.x+40,V.z)<.2&&L(V.x-40,V.z)<.2&&L(V.x,V.z+40)<.2&&L(V.x,V.z-40)<.2){ok=[ds,la];break;}}
+    if(!ok)ok=[280,-130];at(pe.s+ok[0],ok[1],0,V);K.bp2=[V.x,V.z];at(pe.s+ok[0]-30,0,0,V);K.byaw2=Math.atan2(V.x-K.bp2[0],V.z-K.bp2[1]);b.rt=[13.1,14.6];}
+  const two=!K.small&&t>=12.6,rise=K.small?sst(t,0,6)*(1-sst(t,10.5,16)):two?sst(t,13.1,16.8)*(1-sst(t,24,28.5)):sst(t,0,6)*(1-sst(t,10.5,12.6));   // he ducks under fast (10.5-12.6 s), then rises on the right (13-17), stays, and goes down (24-28.5)
+  const bpx=two?K.bp2[0]:K.bp[0],bpz=two?K.bp2[1]:K.bp[1];g.position.set(bpx,W-112+109*rise+Math.sin(t*1.6)*.8,bpz);g.rotation.set(0,two?K.byaw2:K.byaw,Math.sin(t*.8)*.04);g.visible=rise>0;
+  b.T.rotation.x=.38+Math.sin(t*1.3)*.03-.25*sst(t,5,7.4)*(1-sst(t,7.6,8.1));b.H.rotation.y=Math.sin(t*.6)*.1;b.A2.rotation.x=-.55-2.2*sst(t,5,7.4)*(1-sst(t,9,10.5))-(K.small?0:1.8*sst(t,15.6,17.6)*(1-sst(t,21.5,23.5)));if(!K.small&&t>13)b.T.rotation.x-=.2*sst(t,15.6,17.6)*(1-sst(t,21.5,23.5));g.updateMatrixWorld(true);   /* round on the right: he rears up, both arms high */
   const A=b.A;if(t<7.6)A.quaternion.slerpQuaternions(b.qr,b.qw,sst(t,5,7.4));
   else if(t<10.5){V.set(K.C.x,W+10,K.C.z);b.T.getWorldQuaternion(b.Q).invert();A.getWorldPosition(b.W);const d=b.W.distanceTo(V);b.W.subVectors(V,b.W).normalize().applyQuaternion(b.Q);b.qs.setFromUnitVectors(b.v1.set(0,-1,0),b.W);
     const k=t<8.1?((t-7.6)/.5)**2:t<9.2?1:1-sst(t,9.2,10.5);A.quaternion.slerpQuaternions(t<9.2&&t<8.1?b.qw:b.qr,b.qs,t<8.1?k:k);A.scale.setScalar(lerp(1,clamp(d/(b.armL*b.sc),.75,1.5),k));}
-  else{A.quaternion.slerp(b.qr,clamp(rdt*2,0,1));A.scale.setScalar(lerp(A.scale.x,1,clamp(rdt*3,0,1)));}
+  else{A.quaternion.slerp(!K.small&&t>15.6&&t<22?b.qw:b.qr,clamp(rdt*2,0,1));A.scale.setScalar(lerp(A.scale.x,1,clamp(rdt*3,0,1)));}
   const cd=camera.position.distanceTo(K.C);
+  if(two&&!K.roar2&&t>16.4){K.roar2=1;const d2=Math.hypot(camera.position.x-bpx,camera.position.z-bpz);sfxBeetleRoar(clamp(300/(d2+60),.3,.8));G.shake=Math.max(G.shake,.25);}   // and roars at you from the right
   if(!K.roar&&t>3){K.roar=1;sfxBeetleRoar(clamp(300/(cd+60),.25,.7));}
   if(t>=8.1&&!K.hit){K.hit=1;tnkBoom(cd);}
   // the ship: whole until the hit, then broken - the halves tilt up into a V, drift apart and slide under
@@ -5642,7 +5663,7 @@ function tnkTick(rdt){const K=TNK;if(!DRIVE||!Z.rb0)return;const i=PL.idx,m_=x=>
   b.rings.forEach((m,k)=>{const u=(t-b.rt[k])/4.5;m.visible=u>=0&&u<1;if(m.visible){m.position.set(g.position.x,W+.4,g.position.z);m.scale.setScalar(30+170*u);m.material.opacity=.6*(1-u);}});
   if(t>=10.5&&b.rt[0]<10){b.rt=[10.5,12];}
   if(K.small&&t>8.6&&!K.sp?.visible){if(!K.sp){K.sp=new THREE.Mesh(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x0b0a09,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6}));scene.add(K.sp);}K.sp.position.set(K.C.x,W+.3,K.C.z);K.sp.scale.setScalar(8);K.sp.material.opacity=.2;K.sp.visible=true;}   // a black oil spill spreading from the wreck
-  if(t>20)tnkOff();}
+  if(t>(K.small?20:29))tnkOff();}
 function tnkBoom(cd){const K=TNK,V=K.v,x=K.C.x,y=(K.W??TNK.wat)+11,z=K.C.z;
   if(K.small){NOGY=1;for(let k=0;k<18;k++){const a=R(0,6.283),sp=R(3,10);puff(V.set(x+R(-4,4),y,z+R(-4,4)),Math.cos(a)*sp,R(5,14),Math.sin(a)*sp,R(3,6),R(10,18),R(1,1.8),.95,k%3?0xff7a1c:0xffd060);}   // the toll-plaza one: a small explosion, then black smoke and the oil spill
     for(let k=0;k<12;k++){const a=R(0,6.283),sp=R(1,5);puff(V.set(x,y+4,z),Math.cos(a)*sp,R(6,14),Math.sin(a)*sp,R(5,9),R(18,30),R(2.5,4),.75,0x151311);}for(let k=0;k<10;k++){const a=R(0,6.283),sp=R(4,12);flame(V.set(x,y+1,z),Math.cos(a)*sp,R(5,12),Math.sin(a)*sp,R(1.2,2.4),R(3,5),R(.8,1.4),0xff8a2a);}NOGY=0;
@@ -6516,12 +6537,13 @@ frame();
 await BOOT.finish();
 // Oil tankers that blow up: every so often one of the tankers in view (anchored off the refinery by the Richmond-San Rafael Bridge, or out on the stormy sea along I-80)
 // goes up in a huge fireball, a second and third blast after it, then burns on with a tall column of black smoke (a BURN fire that never goes out).
+const OILV=new THREE.Vector3(),oilSeen=(p,c=.74)=>{camera.getWorldDirection(OILV);const dx=p.x-camera.position.x,dz=p.z-camera.position.z;return(dx*OILV.x+dz*OILV.z)/((Math.hypot(dx,dz)*Math.hypot(OILV.x,OILV.z))||1)>c;};   // is it in front of the camera, in the picture? (owner 2026-11-29: no explosions or words for what you can't see)
 function oilTick(rdt){if(!DRIVE||G.state!=='race'||PL.crash)return;OILB.t-=rdt;
-  if(OILB.t<=0){OILB.t=R(7,15);const c=OILX.filter(o=>!o.lit&&o.g.visible&&Math.hypot(o.g.position.x-PL.x,o.g.position.z-PL.z)<1600&&Math.hypot(o.g.position.x-PL.x,o.g.position.z-PL.z)>120);
+  if(OILB.t<=0){OILB.t=R(7,15);const c=OILX.filter(o=>!o.lit&&o.g.visible&&Math.hypot(o.g.position.x-PL.x,o.g.position.z-PL.z)<1600&&Math.hypot(o.g.position.x-PL.x,o.g.position.z-PL.z)>120&&oilSeen(o.g.position,.8));
     if(c.length){const o=c[Math.random()*c.length|0];o.lit=1;for(let k=0;k<3;k++)OILB.q.push({o,t:k*R(.5,.8)+k*.2,big:k===0});}}
   for(let k=OILB.q.length-1;k>=0;k--){const b=OILB.q[k];b.t-=rdt;if(b.t>0)continue;OILB.q.splice(k,1);const o=b.o,s=o.s*(b.big?1.4:1);
     o.g.updateMatrixWorld();const p=o.g.localToWorld(new THREE.Vector3(R(-2,2),o.y,R(-o.L/3,o.L/3))),d=Math.hypot(p.x-PL.x,p.z-PL.z);
     for(let q=0;q<46;q++){const a=R(0,6.283),sp=R(2,16)*s;puff(V.set(p.x,p.y+2,p.z),Math.cos(a)*sp,R(6,30)*s,Math.sin(a)*sp,R(4,8)*s,R(16,34)*s,R(1,2.2),.95,q%3?0xff7a1c:0xffd060);}   // the fireball
     for(let q=0;q<22;q++){const a=R(0,6.283),sp=R(1,7)*s;puff(V.set(p.x,p.y+6,p.z),Math.cos(a)*sp,R(10,26)*s,Math.sin(a)*sp,R(6,10)*s,R(24,44)*s,R(3,6),.75,0x151311);}   // and the black cloud over it
     BURN.push({x:p.x,y:p.y+1,z:p.z,s:3.2*s});
-    const k2=clamp(1-d/1600,.15,1);G.shake=Math.max(G.shake,.55*k2);sfxThump(2.2*k2);sfxCrunch(k2);if(b.big&&d<1300)say('A TANKER BLOWS UP !','',2);}}
+    const k2=clamp(1-d/1600,.15,1);G.shake=Math.max(G.shake,.55*k2);sfxThump(2.2*k2);sfxCrunch(k2);if(b.big&&d<900&&oilSeen(p))say('A TANKER BLOWS UP !','',2);}}
