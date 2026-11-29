@@ -46,7 +46,7 @@ The original single-file version of the game is kept, untouched and playable, in
 - Burnt-out, smouldering buildings by the toll plaza. The Bay Bridge has traffic (cars, pickups, trucks, motorcycles, horse and buggy) and burning wrecks. The earthquake drops the right-hand lanes: cones, WARNING boards, and the traffic in those lanes goes into the hole. Fall in and you get the kelp forest, the octopus, the manatee and the tanker.
 - San Francisco: downtown with the pyramid tower, AI billboards, the giant blinking eyes, a quake with rubble, then Hyde St up Russian Hill behind the cable car. From the top: Coit Tower right, Alcatraz ahead, the Golden Gate left. Down to Fisherman's Wharf and west along the Marina.
 - Marina Blvd: a long, sweeping left off the foot of Hyde St, cows grazing in a field on the left, and on the right a dark grey sea that breaks over the wall and washes across the road (it drags the car and shoves it sideways), leaving fish, squid and kelp behind.
-- The Golden Gate Bridge (fog), the Marin redwoods with hawks swooping, San Quentin, the Richmond–San Rafael bridge, Richmond and 3060 Shane Dr (lots of wild turkeys), the refinery.
+- The Golden Gate Bridge (fog), the Marin redwoods with hawks swooping, San Quentin, the Richmond–San Rafael bridge, Richmond and Grandpa's house at 3060 Shane Dr (beige stucco ranch house, double garage, big shade tree, BUMP sign; lots of wild turkeys), the grandpa beetle stomping across the hills, then Lucy the Elephant standing astride the road (you drive under her belly), and the refinery.
 - I-80 south on a viaduct: the Berkeley hills and the campanile on the left, Emeryville, Oakland, then the Webster Tube back to Alameda, Buena Vista Ave, Grand St and home.
 
 **Cars:**

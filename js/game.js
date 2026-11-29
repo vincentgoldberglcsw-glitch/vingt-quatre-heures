@@ -36,7 +36,7 @@ const LIT={p:null,t:3};   // litter thrown from passing cars (see litterTick)
 const SFSM=[];   // smoke sources on the decayed San Francisco towers
 const SFP=[];    // the San Francisco pyramid towers, left unbaked so they can fall in the city quake (sfPyrTick)
 let PBOARD=null;const EYEB=[];   // EYEB: the big I-880 boards on the eye monster's side, which he can swipe over (eyeMonTick)   // the big photo-billboard builder (pboard), shared with the I-880 propaganda boards
-const DSTK=[];   // two Richmond refinery stacks (and the houses beyond them), left unbaked so the daddy beetle's stomping can topple them (dadStackTick)
+const DSTK=[];   // two Richmond refinery stacks (and the houses beyond them), left unbaked so the grandpa beetle's stomping can topple them (dadStackTick)
 const BBQ=[];   // the roadside billboards on I-880 that fall during the quake (see bbQuakeTick)
 const VANS=[];   // the ice-cream truck and the taco truck, driving up and down Paru (see vanTick)
 const BEARS=[],BUFF=[];let DRUMG=null,DRUMM=null,TREFM=null,TREFG=null;
@@ -1576,15 +1576,121 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
       if(Math.random()<.65){const cc=[0x8a2a22,0x2f3f5f,0xd8d4c8,0x3a4a3a,0x6a6f74,0x1c1c1e,0x9a7a2a][Math.random()*7|0];B(1.9,.7,4.3,mat("rc"+cc,{color:cc}),w*.28,.65,d/2+5,0,g);B(1.6,.55,2.2,mat("rcg",{color:0x1b2328}),w*.28,1.2,d/2+4.9,0,g);}   // a car parked in the driveway
       if(Math.random()<.5){B(.07,5.2,.07,steelM,-w*.36,2.6,d/2+3,0,g);const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1),new THREE.MeshBasicMaterial({map:FLG[Math.random()<.6?0:1],side:THREE.DoubleSide}));fl.position.set(-w*.36+.95,4.65,d/2+3);g.add(fl);}   // a flagpole on the lawn
       g.userData.ig={w,d,y0:.3,top:h+.3,rh:1.6,ax:'x'};g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);};
-    const RC=[0xe8dcc0,0xd8c8a8,0xb8c9d6,0xe6e0d0,0xc9b89a,0xd0d8c8,0xe8d0b8];let n=0;
-    for(let i=Z.rb1+m(60);i<Z.refinery-m(120);i+=10)for(const sd of[-1,1]){if(curved(i)||(rnd()<.5&&!(sd>0&&Math.abs(i-Z.shane)<5)))continue;off(i,sd*(24+XW[i]),0,V);const isShane=sd>0&&Math.abs(i-Z.shane)<5;ranch(V.x,V.y,V.z,faceRoad(i,sd),isShane?0xc9d6c2:RC[n++%RC.length],isShane?'3060':'');IGCL.h.push({g:scene.children[scene.children.length-1],i});if(rnd()<.3)parked(i+4,sd);}
+    const RC=[0xe8dcc0,0xd8c8a8,0xb8c9d6,0xe6e0d0,0xc9b89a,0xd0d8c8,0xe8d0b8];let n=0,shH=null;
+    for(let i=Z.rb1+m(60);i<Z.refinery-m(120);i+=10)for(const sd of[-1,1]){if(curved(i)||(rnd()<.5&&!(sd>0&&Math.abs(i-Z.shane)<5)))continue;off(i,sd*(24+XW[i]),0,V);const isShane=sd>0&&Math.abs(i-Z.shane)<5;ranch(V.x,V.y,V.z,faceRoad(i,sd),isShane?0xc9d6c2:RC[n++%RC.length],isShane?'3060':'');IGCL.h.push({g:scene.children[scene.children.length-1],i});if(isShane)shH=IGCL.h[IGCL.h.length-1];if(rnd()<.3)parked(i+4,sd);}
+    // GRANDPA'S HOUSE, 3060 Shane Dr (owner 2026-11-29, from his Street View photos). A single-storey ranch house in beige stucco with a brown-grey shingle roof
+    // and white trim. On the left, a front-gabled double garage stands forward of the house, with a white panelled door and two grey sedans nosed in on the wide
+    // concrete driveway, green and blue bins beside it. To the right: a big picture window, a narrow one, the front door on a concrete stoop with a porch lamp,
+    // another window with shrubs under it, and a wooden fence and gate. A dry front lawn with brick edging, a big shade tree spreading over it, a yellow BUMP sign,
+    // 3060 painted on the kerb, a dark SUV parked at the kerb, and BUMP painted on the road. It replaces the plain ranch that stood at 3060.
+    if(shH){const i=Z.shane,lat=24+XW[i],g=new THREE.Group();off(i,lat,0,g.position);g.rotation.y=faceRoad(i,1);
+      const st=wallM(0xcdbfa8),stG=std({color:0xcdbfa8,roughness:.9,side:THREE.DoubleSide}),trim=std({color:0xf2eee4,roughness:.7}),shg=std({map:roofT,color:0xb4aaa2,roughness:.95}),gl=std({color:0x1d2428,roughness:.08,metalness:.4}),
+        cc=std({color:0xb8b4aa,roughness:.95}),dk=std({color:0x5a554c,roughness:1}),gr=std({color:0x8e8c52,roughness:1}),gr2=std({color:0x6c7c3a,roughness:1}),wd=std({color:0x6e5440,roughness:.95}),edgeM=std({color:0x8a5a42,roughness:1}),
+        leaf=[std({color:0x4c7430,roughness:.9}),std({color:0x5e8a38,roughness:.9}),std({color:0x3f6428,roughness:.9})],bark=std({color:0x5a4a3c,roughness:1});
+      const b=(sx,sy,sz,mm,x,y,z,ry=0)=>B(sx,sy,sz,mm,x,y,z,ry,g),A=(geo,mm,x,y,z)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+      const roof=(cx,cz,Lw,D,y0,rise,oh,alongX)=>{const a=Math.atan2(rise,D/2),hs=D/2+oh,sl=hs/Math.cos(a)+.05,L=Lw+.9;   // a low-pitched gable roof: two shingled slopes, white fascia boards, stucco gable ends
+        for(const s of[-1,1]){const yc=y0+rise-(hs/2)*Math.tan(a)+.07,fy=y0+rise-hs*Math.tan(a);
+          if(alongX){b(L,.14,sl,shg,cx,yc,cz+s*hs/2).rotation.x=s*a;b(L,.24,.06,trim,cx,fy,cz+s*hs);}else{b(sl,.14,L,shg,cx+s*hs/2,yc,cz).rotation.z=-s*a;b(.06,.24,L,trim,cx+s*hs,fy,cz);}}
+        alongX?b(L,.12,.3,shg,cx,y0+rise+.1,cz):b(.3,.12,L,shg,cx,y0+rise+.1,cz);   // ridge cap
+        const t=new THREE.Shape();t.moveTo(-D/2,0);t.lineTo(D/2,0);t.lineTo(0,rise);const tg=new THREE.ShapeGeometry(t);
+        for(const s of[-1,1]){const m=A(tg,stG,alongX?cx+s*Lw/2:cx,y0,alongX?cz:cz+s*Lw/2);if(alongX)m.rotation.y=Math.PI/2;}};
+      const win=(x,y,w,h,mull)=>{b(w+.25,h+.25,.1,trim,x,y,4.52);b(w,h,.12,gl,x,y,4.53);if(mull)b(.06,h,.14,trim,x,y,4.53);b(w+.4,.08,.25,trim,x,y-h/2-.15,4.6);};
+      // the house: walls, foundation, roof
+      b(12,3.2,9,st,4,1.6,0);b(12.04,.4,9.04,dk,4,.2,0);roof(4,0,12,9,3.2,1.5,.7,true);
+      win(1,1.95,2.2,1.25,1);win(3,1.85,.6,1.5,0);win(7.6,1.9,1.75,1.35,1);b(.4,.15,.05,dk,1,.55,4.53);   // picture window, narrow window, right-hand window; a crawl-space vent
+      b(1.2,2.3,.08,trim,4.6,1.55,4.51);b(1,2.15,.1,std({color:0xe6dfcf,roughness:.6}),4.6,1.53,4.53);b(.05,.05,.12,std({color:0xc8a040,metalness:.8,roughness:.3}),4.95,1.45,4.6);   // the front door
+      b(2.2,.22,1.3,cc,4.6,.11,5.15);b(1.6,.22,.7,cc,4.6,.33,4.85);   // the stoop
+      b(.18,.28,.15,std({color:0xfff2c0,emissive:0xffd890,emissiveIntensity:1.5}),5.45,2.25,4.58);   // porch lamp
+      {const pl=new THREE.Mesh(new THREE.PlaneGeometry(.6,.22),new THREE.MeshBasicMaterial({map:canvas(128,48,c=>{c.fillStyle='#f2eee4';c.fillRect(0,0,128,48);c.fillStyle='#2a2a2a';c.font='900 34px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('3060',64,26);})}));pl.position.set(3.75,2.35,4.57);g.add(pl);}
+      b(.1,3.1,.1,trim,9.93,1.55,4.56);b(.1,3.1,.1,trim,-1.9,1.55,4.56);   // downspouts
+      for(const[x,s]of[[6.4,.9],[7.4,.75],[8.5,1],[9.4,.8],[3.6,.55]]){const o=A(new THREE.IcosahedronGeometry(1,1),leaf[(x*3|0)%3],x,s*.7,5.25);o.scale.set(s,s*.8,s*.75);}   // shrubs along the front
+      for(const x of[3.9,5.3])A(cyl(.16,.12,.3,10),std({color:0x9a4a30,roughness:.9}),x,.6,5.5);   // flower pots on the stoop
+      // the garage: front-gabled, forward of the house, white panelled door
+      b(8,3,9,st,-6,1.5,2);b(8.04,.35,9.04,dk,-6,.17,2);roof(-6,2,9,8,3,1.3,.6,false);
+      {const gd=canvas(256,128,(c,w,h)=>{c.fillStyle='#ece9e0';c.fillRect(0,0,w,h);c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=2;for(let r=0;r<4;r++)for(let k=0;k<4;k++){c.strokeRect(6+k*61,5+r*30.5,55,25);}c.fillStyle='rgba(0,0,0,.12)';for(let r=1;r<4;r++)c.fillRect(0,r*32-1,w,2);});
+       const d=new THREE.Mesh(new THREE.PlaneGeometry(6.2,2.4),std({map:gd,roughness:.6}));d.position.set(-6,1.2,6.53);d.receiveShadow=true;g.add(d);}
+      b(6.6,.15,.1,trim,-6,2.47,6.52);for(const x of[-9.2,-2.8])b(.15,2.5,.1,trim,x,1.25,6.52);for(const x of[-10,-2])b(.14,3,.14,trim,x,1.5,6.5);
+      // the driveway, the walk, the lawn, the edging, the bins
+      b(9,.05,7.9,cc,-6,.035,10.45);b(.03,.055,7.9,dk,-6,.036,10.45);b(9,.055,.03,dk,-6,.036,10.4);b(6.2,.045,1.2,cc,.9,.04,5.3);
+      b(15.5,.06,9.9,gr,5.75,.03,9.45);for(let k=0;k<9;k++)b(R(1,3),.065,R(.8,2.2),gr2,R(0,12),.032,R(6,13.5),R(0,3));   // a dry lawn, greener in patches
+      b(.22,.14,7.2,edgeM,-1.75,.07,10.6);b(4.4,.14,.22,edgeM,7.6,.07,6.6,.25);b(.22,.14,1.6,edgeM,9.75,.07,5.7);
+      b(.7,1.05,.8,std({color:0x2f5a34,roughness:.8}),-10.6,.53,8.6);b(.65,1,.75,std({color:0x2a4f9a,roughness:.8}),-10.5,.5,7.2);
+      // the fence and gate on the right
+      {const ft=canvas(256,128,(c,w,h)=>{c.fillStyle='#7a5e46';c.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){c.fillStyle=`rgb(${100+Math.random()*30|0},${76+Math.random()*24|0},${56+Math.random()*20|0})`;c.fillRect(x+1,0,14,h);}});
+       b(4,1.9,.1,std({map:ft,roughness:1}),12,.95,1);for(const x of[10.05,13.95])b(.15,2.05,.15,wd,x,1.02,1);for(const s of[-1,1]){const x=b(3.9,.12,.06,wd,12,.95,1.08);x.rotation.z=s*.45;}b(.1,1.9,4,std({map:ft,roughness:1}),13.95,.95,-1.05);}
+      // the big shade tree on the front lawn, spreading over the lawn and the roof
+      {A(cyl(.26,.4,4.4,9),bark,8.8,2.2,8.4);for(const[rx,rz,l]of[[.55,.2,3],[-.5,.4,3.2],[.2,-.6,2.8]]){const br=A(cyl(.12,.2,l,7),bark,8.8+rz*1.2,4+l*.3,8.4-rx*1.2);br.rotation.set(rx,0,rz);}
+       for(let k=0;k<16;k++){const o=A(new THREE.IcosahedronGeometry(1,1),leaf[k%3],8.6+R(-4.8,4.2),R(5,8.2),7.2+R(-3.6,3.4));o.scale.set(R(1.8,3),R(1.4,2.2),R(1.8,3));o.rotation.set(R(0,3),R(0,3),R(0,3));}}
+      // the yellow BUMP sign on the lawn by the pavement
+      {b(.08,2.6,.08,steelM,11.3,1.3,13.6);const ys=canvas(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.beginPath();c.moveTo(w/2,4);c.lineTo(w-4,h/2);c.lineTo(w/2,h-4);c.lineTo(4,h/2);c.closePath();c.fillStyle='#1a1a1a';c.fill();
+         c.beginPath();c.moveTo(w/2,16);c.lineTo(w-16,h/2);c.lineTo(w/2,h-16);c.lineTo(16,h/2);c.closePath();c.fillStyle='#f2c418';c.fill();c.fillStyle='#1a1a1a';c.font='900 54px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('BUMP',w/2,h/2+3);});
+       const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,1.1),new THREE.MeshStandardMaterial({map:ys,transparent:true,alphaTest:.5,side:THREE.DoubleSide,roughness:.5}));sg.position.set(11.3,2.75,13.65);g.add(sg);}
+      // 3060 painted on the kerb (on its face and across its top)
+      {const kn=canvas(256,64,(c,w,h)=>{c.fillStyle='#f4f2ec';c.fillRect(0,0,w,h);c.fillStyle='#111';c.font='900 46px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('3060',w/2,h/2+2);}),km=new THREE.MeshBasicMaterial({map:kn,polygonOffset:true,polygonOffsetFactor:-2});
+       const kf=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.12),km);kf.position.set(6.8,.065,17.43);g.add(kf);const kt=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.36),km);kt.rotation.x=-Math.PI/2;kt.position.set(6.8,.137,17.18);g.add(kt);}
+      // the cars: two grey sedans nosed in on the driveway, the dark SUV at the kerb
+      const car=(col,x,z,ry,sy=1,sx=1)=>{const c=new THREE.Group(),cm=std({color:col,roughness:.32,metalness:.55});c.add(new THREE.Mesh(carG,cm),new THREE.Mesh(whG,tyreM),new THREE.Mesh(new THREE.BoxGeometry(1.62,.36,2.32).translate(0,1.2,-.2),glassM));
+        for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.BoxGeometry(.45,.14,.05),std({color:0xa01818,emissive:0x500000,roughness:.4}));t.position.set(s*.62,.86,-2.26);c.add(t);}
+        c.scale.set(sx,sy,1);c.position.set(x,0,z);c.rotation.y=ry;c.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.add(c);return c;};
+      car(0x8d8e8c,-8.3,10.4,Math.PI);car(0x7a7d80,-4,9.6,Math.PI);const suv=car(0x23262b,4.6,18.45,Math.PI/2,1.25,1.05);
+      g.userData.ig={w:20,d:9,y0:.3,top:3.2,rh:1.5,ax:'x'};g.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});scene.add(g);
+      g.updateMatrixWorld(true);{const v=new THREE.Vector3();suv.getWorldPosition(v);OBST.push({x:v.x,z:v.z});}
+      scene.remove(shH.g);shH.g=g;
+      {const j=Z.shane+m(14),t=T[j],tl=Math.hypot(t.x,t.z)||1,tx=t.x/tl,tz=t.z/tl,bt=canvas(256,96,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='rgba(240,240,232,.92)';c.font='900 84px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('BUMP',w/2,h/2+4);});   // BUMP painted across the lane
+       const bm=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.2),new THREE.MeshStandardMaterial({map:bt,transparent:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-3}));const M4b=new THREE.Matrix4().makeBasis(new THREE.Vector3(-tz,0,tx),new THREE.Vector3(tx,0,tz),new THREE.Vector3(0,1,0));
+       bm.quaternion.setFromRotationMatrix(M4b);off(j,3.2,.025,bm.position);bm.receiveShadow=true;scene.add(bm);}}
+    // LUCY THE ELEPHANT (owner 2026-11-29, from photos of the real one, Margate NJ, 1882), standing astride the road out of Richmond, some 320 m before the refinery:
+    // her body runs across the road, so you see her whole side coming up and drive straight under her belly, between her front and hind legs (belly 12 m up).
+    // Tin-sheeted grey skin, a domed head with a ringed eye, great ears with rolled rims, ivory tusks, the trunk curling down to the ground, windows down her sides,
+    // a door in a hind leg, and the howdah on her back: a railed deck under a canopy of two crossing pointed vaults with scalloped trim and a finial.
+    {let ie=Z.refinery-m(320);for(let q=0;q<40&&[-8,0,8].some(d=>curved(ie+m(d)));q++)ie-=m(5);
+     for(let q=IGCL.h.length-1;q>=0;q--){const h=IGCL.h[q];if(Math.abs(h.i-ie)<m(36)){scene.remove(h.g);IGCL.h.splice(q,1);}}   // the houses that stood where her feet and trunk now are
+     const c=off(ie,0,0,new THREE.Vector3()),n=Nn[ie],nl=Math.hypot(n.x,n.z)||1,g=new THREE.Group();g.position.copy(c);g.rotation.y=Math.atan2(-n.z/nl,n.x/nl);   // local x: across the road; local z: along it
+     const gy=(lat,dz)=>off(wrapI(ie+Math.round(dz/SEG)),lat,0,V).y-c.y;
+     const tin=canvas(512,256,(x,w,h)=>{x.fillStyle='#9c9a94';x.fillRect(0,0,w,h);for(let r=0;r<16;r++)for(let k=0;k<20;k++){const o=(r%2)*13;x.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},0)`;const v=Math.random()*40-20|0;x.fillStyle=`rgb(${150+v},${148+v},${142+v})`;x.fillRect(k*26+o,r*16,25,15);}
+        x.fillStyle='rgba(0,0,0,.25)';for(let r=0;r<16;r++)x.fillRect(0,r*16,w,1);x.fillStyle='rgba(255,255,255,.12)';for(let r=0;r<16;r++)x.fillRect(0,r*16+1,w,1);});tin.wrapS=tin.wrapT=THREE.RepeatWrapping;
+     const skin=r=>{const t=tin.clone();t.needsUpdate=true;t.repeat.set(r[0],r[1]);return std({map:t,color:0xa8a6a0,roughness:.55,metalness:.3});},sk=skin([6,4]),skL=skin([3,4]),ivory=std({color:0xe8e2cc,roughness:.35}),dkw=std({color:0x3e3d3a,roughness:.7}),
+       wht=std({color:0xe6e2d6,roughness:.6}),gls=std({color:0x15191c,roughness:.08,metalness:.4}),A=(geo,mm,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o;};
+     const blob=(rx,ry,rz,pw,mm,x,y,z)=>{const geo=new THREE.SphereGeometry(1,48,32),p=geo.attributes.position;for(let k=0;k<p.count;k++){const f=v=>Math.sign(v)*Math.pow(Math.abs(v),pw);p.setXYZ(k,f(p.getX(k))*rx,f(p.getY(k))*ry,f(p.getZ(k))*rz);}geo.computeVertexNormals();return A(geo,mm,x,y,z);};   // a boxy, rounded shape (super-ellipsoid)
+     const tube=(pts,r0,r1,mm,rs=20,n=48)=>{const cv=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),geo=new THREE.TubeGeometry(cv,n,1,rs,false),p=geo.attributes.position;   // a tapering tube along a curve
+        for(let i=0;i<=n;i++){const t=i/n,c0=cv.getPointAt(t),r=lerp(r0,r1,t);for(let j=0;j<=rs;j++){const k=i*(rs+1)+j;V.set(p.getX(k),p.getY(k),p.getZ(k)).sub(c0).multiplyScalar(r).add(c0);p.setXYZ(k,V.x,V.y,V.z);}}geo.computeVertexNormals();return A(geo,mm,0,0,0);};
+     // body, rump and chest; the four legs, each standing on the ground where it is, with broad feet and toenails
+     blob(19,8.5,7.6,.72,sk,0,21,0);blob(6,6.5,7.2,.8,sk,13,19.5,0);
+     for(const lx of[-13.4,13.4])for(const lz of[-4.8,4.8]){const y0=gy(lx,lz),len=17-y0;A(new THREE.CylinderGeometry(2.6,2.95,len,32),skL,lx,y0+len/2,lz);A(new THREE.CylinderGeometry(3.15,3.3,1.2,32),sk,lx,y0+.6,lz);
+       A(new THREE.SphereGeometry(2.75,24,16),sk,lx,y0+len*.42,lz).scale.set(1,.7,1);for(let q=0;q<4;q++){const a=(q/3-.5)*1.5+(lx<0?Math.PI:0),o=A(new THREE.SphereGeometry(.55,12,8),wht,lx+Math.cos(a)*3.15,y0+.35,lz+Math.sin(a)*3.15);o.scale.set(1,.6,.8);}
+       if(lx>0&&lz>0){A(new THREE.BoxGeometry(1.4,2.6,.3),dkw,lx,y0+1.3,lz+2.95);A(new THREE.BoxGeometry(1.7,.2,.4),wht,lx,y0+2.7,lz+2.95);}}   // the door in the hind leg, where the stairs go up
+     // the head: high domed brow, the eye in a heavy ring, the ears with rolled rims, tusks, the trunk down to the ground
+     blob(6,7,6.2,.8,sk,-22,26,0);blob(4.6,3.4,5,.8,sk,-21.5,31,0);blob(3.6,4,3.4,.85,sk,-25.5,22,0);
+     for(const s of[-1,1]){A(new THREE.TorusGeometry(1,.32,14,32),sk,-23.6,27.4,s*5.95);A(new THREE.CircleGeometry(.75,24),dkw,-23.6,27.4,s*6.12).rotation.y=s<0?Math.PI:0;A(new THREE.SphereGeometry(.35,12,8),wht,-23.75,27.5,s*6.2);
+       const e=new THREE.Shape();e.moveTo(0,0);e.bezierCurveTo(2.5,1.4,5.5,.6,6,-2.5);e.bezierCurveTo(6.6,-5.5,4.6,-7.8,3,-9.4);e.bezierCurveTo(2.4,-10.4,1.2,-9.6,1.3,-8.2);e.bezierCurveTo(1.4,-6.4,-.4,-5.8,-.6,-3.8);e.bezierCurveTo(-.8,-1.8,-.6,-.6,0,0);   // the ear
+       const eg=new THREE.ExtrudeGeometry(e,{depth:.35,bevelEnabled:true,bevelThickness:.35,bevelSize:.45,bevelSegments:4,curveSegments:24});const ear=A(eg,sk,-19.6,30.6,s*7.4);ear.rotation.y=s>0?Math.PI:0;ear.scale.x=s>0?-1:1;
+       tube([[-24.5,21,s*2.4],[-27.5,17.5,s*3.1],[-30.5,15.6,s*3.6],[-32.4,16.4,s*3.7]],.75,.14,ivory,14,32);A(new THREE.CylinderGeometry(.85,.85,.5,20),dkw,-24.7,20.9,s*2.45).rotation.z=.9;}   // tusks, with a dark band where they leave the head
+     {const tg=gy(-31,0);tube([[-25.5,23.5,0],[-28.6,20.5,0],[-30.6,15,0],[-31.2,9,0],[-31,tg+3,0],[-30.2,tg+.4,0]],2.1,1.15,skL,24,64);blob(1.3,.7,1.3,.8,sk,-30.1,tg+.45,0);}   // the trunk, curling down to stand on the ground
+     tube([[18.6,24,0],[20.4,20.5,0],[20.9,16.5,0],[20.7,14.2,0]],.4,.16,sk,10,24);A(new THREE.ConeGeometry(.45,1.2,10),dkw,20.7,13.8,0).rotation.x=Math.PI;   // the tail
+     // windows down both sides, with white frames and small panes
+     {const wp=canvas(64,96,(x,w,h)=>{x.fillStyle='#1b1f22';x.fillRect(0,0,w,h);x.fillStyle='#e6e2d6';for(let k=1;k<3;k++)x.fillRect(k*w/3-2,0,4,h);for(let k=1;k<4;k++)x.fillRect(0,k*h/4-2,w,4);x.strokeStyle='#e6e2d6';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);}),wm=std({map:wp,roughness:.3});
+      for(const s of[-1,1])for(const[x,y]of[[-9,23],[-1.5,24.5],[6,23],[-5,17.6],[3,17.4],[11,19]]){const ry=s>0?0:Math.PI,zz=s*7.62*Math.pow(Math.max(0,1-Math.pow(Math.abs(x)/19,1/.72*2)-Math.pow(Math.abs(y-21)/8.5,1/.72*2)),.72/2)+s*.15;
+        const wn=A(new THREE.PlaneGeometry(1.4,2),wm,x,y,zz);wn.rotation.y=ry;const fr=A(new THREE.BoxGeometry(1.75,2.35,.18),wht,x,y,zz-s*.1);fr.rotation.y=ry;}}
+     // the howdah on her back: a railed deck under two crossing pointed vaults with scalloped trim and a finial
+     {const hx=-1,hy=29.6,W=9.5,dkg=std({color:0x56585a,roughness:.6,metalness:.3}),rf=std({color:0x6c726c,roughness:.5,metalness:.4,side:THREE.DoubleSide});
+      A(new THREE.BoxGeometry(W,1.6,W),dkg,hx,hy,0);A(new THREE.BoxGeometry(W+.6,.25,W+.6),wht,hx,hy+.85,0);
+      const rail=canvas(256,64,(x,w,h)=>{x.fillStyle='#e4e0d4';x.fillRect(0,0,w,h);x.fillStyle='#4a4c4e';for(let k=0;k<8;k++){x.beginPath();x.arc(16+k*32,h/2+4,11,0,7);x.fill();x.fillStyle='#e4e0d4';x.beginPath();x.arc(16+k*32,h/2+4,5,0,7);x.fill();x.fillStyle='#4a4c4e';}});
+      for(const[rx,rz,ry]of[[0,W/2,0],[0,-W/2,Math.PI],[W/2,0,Math.PI/2],[-W/2,0,-Math.PI/2]]){const p=A(new THREE.PlaneGeometry(W,1.1),std({map:rail,roughness:.6,side:THREE.DoubleSide}),hx+rx,hy+1.6,rz);p.rotation.y=ry;}
+      for(const px of[-1,0,1])for(const pz of[-1,0,1]){if(!px&&!pz)continue;A(new THREE.CylinderGeometry(.14,.14,6.4,10),wht,hx+px*W*.46,hy+4.1,pz*W*.46);}
+      const ar=new THREE.Shape(),hw=W/2+.3,ah=4.2;ar.moveTo(-hw,0);ar.quadraticCurveTo(-hw,ah*.75,0,ah);ar.quadraticCurveTo(hw,ah*.75,hw,0);ar.lineTo(hw-.25,0);ar.quadraticCurveTo(hw-.25,ah*.72,0,ah-.3);ar.quadraticCurveTo(-hw+.25,ah*.72,-hw+.25,0);ar.closePath();   // a pointed arch, as a thin shell
+      const vg=new THREE.ExtrudeGeometry(ar,{depth:W+.6,bevelEnabled:false,curveSegments:20}).translate(0,0,-(W+.6)/2);for(const ry of[0,Math.PI/2]){const v=A(vg,rf,hx,hy+7.3,0);v.rotation.y=ry;}
+      const sc=canvas(256,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#e8e4d8';x.fillRect(0,0,w,h*.4);for(let k=0;k<16;k++){x.beginPath();x.arc(8+k*16,h*.4,8,0,Math.PI);x.fill();}});
+      for(const ry of[0,Math.PI/2])for(const s of[-1,1]){const p=A(new THREE.PlaneGeometry(W+.6,.6),new THREE.MeshStandardMaterial({map:sc,transparent:true,alphaTest:.4,side:THREE.DoubleSide,roughness:.6}),hx+(ry?s*(hw-.1):0),hy+7.05,ry?0:s*(hw-.1));p.rotation.y=ry;}   // scalloped trim along the eaves
+      A(new THREE.ConeGeometry(.3,2.2,10),wht,hx,hy+12.4,0);A(new THREE.SphereGeometry(.4,12,8),wht,hx,hy+11.4,0);}
+     g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);
+     OBST.push({x:off(ie,-31,0,V).x,z:V.z,r:2});}
     const bl=std({roughness:.6,map:canvas(512,80,(c)=>{c.fillStyle='#1f5a3a';c.fillRect(0,0,512,80);c.fillStyle='#f4f1e8';c.font='900 46px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('SHANE DR',256,42);})});
     const sg=new THREE.Group();B(.08,3.2,.08,steelM,0,1.6,0,0,sg);const bd=new THREE.Mesh(new THREE.BoxGeometry(1.9,.3,.03),bl);bd.position.y=3.05;sg.add(bd);off(Z.shane-m(160),-(10.4+XW[Z.shane]),0,sg.position);sg.rotation.y=yaw(Z.shane);scene.add(sg);
     board(Z.richmond-m(30),-12,8,3,sign(1024,384,'RICHMOND','#1f5a3a','#f4f1e8','900 130px Arial','CITY LIMIT · WATCH FOR TURKEYS'));
     const tankM=std({color:0xe8e6de,roughness:.6,metalness:.2});for(let k=0;k<26;k++){gpos(Z.refinery-m(320)+k*m(12),rr(60,240),V);const r=rr(10,22);if(!farFromRoad(V.x,V.z,r+14))continue;const t=new THREE.Mesh(cyl(r,r,rr(8,16),20),tankM);t.position.set(V.x,6,V.z);t.castShadow=true;scene.add(t);}
     gpos(Z.refinery-m(120),210,V);const fl=new THREE.Mesh(cyl(1.2,1.8,70,8),steelM);fl.position.set(V.x,35,V.z);scene.add(fl);BURN.push({x:V.x,y:72,z:V.z,s:1.2,flare:1});
     for(let k=0;k<8;k++){gpos(Z.refinery-m(260)+k*m(20),rr(38,58),V);if(!farFromRoad(V.x,V.z,20))continue;const h=rr(30,55);   // the stacks stand right behind the houses along the road (38-58 m out)
-      if(DSTK.length<2&&k%3===0){const i0=Z.refinery-m(260)+k*m(20),c=off(i0,0,0,new THREE.Vector3()),g=new THREE.Group(),secs=[],hs=[];let dx=V.x-c.x,dz=V.z-c.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;   // one the daddy beetle can topple: in three sections, pivoting at its foot; two houses stand beyond it, away from the road
+      if(DSTK.length<2&&k%3===0){const i0=Z.refinery-m(260)+k*m(20),c=off(i0,0,0,new THREE.Vector3()),g=new THREE.Group(),secs=[],hs=[];let dx=V.x-c.x,dz=V.z-c.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;   // one the grandpa beetle can topple: in three sections, pivoting at its foot; two houses stand beyond it, away from the road
         g.position.set(V.x,0,V.z);for(let q=0;q<3;q++){const s=new THREE.Mesh(cyl(2.4,2.4,h/3,10),steelM);s.position.y=h/6+q*h/3;g.add(s);secs.push(s);}scene.add(g);
         for(const f of[.6,.92]){const j=rr(-3,3),x=V.x+dx*h*f-dz*j,z=V.z+dz*h*f+dx*j;ranch(x,groundAt(x,z),z,Math.atan2(-dx,-dz),RC[n++%RC.length],'');hs.push(scene.children[scene.children.length-1]);}
         DSTK.push({g,secs,hs,h,i:i0,d:new THREE.Vector3(dx,0,dz),ax:new THREE.Vector3(dz,0,-dx),st:0,t:0,th:0,w:0,kick:0,br:secs.map(()=>({x:R(-1.5,1.5),y:0,rx:R(-.35,.35),rz:R(-.35,.35)}))});continue;}
@@ -3149,7 +3255,7 @@ const ZLABEL={town:'ALAMEDA',tunnel:'THE TUBE',freeway:'FREEWAY',bridge:'BAY BRI
 // where you are, by name, all the way round: [first point, name on the dashboard, line under it when you arrive]
 const PLACES=DRIVE?(()=>{const m=x=>Math.round(x/SEG);return[[0,'SAN ANTONIO AVE','ALAMEDA'],[Z.central,'CENTRAL AVE','PAST THE ALAMEDA THEATRE'],[Z.wilma,'WILMA CHAN WAY','TO THE POSEY TUBE'],[Z.tu0,'POSEY TUBE','UNDER THE ESTUARY'],
   [Z.tu1,'I-880 NORTH','THE PORT OF OAKLAND'],[Z.toll,'TOLL PLAZA','BAY BRIDGE'],[Z.b0,'BAY BRIDGE','TO SAN FRANCISCO'],[Z.b1,'SAN FRANCISCO','DOWNTOWN'],[Z.hyde,'HYDE ST','THE CABLE CAR LINE · RUSSIAN HILL'],[Z.marina+m(40),'MARINA BLVD','WEST TO THE GOLDEN GATE'],
-  [Z.gg0,'GOLDEN GATE BRIDGE','NORTH TO MARIN'],[Z.gg1,'MARIN','THE REDWOODS'],[Z.sq,'SAN QUENTIN','EAST TO THE BRIDGE'],[Z.rb0,'RICHMOND–SAN RAFAEL BRIDGE',''],[Z.rb1,'RICHMOND','WATCH FOR TURKEYS'],[Z.shane-m(160),'SHANE DR','RICHMOND'],
+  [Z.gg0,'GOLDEN GATE BRIDGE','NORTH TO MARIN'],[Z.gg1,'MARIN','THE REDWOODS'],[Z.sq,'SAN QUENTIN','EAST TO THE BRIDGE'],[Z.rb0,'RICHMOND–SAN RAFAEL BRIDGE',''],[Z.rb1,'RICHMOND','WATCH FOR TURKEYS'],[Z.shane-m(160),'SHANE DR','RICHMOND'],[Z.shane-m(70),"GRANDPA'S HOUSE",'3060 SHANE DR · ON THE RIGHT'],[Z.shane+m(30),'SHANE DR','RICHMOND'],[Z.refinery-m(420),'LUCY THE ELEPHANT','SIX STOREYS · DRIVE UNDER HER BELLY'],[Z.refinery-m(280),'SHANE DR','ON TO I-80'],
   [Z.i80,'I-80 SOUTH','BERKELEY HILLS ON THE LEFT'],[Z.berkeley,'BERKELEY','THE UNIVERSITY UP THE HILL'],[Z.emeryville,'EMERYVILLE',''],[Z.oakland,'OAKLAND','NEXT EXIT ALAMEDA'],[Z.wt1,'WEBSTER TUBE','BACK UNDER THE ESTUARY'],[Z.wt0,'ALAMEDA','HOME TO SAN ANTONIO AVE'],[Z.wt0+m(390),'BUENA VISTA AVE','ALAMEDA'],[Z.bv,'GRAND ST','SOUTH TO SAN ANTONIO'],[NS-m(240),'SAN ANTONIO AVE','ALMOST HOME · 1611 ON THE RIGHT']];})():[];
 const placeOf=i=>{let p=PLACES[0];for(const q of PLACES)if(i>=q[0])p=q;return p;};
 const tmNow=()=>performance.now()/1000;
@@ -3712,7 +3818,7 @@ function rigiTick(rdt){const Q=RIGI,pe=ents.find(e=>e.player);if(!pe||!DRIVE||!(
   for(const k of Q.l){if(!k.st)continue;const ds=wdiff(k.s-pe.s),j=wrapI(Math.floor(k.s/SEG));k.t+=rdt;
     if(ds<-60||ds>450||(k.st===1&&!inR(j))){k.st=0;k.g.visible=false;k.cd=R(.5,3);k.g.scale.setScalar(SC);continue;}
     let us=0,ul=0;
-    if(k.st===4){k.fl-=rdt;if(k.fl<=0){k.st=1;k.g.scale.setScalar(SC);k.pz=0;sfxBoing(.5);}}   // squashed flat by the daddy beetle's foot: a few seconds later it pops back up
+    if(k.st===4){k.fl-=rdt;if(k.fl<=0){k.st=1;k.g.scale.setScalar(SC);k.pz=0;sfxBoing(.5);}}   // squashed flat by the grandpa beetle's foot: a few seconds later it pops back up
     else if(k.st===2){k.vy-=14*rdt;k.y+=k.vy*rdt;k.s=wrapS(k.s+k.vs*rdt);k.lat+=k.vl*rdt;k.b.rotation.x+=k.sp*rdt;k.b.rotation.z+=k.sp*.4*rdt;us=k.vs;ul=k.vl;
       if(k.y<=0&&k.vy<0){k.y=0;k.b.rotation.set(0,0,0);const jj=wrapI(Math.floor(k.s/SEG));k.st=3;k.turn=0;k.tl=(Math.sign(k.lat)||1)*pl(jj);k.v=R(5,7);}}   // flung up; lands and runs on to the nearest pavement
     else if(k.pz>0){k.pz-=rdt;us=k.dir*.01;}   // stops a moment and bobs its head
@@ -5060,7 +5166,7 @@ function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.fi
   const st=Math.floor((M.ph-Math.PI/2)/Math.PI);if(st!==M.n){const first=M.n<0;M.n=st;if(!first){const L=M.L[((st%2)+2)%2],F=L.ft.getWorldPosition(M.F),k=clamp(260/(cd+60),.12,1);
       sfxEyeStomp(k);G.shake=Math.max(G.shake,.55*k);
       if(cd<1000){NOGY=1;for(let q=0;q<16;q++){const a=R(0,6.283),sp=R(5,12);puff(V.set(F.x+Math.cos(a)*R(2,8),F.y+.5,F.z+Math.sin(a)*R(2,8)),Math.cos(a)*sp,R(2,7),Math.sin(a)*sp,R(4,7),R(14,26),R(1.6,2.8),.6,0x9a8c74);}NOGY=0;}}}}
-// THE DADDY BEETLE: on Shane Drive in Richmond, far off across the open land (some 300 m from the road), the daddy of the beetle in the bay: the same beetle, half as big again
+// THE GRANDPA BEETLE: on Shane Drive in Richmond, far off across the open land (some 300 m from the road), the grandpa of the beetle in the bay: the same beetle, half as big again
 // (some 150 m tall) and a little darker and older. He stomps slowly about, swaying, arms swinging; every heavy footfall is a deep thud that shakes the ground and kicks up a
 // big cloud of dust. His head turns to watch your car, and now and then he roars. Once you are past him he turns up again further ahead (DADB, dadBeetleTick; __test.dadBeetle()).
 // Owner 2026-11-23: he walks a little closer (some 160-200 m out), among the hillside houses, and flattens any his feet come down on in a burst of dust; and now and then
@@ -5085,7 +5191,7 @@ function dadBeetleTick(rdt){const D=DADB;if(!DRIVE||!Z.shane)return;const pe=ent
   D.ph+=rdt*1.5;const hT=D.dir+Math.cos(D.dir)*(Math.sin(t*.2)*.5+clamp((185-sd*D.lat)/50,-1,1)*.6);D.h+=clamp(hT-D.h,-1,1)*rdt*.5;
   const v=6*(.5+.5*Math.abs(Math.sin(D.ph)));D.s+=Math.cos(D.h)*v*rdt;D.lat=sd*Math.max(160,sd*D.lat+Math.sin(D.h)*v*rdt);
   D.xcd=(D.xcd??R(3,8))-rdt;const dx0=wdiff(D.s-pe.s);
-  if(D.xcd<=0&&dx0>260&&dx0<430&&D.s<(Z.refinery-m_(200))*SEG&&pe.v>3){D.cx={t:0,T:R(17,20),a:D.lat,b:-sd*R(175,195)};say('LOOK OUT !','THE DADDY BEETLE IS CROSSING THE ROAD',2.4);   // now and then he decides to cross the road ahead of you
+  if(D.xcd<=0&&dx0>260&&dx0<430&&D.s<(Z.refinery-m_(200))*SEG&&pe.v>3){D.cx={t:0,T:R(17,20),a:D.lat,b:-sd*R(175,195)};say('LOOK OUT !','THE GRANDPA BEETLE IS CROSSING THE ROAD',2.4);   // now and then he decides to cross the road ahead of you
     let n=0;for(const k of RIGI.l){if(n>=2)break;if(k.st!==1||wdiff(k.s-pe.s)<60)continue;const j=wrapI(Math.floor(D.s/SEG));k.s=wrapS(D.s+R(-14,14));k.lat=(n?1:-1)*(8.1+XW[j]);k.pz=R(1,3);n++;}}}   // (a couple of iguanas happen to be on the pavements just there)
   const V=D.V;at(D.s,D.lat,0,V);const j=wrapI(Math.floor(D.s/SEG)),n=Nn[j],a=P[j],b=P[wrapI(j+1)],tl=Math.hypot(b.x-a.x,b.z-a.z)||1,tx=(b.x-a.x)/tl,tz=(b.z-a.z)/tl;
   const dx=tx*Math.cos(D.h)+n.x*sd*Math.sin(D.h),dz=tz*Math.cos(D.h)+n.z*sd*Math.sin(D.h),gh=(x,z)=>Math.max(groundAt(x,z),Terrain.heightAt(x,z)),gy=gh(V.x,V.z);   // the real land out there (the hills), not just the road's
@@ -5098,7 +5204,7 @@ function dadBeetleTick(rdt){const D=DADB;if(!DRIVE||!Z.shane)return;const pe=ent
   g.visible=true;g.updateMatrixWorld(true);const cam=camera.position,W=D.W.copy(cam);g.worldToLocal(W);const cd=cam.distanceTo(g.position);
   {const f=scene.fog,hz=f&&f.far?clamp((cd-f.near)/(Math.max(f.far,1500)-f.near),0,.8):0;for(const m of D.mats){m.color.copy(m.userData.c0).multiplyScalar(1-hz);m.emissive.copy(m.userData.e0);if(f)m.emissive.lerp(f.color,hz);}}   // faded into the haze with distance, but never quite gone
   const hy=cd<900?clamp(Math.atan2(W.x,W.z),-1.1,1.1):Math.sin(t*.4)*.6;D.H.rotation.y+=(hy-D.H.rotation.y)*clamp(rdt*1.4,0,1);D.H.rotation.x=-.32+Math.sin(D.ph*2)*.04;
-  if(!D.said&&cd<900){D.said=1;D.rc=R(1,2);say('THE DADDY BEETLE !','STOMPING ACROSS RICHMOND',2.4);}
+  if(!D.said&&cd<900){D.said=1;D.rc=R(1,2);say('THE GRANDPA BEETLE !','STOMPING ACROSS RICHMOND',2.4);}
   if((D.rc-=rdt)<=0){D.rc=R(9,16);sfxBeetleRoar(clamp(300/(cd+60),.25,.9));}   // now and then a deep roar
   // a footfall each time a foot comes down: a deep thud, the ground shakes, a big cloud of dust
   const st=Math.floor((D.ph-Math.PI/2)/Math.PI);if(st!==D.n){const first=D.n<0;D.n=st;if(!first){const L=D.LG[((st%2)+2)%2],F=L.ft.getWorldPosition(D.F),k=clamp(420/(cd+60),.15,1),fy=gh(F.x,F.z);
@@ -5106,7 +5212,7 @@ function dadBeetleTick(rdt){const D=DADB;if(!DRIVE||!Z.shane)return;const pe=ent
       if(cd<1400){NOGY=1;for(let q=0;q<34;q++){const a=R(0,6.283),sp=R(8,20);puff(V.set(F.x+Math.cos(a)*R(3,14),fy+1,F.z+Math.sin(a)*R(3,14)),Math.cos(a)*sp,R(3,12),Math.sin(a)*sp,R(10,16),R(40,70),R(2.5,4.5),.65,0x9a8c74);}
         for(let q=0;q<12;q++)puff(V.set(F.x+R(-10,10),fy+R(4,20),F.z+R(-10,10)),R(-3,3),R(12,28),R(-3,3),R(12,20),R(50,90),R(3.5,5.5),.5,0xa89a80);NOGY=0;}   // and a tall column of dust boils up
       dadStep(F,fy,k,cd);for(const s of DSTK)if(!s.st&&i>s.i-m_(650)&&i<s.i+m_(100)){s.n=(s.n||0)+1;s.kick=Math.min(.06,s.kick+.02);}}}}   // each stomp rocks the refinery stacks a little more
-// the hillside houses out where the daddy beetle walks (160-235 m off Shane Drive), which his feet flatten; stood back up for the next pass
+// the hillside houses out where the grandpa beetle walks (160-235 m off Shane Drive), which his feet flatten; stood back up for the next pass
 const DHOU={l:null};
 function dadHouseBuild(){const m_=x=>Math.round(x/SEG);DHOU.l=[];const wg=new THREE.BoxGeometry(1,1,1),rg=new THREE.ConeGeometry(.75,1,4).rotateY(Math.PI/4),rm=std({color:0x5a4a40,roughness:.9}),wm=[0xe8dcc0,0xd8c8a8,0xb8c9d6,0xe6e0d0,0xc9b89a].map(c=>std({color:c,roughness:.9}));DHOU.rub=std({color:0x6e665c,roughness:1});
   for(let i=Z.shane-m_(260);i<Z.refinery+m_(40);i+=m_(R(45,70)))for(const sd of[-1,1]){at(i*SEG,sd*R(150,235),0,V);if(Terrain.landAt(V.x,V.z)<.2)continue;
@@ -5122,7 +5228,7 @@ function dadStep(F,fy,k,cd){const D=DADB;   // each footfall: flatten any house 
   if(kr>1&&!PL.crash&&!PL.air){PL.air=1;PL.vy=Math.max(PL.vy||0,3*kr);PL.safe=Math.max(PL.safe,2);}   // a foot by the road: the ground jumps and the car hops (never a crash)
   for(const q of RIGI.l){if(q.st!==1&&q.st!==3)continue;const dx=q.g.position.x-F.x,dz=q.g.position.z-F.z;if(dx*dx+dz*dz>32*32)continue;q.st=4;q.fl=R(2.6,3.6);q.g.scale.set(RIGI.SC*1.8,RIGI.SC*.12,RIGI.SC*1.8);sfxBoing(.8);
     if(!D.sq){D.sq=1;say('SPLAT !','IGUANA PANCAKE',1.8);}}}
-// the refinery stacks near the end of Shane Drive: rocked harder by each of the daddy beetle's stomps, then (one, a few stomps later the other) they topple away
+// the refinery stacks near the end of Shane Drive: rocked harder by each of the grandpa beetle's stomps, then (one, a few stomps later the other) they topple away
 // from the road onto the houses beyond, breaking into sections as they hit, with a crash, dust and debris; the houses are crushed flat. Put back for the next pass.
 function dadStackTick(rdt){for(const[j,s]of DSTK.entries()){s.t+=rdt;
     if(s.st===0){s.kick*=Math.exp(-.8*rdt);if((s.n||0)>=5+j*3){s.st=1;s.th=Math.max(.04,s.kick);s.w=.05;sfxCrunch(.7);}else{s.g.quaternion.setFromAxisAngle(s.ax,s.kick*Math.sin(s.t*2.4+j));continue;}}
