@@ -1891,10 +1891,10 @@ await BOOT.step('ROLLING OUT THE CARS',.78);
 /* ================= CARS ================= */
 const spl=a=>{const c=new THREE.CatmullRomCurve3(a.map((y,i)=>new THREE.Vector3(i,y,0)),false,'catmullrom',.5);return v=>c.getPoint(clamp(v,0,1)).y;};
 const MODELS={
-  k:{name:'Porsche 917K',year:'1970',desc:'Kurzheck. Short upswept tail: the most grip, the classic.',CL:4.4,B:[.54,.53,.50,.46,.42,.39,.37,.35,.30,.19,.03],W:[.90,.95,.98,.98,.97,.96,.97,.98,.96,.88,.66],rb:.2,top:100,grip:1,acc:1,twitch:0},
-  o:{name:'Porsche 917',year:'1969',desc:'The original. Sloping tail: fast but nervous at speed.',CL:4.55,B:[.24,.35,.44,.46,.43,.39,.37,.35,.30,.19,.03],W:[.86,.93,.97,.98,.97,.96,.97,.98,.96,.88,.66],rb:.15,top:104,grip:.9,acc:1.03,twitch:1},
-  lh:{name:'Porsche 917LH',year:'1971',desc:'Langheck. Long low-drag tail: highest top speed, less grip.',CL:5.3,B:[.30,.36,.41,.45,.47,.44,.40,.36,.31,.19,.03],W:[.78,.86,.92,.96,.98,.97,.96,.97,.96,.88,.66],rb:.13,top:108,grip:.92,acc:.97,twitch:0},
-  lhs:{name:'Porsche 917LH Aluminium',year:'1970',desc:'Langheck in bare silver: an even longer, flatter tail ending in two fins and a blade. The fastest 917, a touch less grip.',CL:5.55,B:[.40,.41,.43,.46,.47,.44,.40,.36,.31,.19,.03],W:[.88,.91,.94,.96,.98,.97,.96,.97,.96,.88,.66],rb:.15,fb:.33,top:109,grip:.9,acc:.97,twitch:0,wh:'multi'},
+  k:{name:'Porsche 917K',year:'1970',desc:'Kurzheck. Short upswept tail: the most grip, the classic.',CL:4.4,B:[.55,.55,.53,.50,.45,.40,.37,.35,.30,.23,.03],W:[.92,.96,.98,.98,.97,.96,.97,.98,.96,.90,.70],rb:.2,rp:1,top:100,grip:1,acc:1,twitch:0},
+  o:{name:'Porsche 917',year:'1969',desc:'The original. Sloping tail: fast but nervous at speed.',CL:4.55,B:[.24,.35,.44,.46,.43,.39,.37,.35,.30,.23,.03],W:[.86,.93,.97,.98,.97,.96,.97,.98,.96,.88,.66],rb:.15,top:104,grip:.9,acc:1.03,twitch:1},
+  lh:{name:'Porsche 917LH',year:'1971',desc:'Langheck. Long low-drag tail: highest top speed, less grip.',CL:5.3,B:[.30,.36,.41,.45,.47,.44,.40,.36,.31,.23,.03],W:[.78,.86,.92,.96,.98,.97,.96,.97,.96,.88,.66],rb:.13,top:108,grip:.92,acc:.97,twitch:0},
+  lhs:{name:'Porsche 917LH Aluminium',year:'1970',desc:'Langheck in bare silver: an even longer, flatter tail ending in two fins and a blade. The fastest 917, a touch less grip.',CL:5.55,B:[.40,.41,.43,.46,.47,.44,.40,.36,.31,.23,.03],W:[.88,.91,.94,.96,.98,.97,.96,.97,.96,.88,.66],rb:.15,fb:.33,top:109,grip:.9,acc:.97,twitch:0,wh:'multi'},
   f512:{name:'Ferrari 512 S',year:'1970',desc:'The V12 rival. Low wedge nose, tall front wings, a flat high tail with a lip.',CL:4.3,B:[.60,.60,.585,.54,.46,.40,.37,.34,.25,.13,.035],W:[.99,1.01,1.02,1.02,1,.99,1,1.02,1.01,.95,.8],rb:.2,fb:.36,top:101,grip:.97,acc:1.03,twitch:0,lamp:'rect',sh:{mid:.16,bmin:.15,nl:.62,np:2.6,cc:.02,cl:1.05,chw:.6,hy:.76,CT:[[-1.03,.66],[-.7,.8],[-.3,.92],[.1,.95],[.5,.86],[1.07,.5]]}},
   gt40:{name:'Ford GT40',year:'1965',desc:'Only 40 inches tall: a bubble cabin with the doors cut into the roof, a short nose and a Kamm tail. Older and heavier: slower on the straight, steady in the corners.',CL:4.05,B:[.50,.51,.50,.47,.43,.40,.39,.39,.38,.33,.16],W:[.90,.92,.93,.92,.91,.90,.91,.92,.93,.92,.84],rb:.1,fb:.14,top:95,grip:1.01,acc:.92,twitch:0,lamp:'round',sh:{mid:.27,bmin:.22,nl:.42,np:2.4,cc:-.1,cl:1.05,chw:.63,hy:.83,CT:[[-1.15,.66],[-.8,.86],[-.35,1],[.05,1.02],[.5,.9],[.95,.6]]}},
   lm250:{cls:1,name:'Ferrari 250 LM',year:'1964',desc:'A V12 behind the driver in a small, curvy berlinetta: two flying buttresses run from the roof to a Kamm tail. Older and lower on power: quick on the straight for a classic, light and sweet in the corners.',CL:4.27,B:[.63,.65,.64,.60,.54,.48,.44,.42,.40,.35,.22],W:[.84,.87,.88,.86,.83,.81,.81,.83,.84,.80,.60],rb:.14,fb:.2,top:82,grip:.97,acc:.86,twitch:0,lamp:'round',wh:'wire',sh:{mid:.28,bmin:.22,nl:.5,np:2.2,cc:.12,cl:.6,chw:.54,hy:.85,CT:[[-.5,.86],[-.3,.98],[-.1,1.04],[.1,1.04],[.35,.95],[.55,.8],[.75,.62]]}},   // Ferrari 250 LM (1963-65): a smooth shell like the 917s (see SHELL), with Borrani-style wire wheels
@@ -2064,17 +2064,17 @@ function grid917(nU,nV,fn,ue=0){const pos=[],uv=[],col=[],idx=[],P=new THREE.Vec
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const n=g.attributes.normal;for(let i=0;i<=nU;i++){const a=i*W,b=a+nV,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l);}   // weld the seam under the car
   return g;}
-function pt917(m,z,la,t,P,C){const S=m.sh||{},nl=S.nl||.5,np=S.np||2,v=(z-m.zR)/m.CL,q=(z-ZF+nl)/nl,nf=q>0?Math.max(0,1-q**np)**(1/np):1,g=Math.pow(nf,.35),a=Math.abs(la),mid=S.mid||.26,zc=(ZF+m.zR)/2,
-    topC=.14+m.Bf(v),wing=1.15*((m.fb||.25)*Math.exp(-(((z-1.25)/.44)**2))+m.rb*Math.exp(-(((z+1.3)/.75)**2))),e=a<.74?Math.exp(-(((a-.74)/.26)**2)):1,
+function pt917(m,z,la,t,P,C){const S=m.sh||{},nl=S.nl||.5,np=S.np||3,v=(z-m.zR)/m.CL,q=(z-ZF+nl)/nl,nf=q>0?Math.max(0,1-q**np)**(1/np):1,g=Math.pow(nf,.35),a=Math.abs(la),mid=S.mid||.22,zc=(ZF+m.zR)/2,
+    topC=.14+m.Bf(v),wing=1.15*((m.fb||.25)*(m.sh?Math.exp(-(((z-1.25)/.44)**2)):.9*Math.exp(-(((z-1.25)/(z>1.25?.68:.44))**2)))+m.rb*(m.rp&&z<-1.3?1:Math.exp(-(((z+1.3)/.75)**2)))),e=a<.74?Math.exp(-(((a-.74)/.26)**2)):1,
     top=mid+(topC+wing*e-mid)*g,belt=mid+(clamp(topC-.04,S.bmin||.2,.4)-mid)*g,bot=mid+(.13+.05*s3(m.CL/2-.7,m.CL/2,Math.abs(z-zc))-mid)*g,w=m.Wf(v)*nf*.99;
   const y=t>=0?belt+t*(top-belt):belt+t*(belt-bot);let k=0;
   for(const az of WZ)k=Math.max(k,s3(.44,.385,Math.hypot(z-az,y-.33))*s3(.7,.86,a));   // wheel arch: the side is pressed in round the tyre
   P.set(la*w*(1-.34*k),y,z);if(C)C.setScalar(1-.85*k);}
-const CT917=[[-1.15,.6],[-.8,.78],[-.35,.92],[.1,.95],[.55,.86],[1.05,.6]];
+const CT917=[[-1.06,.62],[-.75,.8],[-.35,.92],[.05,.95],[.4,.92],[.7,.8],[1.1,.55]];   // 917 canopy: forward, flat roof, raked screen
 function cr917(T,x){const n=T.length;if(x<=T[0][0])return T[0][1];if(x>=T[n-1][0])return T[n-1][1];let i=1;while(x>T[i][0])i++;
   const a=T[Math.max(i-2,0)][1],b=T[i-1][1],c=T[i][1],d=T[Math.min(i+1,n-1)][1],k=(x-T[i-1][0])/(T[i][0]-T[i-1][0]);return .5*(2*b+(-a+c)*k+(2*a-5*b+4*c-d)*k*k+(-a+3*b-3*c+d)*k*k*k);}
-const can917col=(m,z)=>{const S=m.sh||{},q=(z-(S.cc??-.05))/(S.cl||1.1),nf=Math.sqrt(Math.max(0,1-q*q)),base=.14+m.Bf((z-m.zR)/m.CL)-.03;return[base,base+Math.max(0,cr917(S.CT||CT917,z)-base)*Math.pow(nf,.3),(S.chw||.6)*Math.pow(nf,.55)];};
-const canZ=(m,u)=>{const S=m.sh||{},c=S.cc??-.05,l=S.cl||1.1;return c+l-2*l*u;};   // canopy z at u (0 = its front)   // canopy base, top, half width at z
+const can917col=(m,z)=>{const S=m.sh||{},q=(z-(S.cc??.02))/(S.cl||1.08),nf=Math.sqrt(Math.max(0,1-q*q)),base=.14+m.Bf((z-m.zR)/m.CL)-.03;return[base,base+Math.max(0,cr917(S.CT||CT917,z)-base)*Math.pow(nf,.3),(S.chw||.6)*Math.pow(nf,.55)*(S.chw?1:1+.08*q)];};
+const canZ=(m,u)=>{const S=m.sh||{},c=S.cc??.02,l=S.cl||1.08;return c+l-2*l*u;};   // canopy z at u (0 = its front)   // canopy base, top, half width at z
 for(const key in SHELL){const m=MODELS[key];m.key=key;
   m.geo=grid917(m.sh?84:72,48,(u,v,P,C)=>{const[la,t]=sec917(thOfV917(v));pt917(m,ZF-m.CL*u,la,t,P,C);},m.sh?.6:0);
   const ring=[],P=new THREE.Vector3();for(let j=0;j<=48;j++){const[la,t]=sec917(thOfV917(j/48));pt917(m,m.zR,la,t,P);ring.push(new THREE.Vector2(P.x,P.y));}
@@ -2134,7 +2134,7 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
     if(!DRIVE){g.save();g.scale(W,H);raceWear(g,1-YS(1,0)/H,+o.num||3,.2,.76);g.restore();}});   // Le Mans: race-worn
   const emis=canvas(256,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.scale(w/W,h/H);g.fillStyle='#fff';for(const[la,z]of lamps){g.beginPath();g.ellipse(X(z),YT(la),.06*kx,.06*ky,0,0,7);g.fill();}});
   return new THREE.MeshPhysicalMaterial({map,emissiveMap:emis,emissive:o.bare?0xffcf78:0xffe6b0,emissiveIntensity:5,vertexColors:true,roughness:o.bare?.28:DRIVE?.3:.44,metalness:o.bare?.35:.04,clearcoat:DRIVE?1:.5,clearcoatRoughness:DRIVE?.07:.38,side:THREE.DoubleSide});}
-function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px=0;px<W;px++)cols.push(can917col(m,canZ(m,px/W)));const zc=((m.sh||{}).cc??-.05)+.05,hy=(m.sh||{}).hy||.79;
+function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px=0;px<W;px++)cols.push(can917col(m,canZ(m,px/W)));const zc=((m.sh||{}).cc??.02)+.05,hy=(m.sh||{}).hy||.79;
   const toS=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b].map(v=>Math.pow(v,1/2.2)*255);},B=toS(o.base),St=toS(o.stripe||o.base),Pn=toS(o.pin||o.stripe||o.base),Hc=toS(o.helmet);
   return canvas(W,H,(g)=>{const im=g.createImageData(W,H),d=im.data;
     for(let py=0;py<H;py++){const v=1-py/H,c=Math.cos(v*Math.PI),s=Math.sin(v*Math.PI),la=Math.sign(c)*Math.abs(c)**E,f=Math.abs(s)**E;
@@ -2315,7 +2315,7 @@ function makeCar(o){
   const tailY=.14+M.B[0],tw=M.W[0],tailM=std({color:0x5a0d08,emissive:0xff2a12,emissiveIntensity:1.8});
   for(const sd of[-1,1]){add(new THREE.Mesh(cyl(.012,.012,.14,6),chrome),sd*.72,.69,.95);const mh=add(new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),paint),sd*.72,.78,.94);mh.scale.set(1,.72,.55);
     if(!is917)add(new THREE.Mesh(new THREE.BoxGeometry(.035,.09,1.5),acc),sd*.955,.2,-.03);
-    if(o.model==='k'){const f=add(new THREE.Mesh(FING,paint),sd*.8-.012,tailY-.03,zR+.62);f.rotation.y=Math.PI/2;f.scale.set(.6,.62,1);}
+    if(o.model==='k'){const f=add(new THREE.Mesh(FING,paint),sd*.8-.012,tailY+.1,zR+.62);f.rotation.y=Math.PI/2;f.scale.set(.6,.5,1);}
     if(o.model==='lh'){const f=add(new THREE.Mesh(FING,paint),sd*(tw-.1)-.012,tailY-.04,zR+1.05);f.rotation.y=Math.PI/2;f.scale.set(1.05,1.05,1);}
     if(o.model==='lhs'){const f=add(new THREE.Mesh(FING,paint),sd*(tw-.08)-.012,tailY-.05,zR+1.2);f.rotation.y=Math.PI/2;f.scale.set(1.2,1.15,1);}   // the long tail's two upswept fins
     if(o.model==='o')add(new THREE.Mesh(new THREE.BoxGeometry(.5,.02,.2),acc),sd*.5,tailY+.03,zR+.08).rotation.x=.35;
