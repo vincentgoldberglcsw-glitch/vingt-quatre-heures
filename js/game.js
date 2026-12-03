@@ -864,10 +864,11 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     ['WINE','#5a1428'],['PET SUPPLY','#2f7a3a'],['TAILOR','#2a2a4a'],['OPTICIAN','#4a5a6a'],['NOODLES','#a8401c'],['JEWELER','#7a6a2a']];let sn=0,shs=7;
   const shR=()=>{shs=(shs*16807)%2147483647;return shs/2147483647;},shP=a=>a[shR()*a.length|0];
   const FONTS=['900 48px Arial Black,Arial','italic 900 46px Georgia,serif','700 46px "Courier New",monospace','50px Chewy,"Comic Sans MS",cursive','900 44px Impact,"Arial Narrow",Arial','700 44px Georgia,serif'];
-  const shop=(x,y,z,rot)=>{const g=new THREE.Group(),[nm,c]=shopN[sn++%shopN.length],h0=rr(6,8.5),col0=pick(VIC),style=shR()*5|0,two=shR()<.55,w=10.5+shR()*5.5,h=two?h0+2.5:Math.min(h0,5.4),d=9;
+  const shop=(x,y,z,rot,base=0,deep=0)=>{const g=new THREE.Group(),[nm,c]=shopN[sn++%shopN.length],h0=rr(6,8.5),col0=pick(VIC),style=shR()*5|0,two=shR()<.55,w=10.5+shR()*5.5,h=two?h0+2.5:Math.min(h0,5.4),d=9;
     const glassM2=mat('glass',{color:0x1d262b,roughness:.1,metalness:.4}),trimC=shP([0xf2ead2,0x2a2a2a,0x6a4a2a,0x8a8f94]),trim=mat('t'+trimC,{color:trimC,roughness:.7});
     const wallC=style===2?0x8a4a38:style===4?0xb8bec4:col0,wallS=mat('s'+wallC,{color:wallC,roughness:style===4?.4:.9,metalness:style===4?.4:0});
     B(w,h+.13,d,wallS,0,(h-.13)/2,0,0,g);   /* the walls reach down past the pavement level to the ground */
+    if(deep>.04){const stM=mat('shopStone',{color:0x8d877c,roughness:.95}),bh=deep+.6;B(w+.6,bh,d+.6,stM,0,-bh/2+.02,0,0,g);B(w+.8,.12,d+.8,mat('shopCap',{color:0xa8a296,roughness:.85}),0,.02,0,0,g);if(base>.12){const n=Math.min(4,Math.ceil(base/.18));for(let j=0;j<n;j++){const top=-base+base*(j+1)/(n+1),hh=top+base+.3;B(w*.55,hh,.45,stM,0,top-hh/2,d/2+.65+.45*(n-1-j),0,g);}}}   /* on a banked street the shop stands on a stone base, level with its highest corner, with steps down to the pavement in front */
     // the shop front: big glass, a door with its own frame, a stall riser below the glass
     const sf=new THREE.Mesh(new THREE.PlaneGeometry(w-1.6,2.6),glassM2);sf.position.set(0,1.75,d/2+.02);g.add(sf);B(w-1.4,.45,.12,trim,0,.22,d/2+.06,0,g);
     const dx=(shR()-.5)*(w-4);B(1.3,2.5,.14,mat('door'+(sn%3),{color:[0x3a2a22,0x1f3a2a,0x2a2a3a][sn%3],roughness:.6}),dx,1.25,d/2+.08,0,g);for(const k of[-1,1])B(.12,2.9,.16,trim,dx+k*.7,1.45,d/2+.1,0,g);
@@ -913,13 +914,13 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   const parked=(i,sd)=>{const g=new THREE.Group();const cm=mat('car'+(rnd()*PCOL.length|0),{color:pick(PCOL),roughness:.4,metalness:.3});
     if((((i/9)|0)*5+(sd>0?2:0))%7===0)g.add(ctruck());   // now and then the stainless pickup instead of an ordinary car (chosen without the shared random numbers, so the rest of the street is unchanged)
     else g.add(new THREE.Mesh(carG,cm),new THREE.Mesh(whG,tyreM),new THREE.Mesh(new THREE.BoxGeometry(1.62,.36,2.32).translate(0,1.2,-.2),glassM));
-    g.traverse(o=>{o.castShadow=true;});off(i,sd*(5.55+XW[i]),0,g.position);g.rotation.y=yaw(i)+(sd>0?Math.PI:0);scene.add(g);PKC.push(g);OBST.push({x:g.position.x,z:g.position.z,pc:g,hx:g.position.x,hz:g.position.z,vx:0,vz:0,w:0});if(g.children.length===3)IGCL.c.push({g,i:wrapI(i)});};
+    g.traverse(o=>{o.castShadow=true;});off(i,sd*(5.15+XW[i]),0,g.position);g.rotation.y=yaw(i)+(sd>0?Math.PI:0);scene.add(g);PKC.push(g);OBST.push({x:g.position.x,z:g.position.z,pc:g,hx:g.position.x,hz:g.position.z,vx:0,vz:0,w:0});if(g.children.length===3)IGCL.c.push({g,i:wrapI(i)});};
   {let n=0;const homeI=Z.start;   // houses on both sides wherever the town zone runs straight, with gaps at the cross streets and the shops on Central Ave
     for(let i=0;i<NS;i+=9){if(zoneArr[i]!==1||curved(i)||curved(i+6)||curved(i-6)||nearCross(i,m(16))||(i>Z.wt0-5&&i<Z.wt0+m(140)))continue;const shops=i>Z.central+m(30)&&i<Z.wilma-m(20);
       for(const sd of[-1,1]){const isHome=sd<0&&Math.abs(i-homeI)<5;if(!shops&&!isHome&&(i/9|0)%3===1)continue;   /* open spaces between the houses */if(shops&&sd<0&&Math.abs(i-(Z.central+m(190)))<14)continue;   // the theatre's plot
         off(i,sd*((shops?14.2:21)+XW[i]),0,V);const rot=faceRoad(i,sd);
         const xc=shops&&nearCross2(i,m(14)),n0=scene.children.length,o0=OBST.length;   /* a Central Ave cross street: the shop is still built (so the shared random numbers run on as before) and then taken away */
-        if(shops)shop(V.x,.13,V.z,rot);   /* the shops stand at pavement level, so their doors, planters, benches and bike racks sit on the pavement, not sunk into it */else if(isHome){house(V.x,0,V.z,rot,0x3a3d40,'1611','craft');scene.remove(scene.children[scene.children.length-1]);home1611(V.x,V.z,rot,i);}   /* the plain house is still built and dropped, so the shared random numbers run on as before */else if(nearCross(i,m(30))&&rnd()<.35)apt(V.x,0,V.z,rot,pick([0xb8d0b0,0xe8dcc0,0xc9d6c2,0xd9c7b8]));
+        if(shops){const L=14.2+XW[i];let hi=-1e9,lo=1e9,fr=1e9;for(const dj of[-m(8),0,m(8)]){const j=Math.max(0,Math.min(NS-1,i+dj));for(const dd of[-4.8,0,4.8]){const yy=off(j,sd*(L+dd),0,V2).y;hi=Math.max(hi,yy);lo=Math.min(lo,yy);if(dd<0)fr=Math.min(fr,yy);}}shop(V.x,hi+.13,V.z,rot,hi-fr,hi-lo);}   /* the shops stand on the highest ground under them, on a stone base down to the lowest (measured at nine points under the footprint), so they never sink into the banked street; their doors, planters and benches sit on the base, so their doors, planters, benches and bike racks sit on the pavement, not sunk into it */else if(isHome){house(V.x,0,V.z,rot,0x3a3d40,'1611','craft');scene.remove(scene.children[scene.children.length-1]);home1611(V.x,V.z,rot,i);}   /* the plain house is still built and dropped, so the shared random numbers run on as before */else if(nearCross(i,m(30))&&rnd()<.35)apt(V.x,0,V.z,rot,pick([0xb8d0b0,0xe8dcc0,0xc9d6c2,0xd9c7b8]));
         else{const cr=rnd()<.55,hx=V.x,hz=V.z;house(V.x,0,V.z,rot,cr?CRAFT[n++%CRAFT.length]:VIC[n++%VIC.length],'',cr?'craft':'vic');IGCL.h.push({g:scene.children[scene.children.length-1],i});if(!farFromRoad(hx,hz,17)){scene.remove(...scene.children.slice(n0));OBST.length=o0;}}   /* a house that would stand in another road (Buena Vista's backs against Wilma Chan Way) is built, so the shared random numbers run on, and taken away */
         if(!isHome&&rnd()<.42&&Math.abs(i-homeI)>14&&!nearCross(i+3,m(22))){const n1=scene.children.length,o1=OBST.length;parked(wrapI(i+3),sd);if(shops&&nearCross2(i+3,m(12))){scene.remove(...scene.children.slice(n1));OBST.length=o1;}}
         if(xc){scene.remove(...scene.children.slice(n0));OBST.length=o0;}}}}
@@ -5116,7 +5117,7 @@ function milMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const M=
     segs.push({g:s,z});}
   const ant=[];for(const sd of[-1,1]){const an=new THREE.Mesh(lg,M[1]);an.scale.set(1,.5,1);an.position.set(sd*.05,.13,.08);an.rotation.set(-1.3,0,sd*.5);segs[0].g.add(an);ant.push(an);}   // antennae
   g.visible=false;scene.add(g);return{g,b,segs,legs,ant};}
-function wqEnd(){const Q=WQK;Q.st=0;for(const k of Q.l)k.g.visible=false;if(Q.hole)Q.hole.visible=false;for(const m of Q.cr){const j=CRACKS.indexOf(m);if(j>=0)CRACKS.splice(j,1);scene.remove(m);m.geometry.dispose();}Q.cr.length=0;}
+function wqEnd(){const Q=WQK;Q.st=0;for(const k of Q.l)k.g.visible=false;if(Q.hole)Q.hole.visible=false;if(Q.gap)Q.gap.visible=false;for(const m of Q.cr){const j=CRACKS.indexOf(m);if(j>=0)CRACKS.splice(j,1);scene.remove(m);m.geometry.dispose();}Q.cr.length=0;}
 function wqTick(rdt){const Q=WQK,pe=ents.find(e=>e.player);if(!DRIVE||!pe||!Z.wilma||!Z.tu0)return;const m_=x=>Math.round(x/SEG),i=PL.idx;
   if(G.state!=='race'||i<Z.wilma-m_(60)||i>Z.tu0+m_(40)){if(Q.st)wqEnd();if(i<Z.wilma-m_(60)||i>Z.tu1+m_(200)){Q.done=0;Q.i0=null;}return;}   // a new place each time round
   if(!Q.st){if(Q.done)return;const a=Z.wilma+m_(560),b=Z.tu0-m_(420);if(Q.i0==null)Q.i0=Math.round(a+Math.random()*Math.max(0,b-a));const ds=(Q.i0-i)*SEG;if(ds>170||ds<50)return;
@@ -5124,22 +5125,31 @@ function wqTick(rdt){const Q=WQK,pe=ents.find(e=>e.player);if(!DRIVE||!pe||!Z.wi
     if(!Q.hole){const sh=(r0,r1)=>{const s=new THREE.Shape();for(let k=0;k<18;k++){const an=k/18*6.283,r=R(r0,r1);s[k?'lineTo':'moveTo'](Math.cos(an)*r*1.3,Math.sin(an)*r);}return new THREE.ShapeGeometry(s).rotateX(-Math.PI/2);};
       Q.hole=new THREE.Group();const rim=new THREE.Mesh(sh(3.6,4.6),new THREE.MeshBasicMaterial({color:0x4a3a2a,polygonOffset:true,polygonOffsetFactor:-2}));rim.position.y=.05;const pit=new THREE.Mesh(sh(2.4,3.3),new THREE.MeshBasicMaterial({color:0x050302,polygonOffset:true,polygonOffsetFactor:-4}));pit.position.y=.08;Q.hole.add(rim,pit);scene.add(Q.hole);}
     Q.hole.position.copy(Q.V);Q.hole.rotation.y=yaw(Q.i0);Q.hole.scale.setScalar(.01);Q.hole.visible=false;
-    if(!Q.l.length)for(let n=0;n<9;n++)Q.l.push(milMk());for(const k of Q.l){k.st=0;k.g.visible=false;}
+    if(!Q.l.length)for(let n=0;n<24;n++)Q.l.push(milMk());for(const k of Q.l){k.st=0;k.g.visible=false;}
+    {if(!Q.gap){Q.gap=new THREE.Group();Q.gm=[new THREE.MeshBasicMaterial({color:0x4a3a2a,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),new THREE.MeshBasicMaterial({color:0x050302,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4})];scene.add(Q.gap);}
+      for(const c of Q.gap.children)c.geometry.dispose();Q.gap.clear();   // a gaping crack down the middle of the road, about 70 m long and up to 2.5 m across, jagged at the edges
+      const N=80,L=72,s0=Q.s-32,ph=R(0,6),cen=[],hw=[],P=new THREE.Vector3();for(let n=0;n<=N;n++){const u=n/N;cen.push(Math.sin(u*7+ph)*.9+Math.sin(u*19+ph*2)*.25);hw.push(Math.pow(Math.sin(Math.PI*u),.5));}
+      const mk=(w0,w1,y,mat)=>{const pos=[],idx=[];for(let n=0;n<=N;n++){for(const sd of[-1,1]){at(s0+n/N*L,cen[n]+sd*(w0+w1*hw[n])*R(.7,1.3),0,P);pos.push(P.x,P.y+y,P.z);}if(n<N){const a=n*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.setDrawRange(0,0);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;return m;};
+      Q.gap.add(mk(.15,1.25,.05,Q.gm[0]),mk(.05,.85,.08,Q.gm[1]));Q.gap.visible=true;Q.gN=N;Q.cen=cen;Q.s0=s0;Q.gL=L;}
     sfxRumble();say('EARTHQUAKE !','WILMA CHAN WAY',2);
     for(let k=0;k<4;k++){const u=k/3;crackRoad(Q.s-R(10,40)*(1-u)+R(-4,4),lerp(-Q.sd*(w-1),Q.sd*(w+3),u)+R(-1.5,1.5));Q.cr.push(CRACKS[CRACKS.length-1]);}}   // cracks running across the road towards the verge
   Q.t+=rdt;const t=Q.t,ds=wdiff(Q.s-pe.s);
   if(t<4.5)G.shake=Math.max(G.shake,t<1.2?.35+.4*t:.85*(1-(t-1.2)/3.3)+.15);
   if(t>1.1&&!Q.hole.visible){Q.hole.visible=true;sfxQuake();NOGY=1;for(let k=0;k<26;k++){const a=R(0,6.283);puff(V.set(Q.V.x+Math.cos(a)*R(1,4),Q.V.y+.3,Q.V.z+Math.sin(a)*R(1,4)),Math.cos(a)*R(2,6),R(2,7),Math.sin(a)*R(2,6),R(1.5,3),R(4,8),R(1.5,2.6),.55,0x7a6450);}NOGY=0;}   // the ground splits open in a burst of dust
   if(Q.hole.visible)Q.hole.scale.setScalar(Math.min(1,(t-1.1)/.7));
-  if(t>1.8&&Q.ne<Q.l.length&&t>1.8+Q.ne*.28){const k=Q.l[Q.ne++],a=R(0,6.283);Object.assign(k,{st:1,t:0,x:Q.V.x+Math.cos(a)*.8,z:Q.V.z+Math.sin(a)*.8,hd:Math.atan2(Math.cos(a),Math.sin(a)),v:R(3.2,5.5),life:R(7,11),ph:R(0,6),sq:0,tw:R(-.6,.6),sc:R(.85,1.15)});k.g.scale.setScalar(k.sc);k.g.visible=true;if(Q.ne===1)sfxHiss();}   // one after another out of the hole, each off its own way
+  if(Q.gap){const c=Math.floor(clamp((t-.9)/1.6,0,1)*Q.gN)*6;for(const m of Q.gap.children)m.geometry.setDrawRange(0,c);}   // the crack tears open along the road
+  if(t>1.8&&Q.ne<Q.l.length&&t>1.8+Q.ne*.12){const k=Q.l[Q.ne++],a=R(0,6.283);let px=Q.V.x+Math.cos(a)*.8,pz=Q.V.z+Math.sin(a)*.8,py;
+    if(Q.ne%3&&Q.cen){const n=Math.floor(R(.1,.9)*Q.gN),P=new THREE.Vector3();at(Q.s0+n/Q.gN*Q.gL,Q.cen[n],0,P);px=P.x;pz=P.z;py=P.y;}   // most of them climb out of the crack in the road, the rest out of the hole
+    Object.assign(k,{st:1,t:0,dead:0,y:py,x:px,z:pz,hd:Math.atan2(Math.cos(a),Math.sin(a)),v:R(3.2,5.5),life:R(7,11),ph:R(0,6),sq:0,tw:R(-.6,.6),sc:R(.85,1.15)});k.g.scale.setScalar(k.sc);k.g.visible=true;if(Q.ne===1)sfxHiss();}   // one after another out of the hole, each off its own way
   let live=0;for(const k of Q.l){if(!k.st)continue;k.t+=rdt;if(k.t>k.life||Math.hypot(k.x-Q.V.x,k.z-Q.V.z)>70){k.st=0;k.g.visible=false;continue;}live++;
-    const sp=k.sq>0?.35:1;k.hd+=Math.sin(k.t*1.3+k.ph)*k.tw*rdt;k.x+=Math.sin(k.hd)*k.v*sp*rdt;k.z+=Math.cos(k.hd)*k.v*sp*rdt;k.ph+=rdt*14*sp;
-    const rise=Math.min(1,k.t/.5);k.g.position.set(k.x,Q.V.y-.35*(1-rise),k.z);k.g.rotation.y=k.hd;const ph=k.ph;
+    const sp=k.dead?0:k.sq>0?.35:1;k.hd+=Math.sin(k.t*1.3+k.ph)*k.tw*rdt;k.x+=Math.sin(k.hd)*k.v*sp*rdt;k.z+=Math.cos(k.hd)*k.v*sp*rdt;k.ph+=rdt*14*sp;
+    const rise=Math.min(1,k.t/.5);k.g.position.set(k.x,(k.y??Q.V.y)-.35*(1-rise),k.z);k.g.rotation.y=k.hd;const ph=k.ph;
     for(const sg of k.segs){sg.g.position.x=Math.sin(ph*.35-sg.z*3)*.06;sg.g.rotation.y=Math.cos(ph*.35-sg.z*3)*.15;}   // the sway down the body
     for(const L of k.legs){const q2=ph-L.n*.75;L.g.rotation.y=Math.sin(q2)*.5;L.g.rotation.z=L.sd*Math.max(0,Math.cos(q2))*.25;}   // legs rippling in waves
     for(const an of k.ant)an.rotation.y=Math.sin(k.t*5+an.position.x*30)*.3;
-    if(k.sq>0){k.sq-=rdt;const e=1-k.sq/.9;k.b.scale.set(1+.4*(1-e),.15+.85*(1-Math.exp(-6*e)*Math.cos(14*e)),1);}else{k.b.scale.set(1,1,1);
-      const dx=k.x-PL.x,dz=k.z-PL.z,ch=Math.sin(PL.h),cc=Math.cos(PL.h),al=dx*ch+dz*cc,ac=dx*cc-dz*ch;if(Math.abs(al)<2.4&&Math.abs(ac)<1.9&&Math.abs(pe.v)>2&&!PL.crash){k.sq=.9;sfxBoing(1);G.shake=Math.max(G.shake,.25);if(!Q.bo){Q.bo=1;say('BOING !','',1.2);}}}}   // run over: squashed flat, springs back
+    if(k.dead)k.b.scale.set(1.5,.12,1.15);else{k.b.scale.set(1,1,1);
+      const dx=k.x-PL.x,dz=k.z-PL.z,ch=Math.sin(PL.h),cc=Math.cos(PL.h),al=dx*ch+dz*cc,ac=dx*cc-dz*ch;if(Math.abs(al)<2.4&&Math.abs(ac)<1.9&&Math.abs(pe.v)>2&&!PL.crash){k.dead=1;k.life=k.t+5;sfxSquelch();G.shake=Math.max(G.shake,.15);if(!Q.bo){Q.bo=1;say('SPLAT !','',1.2);}}}}   // run over: smooshed flat and left there
   if(ds<-150)wqEnd();}   // the hole and cracks stay until you are well past
 // the quake's hole: drop into it and the car goes down burning, then the usual reset
 function holeFall(pe){const i=PL.idx;crashPlayer(Math.abs(pe.v)*.3,false);const w=hero.wreck;if(!w)return;w.free=1;w.hole=1;w.y=H[i];w.vy=0;w.vx*=.25;w.vz*=.25;w.wr=R(-2,2);w.fire=R(1.6,2.2);
