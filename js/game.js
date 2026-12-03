@@ -803,7 +803,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   const shop=(x,y,z,rot)=>{const g=new THREE.Group(),[nm,c]=shopN[sn++%shopN.length],h0=rr(6,8.5),col0=pick(VIC),style=shR()*5|0,two=shR()<.55,w=10.5+shR()*5.5,h=two?h0+2.5:Math.min(h0,5.4),d=9;
     const glassM2=mat('glass',{color:0x1d262b,roughness:.1,metalness:.4}),trimC=shP([0xf2ead2,0x2a2a2a,0x6a4a2a,0x8a8f94]),trim=mat('t'+trimC,{color:trimC,roughness:.7});
     const wallC=style===2?0x8a4a38:style===4?0xb8bec4:col0,wallS=mat('s'+wallC,{color:wallC,roughness:style===4?.4:.9,metalness:style===4?.4:0});
-    B(w,h,d,wallS,0,h/2,0,0,g);
+    B(w,h+.13,d,wallS,0,(h-.13)/2,0,0,g);   /* the walls reach down past the pavement level to the ground */
     // the shop front: big glass, a door with its own frame, a stall riser below the glass
     const sf=new THREE.Mesh(new THREE.PlaneGeometry(w-1.6,2.6),glassM2);sf.position.set(0,1.75,d/2+.02);g.add(sf);B(w-1.4,.45,.12,trim,0,.22,d/2+.06,0,g);
     const dx=(shR()-.5)*(w-4);B(1.3,2.5,.14,mat('door'+(sn%3),{color:[0x3a2a22,0x1f3a2a,0x2a2a3a][sn%3],roughness:.6}),dx,1.25,d/2+.08,0,g);for(const k of[-1,1])B(.12,2.9,.16,trim,dx+k*.7,1.45,d/2+.1,0,g);
@@ -855,7 +855,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
       for(const sd of[-1,1]){const isHome=sd<0&&Math.abs(i-homeI)<5;if(!shops&&!isHome&&(i/9|0)%3===1)continue;   /* open spaces between the houses */if(shops&&sd<0&&Math.abs(i-(Z.central+m(190)))<14)continue;   // the theatre's plot
         off(i,sd*((shops?14.2:21)+XW[i]),0,V);const rot=faceRoad(i,sd);
         const xc=shops&&nearCross2(i,m(14)),n0=scene.children.length,o0=OBST.length;   /* a Central Ave cross street: the shop is still built (so the shared random numbers run on as before) and then taken away */
-        if(shops)shop(V.x,0,V.z,rot);else if(isHome){house(V.x,0,V.z,rot,0x3a3d40,'1611','craft');scene.remove(scene.children[scene.children.length-1]);home1611(V.x,V.z,rot,i);}   /* the plain house is still built and dropped, so the shared random numbers run on as before */else if(nearCross(i,m(30))&&rnd()<.35)apt(V.x,0,V.z,rot,pick([0xb8d0b0,0xe8dcc0,0xc9d6c2,0xd9c7b8]));
+        if(shops)shop(V.x,.13,V.z,rot);   /* the shops stand at pavement level, so their doors, planters, benches and bike racks sit on the pavement, not sunk into it */else if(isHome){house(V.x,0,V.z,rot,0x3a3d40,'1611','craft');scene.remove(scene.children[scene.children.length-1]);home1611(V.x,V.z,rot,i);}   /* the plain house is still built and dropped, so the shared random numbers run on as before */else if(nearCross(i,m(30))&&rnd()<.35)apt(V.x,0,V.z,rot,pick([0xb8d0b0,0xe8dcc0,0xc9d6c2,0xd9c7b8]));
         else{const cr=rnd()<.55,hx=V.x,hz=V.z;house(V.x,0,V.z,rot,cr?CRAFT[n++%CRAFT.length]:VIC[n++%VIC.length],'',cr?'craft':'vic');IGCL.h.push({g:scene.children[scene.children.length-1],i});if(!farFromRoad(hx,hz,17)){scene.remove(...scene.children.slice(n0));OBST.length=o0;}}   /* a house that would stand in another road (Buena Vista's backs against Wilma Chan Way) is built, so the shared random numbers run on, and taken away */
         if(!isHome&&rnd()<.42&&Math.abs(i-homeI)>14&&!nearCross(i+3,m(22))){const n1=scene.children.length,o1=OBST.length;parked(wrapI(i+3),sd);if(shops&&nearCross2(i+3,m(12))){scene.remove(...scene.children.slice(n1));OBST.length=o1;}}
         if(xc){scene.remove(...scene.children.slice(n0));OBST.length=o0;}}}}
