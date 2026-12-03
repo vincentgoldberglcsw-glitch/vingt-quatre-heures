@@ -3569,50 +3569,56 @@ function pennyTick(rdt){const P_=PENNY,pe=ents.find(e=>e.player);if(!pe||!DRIVE)
     {const near=dx*dx+dz*dz<16*16&&Math.abs(ds)<20?1:0;k.tip+=(near-k.tip)*clamp(rdt*5,0,1);const tp=k.tip*(.75+.25*Math.sin(k.t*7));k.hat.position.set(0,2.47+tp*.2,.1);k.hat.rotation.z=tp*.7*(k.lat>0?-1:1);}   // tips his hat to the passing car
     if(dx*dx+dz*dz<2.6*2.6&&!(k.bt>0)&&!PL.crash){k.bt=.8;k.vy=R(3,4.5);k.wob=1;k.s+=2;k.v=Math.max(k.v,Math.abs(pe.v)+R(2,4));PL.vx*=.97;PL.vz*=.97;G.shake=Math.max(G.shake,.15);sfxBoing(.7);}   // boing: bounced on ahead, never run over
     else if(k.bt<=0&&k.v>5.5)k.v=Math.max(R(3.5,5.5),k.v-rdt*3);}}
-// The cargo-bike rider on the Alameda streets: a woman on a long front-box e-cargo bike (plant, shopping and a baguette in the box) riding fast and weaving
+// The cargo-bike rider on the Alameda streets: a woman with long auburn hair on a Dutch wooden box trike (plant, shopping and a baguette in the box) riding fast and weaving
 // unpredictably from side to side. A car that hits her only makes her shake: she stays upright, shouts "Get out of my way!" and shoots off ahead out of the car's way; never solid, never a crash.
 const CARGO={k:null,cd:6,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),C:new THREE.Vector3(),UP:new THREE.Vector3(0,1,0)};
 function cargoTube(m,a,b){const d=CARGO.C.subVectors(b,a),l=d.length()||1;m.position.copy(a).add(b).multiplyScalar(.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(CARGO.UP,d.divideScalar(l));return m;}
 function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const V3=(x,y,z)=>new THREE.Vector3(x,y,z),TG=new THREE.CylinderGeometry(1,1,1,10),SG=new THREE.SphereGeometry(1,16,12);
-  const M={fr:std({color:0x2c6e8f,roughness:.35,metalness:.5}),blk:std({color:0x161616,roughness:.6}),tyre:std({color:0x111111,roughness:.9}),al:std({color:0xb9bcc0,roughness:.3,metalness:.9}),
-    wood:std({color:0x9a6a3c,roughness:.7}),wd2:std({color:0x7a5230,roughness:.75}),pot:std({color:0xb8603a,roughness:.8}),leaf:std({color:0x3f7a34,roughness:.7}),bag:std({color:0xc9a978,roughness:.9}),bread:std({color:0xd29a52,roughness:.8}),
-    sk:std({color:0xc98f6c,roughness:.75}),hair:std({color:0x4a2a18,roughness:.8}),jk:std({color:0xd99a1e,roughness:.8}),jk2:std({color:0xb87d12,roughness:.85}),jn:std({color:0x2f4466,roughness:.9}),shoe:std({color:0xe8e4da,roughness:.7}),hel:std({color:0x2a8a7a,roughness:.3,metalness:.1}),gl:std({color:0x101418,roughness:.1,metalness:.6})};
+  const pat=canvas(64,64,(c,w,h)=>{c.fillStyle='#1c2647';c.fillRect(0,0,w,h);const P=['#4d6a9c','#7f93bf','#3f7f86','#a0603f','#2e3d6b'];for(let i=0;i<26;i++){c.fillStyle=P[i%5];c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*5,1.5+Math.random()*3,Math.random()*3,0,7);c.fill();}});pat.wrapS=pat.wrapT=THREE.RepeatWrapping;pat.repeat.set(2,2);   // the cardigan's navy paisley
+  const M={fr:std({color:0x141414,roughness:.4,metalness:.5}),blk:std({color:0x161616,roughness:.6}),tyre:std({color:0xecd8cc,roughness:.85}),al:std({color:0xc4c7cb,roughness:.25,metalness:.9}),
+    wood:std({color:0xb2622a,roughness:.38,metalness:.05}),wd2:std({color:0x8a4a1e,roughness:.45}),woodD:std({color:0xb2622a,roughness:.38,metalness:.05,side:THREE.DoubleSide}),lth:std({color:0x6b3a1c,roughness:.55}),pot:std({color:0xb8603a,roughness:.8}),leaf:std({color:0x3f7a34,roughness:.7}),bag:std({color:0xc9a978,roughness:.9}),bread:std({color:0xd29a52,roughness:.8}),
+    sk:std({color:0xe0b39a,roughness:.75}),hair:std({color:0x9c4a22,roughness:.7}),top:std({color:0x3f8a4e,roughness:.85}),cd:std({map:pat,roughness:.9}),cdD:std({map:pat,roughness:.9,side:THREE.DoubleSide}),jn:std({color:0x1c1c22,roughness:.9}),shoe:std({color:0x2a2420,roughness:.6}),
+    pink:std({color:0xefb8c2,roughness:.4}),gold:std({color:0xd8aa3c,roughness:.25,metalness:.95})};
   const tube=(a,c,r,m,p=b)=>{const o=new THREE.Mesh(TG,m);cargoTube(o,a,c);o.scale.x=o.scale.z=r;o.castShadow=true;p.add(o);return o;};
   const ball=(m,sx,sy,sz,x,y,z,p=b)=>{const o=new THREE.Mesh(SG,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
   const box=(sx,sy,sz,m,x,y,z,p=b)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
-  const wheelMk=(r,z)=>{const w=new THREE.Group();w.position.set(0,r,z);b.add(w);const t=new THREE.Mesh(new THREE.TorusGeometry(r-.03,.032,8,28),M.tyre);t.rotation.y=Math.PI/2;w.add(t);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(r-.06,.012,6,28),M.al);rim.rotation.y=Math.PI/2;w.add(rim);for(let q=0;q<9;q++){const sp=box(.006,(r-.07)*2,.006,M.al,0,0,0,w);sp.rotation.x=q*Math.PI/9;}
-    const hub=new THREE.Mesh(cyl(.035,.035,.1,10),M.blk);hub.rotation.z=Math.PI/2;w.add(hub);return w;};
-  const rw=wheelMk(.33,-.62),fs=new THREE.Group();fs.position.set(0,0,1.28);b.add(fs);const fw=wheelMk(.25,0);fs.add(fw);fw.position.set(0,.25,0);   // fs: the front wheel's steering pivot
-  for(const s of[-1,1])tube(V3(s*.05,.25,0),V3(s*.04,.62,-.12),.014,M.fr,fs);tube(V3(0,.62,-.12),V3(0,.62,-.5),.02,M.fr,fs);   // fork, and the steering link back under the box
-  const BB=V3(0,.31,-.15),HD=V3(0,.98,.27),SA=V3(0,.97,-.4);
-  tube(V3(0,.33,-.62),BB,.02,M.fr);for(const s of[-1,1])tube(V3(s*.05,.33,-.62),V3(s*.03,.88,-.36),.013,M.fr);tube(BB,V3(0,.93,-.37),.024,M.fr);   // chainstay, seat stays, seat tube
-  tube(V3(0,.85,-.33),V3(0,.82,.26),.026,M.fr);tube(BB,V3(0,.62,.27),.03,M.fr);tube(V3(0,.62,.27),HD,.026,M.fr);tube(V3(0,.62,.27),V3(0,.2,.45),.03,M.fr);tube(V3(0,.2,.45),V3(0,.2,1.12),.03,M.fr);tube(V3(0,.2,1.12),V3(0,.6,1.17),.026,M.fr);   // top and down tubes, head tube, the long low beam under the box to the front head
-  box(.1,.13,.32,M.blk,0,.5,.05).rotation.x=-.55;box(.14,.12,.28,M.blk,0,.33,-.15).scale.set(.6,.6,.6);   // battery on the down tube, the motor at the cranks
-  box(.13,.045,.25,M.blk,0,SA.y+.02,SA.z);tube(SA,V3(0,.93,-.37),.012,M.al);   // saddle and seatpost
-  const bars=new THREE.Group();bars.position.copy(HD);b.add(bars);tube(V3(0,0,0),V3(0,.1,-.06),.014,M.al,bars);tube(V3(-.3,.1,-.1),V3(.3,.1,-.1),.013,M.al,bars);for(const s of[-1,1]){const gp=new THREE.Mesh(cyl(.02,.02,.11,8),M.blk);gp.rotation.z=Math.PI/2;gp.position.set(s*.27,.1,-.1);bars.add(gp);}
-  const bell=new THREE.Mesh(new THREE.SphereGeometry(.03,10,6,0,Math.PI*2,0,Math.PI/2),M.al);bell.position.set(-.18,.12,-.1);bars.add(bell);
-  const bxg=new THREE.Group();bxg.position.set(0,.24,.8);b.add(bxg);box(.66,.03,.66,M.wood,0,0,0,bxg);for(const s of[-1,1]){box(.025,.42,.66,M.wood,s*.33,.21,0,bxg);box(.66,.42,.025,M.wood,0,.21,s*.33,bxg);}   // the wooden box
-  for(const y of[.14,.28])for(const s of[-1,1])box(.03,.02,.68,M.wd2,s*.345,y,0,bxg);
-  const pt=new THREE.Mesh(cyl(.11,.08,.2,12),M.pot);pt.position.set(-.15,.12,.12);bxg.add(pt);for(const[x,y,z,r]of[[-.15,.32,.12,.12],[-.22,.4,.08,.08],[-.09,.43,.16,.09],[-.17,.5,.14,.07]])ball(M.leaf,r,r*1.1,r,x,y,z,bxg);   // a potted plant
-  box(.24,.3,.16,M.bag,.14,.17,-.08,bxg);const br=new THREE.Mesh(cyl(.035,.035,.5,8),M.bread);br.position.set(.16,.3,.12);br.rotation.x=1.1;bxg.add(br);   // a paper bag and a baguette
-  const lamp=new THREE.Mesh(cyl(.04,.035,.06,10),std({color:0xfff2c8,emissive:0xfff2c8,emissiveIntensity:1.2}));lamp.rotation.x=Math.PI/2;lamp.position.set(0,.5,1.15);b.add(lamp);
+  const wheelMk=(r,x,y,z,p)=>{const w=new THREE.Group();w.position.set(x,y,z);p.add(w);const t=new THREE.Mesh(new THREE.TorusGeometry(r-.03,.032,8,28),M.tyre);t.rotation.y=Math.PI/2;w.add(t);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(r-.062,.012,6,28),M.al);rim.rotation.y=Math.PI/2;w.add(rim);for(let q=0;q<9;q++){const sp=box(.006,(r-.07)*2,.006,M.al,0,0,0,w);sp.rotation.x=q*Math.PI/9;}
+    const hub=new THREE.Mesh(cyl(.035,.035,.1,10),M.al);hub.rotation.z=Math.PI/2;w.add(hub);return w;};
+  // a Dutch box trike: one rear wheel; the wooden box and its two front wheels (fs) pivot together about a vertical axis at the box's rear centre to steer
+  const rw=wheelMk(.3,0,.3,-.6,b),fs=new THREE.Group();fs.position.set(0,0,.36);b.add(fs);const fw=[-1,1].map(s=>wheelMk(.25,s*.46,.25,.4,fs));tube(V3(-.46,.25,.4),V3(.46,.25,.4),.018,M.fr,fs);box(.12,.03,.12,M.fr,0,.3,.02,fs);
+  const BW=.38,BZ0=.04,BZ1=.79,RC=.15,Y0=.32,Y1=1,BH=Y1-Y0,YM=(Y0+Y1)/2,SZ=BZ1-RC-BZ0,SM=(BZ0+BZ1-RC)/2;
+  box(2*BW,.03,SZ,M.wood,0,Y0,SM,fs);box(2*(BW-RC),.03,RC,M.wood,0,Y0,BZ1-RC/2,fs);box(2*BW,BH,.025,M.wood,0,YM,BZ0,fs);box(2*(BW-RC),BH,.025,M.wood,0,YM,BZ1,fs);   // floor, back and front panels
+  for(const s of[-1,1]){box(.025,BH,SZ,M.wood,s*BW,YM,SM,fs);const cn=new THREE.Mesh(new THREE.CylinderGeometry(RC,RC,BH,8,1,true,s>0?0:-Math.PI/2,Math.PI/2),M.woodD);cn.position.set(s*(BW-RC),YM,BZ1-RC);cn.castShadow=true;fs.add(cn);box(.035,BH,.035,M.blk,s*BW,YM,BZ0,fs);}   // sides, rounded front corners, black rear posts
+  for(const y of[Y0+.23,Y0+.46]){for(const s of[-1,1])box(.008,.012,SZ,M.wd2,s*(BW+.013),y,SM,fs);box(2*BW,.012,.008,M.wd2,0,y,BZ0-.014,fs);}   // plank seams
+  const rimB=y=>{for(const s of[-1,1]){box(.035,.03,SZ,M.blk,s*BW,y,SM,fs);const a=new THREE.Mesh(new THREE.TorusGeometry(RC,.017,6,10,Math.PI/2),M.blk);a.rotation.set(Math.PI/2,s>0?0:-Math.PI/2,0,'YXZ');a.position.set(s*(BW-RC),y,BZ1-RC);fs.add(a);}box(2*BW+.03,.03,.035,M.blk,0,y,BZ0,fs);box(2*(BW-RC),.03,.035,M.blk,0,y,BZ1,fs);};rimB(Y1);rimB(Y0+.01);   // black trim round the rim and the base
+  box(.34,.02,.012,M.blk,0,.84,BZ1+.016,fs);box(.34,.02,.012,M.blk,0,.44,BZ1+.016,fs);for(const s of[-1,1]){box(.02,.4,.012,M.blk,s*.17,.64,BZ1+.016,fs);box(.035,.05,.02,M.blk,s*.1,.8,BZ1+.02,fs);}box(.08,.018,.028,M.blk,0,.66,BZ1+.027,fs);   // the door in the front panel, two latches and a handle
+  box(2*BW-.04,.03,.22,M.wood,0,.62,BZ0+.13,fs);const pt=new THREE.Mesh(cyl(.1,.075,.2,12),M.pot);pt.position.set(-.18,.735,.15);fs.add(pt);for(const[x,y,z,r]of[[-.18,.92,.15,.12],[-.25,1,.11,.08],[-.11,1.03,.19,.09],[-.2,1.1,.17,.07]])ball(M.leaf,r,r*1.1,r,x,y,z,fs);   // a bench inside, a potted plant on it
+  box(.22,.42,.16,M.bag,.15,.845,.15,fs);const br=new THREE.Mesh(cyl(.035,.035,.5,8),M.bread);br.position.set(.17,.98,.24);br.rotation.x=1.1;fs.add(br);   // a paper bag and a baguette
+  const lamp=new THREE.Mesh(cyl(.04,.035,.06,10),std({color:0xfff2c8,emissive:0xfff2c8,emissiveIntensity:1.2}));lamp.rotation.x=Math.PI/2;lamp.position.set(0,.92,BZ1+.04);fs.add(lamp);
+  for(const s of[-1,1])tube(V3(s*.2,Y1-.06,BZ0-.02),V3(s*.2,1.06,BZ0-.1),.014,M.fr,fs);tube(V3(-.36,1.06,BZ0-.1),V3(.36,1.06,BZ0-.1),.014,M.fr,fs);for(const s of[-1,1]){const gp=new THREE.Mesh(cyl(.02,.02,.11,8),M.blk);gp.rotation.z=Math.PI/2;gp.position.set(s*.31,1.06,BZ0-.1);fs.add(gp);}   // the long bar across the back of the box
+  const bell=new THREE.Mesh(new THREE.SphereGeometry(.03,10,6,0,Math.PI*2,0,Math.PI/2),M.al);bell.position.set(-.15,1.08,BZ0-.1);fs.add(bell);
+  const BB=V3(0,.31,-.02),SA=V3(0,.94,-.36);
+  tube(BB,V3(0,.88,-.34),.024,M.fr);for(const s of[-1,1]){tube(V3(s*.05,.3,-.6),V3(s*.03,.31,-.04),.013,M.fr);tube(V3(s*.05,.3,-.6),V3(s*.03,.82,-.32),.013,M.fr);}   // seat tube, chainstays, seat stays
+  tube(BB,V3(0,.3,.34),.032,M.fr);tube(V3(0,.72,-.3),V3(0,.56,.34),.028,M.fr);tube(V3(0,.24,.34),V3(0,.6,.34),.035,M.fr);box(.012,.13,.68,M.blk,.075,.32,-.31);   // low beam and step-through tube to the pivot, the pivot tube, chainguard
+  ball(M.lth,.09,.035,.13,0,SA.y+.03,SA.z);ball(M.lth,.06,.03,.06,0,SA.y+.03,SA.z+.12);tube(SA,V3(0,.88,-.34),.013,M.al);   // brown leather saddle and seatpost
+  for(const s of[-1,1]){tube(V3(s*.11,.7,-.3),V3(s*.11,.7,-.85),.01,M.blk);tube(V3(s*.11,.7,-.8),V3(s*.06,.3,-.6),.009,M.blk);}for(const z of[-.45,-.6,-.75,-.85])tube(V3(-.11,.7,z),V3(.11,.7,z),.008,M.blk);   // rear rack
   const crank=new THREE.Group();crank.position.copy(BB);b.add(crank);const ring=new THREE.Mesh(cyl(.1,.1,.012,18),M.al);ring.rotation.z=Math.PI/2;ring.position.x=.06;crank.add(ring);
   const arms=[1,-1].map(s=>{const a=box(.016,.17,.03,M.al,s*.09,-.085,0,crank);return a;});
-  // the rider: hips on the saddle, the body leaning forward to the bars, legs worked out from the pedals each frame
-  const lean=.62,HIP=V3(0,1.02,-.4),tor=new THREE.Group();tor.position.copy(HIP);tor.rotation.x=lean;b.add(tor);
-  ball(M.jn,.15,.1,.12,0,0,0,tor);const ch=new THREE.Mesh(cyl(.14,.165,.5,14),M.jk);ch.position.y=.27;ch.castShadow=true;tor.add(ch);ball(M.jk,.18,.09,.13,0,.5,0,tor);   // hips, jacket, shoulders
-  box(.3,.03,.02,M.jk2,0,.25,.155,tor);box(.012,.4,.01,M.jk2,0,.28,.165,tor);   // waist seam and the zip
-  const nk=new THREE.Mesh(cyl(.045,.05,.1,8),M.sk);nk.position.y=.6;tor.add(nk);const hd=new THREE.Group();hd.position.set(0,.72,0);hd.rotation.x=-lean+.18;tor.add(hd);   // the head looks ahead, not at the ground
-  ball(M.sk,.095,.115,.105,0,0,.01,hd);ball(M.hair,.1,.1,.1,0,.03,-.025,hd);ball(M.sk,.02,.03,.02,0,-.01,.1,hd);for(const s of[-1,1])ball(M.sk,.015,.028,.02,s*.095,0,0,hd);   // face, hair, nose, ears
-  box(.17,.035,.02,M.gl,0,.025,.095,hd);const hel=new THREE.Mesh(new THREE.SphereGeometry(.13,16,10,0,Math.PI*2,0,Math.PI*.55),M.hel);hel.scale.set(.95,.85,1.12);hel.position.set(0,.04,-.01);hel.castShadow=true;hd.add(hel);   // sunglasses, helmet
-  box(.004,.07,.004,M.blk,.08,-.05,.03,hd).rotation.z=.4;box(.004,.07,.004,M.blk,-.08,-.05,.03,hd).rotation.z=-.4;   // helmet straps
-  const pony=new THREE.Group();pony.position.set(0,.02,-.12);hd.add(pony);ball(M.hair,.04,.04,.04,0,0,-.02,pony);ball(M.hair,.035,.06,.035,0,-.06,-.05,pony);ball(M.hair,.025,.05,.025,0,-.13,-.06,pony);   // ponytail out under the helmet
+  // the rider: upright on the saddle, hands on the bar across the back of the box, legs worked out from the pedals each frame
+  const lean=.22,HIP=V3(0,1.04,-.36),tor=new THREE.Group();tor.position.copy(HIP);tor.rotation.x=lean;b.add(tor);
+  ball(M.jn,.15,.1,.12,0,0,0,tor);const ch=new THREE.Mesh(cyl(.135,.155,.5,14),M.top);ch.position.y=.27;ch.castShadow=true;tor.add(ch);   // hips, green top
+  const cg=new THREE.Mesh(new THREE.CylinderGeometry(.152,.174,.52,14,1,true,.55,Math.PI*2-1.1),M.cdD);cg.position.y=.25;cg.castShadow=true;tor.add(cg);ball(M.cd,.18,.09,.13,0,.5,0,tor);   // the open cardigan, shoulders
+  const nkb=new THREE.Mesh(new THREE.TorusGeometry(.055,.016,6,14),M.top);nkb.rotation.x=Math.PI/2;nkb.position.y=.565;tor.add(nkb);   // crew neck
+  const nk=new THREE.Mesh(cyl(.045,.05,.1,8),M.sk);nk.position.y=.6;tor.add(nk);const hd=new THREE.Group();hd.position.set(0,.72,0);hd.rotation.x=-lean+.1;tor.add(hd);
+  ball(M.sk,.095,.115,.105,0,0,.01,hd);ball(M.hair,.108,.11,.11,0,.035,-.02,hd);ball(M.hair,.09,.035,.05,.02,.095,.05,hd);ball(M.sk,.02,.03,.02,0,-.01,.1,hd);for(const s of[-1,1])ball(M.sk,.015,.028,.02,s*.095,0,0,hd);   // face, hair, fringe, nose, ears
+  ball(M.hair,.12,.2,.07,0,-.12,-.07,hd);const locks=[[-.1,-.035],[-.06,-.08],[0,-.1],[.06,-.08],[.1,-.035],[-.115,-.01],[.115,-.01]].map(([x,z],i)=>{const l=new THREE.Group();l.position.set(x,-.02,z);hd.add(l);for(let q=0;q<5;q++)ball(M.hair,.035-q*.005,.055,.035-q*.004,((q+i)%2?1:-1)*.012,-.06-q*.075,0,l);return l;});   // long wavy auburn hair past the shoulders
+  for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.03,.006,6,16),M.pink);r.position.set(s*.038,.02,.108);hd.add(r);box(.004,.004,.1,M.pink,s*.085,.025,.06,hd);const e=new THREE.Mesh(new THREE.TorusGeometry(.016,.003,6,14),M.gold);e.rotation.y=Math.PI/2;e.position.set(s*.1,-.048,0);hd.add(e);}box(.018,.005,.005,M.pink,0,.025,.112,hd);   // round pink glasses, gold hoops
   tor.updateMatrix();const shW=s=>V3(s*.17,.5,0).applyMatrix4(tor.matrix);   // shoulders in the bike's frame
-  for(const s of[-1,1]){const sh=shW(s),hand=V3(s*.27,HD.y+.1,HD.z-.1),el=sh.clone().lerp(hand,.5).add(V3(s*.07,-.04,-.03));tube(sh,el,.045,M.jk);tube(el,hand,.038,M.jk);ball(M.sk,.035,.03,.045,hand.x,hand.y+.01,hand.z);ball(M.jk2,.042,.042,.042,el.x,el.y,el.z);}   // arms to the grips
+  for(const s of[-1,1]){const sh=shW(s),hand=V3(s*.29,1.07,.3),el=sh.clone().lerp(hand,.5).add(V3(s*.08,-.06,-.02));tube(sh,el,.045,M.cd);tube(el,hand,.038,M.cd);ball(M.sk,.035,.03,.045,hand.x,hand.y+.01,hand.z);ball(M.cd,.042,.042,.042,el.x,el.y,el.z);}   // arms to the bar
   const legs=[1,-1].map(s=>({s,th:tube(V3(0,0,0),V3(0,1,0),.07,M.jn),sh:tube(V3(0,0,0),V3(0,1,0),.055,M.jn),kn:ball(M.jn,.065,.065,.065,0,0,0),ft:box(.09,.07,.24,M.shoe,0,0,0),hip:V3(s*.1,HIP.y-.03,HIP.z+.04)}));
-  g.visible=false;scene.add(g);return{g,b,rw,fw,fs,bars,crank,arms,legs,pony,hd,BB,st:0,s:0,lat:0,lv:0,tg:0,v:10,vt:10,wt:0,t:0,c:0,hit:0,hc:0,bc:0,lean:0};}
-function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.45;   // two-bone legs from each hip down to its pedal, the knee bending forward
+  g.visible=false;scene.add(g);return{g,b,rw,fw,fs,crank,arms,legs,locks,hd,tor,BB,st:0,s:0,lat:0,lv:0,tg:0,v:10,vt:10,wt:0,t:0,c:0,hit:0,hc:0,bc:0,lean:0};}
+function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.48;   // two-bone legs from each hip down to its pedal, the knee bending forward
   for(const g of k.legs){const a=k.c+(g.s>0?0:Math.PI),p=Bv.set(g.s*.12,k.BB.y-Math.cos(a)*.17,k.BB.z+Math.sin(a)*.17),h=g.hip,d=Math.min(h.distanceTo(p),2*L-.01);
     const dy=p.y-h.y,dz=p.z-h.z,dl=Math.hypot(dy,dz)||1,m=Math.sqrt(Math.max(0,L*L-(d/2)**2)),mx=(h.x+p.x)/2,my=(h.y+p.y)/2,mz=(h.z+p.z)/2;let py=-dz/dl,pz=dy/dl;if(pz<0){py=-py;pz=-pz;}A.set(mx,my+py*m,mz+pz*m);
     cargoTube(g.th,h,A);g.th.scale.x=g.th.scale.z=.07;cargoTube(g.sh,A,p);g.sh.scale.x=g.sh.scale.z=.055;g.kn.position.copy(A);g.ft.position.set(p.x,p.y+.02,p.z+.04);}
@@ -3628,10 +3634,11 @@ function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
   k.lv+=(clamp((k.tg-k.lat)*1.8,-3.8,3.8)-k.lv)*clamp(rdt*3,0,1);k.lat=clamp(k.lat+k.lv*rdt,-lim,lim);
   k.v+=(k.vt-k.v)*clamp(rdt*.8,0,1);k.s=wrapS(k.s+k.v*rdt);if(k.hc>0)k.hc-=rdt;if(k.bc>0)k.bc-=rdt;
   at(k.s,k.lat,0,C.V);at(k.s+2,k.lat+k.lv*2/Math.max(k.v,1),0,C.W);k.g.position.copy(C.V);const ry=Math.atan2(C.W.x-C.V.x,C.W.z-C.V.z),yr=k.ry===undefined?0:Math.atan2(Math.sin(ry-k.ry),Math.cos(ry-k.ry))/Math.max(rdt,1e-3);k.ry=ry;k.g.rotation.set(0,ry,0);
-  k.lean+=(clamp(-Math.atan(k.v*yr/9.8),-.35,.35)-k.lean)*clamp(rdt*5,0,1);k.fs.rotation.y=k.bars.rotation.y=clamp(k.lv*.06,-.25,.25);   // leans into each swerve, the front wheel steering
-  k.rw.rotation.x+=k.v*rdt/.33;k.fw.rotation.x+=k.v*rdt/.25;k.c+=k.v*rdt/.8;cargoLegs(k);
+  k.fs.rotation.y=clamp(k.lv*.06,-.22,.22);   // the whole box steers about its rear-centre pivot with each swerve; a trike does not lean
+  k.rw.rotation.x+=k.v*rdt/.3;for(const w of k.fw)w.rotation.x+=k.v*rdt/.25;k.c+=k.v*rdt/.8;cargoLegs(k);
   let sx=0,sz=0;if(k.hit>0){k.hit=Math.max(0,k.hit-rdt*1.2);sx=Math.sin(k.t*47)*.1*k.hit;sz=Math.sin(k.t*39)*.05*k.hit;}   // the shake after a knock: a quick shimmy, still upright
-  k.b.rotation.set(sz,sx*.6,k.lean+sx);k.b.position.y=Math.abs(Math.sin(k.t*31))*.03*k.hit;k.pony.rotation.x=Math.sin(k.t*5.5)*.25+.2+sx*3;k.pony.rotation.z=Math.sin(k.t*3.1)*.2-k.lean;k.hd.rotation.z=sx*1.5;
+  k.b.rotation.set(sz*.3,sx*.6,sx*.25);k.b.position.y=Math.abs(Math.sin(k.t*31))*.03*k.hit;k.tor.rotation.z=Math.sin(k.c)*.035;k.hd.rotation.z=sx*1.5;   // a shimmy that never tips the trike; the rider sways a little with the pedals
+  k.locks.forEach((l,i)=>{l.rotation.x=Math.sin(k.t*4.5+i*1.3)*.1+.06+sx*2;l.rotation.z=Math.sin(k.t*3.3+i*.9)*.1+sx;});   // her hair locks sway as she rides
   const dx=C.V.x-PL.x,dz=C.V.z-PL.z,d2=dx*dx+dz*dz;
   if(ds>3&&ds<16&&Math.abs(pe.v)>k.v+3&&!(k.bc>0)&&d2<20*20){k.bc=7;sfxBell();}   // rings her bell at a car coming up fast behind
   if(d2<2.5*2.5&&!(k.hc>0)&&!PL.crash){const n=Nn[j],sd=Math.sign(dx*n.x+dz*n.z)||1;k.hc=1.4;k.hit=1;k.tg=clamp(k.lat+sd*3.5,-lim,lim);k.lv=sd*5;k.wt=1.3;k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);k.s=wrapS(k.s+1);   // knocked: shakes, swerves away and shoots off ahead, never blocking the car
