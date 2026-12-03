@@ -5,6 +5,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildTables,makeCar as makeDyn,createVehicle,createInput,createEnv,resetVehicle,stepVehicle,latCap,MU_REF} from './sim/vehicle.js';
 import {BOOT} from './boot.js';
 import {Terrain} from './world/terrain.js';
@@ -1962,7 +1963,7 @@ const MODELS={
   b507:{cls:1,name:'BMW 507',year:'1957',desc:'A V8 roadster with its hardtop on: a long low bonnet, a wide twin-kidney grille and round lamps in the wings. Smooth and balanced, a grand tourer rather than a racer.',CL:4.38,B:[.3,.5,.56,.58,.58,.57,.56,.55,.54,.5,.4],W:[.7,.83,.87,.88,.88,.87,.87,.88,.87,.84,.72],rb:.08,fb:.1,top:70,grip:.88,acc:.72,twitch:0,cy:1.4,cw:.86,cz:-.55,cs:1.0,lamp:'none',plain:1,wh:'cap',road:.62,tlx:.72,int:{dash:0xb89a72,panel:0x2a2a2c,rim:0xe8e0c8,spoke:0xc9cbc8,hub:0xc9cbc8}},
   ac:{cls:1,name:'Concept Coupe',year:'2025',desc:'A low, wide, matte mid-engined concept: a black grille face with light-strip lamps, louvres over the engine and dark wheels. Fast, grippy and a little stiff.',CL:4.42,B:[.46,.5,.51,.5,.46,.41,.36,.31,.26,.2,.09],W:[.94,.97,.98,.98,.97,.96,.96,.97,.96,.91,.78],rb:.1,fb:.08,top:88,grip:1.0,acc:.92,twitch:0,cy:.98,cw:1.04,cz:.12,lamp:'none',road:.85,int:{dash:0x1a1a1a,panel:0x262626,rim:0x101010,spoke:0x2a2a2a,hub:0x141414}}};
 buildTables();for(const k in MODELS)MODELS[k].dyn=makeDyn(k,MODELS[k]);   // tyre and engine tables, and each car's weights, gearing and aerodynamics (js/sim/vehicle.js)
-const RACERS=['o','k','lh','lhs','f512','gt40'],CLASSICS=['m1','p904','lm250','ghibli','bb','lp400','f400','bz','b507'].concat(DRIVE?['sherp','p911','lr']:[]),ZF=2.2,WZ=[1.25,-1.3];let MKEYS=RACERS;
+const RACERS=['o','k','lh','lhs','f512','gt40'],CLASSICS=['m1','m1r','p904','lm250','ghibli','bb','lp400','f400','bz','b507'].concat(DRIVE?['sherp','p911','lr']:[]),ZF=2.2,WZ=[1.25,-1.3];let MKEYS=RACERS;
 function arch(z){for(const zw of WZ){const d=z-zw;if(Math.abs(d)<.41)return .33+Math.sqrt(.41*.41-d*d);}return 0;}
 for(const k in MODELS){const m=MODELS[k];m.Bf=spl(m.B);m.Wf=spl(m.W);m.zR=ZF-m.CL;
   m.topY=(u,v,z)=>{const a=Math.abs(u),e=Math.exp(-(((a-.78)/.24)**2));return .14+m.Bf(v)*Math.sqrt(1-a**8)+e*((m.fb||.25)*Math.exp(-(((z-1.25)/.44)**2))+m.rb*Math.exp(-(((z+1.3)/.75)**2)));};
@@ -2130,39 +2131,66 @@ for(const key in SHELL){const m=MODELS[key];m.key=key;
   const ring=[],P=new THREE.Vector3();for(let j=0;j<=48;j++){const[la,t]=sec917(thOfV917(j/48));pt917(m,m.zR,la,t,P);ring.push(new THREE.Vector2(P.x,P.y));}
   m.tail917=new THREE.ShapeGeometry(new THREE.Shape(ring));   // the cut-off tail panel
   m.can917=grid917(40,24,(u,v,P)=>{const z=canZ(m,u),[b,tp,w]=can917col(m,z),th=v*Math.PI,c=Math.cos(th),s=Math.sin(th),E=2/2.6;P.set(Math.sign(c)*Math.abs(c)**E*w,b+Math.abs(s)**E*(tp-b),z);});}
-const FL={};   // faceted bodies built by lofting flat-panelled cross-sections (FL.loft, FL.zl): the Countach and the M1
-{const m=MODELS.lp400,L=(t,z)=>lk917(t[0],t[1],z);   // Countach LP400: a faceted wedge of flat panels with sharp creases (body m.geo, glasshouse m.facGlass; details in makeCar)
+const FL={};   // smooth bodies: a low-poly cage of cross-section rings, Catmull-Clark subdivided with chosen sharp creases kept (FL.sd, FL.cage): the Countach and the M1
+FL.sd=(V,F,FC,S,lv)=>{const K=(a,b)=>a<b?a+','+b:b+','+a;   // V points, F faces (index lists, outward winding), FC a colour per face, S the sharp edges ('a,b' keys); lv levels
+  for(let l=0;l<lv;l++){const nV=V.length,E=new Map(),VE=V.map(()=>[]),VF=V.map(()=>[]),FP=F.map(f=>{const p=[0,0,0];for(const i of f)for(let c=0;c<3;c++)p[c]+=V[i][c]/f.length;return p;});
+    F.forEach((f,fi)=>f.forEach((a,j)=>{const b=f[(j+1)%f.length],k=K(a,b);let e=E.get(k);if(!e){e={a,b,f:[],s:S.has(k),i:E.size};E.set(k,e);VE[a].push(e);VE[b].push(e);}e.f.push(fi);VF[a].push(fi);}));
+    const nE=E.size,W=new Array(nV+nE+F.length),av=(...p)=>[0,1,2].map(c=>p.reduce((s,q)=>s+q[c],0)/p.length);
+    for(const e of E.values())W[nV+e.i]=e.s||e.f.length<2?av(V[e.a],V[e.b]):av(V[e.a],V[e.b],FP[e.f[0]],FP[e.f[1]]);   // edge points: the plain midpoint on a crease
+    FP.forEach((p,i)=>W[nV+nE+i]=p);
+    for(let v=0;v<nV;v++){const es=VE[v],sh=es.filter(e=>e.s||e.f.length<2),P=V[v],n=es.length;
+      if(sh.length>2||!n)W[v]=P.slice();   // a corner where three creases meet stays put
+      else if(sh.length===2){const o=sh.map(e=>V[e.a===v?e.b:e.a]);W[v]=[0,1,2].map(c=>(o[0][c]+6*P[c]+o[1][c])/8);}   // on a crease: a smooth curve along it
+      else{const Q=av(...VF[v].map(i=>FP[i])),R=av(...es.map(e=>av(V[e.a],V[e.b])));W[v]=[0,1,2].map(c=>(Q[c]+2*R[c]+(n-3)*P[c])/n);}}
+    const NF=[],NC=[],NS=new Set(),ep=(a,b)=>nV+E.get(K(a,b)).i;
+    F.forEach((f,fi)=>{const n=f.length,c=nV+nE+fi;for(let j=0;j<n;j++){const a=f[j];NF.push([a,ep(a,f[(j+1)%n]),c,ep(f[(j+n-1)%n],a)]);NC.push(FC[fi]);}});
+    for(const e of E.values())if(e.s){const m=nV+e.i;NS.add(K(e.a,m));NS.add(K(m,e.b));}
+    V=W;F=NF;FC=NC;S=NS;}
+  const T=[],TC=[];F.forEach((f,i)=>{for(let j=1;j+1<f.length;j++){T.push([f[0],f[j],f[j+1]]);TC.push(FC[i]);}});
+  const nT=T.length,par=new Int32Array(nT*3).map((_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},EM=new Map(),
+    FN=T.map(([a,b,c])=>{const A=V[a],B=V[b],C=V[c],u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];return[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];});
+  T.forEach((t,ti)=>{for(let j=0;j<3;j++)for(const w of[t[(j+1)%3],t[(j+2)%3]]){const k=t[j]+'>'+w,o=EM.get(k);if(o===undefined)EM.set(k,ti*3+j);else if(!S.has(K(t[j],w)))par[fd(o)]=fd(ti*3+j);}});   // corners round a point share one normal unless a crease parts them
+  const SN=new Float32Array(nT*9),pos=new Float32Array(nT*9),nor=new Float32Array(nT*9),col=new Float32Array(nT*9);
+  for(let i=0;i<nT*3;i++){const r=fd(i)*3,n=FN[(i/3)|0];SN[r]+=n[0];SN[r+1]+=n[1];SN[r+2]+=n[2];}
+  for(let i=0;i<nT*3;i++){const ti=(i/3)|0,p=V[T[ti][i%3]],r=fd(i)*3,l=Math.hypot(SN[r],SN[r+1],SN[r+2])||1;for(let c=0;c<3;c++){pos[i*3+c]=p[c];nor[i*3+c]=SN[r+c]/l;col[i*3+c]=TC[ti];}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(nT*6).fill(.5),2));return g;};
+FL.cage=(zs,ring,dk,cap,cl,tr,lv=2)=>{   // zs stations nose to tail; ring(z) a half section [x,y] from the bottom centre round to the top centre (mirrored here); dk(k,z) colour of band k; cap(sign) end colours; cl ring points whose lines along the car are creases; tr [z,[k..]] ring edges at a station that are creases (the end rings always are)
+  const R=zs.map(z=>{const H=ring(z);return[...H,...H.slice(1,-1).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[x,y,z]);}),n=R[0].length,N=zs.length,V=[],F=[],FC=[],S=new Set(),K=(a,b)=>a<b?a+','+b:b+','+a,id=(i,k)=>i*n+((k%n)+n)%n;
+  R.forEach(r=>r.forEach(p=>V.push(p)));
+  for(let i=0;i+1<N;i++)for(let k=0;k<n;k++){F.push([id(i,k),id(i+1,k),id(i+1,k+1),id(i,k+1)]);FC.push(dk(k,(zs[i]+zs[i+1])/2));}
+  F.push(R[0].map((_,k)=>id(0,k)));FC.push(cap(1));F.push(R[0].map((_,k)=>id(N-1,n-1-k)));FC.push(cap(-1));
+  for(let k=0;k<n;k++){S.add(K(id(0,k),id(0,k+1)));S.add(K(id(N-1,k),id(N-1,k+1)));}
+  for(const k of cl)for(let i=0;i+1<N;i++)S.add(K(id(i,k),id(i+1,k)));
+  for(const[z,ks]of tr){const i=zs.indexOf(z);if(i>=0)for(const k of ks)S.add(K(id(i,k),id(i,k+1)));}
+  return FL.sd(V,F,FC,S,lv);};
+{const m=MODELS.lp400,L=(t,z)=>lk917(t[0],t[1],z);   // Countach LP400: a smooth wedge with crisp creases (body m.geo, glasshouse m.facGlass; details in makeCar)
   // over z, tail to nose: waist-crease half width and height, top outer edge height and its inset, centre-line top, bottom
   const W=[[-1.94,-1.7,-1.3,-.6,.2,.9,1.6,1.95,2.2],[.93,.975,.99,.985,.975,.965,.955,.92,.8]],YC=[[-1.94,-1.3,-.6,.3,1.25,1.9,2.2],[.64,.66,.62,.6,.66,.5,.36]],
     YE=[[-1.94,-1.5,-.95,-.45,.9,1.25,1.8,2.2],[.84,.87,.9,.74,.73,.72,.57,.42]],CH=[[-1.94,-.95,-.45,.9,1.3,2.2],[.1,.13,.16,.16,.06,.1]],
     YT=[[-1.94,-.56,-.5,.9,1.25,2.2],[.84,.93,.72,.72,.65,.41]],YB=[[-1.94,-1.85,1.9,2.08,2.2],[.3,.14,.14,.19,.27]];
   const arch=z=>{let y=0;for(const zw of WZ){const d=Math.abs(z-zw);if(d<.5)y=Math.max(y,d<.3?.7:.7-(d-.3)/.2*.56);}return y;};   // angular arches with slanted sides
-  const loft=FL.loft=(zs,ring,dk,cap)=>{const pos=[],col=[],put=(p,c)=>{pos.push(p[0],p[1],p[2]);col.push(c,c,c);},R=zs.map(ring),n=R[0].length;
-    for(let i=0;i+1<zs.length;i++)for(let k=0;k<n;k++){const a=R[i][k],b=R[i][(k+1)%n],c=R[i+1][(k+1)%n],d=R[i+1][k],cl=dk(k,(zs[i]+zs[i+1])/2);put(a,cl);put(c,cl);put(b,cl);put(a,cl);put(d,cl);put(c,cl);}
-    for(const[i,sg]of[[0,1],[zs.length-1,-1]]){const r=R[i],c=[0,r.reduce((s,p)=>s+p[1],0)/n,zs[i]],cl=cap(sg);for(let k=0;k<n;k++){put(c,cl);if(sg>0){put(r[k],cl);put(r[(k+1)%n],cl);}else{put(r[(k+1)%n],cl);put(r[k],cl);}}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Array(pos.length/3*2).fill(.5),2));g.computeVertexNormals();return g;};
-  const zl=FL.zl=(a,b,st,ks)=>{const s=new Set(ks);for(let z=a;z>b-1e-6;z-=st)s.add(+z.toFixed(4));return[...s].filter(z=>z<=a&&z>=b).sort((x,y)=>y-x);};
-  m.geo=loft(zl(2.2,-1.94,.025,[-.5,-.56,-.6,.9]),z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),ya=arch(z),bo=ya?Math.min(ya,yc-.01):yb,
-      H=[[0,yb],[.5,ya?Math.min(ya,yc-.01):yb],[w-.04,bo],[w,yc],[w-ch,ye],[0,yt]];return[...H,...H.slice(1,5).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[x,y,z]);},
-    k=>k===0||k===1||k===8||k===9?.05:1,()=>1);   // underside and wheel wells dark, the rest in the paint
+  // ring: bottom centre, floor, arch lip (crease), lower side, waist (crease), upper side, shoulder edge (crease), top centre
+  m.geo=FL.cage([2.2,2.12,2,1.85,1.75,1.55,1.4,1.25,1.1,.95,.75,.55,.3,.05,-.2,-.42,-.5,-.56,-.68,-.8,-1,-1.15,-1.3,-1.45,-1.6,-1.8,-1.88,-1.94],z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),ya=arch(z),bo=ya?Math.min(ya,yc-.01):yb;
+      return[[0,yb],[.5,bo],[w-.04,bo],[w-.012,(bo+yc)/2],[w,yc],[w-ch/2+.012,(yc+ye)/2+.012],[w-ch,ye],[0,yt+.014]];},
+    k=>k<2||k>11?.05:1,()=>1,[2,4,6,8,10,12],[[-.5,[6,7]],[-.56,[6,7]]]);   // underside and wheel wells dark, the rest in the paint; the step at the back of the cabin stays sharp
   const YR=[[-.56,-.48,0,.92],[.93,1.05,1.065,.79]],WR=[[-.56,-.02,.45,.92],[.58,.6,.67,.78]],WB=[[-.56,0,.92],[.82,.82,.8]],GL=.07;
-  m.facGlass=loft(zl(.92,-.56,.02,[-.02,-.36,-.48]),z=>{const yb=L(YE,z)+.005,yr=L(YR,z),wr=L(WR,z),wb=L(WB,z),H=[[0,yb-.03],[wb,yb],[wr,yr],[wr-.07,yr+.01],[0,yr+.015]];
-      return[...H,...H.slice(1,4).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[x,y,z]);},
-    (k,z)=>k===1||k===6?(z<-.36?1:GL):k===2||k===5?1:k===3||k===4?(z>-.02||z<-.48?GL:1):GL,sg=>sg<0?GL:1);   // side windows (painted sails behind them), pillar strips and roof in the paint, screen and rear window glass
+  m.facGlass=FL.cage([.92,.75,.55,.35,.15,-.02,-.2,-.36,-.48,-.56],z=>{const yb=L(YE,z)+.005,yr=L(YR,z),wr=L(WR,z),wb=L(WB,z);return[[0,yb-.03],[wb,yb],[wr,yr],[wr-.07,yr+.012],[0,yr+.03]];},
+    (k,z)=>k===1||k===6?(z<-.36?1:GL):k===2||k===5?1:k===3||k===4?(z>-.02||z<-.48?GL:1):GL,sg=>sg<0?GL:1,[1,2,6,7],[[-.02,[2,3,4,5]],[-.48,[2,3,4,5]]]);   // side windows (painted sails behind them), pillar strips and roof in the paint, screen and rear window glass
   m.cnt={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YE,z),yt:z=>L(YT,z),yr:z=>L(YR,z),wr:z=>L(WR,z)};}
-{const m=MODELS.m1,L=(t,z)=>lk917(t[0],t[1],z);   // BMW M1: a low wedge with crisp creases, an upright nose, round-topped arches and a louvred fastback between two sails
+{const m=MODELS.m1,L=(t,z)=>lk917(t[0],t[1],z);   // BMW M1: a low smooth wedge, crisp waist crease and nose edge, round-topped arches and a louvred fastback between two sails
   const W=[[-2.16,-1.9,-1.3,0,1.25,1.9,2.2],[.86,.9,.91,.9,.9,.87,.8]],YC=[[-2.16,-1.3,0,1.25,2.2],[.6,.62,.6,.6,.5]],
     YE=[[-2.16,-1.7,-.85,-.75,.75,1.25,2.2],[.86,.88,.9,.8,.8,.72,.56]],CH=[[-2.16,-.85,-.75,.75,1.25,2.2],[.1,.12,.12,.12,.08,.1]],
     YT=[[-2.16,-.8,-.75,.75,2.2],[.84,.86,.78,.78,.55]],YB=[[-2.16,-2.06,2.1,2.2],[.3,.16,.16,.2]];
   const arch=z=>{let y=0;for(const zw of WZ){const d=Math.abs(z-zw);if(d<.44)y=Math.max(y,.24+Math.sqrt(.44*.44-d*d));}return y;};   // round-topped arches, flattened at the waist
-  m.geo=FL.loft(FL.zl(2.2,-2.16,.025,[-.75,-.85,.75]),z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),a=arch(z),ya=a>yb+.02?Math.min(a,yc-.01):0,bo=ya||yb,
-      H=[[0,yb],[.5,bo],[w-.035,bo],[w,yc],[w-ch,ye],[0,yt]];return[...H,...H.slice(1,5).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[x,y,z]);},
-    k=>k===0||k===1||k===8||k===9?.05:1,()=>1);
+  // ring: bottom centre, floor, arch lip (crease), lower side, waist (crease), upper side, shoulder (soft), top quarter, top centre
+  m.geo=FL.cage([2.2,2.12,2,1.85,1.69,1.65,1.55,1.25,.95,.85,.81,.6,.35,.1,-.15,-.45,-.75,-.85,-.9,-1,-1.3,-1.6,-1.7,-1.74,-1.9,-2.05,-2.16],z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),a=arch(z),bo=a>yb+.02?Math.min(a,yc-.01):yb;
+      return[[0,yb],[.5,bo],[w-.035,bo],[w-.008,(bo+yc)/2],[w,yc],[w-ch/2+.02,(yc+ye)/2+.02],[w-ch,ye],[(w-ch)/2,(ye+yt)/2+.025],[0,yt+.02]];},
+    k=>k<2||k>13?.05:1,()=>1,[2,4,12,14],[[-.75,[6,7,8,9]],[-.85,[6,7,8,9]]]);
   const YR=[[-1.95,-.75,-.15,.76],[.9,1.12,1.13,.79]],WR=[[-1.95,-.75,-.15,.3,.76],[.68,.6,.58,.64,.74]],WB=[[-1.95,-.75,0,.76],[.78,.79,.78,.76]],GL=.07,LV=.06;
-  m.facGlass=FL.loft(FL.zl(.76,-1.95,.025,[-.15,-.55,-.75]),z=>{const yb=L(YE,z)+.005,yr=L(YR,z),wr=L(WR,z),wb=L(WB,z),H=[[0,yb-.03],[wb,yb],[wr,yr],[wr-.06,yr+.008],[0,yr+.012]];
-      return[...H,...H.slice(1,4).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[x,y,z]);},
-    (k,z)=>k===1||k===6?(z<-.58?1:GL):k===2||k===5?1:k===3||k===4?(z>-.15?GL:z<-.75?LV:1):GL,()=>1);   // side windows, painted sails, screen, painted roof, the dark louvred fastback
-  m.m1={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YE,z),yt:z=>L(YT,z),yr:z=>L(YR,z),wr:z=>L(WR,z)};}
+  m.facGlass=FL.cage([.76,.6,.4,.2,.02,-.15,-.35,-.58,-.75,-.95,-1.2,-1.45,-1.7,-1.95],z=>{const yb=L(YE,z)+.005,yr=L(YR,z),wr=L(WR,z),wb=L(WB,z);return[[0,yb-.03],[wb,yb],[wr,yr],[wr-.06,yr+.01],[0,yr+.028]];},
+    (k,z)=>k===1||k===6?(z<-.58?1:GL):k===2||k===5?1:k===3||k===4?(z>-.15?GL:z<-.75?LV:1):GL,()=>1,[1,2,6,7],[[-.15,[2,3,4,5]]]);   // side windows, painted sails, screen, painted roof, the dark louvred fastback
+  m.m1={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YE,z),yt:z=>L(YT,z),yr:z=>L(YR,z),wr:z=>L(WR,z)};
+  MODELS.m1r={...m,key:'m1r',name:'BMW M1 - reflective paint',desc:'A trial: the same M1 in a deep glossy paint that mirrors what is round it.',refl:1};MODELS.m1r.dyn=makeDyn('m1',MODELS.m1r);}   // temporary second M1 to compare the reflective paint
 function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X=z=>(ZF-z)*kx,Yth=th=>H*(1-vOfTh917(th)),PI=Math.PI,
     thT=la=>Math.acos(Math.sign(la)*Math.abs(clamp(la,-1,1))**(N917/2)),YT=la=>Yth(thT(la)),
     YS=(sd,t)=>{const a=Math.asin(Math.sign(t)*Math.abs(clamp(t,-1,1))**(N917/2));return Yth(sd>0?a:PI-a);},
@@ -2231,7 +2259,8 @@ function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px
         d[k]=r;d[k+1]=gg;d[k+2]=bb;d[k+3]=255;}}
     g.putImageData(im,0,0);});}
 function makeCar(o){
-  const M=MODELS[o.model],zR=M.zR,car=new THREE.Group(),is917=SHELL[o.model],CNT=o.model==='lp400'||o.model==='m1',cntM=(r,cc)=>new THREE.MeshPhysicalMaterial({map:canvas(4,4,(g,w,h)=>{g.fillStyle=o.base;g.fillRect(0,0,w,h);}),vertexColors:true,roughness:r,clearcoat:cc,clearcoatRoughness:.12}),
+  const M=MODELS[o.model],zR=M.zR,car=new THREE.Group(),is917=SHELL[o.model],CNT=o.model==='lp400'||o.model==='m1'||o.model==='m1r',cntM=(r,cc)=>{const mt=new THREE.MeshPhysicalMaterial({map:canvas(4,4,(g,w,h)=>{g.fillStyle=o.base;g.fillRect(0,0,w,h);}),vertexColors:true,roughness:r,clearcoat:cc,clearcoatRoughness:.12});
+      if(M.refl){mt.envMap=reflEnv();mt.roughness=r*.4;mt.clearcoat=1;mt.clearcoatRoughness=.03;mt.envMapIntensity=REFK*scene.environmentIntensity;REFL.add(mt);}return mt;},   // the reflective M1: a studio reflection map on its paint and glass, glossier clearcoat
     bodyMat=is917?livery917(o,M,o.res||1):CNT?cntM(.32,.9):livery(o,M,o.res||1);car.rotation.order='YXZ';   // Countach: paint from a one-colour map, the dark panels from the vertex colours
   const add=(m,x,y,z,sh=true)=>{m.position.set(x,y,z);m.castShadow=sh;car.add(m);return m;};
   const body=add(new THREE.Mesh(M.geo,bodyMat),0,0,0);body.receiveShadow=true;car.body=body;
@@ -2433,7 +2462,7 @@ function makeCar(o){
     {const z=-.25;B(.34,.01,.42,grl,0,C.yr(z)+.017,z);}   // the periscope channel in the roof
     B(1.2,.2,.02,grl,0,.62,zR-.006);B(.42,.12,.012,std({color:0xeeeee6,roughness:.5}),0,.43,zR-.012);B(1.72,.05,.07,dark,0,.33,zR-.02);   // tail panel, plate, bumper
     B(.95,.012,.025,dark,-.05,C.ye(.88)+.025,.86).rotation.y=.12;}   // the single big wiper
-  if(o.model==='m1'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;   // M1 details on the faceted body
+  if(o.model==='m1'||o.model==='m1r'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;   // M1 details on the faceted body
     const lens=std({color:0xf2ead2,emissive:0xffe6b0,emissiveIntensity:.35,roughness:.15}),amb=std({color:0xd87a18,emissive:0xff8a20,emissiveIntensity:.5,roughness:.2}),grl=std({color:0x0a0a0b,roughness:.7}),slat=std({color:0x26272a,roughness:.55}),
       top=(x,z)=>C.yt(z)+(C.ye(z)-C.yt(z))*Math.min(1,Math.abs(x)/(C.w(z)-.12)),
       rnd=std({map:canvas(64,64,(g)=>{g.fillStyle='#141414';g.beginPath();g.arc(32,32,32,0,7);g.fill();for(let q=0;q<4;q++){g.fillStyle=q%2?'#f0f0ec':'#2a6ec4';g.beginPath();g.moveTo(32,32);g.arc(32,32,21,q*Math.PI/2,(q+1)*Math.PI/2);g.fill();}}),roughness:.3}),rg=new THREE.CircleGeometry(.045,24);
@@ -2758,7 +2787,9 @@ Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:
 scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
 const boom=new THREE.PointLight(0xff8a30,0,140,1.6);scene.add(boom);
-const pmr=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));
+const pmr=new THREE.PMREMGenerator(renderer);
+let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);LIVS.m1r=LIVS.m1;   // reflective-paint trial: one studio reflection map made on first use, its strength follows the daylight
+const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));
 let envT=-99;
 
 await BOOT.step('WEATHER FRONTS',.88);
@@ -3305,7 +3336,7 @@ function setTime(h,tm){
         tunL.intensity=tn*38*k;tunLampB.color.setRGB(.8*k,1.15*k,1.8*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;}
   renderer.toneMappingExposure=lerp(.95,1.16,d)*(1-.5*Math.min(1,(G.qd||0)*2.5));shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
   if(tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
-  scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85);
+  scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85);for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity;
   const lights=clamp(1-d+wx.wet*.5+wx.snow*.3,0,1);
   for(const e of ents){e.car.bodyMat.emissiveIntensity=3+lights*10;e.car.glow.opacity=lights*.3;e.car.pool.opacity=(1-d)*.3;}
   if(spot)spot.intensity=(1-d)*1500;lampMat.emissiveIntensity=(1-d)*6;POOLM.opacity=(1-d)*.4;POOLM.visible=d<.98;
@@ -3358,7 +3389,7 @@ function refreshTitle(){const M=MODELS[G.model],W=WX[G.weather];$('oCls').textCo
     sw.innerHTML='';A.forEach((l,j)=>{const b=document.createElement('button'),ac=l.stripe||l.nose||l.swirl||l.edge||l.twin||l.pin||l.base;b.style.background=`linear-gradient(135deg,${l.base} 0 56%,${ac} 56% 74%,${l.base} 74%)`;b.title=l.name;if(j===G.liv%A.length)b.className='on';b.onclick=()=>{b.blur();pickLiv(j);};sw.appendChild(b);});}}
 // the race programme's line for each car: engine, and how many cylinders fire per turn (half the cylinders), which sets the pitch of its start-up blip
 const ENG={k:['4.5-litre air-cooled flat-12 · 580 bhp',6],o:['4.5-litre air-cooled flat-12 · 520 bhp',6],lh:['4.9-litre air-cooled flat-12 · 600 bhp',6],lhs:['4.5-litre air-cooled flat-12 · 580 bhp',6],f512:['5.0-litre V12 · 550 bhp',6],gt40:['4.7-litre Ford V8 · 390 bhp',4],lm250:['3.3-litre V12 · 320 bhp',6],
-  m1:['3.5-litre straight-six · 277 bhp',3],p904:['2.0-litre flat-four · 180 bhp',2],ghibli:['4.7-litre V8 · 330 bhp',4],bb:['4.9-litre flat-12 · 360 bhp',6],lp400:['4.0-litre V12 · 375 bhp',6],f400:['4.0-litre V12 · 340 bhp',6],bz:['5.4-litre Chevrolet V8 · 365 bhp',4],b507:['3.2-litre V8 · 150 bhp',4]};
+  m1:['3.5-litre straight-six · 277 bhp',3],p904:['2.0-litre flat-four · 180 bhp',2],ghibli:['4.7-litre V8 · 330 bhp',4],bb:['4.9-litre flat-12 · 360 bhp',6],lp400:['4.0-litre V12 · 375 bhp',6],f400:['4.0-litre V12 · 340 bhp',6],bz:['5.4-litre Chevrolet V8 · 365 bhp',4],b507:['3.2-litre V8 · 150 bhp',4]};ENG.m1r=ENG.m1;
 function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))return;for(const k in SHOWC)SHOWC[k].visible=false;for(const e of ents)if(!e.player)e.car.visible=false;const pe=ents.find(e=>e.player);
   MKEYS.forEach((m,k)=>{const s=S0-6-k*7.5,lat=RW-2.2,i=wrapI(Math.floor(s/SEG));
     if(m===G.model){pe.s=s;pe.dist=s-S0;at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-GRID_A;G.camH=yaw(PL.idx);hero.position.set(V.x,V.y,V.z);hero.rotation.set(0,PL.h,0);return;}
