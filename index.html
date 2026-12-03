@@ -37,8 +37,12 @@
   #warn{left:0;right:0;bottom:18vh;text-align:center;font-size:20px;font-weight:800;letter-spacing:.3em;color:#ff5a3a;pointer-events:none}
   #map{left:3vw;bottom:10vh;opacity:.9}
   #bl{left:3vw;bottom:2.4vh;font-size:11px;color:#8d8877;z-index:4}
-  #msg{left:0;right:0;top:30vh;text-align:center;font-size:54px;font-weight:800;letter-spacing:.12em;pointer-events:none}
-  #msg small{display:block;font-size:14px;font-weight:400;letter-spacing:.3em;margin-top:8px;color:#e9c98a}
+  #msg{left:0;right:0;top:12vh;text-align:center;font-size:20px;font-weight:700;letter-spacing:.14em;pointer-events:none;opacity:.88}
+  #msg small{display:block;font-size:10px;font-weight:400;letter-spacing:.24em;margin-top:3px;color:#e9c98a}
+  #tl{font-size:10px!important;line-height:1.45!important;opacity:.85}#tl b{font-size:17px!important}#tr{font-size:10px!important;opacity:.85}
+  #lf,#steer,#peds,#gear{display:none!important}#br{bottom:9vh!important;right:2vw!important}#gau{display:block;width:230px;height:118px}
+  #bl{font-size:9px!important;animation:blOut 1.2s 9s forwards}@keyframes blOut{to{opacity:0}}
+  #warn{font-size:13px!important;bottom:20vh!important}#map{transform:scale(.75);transform-origin:left bottom}
   #flash{position:fixed;inset:0;background:#fff3d0;opacity:0;z-index:5;pointer-events:none}
   #fade{position:fixed;inset:0;opacity:0;z-index:5;pointer-events:none;background:#000}
   #flare{position:fixed;inset:0;opacity:0;z-index:4;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 50% 30%,rgba(255,246,220,1) 0,rgba(255,220,150,.7) 7%,rgba(255,190,110,.28) 24%,transparent 56%),linear-gradient(transparent 27.5%,rgba(255,225,170,.45) 30%,transparent 32.5%),radial-gradient(circle at 60% 58%,rgba(255,200,140,.22) 0 3.5%,transparent 4%),radial-gradient(circle at 68% 76%,rgba(160,220,255,.18) 0 6%,transparent 6.5%),radial-gradient(circle at 41% 12%,rgba(255,170,120,.2) 0 2.5%,transparent 3%)}
@@ -160,7 +164,7 @@ if(new URLSearchParams(location.search).get('mode')==='drive')document.getElemen
 <div class="hud hide" id="tl"><b id="pos">P6</b><span id="of"> / 8</span><br>S. McQUEEN <span id="hnumW">&nbsp;·&nbsp; No. <span id="hnum">20</span></span> &nbsp;·&nbsp; <span id="mdl">917K</span><br><i id="clk">16:00</i> &nbsp;<span id="hr">HOUR 1 OF 24</span><br><span id="wxl">COUVERT</span></div>
 <div class="hud hide" id="tr">LAP <span id="lap">1</span><br>LAST <span id="last">–</span><br>BEST <span id="best">–</span></div>
 <div class="hud hide" id="lf"><b id="spd">0</b>KM/H<b id="mph">0</b>MPH<b id="rpmN">0</b>RPM<div id="rev"><div></div></div></div>
-<div class="hud hide" id="br"><b id="gear">1</b>GEAR<div id="steer"><div></div></div><div id="peds"><span><i id="pedB"></i></span><span><i id="pedT"></i></span></div></div>
+<div class="hud hide" id="br"><canvas id="gau"></canvas><b id="gear">1</b><div id="steer"><div></div></div><div id="peds"><span><i id="pedB"></i></span><span><i id="pedT"></i></span></div></div>
 <div class="hud" id="warn"></div>
 <canvas class="hud hide" id="map" width="150" height="150"></canvas>
 <div class="hud hide" id="bl">ARROWS / WASD DRIVE &nbsp; SPACE BRAKE &nbsp; X REVERSE &nbsp; [ ] STEERING &nbsp; C CAMERA &nbsp; T WEATHER &nbsp; M MUSIC (OFF) &nbsp; N ANNOUNCER &nbsp; H AIDS &nbsp; P PAUSE &nbsp; R RESET &nbsp; ESC TITLE SCREEN &nbsp; · &nbsp; GAMEPAD OK</div>

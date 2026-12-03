@@ -3295,7 +3295,7 @@ const G={state:'title',t:0,raceT:0,RACE:DRIVE?1e9:+(QS.get('len')||360),tun:0,br
 const PL={x:0,z:0,h:0,vx:0,vz:0,idx:0,steer:0,delta:0,yawR:0,rpm:1200,gear:1,thr:0,brk:0,slip:0,under:0,warn:false,crash:null,safe:0,lapStart:0,last:0,best:0,lapN:0,hailT:0,wasThr:0};
 const keys={};
 const VS=createVehicle(),VI=createInput(),VE=createEnv(),OFF_MU=.55;   // the player's car: state, pedals and wheel, and the road under each tyre (see js/sim/vehicle.js)
-function say(t,sub='',dur=2.2){$('msg').innerHTML=t+(sub?`<small>${sub}</small>`:'');G.msgT=dur;}
+function say(t,sub='',dur=2.2){if(sub&&sub.length>40)sub='';$('msg').innerHTML=t+(sub?`<small>${sub}</small>`:'');G.msgT=Math.min(dur,2.4);}   // short and small: the full-screen titles blocked the view
 // lateral grip available at a given speed: tyres plus a little downforce
 const GRID_A=.55;   // angle the cars sit at on the echelon grid
 const gripAt=(v,g)=>(18+.26*Math.min(Math.abs(v),90))*g;
@@ -6744,7 +6744,7 @@ addEventListener('keydown',e=>{const c=codeOf(e);keys[c]=true;if(['ArrowUp','Arr
     return;}
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
   if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block')(DRIVE?startDrive:startRace)();
-  if(c==='KeyC')G.cam=[4,2,3,0,1][G.cam]||0;   // cycle: chase, raised chase, cockpit, overhead, TV
+  if(c==='KeyC')G.cam=[4,5,3,0,1,2][G.cam]||0;   // cycle: chase, raised chase, cockpit, bumper, overhead, TV
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
   if(c==='KeyM'){musicOn=!musicOn;say(musicOn?'MUSIC ON':'MUSIC OFF','',1);}
@@ -6765,10 +6765,17 @@ addEventListener('resize',()=>{if(!innerWidth||!innerHeight)return;renderer.setS
 const mapC=$('map').getContext('2d');let mb;{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z);}const sc=130/Math.max(b-a,d-c);mb=p=>[10+(p.x-a)*sc,10+(p.z-c)*sc];}
 function drawMap(){mapC.clearRect(0,0,150,150);mapC.strokeStyle='rgba(239,233,214,.75)';mapC.lineWidth=3;mapC.beginPath();for(let i=0;i<=NS;i+=6){const[x,y]=mb(P[i%NS]);i?mapC.lineTo(x,y):mapC.moveTo(x,y);}mapC.closePath();mapC.stroke();
   for(const e of ents){if(e.out>0&&!e.car.wreck)continue;const[x,y]=mb(e.car.position);mapC.fillStyle=e.player?'#e9a13a':e.car.wreck?'#ff5a3a':'#efe9d6';mapC.beginPath();mapC.arc(x,y,e.player?4.5:2.6,0,7);mapC.fill();}}
+// Analog dials in the bottom-right corner: rev counter (with the gear in its middle) and speedometer
+const GAU=$('gau'),GX=GAU.getContext('2d');function gDial(c,cx,cy,r,v,mx,step,lab,red,txt){const A=a=>Math.PI*.75+clamp(a/mx,0,1)*Math.PI*1.5;c.fillStyle='rgba(8,9,11,.5)';c.beginPath();c.arc(cx,cy,r+2,0,7);c.fill();c.strokeStyle='rgba(239,233,214,.45)';c.lineWidth=1.2;c.beginPath();c.arc(cx,cy,r+2,0,7);c.stroke();if(red!=null){c.strokeStyle='rgba(255,90,58,.85)';c.lineWidth=3;c.beginPath();c.arc(cx,cy,r-3,A(red),A(mx));c.stroke();}c.textAlign='center';c.textBaseline='middle';c.font='600 8px system-ui,sans-serif';
+  for(let k=0;k<=mx+1e-6;k+=step/2){const a=A(k),mj=Math.abs(k/step-Math.round(k/step))<1e-6,ca=Math.cos(a),sa=Math.sin(a);c.strokeStyle=mj?'rgba(239,233,214,.9)':'rgba(239,233,214,.45)';c.lineWidth=mj?1.5:1;c.beginPath();c.moveTo(cx+ca*(r-1),cy+sa*(r-1));c.lineTo(cx+ca*(r-(mj?8:5)),cy+sa*(r-(mj?8:5)));c.stroke();if(mj){c.fillStyle='rgba(239,233,214,.8)';c.fillText(Math.round(k),cx+ca*(r-15),cy+sa*(r-15));}}
+  c.fillStyle='rgba(239,233,214,.55)';c.font='600 6px system-ui,sans-serif';c.fillText(lab,cx,cy-r*.36);c.fillStyle='#efe9d6';c.font='700 12px system-ui,sans-serif';c.fillText(txt,cx,cy+r*.5);
+  const a=A(v);c.strokeStyle='#e9a13a';c.lineWidth=2;c.beginPath();c.moveTo(cx-Math.cos(a)*6,cy-Math.sin(a)*6);c.lineTo(cx+Math.cos(a)*(r-5),cy+Math.sin(a)*(r-5));c.stroke();c.fillStyle='#e9a13a';c.beginPath();c.arc(cx,cy,3,0,7);c.fill();}
+function drawGau(kmh,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=230,H=118;if(GAU.width!==W*d){GAU.width=W*d;GAU.height=H*d;}const c=GX;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);const mx=DRIVE?240:400;
+  gDial(c,56,61,50,rpm/1000,10,1,'RPM ×1000',8,gear<0?'R':gear===0?'N':''+gear);gDial(c,170,61,56,kmh,mx,mx>300?40:20,'KM/H',null,''+Math.round(kmh));}
 function hud(pe,hour){const st=standings();$('pos').textContent=DRIVE?placeOf(PL.idx)[1]:'P'+(st.indexOf(pe)+1);if(DRIVE)$('tr').textContent=(clamp(pe.dist,0,LEN)/1000).toFixed(1)+' / '+Math.round(LEN/1000)+' KM';   /* the free drive is one lap: distance round the bay instead of laps */
   else{$('lap').textContent=Math.min(LAPS,Math.max(1,Math.floor(Math.max(pe.dist,0)/LEN)+1))+' / '+LAPS;$('last').textContent=PL.last?fmt(PL.last):'–';$('best').textContent=PL.best?fmt(PL.best):'–';}
   const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);$('clk').textContent=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;$('hr').textContent=DRIVE?'':'HOUR '+Math.min(24,Math.floor(clamp(pe.dist/(LAPS*LEN),0,1)*24)+1)+' OF 24';
-  $('spd').textContent=Math.round(Math.abs(pe.v)*3.6);$('mph').textContent=Math.round(Math.abs(pe.v)*2.23694);$('gear').textContent=PL.gear<0?'R':PL.gear;$('rpmN').textContent=Math.round(PL.rpm/50)*50;$('rev').firstChild.style.width=clamp((PL.rpm-1000)/7400*100,0,100)+'%';
+  $('spd').textContent=Math.round(Math.abs(pe.v)*3.6);$('mph').textContent=Math.round(Math.abs(pe.v)*2.23694);$('gear').textContent=PL.gear<0?'R':PL.gear;$('rpmN').textContent=Math.round(PL.rpm/50)*50;$('rev').firstChild.style.width=clamp((PL.rpm-1000)/7400*100,0,100)+'%';drawGau(Math.abs(pe.v)*3.6,PL.rpm,PL.gear);
   $('steer').firstChild.style.left=clamp(50-PL.steer*50,0,100)+'%';$('pedT').style.height=PL.thr*100+'%';$('pedB').style.height=PL.brk*100+'%';
   $('warn').textContent=PL.warn&&!PL.crash?'FREINEZ · BRAKE':'';drawMap();}
 
@@ -6986,6 +6993,7 @@ function frame(manual){
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
     for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.03+k*.44;
       s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.2;}}
+  else if(G.cam===5){V.set(0,1.12,-3.7);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy*.5+Math.sin(tm*29)*.006*f/60;camera.fov=lerp(60,78,clamp(f/105,0,1));look.set(-PL.steer*2.5,.95,30);hero.localToWorld(look);}   // bumper camera: low, just behind the tail, looking forward over and past the car
   else if(G.cam===2){camera.position.set(PL.x+Math.sin(tm*.07)*34,52+(PL.gy||0),PL.z+Math.cos(tm*.07)*34);camera.fov=30;look.set(PL.x+fx*6,PL.gy||0,PL.z+fz*6);}
   else{if(G.tvS===null||wdiff(G.tvS-pe.s)<-22||wdiff(G.tvS-pe.s)>240){G.tvS=wrapS(pe.s+150+Math.random()*40);G.tvSide=Math.random()<.5?-1:1;}
     at(G.tvS,G.tvSide*8.4,1.4+((G.tvS*7)%3),camera.position);const dd=camera.position.distanceTo(hero.position);camera.fov=clamp(2*Math.atan(5.5/dd)*57.3,7,42);look.copy(hero.position).setY(hero.position.y+.6);look.x+=jx;}
