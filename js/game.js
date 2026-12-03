@@ -1099,6 +1099,53 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     pboard(Z.oakland+m(600),-1,[[cafe,300/468]],18);   // the last freeway, through Oakland to the Webster Tube: the two biggest
     pboard(Z.oakland+m(1500),1,[[sun,728/758]],18);
     pboard(Z.wt0+m(260),1,[[clown,512/612]],13);}   // out of the Webster Tube into Alameda (on the right, so it no longer stands in Wilma Chan Way)
+  {// two wide "VISIBLE MAN / VISIBLE WOMAN" billboards, painted here in the spirit of a 1960s clear-plastic anatomy kit ad (original art: a see-through figure in a dark niche, organs and bones showing): the man on I-80 into Oakland, the woman just before the Richmond bridge
+    const vis=fem=>canvas(1536,768,(c,w,h)=>{const bg=fem?['#f3ead6','#e2d4b4']:['#f08a3a','#d8601e'],ink=fem?'#9e2a35':'#fff4dc',nic=fem?'#3a2350':'#16223e';
+      const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,bg[0]);gr.addColorStop(1,bg[1]);c.fillStyle=gr;c.fillRect(0,0,w,h);
+      c.fillStyle=fem?'#9e2a35':'#1d3f6a';c.fillRect(0,h-92,w,92);c.fillStyle=fem?'#f3ead6':'#ffd23a';c.fillRect(0,h-100,w,8);   // the band along the foot
+      const cx=1130,ny=58;c.fillStyle=nic;c.beginPath();c.moveTo(cx-250,h-100);c.lineTo(cx-250,ny+250);c.arc(cx,ny+250,250,Math.PI,0);c.lineTo(cx+250,h-100);c.fill();   // the arched niche
+      const ng=c.createRadialGradient(cx,330,30,cx,330,300);ng.addColorStop(0,'rgba(140,200,255,.35)');ng.addColorStop(1,'rgba(140,200,255,0)');c.fillStyle=ng;c.fillRect(cx-250,ny,500,h-ny-100);
+      const u=70,y0=88,X=x=>cx+x*u,Y=y=>y0+y*u,sh=fem?.98:1.15,wa=fem?.5:.68,hp=fem?.98:.8;
+      c.fillStyle='#cfc6a8';c.beginPath();c.ellipse(cx,Y(8.05),1.45*u,.32*u,0,0,7);c.fill();c.fillStyle='#a89e80';c.fillRect(X(-1.45),Y(8.05),2.9*u,.25*u);c.beginPath();c.ellipse(cx,Y(8.3),1.45*u,.32*u,0,0,7);c.fill();c.fillStyle='#e2dabc';c.beginPath();c.ellipse(cx,Y(8.05),1.45*u,.32*u,0,0,7);c.fill();   // the round stand
+      // the clear plastic body: drawn solid on its own sheet, then laid on faintly with a pale glow round it
+      const sb=document.createElement('canvas');sb.width=w;sb.height=h;const s=sb.getContext('2d');s.fillStyle=s.strokeStyle='#e8f2f4';s.lineCap=s.lineJoin='round';
+      s.beginPath();s.ellipse(cx,Y(.52),.36*u,.5*u,0,0,7);s.fill();s.fillRect(X(-.16),Y(.9),.32*u,.5*u);
+      s.beginPath();s.moveTo(X(-sh),Y(1.35));s.quadraticCurveTo(cx,Y(1.15),X(sh),Y(1.35));s.quadraticCurveTo(X(sh*.9),Y(2.3),X(wa),Y(3.05));s.quadraticCurveTo(X(hp+.05),Y(3.6),X(hp),Y(4.05));s.lineTo(X(.05),Y(4.3));s.lineTo(X(-.05),Y(4.3));s.lineTo(X(-hp),Y(4.05));s.quadraticCurveTo(X(-hp-.05),Y(3.6),X(-wa),Y(3.05));s.quadraticCurveTo(X(-sh*.9),Y(2.3),X(-sh),Y(1.35));s.fill();
+      if(fem){s.beginPath();s.ellipse(X(-.36),Y(2.05),.3*u,.26*u,0,0,7);s.ellipse(X(.36),Y(2.05),.3*u,.26*u,0,0,7);s.fill();}
+      const lim=(pts,w0,w1)=>{for(let k=0;k<pts.length-1;k++){s.lineWidth=(w0+(w1-w0)*k/(pts.length-1))*u;s.beginPath();s.moveTo(X(pts[k][0]),Y(pts[k][1]));s.lineTo(X(pts[k+1][0]),Y(pts[k+1][1]));s.stroke();}};
+      const arm=d=>[[d*(sh-.12),1.45],[d*(sh+.25),2.9],[d*(sh+.4),4.0]],leg=d=>[[d*(hp*.5),4.0],[d*.48,5.9],[d*.42,7.65]];
+      for(const d of[-1,1]){lim(arm(d),.46,.32);s.beginPath();s.ellipse(X(d*(sh+.45)),Y(4.32),.14*u,.3*u,d*.1,0,7);s.fill();lim(leg(d),fem?.74:.7,.44);s.beginPath();s.ellipse(X(d*.48),Y(7.82),.17*u,.12*u,0,0,7);s.fill();}
+      c.save();c.globalAlpha=.55;c.shadowColor="rgba(220,245,255,.9)";c.shadowBlur=26;c.drawImage(sb,0,0);c.restore();
+      c.save();c.globalAlpha=.85;c.strokeStyle='rgba(230,248,255,.7)';c.lineWidth=2;   // a bright rim where the light catches the plastic
+      // organs
+      const el=(x,y,rx,ry,col,r=0)=>{c.fillStyle=col;c.beginPath();c.ellipse(X(x),Y(y),rx*u,ry*u,r,0,7);c.fill();};
+      el(0,.32,.28,.22,'#e8a0a8');   // the brain
+      el(-.36,2.1,.3,.55,'#e98a96',.08);el(.36,2.1,.3,.55,'#e98a96',-.08);   // lungs
+      el(-.1,2.35,.18,.24,'#c8202c',.5);c.fillStyle='#5a7ad0';c.fillRect(X(.02),Y(1.7),.08*u,.6*u);c.fillStyle='#c8202c';c.fillRect(X(-.12),Y(1.75),.08*u,.55*u);   // heart, its big vessels
+      el(.28,2.95,.46,.22,'#8a3a26',-.15);el(-.3,3.0,.26,.18,'#e0b070',.3);   // liver, stomach
+      c.strokeStyle='#e8907a';c.lineWidth=.11*u;c.beginPath();for(let a=0;a<14;a+=.2){const r=.12+.025*a;c.lineTo(X(Math.cos(a*1.7)*r*1.4),Y(3.55+Math.sin(a*1.7)*r*.9));}c.stroke();   // gut coils
+      c.strokeStyle='#d06850';c.lineWidth=.14*u;c.beginPath();c.moveTo(X(-.5),Y(3.95));c.lineTo(X(-.55),Y(3.25));c.quadraticCurveTo(cx,Y(3.1),X(.55),Y(3.25));c.lineTo(X(.5),Y(3.95));c.stroke();   // the big bowel round them
+      el(-.3,3.25,.09,.14,'#9a3040');el(.3,3.25,.09,.14,'#9a3040');   // kidneys
+      // bones
+      const bone=fem?'#efe2c0':'#f6ecd0';c.strokeStyle=bone;c.fillStyle=bone;c.lineCap='round';
+      c.lineWidth=4;c.beginPath();c.ellipse(cx,Y(.48),.3*u,.42*u,0,0,7);c.stroke();c.fillStyle='#2a2030';c.beginPath();c.ellipse(X(-.12),Y(.5),.08*u,.07*u,0,0,7);c.ellipse(X(.12),Y(.5),.08*u,.07*u,0,0,7);c.fill();c.strokeStyle=bone;c.beginPath();c.moveTo(X(-.18),Y(.82));c.lineTo(X(.18),Y(.82));c.stroke();   // skull
+      c.lineWidth=7;c.setLineDash([9,4]);c.beginPath();c.moveTo(cx,Y(.95));c.lineTo(cx,Y(4.0));c.stroke();c.setLineDash([]);   // spine
+      c.lineWidth=5;for(let k=0;k<7;k++){const y=1.55+k*.2,rx=(sh*.72)-k*.035;for(const d of[-1,1]){c.beginPath();c.moveTo(cx,Y(y));c.quadraticCurveTo(X(d*rx),Y(y-.05),X(d*(rx-.06)),Y(y+.4));c.stroke();}}   // ribs
+      c.beginPath();c.moveTo(cx,Y(1.5));c.lineTo(cx,Y(2.3));c.stroke();c.beginPath();c.moveTo(X(-sh+.1),Y(1.38));c.lineTo(X(-.05),Y(1.45));c.moveTo(X(sh-.1),Y(1.38));c.lineTo(X(.05),Y(1.45));c.stroke();   // breastbone, collarbones
+      c.lineWidth=6;c.beginPath();c.moveTo(X(-hp+.1),Y(3.75));c.quadraticCurveTo(X(-hp*.6),Y(4.35),cx,Y(4.2));c.quadraticCurveTo(X(hp*.6),Y(4.35),X(hp-.1),Y(3.75));c.quadraticCurveTo(cx,Y(4.0),X(-hp+.1),Y(3.75));c.stroke();   // pelvis
+      for(const d of[-1,1]){for(const p of[arm(d),leg(d)]){c.lineWidth=p[0][1]>3?6:5;c.beginPath();c.moveTo(X(p[0][0]),Y(p[0][1]+.05));for(let k=1;k<p.length;k++)c.lineTo(X(p[k][0]),Y(p[k][1]));c.stroke();}c.beginPath();c.arc(X(d*.48),Y(5.9),.07*u,0,7);c.fill();}   // limb bones, kneecaps
+      c.restore();
+      // the lettering
+      const tx=(t,x,y,sz,f,col,str)=>{c.font=f.replace('#',sz);c.textAlign='left';if(str){c.lineWidth=sz/9;c.strokeStyle=str;c.strokeText(t,x,y,800);}c.fillStyle=col;c.fillText(t,x,y,800);};
+      const sd=fem?null:'#7a2a08';
+      tx('THE',70,150,90,'900 #px Impact,"Arial Black",Arial',fem?'#2a1e2e':'#1d3f6a');
+      tx('VISIBLE',62,330,196,'900 #px Impact,"Arial Black",Arial',ink,sd);
+      tx(fem?'WOMAN':'MAN',62,(fem?520:530),fem?196:230,'900 #px Impact,"Arial Black",Arial',fem?'#3a2350':'#1d3f6a',fem?null:'#fff4dc');
+      tx(fem?'The wonder within — crystal clear!':'See how you work — every bone, every organ!',70,610,40,'italic 700 #px Georgia,serif',fem?'#3a2350':'#fff4dc');
+      c.fillStyle=fem?'#f3ead6':'#fff4dc';c.font='900 40px "Arial Black",Arial';c.textAlign='center';c.fillText(fem?'THE VISIBLE WOMAN · ASSEMBLY KIT':'THE VISIBLE MAN · ASSEMBLY KIT',w/2,h-32);
+      c.strokeStyle=fem?'#9e2a35':'#1d3f6a';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
+    PBOARD(Z.emeryville+m(1350),-1,[[vis(0),2]],19);   // I-80, the long straight into Oakland
+    PBOARD(Z.rb0-m(40),-1,[[vis(1),2]],19);}   // just before the Richmond-San Rafael bridge
   {// "OLIVER IS... THE SILVOR SORFER": a few billboards, an art-deco film poster (redrawn: a teal city at night behind a big bald head) on Wilma Chan Way, I-880 and I-80
     const ol=(bg,hl,sk)=>canvas(1024,512,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,bg[0]);gr.addColorStop(1,bg[1]);c.fillStyle=gr;c.fillRect(0,0,w,h);
       c.fillStyle='rgba(255,255,230,.12)';for(const x of[560,660,760]){c.beginPath();c.moveTo(x,0);c.lineTo(x-70,h);c.lineTo(x+70,h);c.fill();}   // searchlights
