@@ -1364,7 +1364,7 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
     for(let q=0;q<1400;q++){const t=rnd(),x=lerp(-1700,-1760,t)+rr(0,240),z=lerp(-3400,-4500,t)+rr(-30,30);if(!farFromRoad(x,z,50))continue;const st=rnd()*4|0;M4.compose(V.set(x,1.3+st*2.6,z),Q.setFromAxisAngle(YAX,Math.PI/2+(rnd()<.1?.2:0)),S.set(1,1,1));cont.setMatrixAt(k,M4);cont.setColorAt(k++,C.setHex(pick([0x8a3a30,0x2f5f7a,0xb9a36a,0x4a6f52,0x9a4a2a,0x3a3a5a,0xc9c4b8])));}
     cont.count=k;cont.castShadow=true;scene.add(cont);
     for(let k2=0;k2<4;k2++){const g=new THREE.Group(),z=-3550-k2*300,hull=mat('hull'+k2%2,{color:k2%2?0x1c2a3a:0x6a2a22,roughness:.7});B(32,14,220,hull,0,2,0,0,g);B(30,3,214,mat('deckg',{color:0x5a5a52}),0,10.5,0,0,g);B(26,18,22,white,0,21,-88,0,g);
-      for(let q=0;q<28;q++)B(11,2.5+(q%3)*2.6,11.6,mat('cs'+q%5,{color:[0x8a3a30,0x2f5f7a,0xb9a36a,0x4a6f52,0x9a4a2a][q%5],roughness:.8}),(q%2?-6:6),13+(q%3)*1.3,-60+(q>>1)*11);g.position.set(-1960,-45,z);scene.add(g);}}
+      for(let q=0;q<28;q++)B(11,2.5+(q%3)*2.6,11.6,mat('cs'+q%5,{color:[0x8a3a30,0x2f5f7a,0xb9a36a,0x4a6f52,0x9a4a2a][q%5],roughness:.8}),(q%2?-6:6),13+(q%3)*1.3,-60+(q>>1)*11,0,g);g.position.set(-1960,-45,z);scene.add(g);}}
   {// rails beside the freeway, and the train that runs on them
     const sl=60;for(const o of[sl-.75,sl+.75])ribbon(o-.05,o+.05,i=>-H[i]+.18,i=>-H[i]+.18,steelM,4,Z.tu1+m(260),Z.detour);ribbon(sl-1.6,sl+1.6,i=>-H[i]+.05,i=>-H[i]+.05,mat('ballast',{color:0x5a544a,roughness:1}),4,Z.tu1+m(260),Z.detour);}
   {// warehouses on the land side, and further out the steel works: rusted sheds, still working - glowing windows, stacks and a blast furnace belching black smoke, conveyor bridges
@@ -2987,7 +2987,7 @@ const WX={sun:{name:'GRAND SOLEIL',d:'Bright sun. Hot track, full grip.',grip:1.
   rain:{name:'PLUIE',d:'Rain. Two-thirds grip, long braking, aquaplaning at speed.',grip:.66,sunK:.32,cov:1,fn:35,ff:430,wet:1,snow:0},
   hail:{name:'GRÊLE',d:'Hail. Slippery, and stones knock the car about.',grip:.76,sunK:.36,cov:1,fn:40,ff:480,wet:.5,snow:0},
   snow:{name:'NEIGE',d:'Snow. Under half grip, wheelspin, heavy drag off line.',grip:.42,sunK:.5,cov:1,fn:26,ff:310,wet:0,snow:1}};
-const WKEYS=['sun','overcast','rain','hail','snow'];
+const WKEYS=['sun','overcast','rain'];   // (hail and snow are no longer offered)
 if(DRIVE)Object.assign(WX.overcast,{name:'COUVERT',d:'Slightly overcast, with dark clouds rolling over the bay now and then. Normal grip.',cov:.5,fn:200,ff:3400});   // the bay drive: a light grey sky; updateWeather() darkens it from time to time
 const wx={...WX.overcast};
 const NR=1700,rainPos=new Float32Array(NR*6),rainG=new THREE.BufferGeometry();rainG.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
@@ -3282,7 +3282,7 @@ function announcerTick(rdt,pe){if(G.state!=='race'||G.paused)return;ANN.idle-=rd
   if(ANN.idle<=0)announce(FILL[Math.random()*FILL.length|0]);}
 
 /* ================= GAME ================= */
-const G={state:'title',t:0,raceT:0,RACE:DRIVE?1e9:+(QS.get('len')||360),tun:0,brg:0,slow:1,slowT:0,cam:+(QS.get('cam')||0),model:QS.get('model')||'k',weather:QS.get('wx')||(DRIVE?['sun','sun','overcast','overcast','rain','rain','hail','snow'][Math.random()*8|0]:'overcast'),paused:false,doomT:30,shake:0,msgT:0,tvS:null,tvSide:1,stopT:0,camH:0,finT:0,sens:clamp(+(localStorage.getItem('vqh-sens')||.5),.1,1),aids:localStorage.getItem('vqh-aids')!=='0',pad:false,liv:+(QS.get('liv')||0),titleClose:0};
+const G={state:'title',t:0,raceT:0,RACE:DRIVE?1e9:+(QS.get('len')||360),tun:0,brg:0,slow:1,slowT:0,cam:+(QS.get('cam')||0),model:QS.get('model')||'k',weather:(WKEYS.includes(QS.get('wx'))&&QS.get('wx'))||(DRIVE?'sun':'overcast'),paused:false,doomT:30,shake:0,msgT:0,tvS:null,tvSide:1,stopT:0,camH:0,finT:0,sens:clamp(+(localStorage.getItem('vqh-sens')||.5),.1,1),aids:localStorage.getItem('vqh-aids')!=='0',pad:false,liv:+(QS.get('liv')||0),titleClose:0};
 const PL={x:0,z:0,h:0,vx:0,vz:0,idx:0,steer:0,delta:0,yawR:0,rpm:1200,gear:1,thr:0,brk:0,slip:0,under:0,warn:false,crash:null,safe:0,lapStart:0,last:0,best:0,lapN:0,hailT:0,wasThr:0};
 const keys={};
 const VS=createVehicle(),VI=createInput(),VE=createEnv(),OFF_MU=.55;   // the player's car: state, pedals and wheel, and the road under each tyre (see js/sim/vehicle.js)
@@ -3937,7 +3937,11 @@ function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const 
   const rimB=y=>{for(const s of[-1,1]){box(.035,.03,SZ,M.blk,s*BW,y,SM,fs);const a=new THREE.Mesh(new THREE.TorusGeometry(RC,.017,6,10,Math.PI/2),M.blk);a.rotation.set(Math.PI/2,s>0?0:-Math.PI/2,0,'YXZ');a.position.set(s*(BW-RC),y,BZ1-RC);fs.add(a);}box(2*BW+.03,.03,.035,M.blk,0,y,BZ0,fs);box(2*(BW-RC),.03,.035,M.blk,0,y,BZ1,fs);};rimB(Y1);rimB(Y0+.01);   // black trim round the rim and the base
   box(.34,.02,.012,M.blk,0,.84,BZ1+.016,fs);box(.34,.02,.012,M.blk,0,.44,BZ1+.016,fs);for(const s of[-1,1]){box(.02,.4,.012,M.blk,s*.17,.64,BZ1+.016,fs);box(.035,.05,.02,M.blk,s*.1,.8,BZ1+.02,fs);}box(.08,.018,.028,M.blk,0,.66,BZ1+.027,fs);   // the door in the front panel, two latches and a handle
   box(2*BW-.04,.03,.22,M.wood,0,.62,BZ0+.13,fs);const pt=new THREE.Mesh(cyl(.1,.075,.2,12),M.pot);pt.position.set(-.18,.735,.15);fs.add(pt);for(const[x,y,z,r]of[[-.18,.92,.15,.12],[-.25,1,.11,.08],[-.11,1.03,.19,.09],[-.2,1.1,.17,.07]])ball(M.leaf,r,r*1.1,r,x,y,z,fs);   // a bench inside, a potted plant on it
-  box(.22,.42,.16,M.bag,.15,.845,.15,fs);const br=new THREE.Mesh(cyl(.035,.035,.5,8),M.bread);br.position.set(.17,.98,.24);br.rotation.x=1.1;fs.add(br);   // a paper bag and a baguette
+  const bags=[[.15,.15,.2],[-.16,.5,0],[.17,.52,.4]].map(([x,z,r],n)=>{const bg=new THREE.Group();bg.position.set(x,0,z);bg.rotation.y=r;fs.add(bg);box(.22,.36,.16,M.bag,0,Y0+.18,0,bg);box(.22,.015,.165,std({color:0xa8865a,roughness:.95}),0,Y0+.355,0,bg);const top=new THREE.Group();top.position.y=Y0+.36;bg.add(top);
+    const fr=[[0xc8241c,.045],[0xf08a1a,.045],[0xd8c020,.04],[0x6a2a6a,.04]];for(let q=0;q<5;q++){const[c,rr]=fr[(q+n)%4];ball(std({color:c,roughness:.45}),rr,rr,rr,(q%3-1)*.06,.02,(q>2?.04:-.03),top);}   // apples, oranges, lemons, plums
+    if(n!==1)for(let q=0;q<3;q++){const cr=new THREE.Mesh(new THREE.ConeGeometry(.018,.16,6),std({color:0xe8701a,roughness:.6}));cr.position.set(-.06+q*.05,.07,.05);cr.rotation.x=Math.PI-.3;top.add(cr);}else{ball(M.leaf,.07,.09,.06,0,.06,0,top);ball(std({color:0x6aa83a,roughness:.7}),.05,.07,.05,.05,.08,.03,top);}   // carrots, or a lettuce and greens
+    return{bg,top};});
+  const br=new THREE.Mesh(cyl(.035,.035,.5,8),M.bread);br.position.set(0,.2,.09);br.rotation.x=1.1;bags[0].top.add(br);   // paper grocery bags full of fruit and vegetables, and a baguette
   const lamp=new THREE.Mesh(cyl(.04,.035,.06,10),std({color:0xfff2c8,emissive:0xfff2c8,emissiveIntensity:1.2}));lamp.rotation.x=Math.PI/2;lamp.position.set(0,.92,BZ1+.04);fs.add(lamp);
   for(const s of[-1,1])tube(V3(s*.2,Y1-.06,BZ0-.02),V3(s*.2,1.06,BZ0-.1),.014,M.fr,fs);tube(V3(-.36,1.06,BZ0-.1),V3(.36,1.06,BZ0-.1),.014,M.fr,fs);for(const s of[-1,1]){const gp=new THREE.Mesh(cyl(.02,.02,.11,8),M.blk);gp.rotation.z=Math.PI/2;gp.position.set(s*.31,1.06,BZ0-.1);fs.add(gp);}   // the long bar across the back of the box
   const bell=new THREE.Mesh(new THREE.SphereGeometry(.03,10,6,0,Math.PI*2,0,Math.PI/2),M.al);bell.position.set(-.15,1.08,BZ0-.1);fs.add(bell);
@@ -3960,7 +3964,7 @@ function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const 
   tor.updateMatrix();const shW=s=>V3(s*.17,.5,0).applyMatrix4(tor.matrix);   // shoulders in the bike's frame
   for(const s of[-1,1]){const sh=shW(s),hand=V3(s*.29,1.07,.3),el=sh.clone().lerp(hand,.5).add(V3(s*.08,-.06,-.02));tube(sh,el,.045,M.cd);tube(el,hand,.038,M.cd);ball(M.sk,.035,.03,.045,hand.x,hand.y+.01,hand.z);ball(M.cd,.042,.042,.042,el.x,el.y,el.z);}   // arms to the bar
   const legs=[1,-1].map(s=>({s,th:tube(V3(0,0,0),V3(0,1,0),.07,M.jn),sh:tube(V3(0,0,0),V3(0,1,0),.055,M.jn),kn:ball(M.jn,.065,.065,.065,0,0,0),ft:box(.09,.07,.24,M.shoe,0,0,0),hip:V3(s*.1,HIP.y-.03,HIP.z+.04)}));
-  g.visible=false;scene.add(g);return{g,b,rw,fw,fs,crank,arms,legs,locks,hd,tor,BB,st:0,s:0,lat:0,lv:0,tg:0,v:10,vt:10,wt:0,t:0,c:0,hit:0,hc:0,bc:0,lean:0};}
+  g.visible=false;scene.add(g);return{g,b,rw,fw,fs,crank,arms,legs,locks,hd,tor,BB,bags,bj:-1,st:0,s:0,lat:0,lv:0,tg:0,v:10,vt:10,wt:0,t:0,c:0,hit:0,hc:0,bc:0,lean:0};}
 function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.48;   // two-bone legs from each hip down to its pedal, the knee bending forward
   for(const g of k.legs){const a=k.c+(g.s>0?0:Math.PI),p=Bv.set(g.s*.12,k.BB.y-Math.cos(a)*.17,k.BB.z+Math.sin(a)*.17),h=g.hip,d=Math.min(h.distanceTo(p),2*L-.01);
     const dy=p.y-h.y,dz=p.z-h.z,dl=Math.hypot(dy,dz)||1,m=Math.sqrt(Math.max(0,L*L-(d/2)**2)),mx=(h.x+p.x)/2,my=(h.y+p.y)/2,mz=(h.z+p.z)/2;let py=-dz/dl,pz=dy/dl;if(pz<0){py=-py;pz=-pz;}A.set(mx,my+py*m,mz+pz*m);
@@ -3968,7 +3972,7 @@ function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.48;   // two-bone legs from 
   k.arms[0].rotation.x=-k.c;k.arms[1].rotation.x=-k.c;k.arms[0].position.set(.09,-Math.cos(k.c)*.085,Math.sin(k.c)*.085);k.arms[1].position.set(-.09,Math.cos(k.c)*.085,-Math.sin(k.c)*.085);}
 function speakF(txt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),F=/female|samantha|victoria|karen|susan|zira|aria|jenny|libby|sonia|hazel|tessa|moira|fiona|allison|ava|serena/i,vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),v=vs.find(v=>F.test(v.name))||vs[0];
   if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-US';u.rate=1.15;u.pitch=v&&F.test(v.name)?1.15:1.6;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}   // a generic synthetic female voice
-function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(2);}const k=C.k,town=G.state==='race'&&zoneArr[PL.idx]===1;
+function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,town=G.state==='race'&&zoneArr[PL.idx]===1;
   if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const s=pe.s+Math.max(45,Math.abs(pe.v)*3)+R(0,30),w=RW+XW[wrapI(Math.floor(s/SEG))];
     Object.assign(k,{st:1,s,lat:R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0});k.tg=k.lat;k.g.visible=true;}
   k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=R(8,18);return;}
@@ -3979,13 +3983,14 @@ function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
   at(k.s,k.lat,0,C.V);at(k.s+2,k.lat+k.lv*2/Math.max(k.v,1),0,C.W);k.g.position.copy(C.V);const ry=Math.atan2(C.W.x-C.V.x,C.W.z-C.V.z),yr=k.ry===undefined?0:Math.atan2(Math.sin(ry-k.ry),Math.cos(ry-k.ry))/Math.max(rdt,1e-3);k.ry=ry;k.g.rotation.set(0,ry,0);
   k.fs.rotation.y=clamp(k.lv*.06,-.22,.22);   // the whole box steers about its rear-centre pivot with each swerve; a trike does not lean
   k.rw.rotation.x+=k.v*rdt/.3;for(const w of k.fw)w.rotation.x+=k.v*rdt/.25;k.c+=k.v*rdt/.8;cargoLegs(k);
-  let sx=0,sz=0;if(k.hit>0){k.hit=Math.max(0,k.hit-rdt*1.2);sx=Math.sin(k.t*47)*.1*k.hit;sz=Math.sin(k.t*39)*.05*k.hit;}   // the shake after a knock: a quick shimmy, still upright
-  k.b.rotation.set(sz*.3,sx*.6,sx*.25);k.b.position.y=Math.abs(Math.sin(k.t*31))*.03*k.hit;k.tor.rotation.z=Math.sin(k.c)*.035;k.hd.rotation.z=sx*1.5;   // a shimmy that never tips the trike; the rider sways a little with the pedals
+  let sx=0,sz=0;if(k.hit>0){k.hit=Math.max(0,k.hit-rdt*.8);sx=Math.sin(k.t*47)*.1*k.hit;sz=Math.sin(k.t*39)*.05*k.hit;}   // the shake after a knock: a quick shimmy, still upright
+  k.b.rotation.set(sz*.3,sx*.6,sx*.25+Math.sin(k.t*8)*.16*k.hit);if(k.bj>=0){k.bj+=rdt;let up=0;k.bags.forEach((B2,n)=>{const tt=k.bj-n*.07,yb=tt>0?Math.max(0,2.2*tt-4.9*tt*tt):0,yf=tt>0?Math.max(0,3*tt-4.9*tt*tt):0;B2.bg.position.y=yb;B2.top.position.y=.32+.36+yf-yb;B2.top.rotation.z=yf*1.5;up+=yf;});if(k.bj>.4&&!up)k.bj=-1;}   // the grocery bags hop up, the fruit and vegetables higher still, and all land back in the box
+  k.b.position.y=Math.abs(Math.sin(k.t*31))*.03*k.hit;k.tor.rotation.z=Math.sin(k.c)*.035;k.hd.rotation.z=sx*1.5;   // a shimmy that never tips the trike; the rider sways a little with the pedals
   k.locks.forEach((l,i)=>{l.rotation.x=Math.sin(k.t*4.5+i*1.3)*.1+.06+sx*2;l.rotation.z=Math.sin(k.t*3.3+i*.9)*.1+sx;});   // her hair locks sway as she rides
   const dx=C.V.x-PL.x,dz=C.V.z-PL.z,d2=dx*dx+dz*dz;
   if(ds>3&&ds<16&&Math.abs(pe.v)>k.v+3&&!(k.bc>0)&&d2<20*20){k.bc=7;sfxBell();}   // rings her bell at a car coming up fast behind
-  if(d2<3.6*3.6&&!(k.hc>0)&&!PL.crash){const n=Nn[j],sd=Math.sign(dx*n.x+dz*n.z)||1;k.hc=1.4;k.hit=1;k.tg=clamp(k.lat+sd*3.5,-lim,lim);k.lv=sd*5;k.wt=1.3;k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);k.s=wrapS(k.s+1);   // knocked: shakes, swerves away and shoots off ahead, never blocking the car
-    PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBell();speakF('Get out of my way!');say('"GET OUT OF MY WAY!"','',1.6);}}
+  if(d2<3.2*3.2&&!(k.hc>0)&&!PL.crash){const n=Nn[j],sd=Math.sign(dx*n.x+dz*n.z)||1;k.hc=1.4;k.hit=1;k.bj=0;k.tg=clamp(k.lat+sd*3.5,-lim,lim);k.lv=sd*5;k.wt=1.3;k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);k.s=wrapS(k.s+1);   // knocked: shakes, swerves away and shoots off ahead, never blocking the car
+    PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBell();speakF("Watch where you're going!");say('"WATCH WHERE YOU\'RE GOING!"','',1.8);}}
 // Iguanas: grey-green, spiny crest, round scale patch on the cheek. They scurry along the road edge, now and then dart across, and one the car hits is flung up in an arc, lands and scurries off. Never a crash, no slowdown.
 const IGU={l:[],cd:3,V:new THREE.Vector3()};
 // the small land iguana (lizMk), about a third of a car long (1.45 m at scale 1): slim and smooth, a long thin tail, a low spiny crest; built as a chain of segments like
@@ -4393,7 +4398,7 @@ const shadeMat=new THREE.MeshBasicMaterial({map:shadeTex,color:0,transparent:tru
 {const band=(a,b)=>{if(b-a>4)ribbon(i=>-RW-XW[i]-2.5,i=>RW+XW[i]+2.5,.045,.045,shadeMat,170,a,b).receiveShadow=false;};
   if(DRIVE){span(Z.wt0+120,Z.central,band);band(Z.rb1+20,Z.refinery-20);}else{band(205,NS);band(0,62);}}
 function driveTick(rdt){const zn=zoneOf(PL.idx);
-  if(G.state==='race'&&!QS.has('wx')){DA.wxT=(DA.wxT||R(150,300))-rdt;if(DA.wxT<=0){DA.wxT=R(150,300);const ws=['sun','overcast','rain','hail','snow'].filter(w=>w!==G.weather),w=ws[Math.random()<.75?Math.random()*2|0:Math.random()*ws.length|0];G.weather=w;say(WX[w].name,'',2.4);}}   // Bay weather turns every few minutes
+  if(G.state==='race'&&!QS.has('wx')){DA.wxT=(DA.wxT||R(150,300))-rdt;if(DA.wxT<=0){DA.wxT=R(150,300);const ws=WKEYS.filter(w=>w!==G.weather),w=ws[Math.random()<.75?Math.random()*2|0:Math.random()*ws.length|0];G.weather=w;say(WX[w].name,'',2.4);}}   // Bay weather turns every few minutes
   leavesTick(rdt,zn!=='tunnel'&&zn!=='bridge'&&zn!=='freeway');G.tun=lerp(G.tun,zn==='tunnel'?1:0,clamp(rdt*3.5,0,1));G.brg=lerp(G.brg,zn==='bridge'&&PL.idx>=Z.gg0&&PL.idx<Z.gg1?clamp(.3+.6*Math.sin(PL.idx*.0105+tmNow()*.035),0,.8):0,clamp(rdt*.7,0,1));   /* fog banks roll through the Golden Gate only */jazzTick(rdt,(G.state==='race'||G.state==='finish')&&!G.paused&&!QS.has('mute'));   // on the bridge you drive through banks of fog and out into the sun again
   if(G.state!=='race'||G.paused)return;
   // the driver, once per pass through Emeryville (after the place name, so the place banner never covers it)
@@ -6703,7 +6708,7 @@ addEventListener('keydown',e=>{const c=codeOf(e);keys[c]=true;if(['ArrowUp','Arr
     if(c==='KeyV'){MKEYS=MKEYS===RACERS?CLASSICS:RACERS;pickModel(MKEYS[0]);}   // racing cars / classic cars
     if(c==='ArrowRight'||c==='ArrowLeft')stepModel(c==='ArrowRight'?1:-1);
     if(c==='KeyD'||c==='KeyA'){const n=LIVS[G.model].length;pickLiv((G.liv%n+(c==='KeyD'?1:n-1))%n);}
-    if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:4))%5];refreshTitle();}
+    if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:WKEYS.length-1))%WKEYS.length];refreshTitle();}
     if(c==='Enter'){if(DRIVE)startDrive();else startIntro();}
     if(c==='Digit1'||c==='Numpad1'||e.key==='1'){pickTrack(false);return;}if(c==='Digit2'||c==='Numpad2'||e.key==='2'){pickTrack(true);return;}
     if(c==='KeyF'){const q=new URLSearchParams();if(!DRIVE)q.set('mode','drive');q.set('go','1');q.set('model',G.model);q.set('liv',G.liv);q.set('wx',G.weather);location.search=q.toString();}   // switch between the race and the free drive
@@ -6711,7 +6716,7 @@ addEventListener('keydown',e=>{const c=codeOf(e);keys[c]=true;if(['ArrowUp','Arr
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
   if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block')(DRIVE?startDrive:startRace)();
   if(c==='KeyC')G.cam=[4,2,3,0,1][G.cam]||0;   // cycle: chase, raised chase, cockpit, overhead, TV
-  if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%5];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
+  if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
   if(c==='KeyM'){musicOn=!musicOn;say(musicOn?'MUSIC ON':'MUSIC OFF','',1);}
   if(RPICK.on&&DRIVE){const o=RADIO_OPTS.find(o=>o.k===c);if(o){radioPick(o);return;}}
