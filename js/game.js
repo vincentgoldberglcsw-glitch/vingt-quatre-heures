@@ -116,6 +116,19 @@ for(let i=0;i<=NS;i++){const u=(i%NS)/NS;const p=curve.getPointAt(u),t=curve.get
 const yaw=i=>Math.atan2(T[i].x,T[i].z);
 const off=(i,o,y=0,out=new THREE.Vector3())=>out.set(P[i].x+Nn[i].x*o,y+P[i].y+bkY(i,o),P[i].z+Nn[i].z*o);   // y is height above the road at that point
 const IGCL={h:[],c:[]};   // houses and parked cars the iguanas can climb on (iguMoreTick)
+const PKP=[];let PKG=null,PKS=null;   // pieces knocked off in parked-car hits (bumpers, panels, hubcaps, mirrors, trim): they fly, tumble, bounce and lie in the street for a while
+function pkDamage(o,nx,nz,im){if(im<3)return;if(!PKG){PKG=[new THREE.BoxGeometry(1.3,.12,.14),new THREE.BoxGeometry(.55,.35,.03),new THREE.CylinderGeometry(.18,.18,.03,14),new THREE.BoxGeometry(.14,.09,.08),new THREE.BoxGeometry(.8,.04,.04)];
+    PKS=[new THREE.MeshStandardMaterial({color:0xc9cbc8,metalness:.9,roughness:.25}),new THREE.MeshStandardMaterial({color:0x141414,roughness:.7})];}
+  let col=null;o.pc.traverse(m=>{if(col===null&&m.isMesh&&m.material&&m.material.color)col=m.material.color.getHex();});
+  if(Math.random()<.85)dentCar(hero,PL.h,-nx,-nz,im*.6);   // a random dent in the player's car where it struck
+  const piece=(c,x,z,dx,dz)=>{const t=Math.floor(Math.random()*5),m=new THREE.Mesh(PKG[t],t===2?PKS[0]:t===4?PKS[1]:new THREE.MeshStandardMaterial({color:c,roughness:.45}));m.position.set(x+R(-.6,.6),o.by+R(.4,.9),z+R(-.6,.6));m.castShadow=true;scene.add(m);
+    const s=Math.min(im,25);PKP.push({m,own:t!==2&&t!==4,vx:dx*R(.3,.7)*s+R(-3,3),vy:R(3,7),vz:dz*R(.3,.7)*s+R(-3,3),wx:R(-9,9),wy:R(-9,9),wz:R(-9,9),gy:o.by,life:25});
+    if(PKP.length>40){const p=PKP.shift();scene.remove(p.m);if(p.own)p.m.material.dispose();}};
+  const n=Math.min(1+Math.floor(Math.random()*(1+im/7)),4);for(let i=0;i<n;i++)piece(col===null?0x777777:col,o.x-nx*.8,o.z-nz*.8,-nx,-nz);   // 1-4 random pieces off the parked car
+  if(Math.random()<.3)piece(new THREE.Color(hero.o&&hero.o.base||'#888').getHex(),PL.x,PL.z,nx*.3,nz*.3);}   // now and then a piece off the player's own car
+function pkPieces(dt){for(let i=PKP.length-1;i>=0;i--){const p=PKP[i],m=p.m;p.life-=dt;if(p.life<0){scene.remove(m);if(p.own)m.material.dispose();PKP.splice(i,1);continue;}
+  if(p.vy===0&&Math.abs(p.vx)+Math.abs(p.vz)<.05)continue;p.vy-=20*dt;m.position.x+=p.vx*dt;m.position.y+=p.vy*dt;m.position.z+=p.vz*dt;m.rotation.x+=p.wx*dt;m.rotation.y+=p.wy*dt;m.rotation.z+=p.wz*dt;
+  if(m.position.y<p.gy+.03){m.position.y=p.gy+.03;if(p.vy<-2){p.vy=-p.vy*.3;p.wx*=.5;p.wz*=.5;}else{p.vy=0;m.rotation.x=m.rotation.z=0;}p.vx*=.6;p.vz*=.6;p.wy*=.6;}}}
 const PKM=[],PKC=[];   // PKC: every parked car (kept out of the static bake, so a shove can move it); PKM: parked cars the player has just shoved: they slide and turn a little, then settle (never more than 2 m from where they stood)
 const wrapI=i=>((i%NS)+NS)%NS, wrapS=s=>((s%LEN)+LEN)%LEN, wdiff=d=>((d+LEN*1.5)%LEN)-LEN/2;
 // position on track by arc length + lateral offset
@@ -3224,15 +3237,15 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
       const push=(1.95-Math.abs(dxs))*.5*Math.sign(dxs||1);PL.x-=fz*push;PL.z+=fx*push;if(!isW)e.lat+=push*(Nn[bi].x*fz-Nn[bi].z*fx>0?1:-1)*.5;
       if(close>0){if(dzf>0){const nf=Math.max(0,ev-1.5),k=f>1?nf/f:1;PL.vx*=k;PL.vz*=k;if(!isW)e.v+=1.2;}else if(!isW)e.v=Math.max(0,f-1.5);sfxScrape(.5);G.shake=Math.max(G.shake,.3);}}}
   if(PKC.length&&(PKC.f=(PKC.f|0)+1)%15===0)for(const g of PKC)g.visible=(g.position.x-PL.x)**2+(g.position.z-PL.z)**2<300*300;   /* parked cars are live objects: drawn only within 300 m */
-  for(let q=PKM.length-1;q>=0;q--){const o=PKM[q],g=o.pc,dk=Math.exp(-1.6*dt);o.cd=(o.cd||0)-dt;o.x+=o.vx*dt;o.z+=o.vz*dt;g.rotation.y+=o.w*dt;o.vx*=dk;o.vz*=dk;o.w*=dk;const mx=o.x-o.hx,mz=o.z-o.hz,md=Math.hypot(mx,mz);if(md>12){o.x=o.hx+mx*12/md;o.z=o.hz+mz*12/md;o.vx*=-.35;o.vz*=-.35;}g.position.x=o.x;g.position.z=o.z;
+  pkPieces(dt);for(let q=PKM.length-1;q>=0;q--){const o=PKM[q],g=o.pc,dk=Math.exp(-1.6*dt);o.cd=(o.cd||0)-dt;o.x+=o.vx*dt;o.z+=o.vz*dt;g.rotation.y+=o.w*dt;o.vx*=dk;o.vz*=dk;o.w*=dk;const mx=o.x-o.hx,mz=o.z-o.hz,md=Math.hypot(mx,mz);if(md>9){o.x=o.hx+mx*9/md;o.z=o.hz+mz*9/md;o.vx*=-.35;o.vz*=-.35;}g.position.x=o.x;g.position.z=o.z;
     if(o.by!==undefined){o.vy-=20*dt;o.y=(o.y||0)+o.vy*dt;if(o.y<0){o.y=0;o.vy=o.vy<-1.5?-o.vy*.4:0;}g.position.y=o.by+o.y;o.rt+=dt;const a=o.rk*Math.sin(o.rt*10)*Math.exp(-o.rt*2.2);g.rotation.z=a*o.rs;g.rotation.x=a*.45;}   // hops and rocks on its springs
     if(Math.hypot(o.vx,o.vz)<.05&&Math.abs(o.w)<.01&&!(o.y>0)&&!(o.rt<2.5)){g.rotation.x=g.rotation.z=0;PKM.splice(q,1);}}   // shoved parked cars bounce and slide to a stop
   for(const o of OBST){const ox=PL.x-o.x,oz=PL.z-o.z,d2=ox*ox+oz*oz,R0=o.r||2.5;
     if(o.pc&&d2<R0*R0&&d2>.01){const d=Math.sqrt(d2),nx=ox/d,nz=oz/d,vn=PL.vx*nx+PL.vz*nz;PL.x=o.x+nx*(R0+.02);PL.z=o.z+nz*(R0+.02);
       if(vn<-.3&&!(o.cd>0)){o.cd=.6;const im=-vn,kk=im*.12,psp=Math.hypot(PL.vx,PL.vz)||1,pux=PL.vx/psp,puz=PL.vz/psp;PL.vx+=nx*kk;PL.vz+=nz*kk;VS.r+=R(-1,1)*Math.min(im*.015,.25);   // the player car barely notices: it loses a little speed and wiggles
         
-        const sh=Math.min(im*1.35+2,32),lat=(o.x-PL.x)*-puz+(o.z-PL.z)*pux,sg=Math.sign(lat)||(Math.random()<.5?-1:1);o.vx+=-nx*sh-puz*sg*sh*.7;o.vz+=-nz*sh+pux*sg*sh*.7;   /* knocked away and out of the player's path */ o.w+=R(-1,1)*Math.min(.6+im*.2,4);if(o.by===undefined)o.by=o.pc.position.y;o.vy=(o.vy||0)+Math.min(1.5+im*.3,7);o.rk=Math.min(.06+im*.016,.3);o.rt=0;o.rs=R(-1,1)<0?-1:1;   // the parked car is shoved, hops and rocks on its springs
-        if(PKM.indexOf(o)<0)PKM.push(o);if(im>1){sfxBang(clamp(im/14,.35,1));sfxThump(clamp(im/14,.25,.8));G.shake=Math.max(G.shake,clamp(im/40,.12,.35));}}   /* a parked car: the player bounces off it and it is shoved back (never a crash) */
+        const sh=Math.min(im+1.5,24),lat=(o.x-PL.x)*-puz+(o.z-PL.z)*pux,sg=Math.sign(lat)||(Math.random()<.5?-1:1);o.vx+=-nx*sh-puz*sg*sh*.7;o.vz+=-nz*sh+pux*sg*sh*.7;   /* knocked away and out of the player's path */ o.w+=R(-1,1)*Math.min(.45+im*.15,3);if(o.by===undefined)o.by=o.pc.position.y;o.vy=(o.vy||0)+Math.min(1.1+im*.22,5.2);o.rk=Math.min(.045+im*.012,.22);o.rt=0;o.rs=R(-1,1)<0?-1:1;   // the parked car is shoved, hops and rocks on its springs
+        if(PKM.indexOf(o)<0)PKM.push(o);pkDamage(o,nx,nz,im);if(im>1){sfxBang(clamp(im/14,.35,1));sfxThump(clamp(im/14,.25,.8));G.shake=Math.max(G.shake,clamp(im/40,.12,.35));}}   /* a parked car: the player bounces off it and it is shoved back (never a crash) */
       const pdx=PL.x-P[bi].x,pdz=PL.z-P[bi].z,pl=pdx*Nn[bi].x+pdz*Nn[bi].z,lim=WLL-.3;if(Math.abs(pl)>lim){const sg=Math.sign(pl),tx=T[bi].x,tz=T[bi].z;PL.x-=Nn[bi].x*(pl-sg*lim);PL.z-=Nn[bi].z*(pl-sg*lim);const rx=PL.x-o.x,rz=PL.z-o.z,lo=rx*Nn[bi].x+rz*Nn[bi].z,to=rx*tx+rz*tz,need=Math.sqrt(Math.max(0,R0*R0-lo*lo))+.05;if(Math.abs(to)<need){const s2=to>=0?1:-1;PL.x+=tx*(s2*need-to);PL.z+=tz*(s2*need-to);}}   /* never wedged between a parked car and the wall: slide out along the kerb instead */
       continue;}if(o.deb&&d2<R0*R0&&v>3){const dd=o.deb,kk=OBST.indexOf(o);if(kk>=0)OBST.splice(kk,1);dd.ob=null;dd.done=false;dd.vy=R(7,13);dd.vx=PL.vx*1.1+R(-4,4);dd.vz=PL.vz*1.1+R(-4,4);dd.w=R(-7,7);if(hero.sherpTyres){PL.bump=Math.max(PL.bump||0,.45);sfxThump(.6);}else{PL.vx*=.94;PL.vz*=.94;sfxScrape(.8);}G.shake=Math.max(G.shake,.35);continue;}   /* the Sherp just bucks over it */if(d2<R0*R0&&d2>.01){const d=Math.sqrt(d2),k=(R0-d)/d;PL.x+=ox*k;PL.z+=oz*k;if(o.soft){PL.vx*=.995;PL.vz*=.995;}else if(v>3){PL.vx*=.7;PL.vz*=.7;sfxScrape(clamp(v/20,.3,1));G.shake=Math.max(G.shake,.3);}}}   // parked cars
   for(const hl of HOLES){if(hl.cd>0){hl.cd-=dt;continue;}const hx=PL.x-hl.x,hz=PL.z-hl.z;if(v>6&&hx*hx+hz*hz<(hl.r+.8)**2){hl.cd=.7;const k=clamp(v/50,.3,1.5)*(hero.M.tough?.45:1);PL.h+=R(-.03,.03)*k;PL.vx*=1-.035*k;PL.vz*=1-.035*k;PL.bump=.09*k;G.shake=Math.max(G.shake,.6*k);sfxThump(k);}}
@@ -3726,7 +3739,7 @@ function pennyTick(rdt){const P_=PENNY,pe=ents.find(e=>e.player);if(!pe||!DRIVE)
     else if(k.bt<=0&&k.v>5.5)k.v=Math.max(R(3.5,5.5),k.v-rdt*3);}}
 // The cargo-bike rider on the Alameda streets: a woman with long auburn hair on a Dutch wooden box trike (plant, shopping and a baguette in the box) riding fast and weaving
 // unpredictably from side to side. A car that hits her only makes her shake: she stays upright, shouts "Get out of my way!" and shoots off ahead out of the car's way; never solid, never a crash.
-const CARGO={k:null,cd:6,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),C:new THREE.Vector3(),UP:new THREE.Vector3(0,1,0)};
+const CARGO={k:null,cd:1.5,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),C:new THREE.Vector3(),UP:new THREE.Vector3(0,1,0)};
 function cargoTube(m,a,b){const d=CARGO.C.subVectors(b,a),l=d.length()||1;m.position.copy(a).add(b).multiplyScalar(.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(CARGO.UP,d.divideScalar(l));return m;}
 function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const V3=(x,y,z)=>new THREE.Vector3(x,y,z),TG=new THREE.CylinderGeometry(1,1,1,10),SG=new THREE.SphereGeometry(1,16,12);
   const pat=canvas(64,64,(c,w,h)=>{c.fillStyle='#1c2647';c.fillRect(0,0,w,h);const P=['#4d6a9c','#7f93bf','#3f7f86','#a0603f','#2e3d6b'];for(let i=0;i<26;i++){c.fillStyle=P[i%5];c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*5,1.5+Math.random()*3,Math.random()*3,0,7);c.fill();}});pat.wrapS=pat.wrapT=THREE.RepeatWrapping;pat.repeat.set(2,2);   // the cardigan's navy paisley
@@ -3780,10 +3793,10 @@ function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.48;   // two-bone legs from 
   k.arms[0].rotation.x=-k.c;k.arms[1].rotation.x=-k.c;k.arms[0].position.set(.09,-Math.cos(k.c)*.085,Math.sin(k.c)*.085);k.arms[1].position.set(-.09,Math.cos(k.c)*.085,-Math.sin(k.c)*.085);}
 function speakF(txt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),F=/female|samantha|victoria|karen|susan|zira|aria|jenny|libby|sonia|hazel|tessa|moira|fiona|allison|ava|serena/i,vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),v=vs.find(v=>F.test(v.name))||vs[0];
   if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-US';u.rate=1.15;u.pitch=v&&F.test(v.name)?1.15:1.6;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}   // a generic synthetic female voice
-function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k)C.k=cargoMk();const k=C.k,town=G.state==='race'&&zoneArr[PL.idx]===1;
-  if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const s=pe.s+Math.max(70,Math.abs(pe.v)*4)+R(0,50),w=RW+XW[wrapI(Math.floor(s/SEG))];
+function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(2);}const k=C.k,town=G.state==='race'&&zoneArr[PL.idx]===1;
+  if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const s=pe.s+Math.max(45,Math.abs(pe.v)*3)+R(0,30),w=RW+XW[wrapI(Math.floor(s/SEG))];
     Object.assign(k,{st:1,s,lat:R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0});k.tg=k.lat;k.g.visible=true;}
-  k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=R(15,35);return;}
+  k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=R(8,18);return;}
   const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],lim=Math.max(1,w-1.2);
   k.wt-=rdt;if(k.wt<=0){k.wt=R(.7,2.2);k.tg=R(-1,1)*(w-1.6);if(Math.random()<.35)k.tg=-Math.sign(k.lat||1)*R(.5,1)*(w-1.6);if(!(k.hc>0))k.vt=R(9,13.5);}   // a new line every second or two, often right across the road
   k.lv+=(clamp((k.tg-k.lat)*1.8,-3.8,3.8)-k.lv)*clamp(rdt*3,0,1);k.lat=clamp(k.lat+k.lv*rdt,-lim,lim);
@@ -3796,7 +3809,7 @@ function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
   k.locks.forEach((l,i)=>{l.rotation.x=Math.sin(k.t*4.5+i*1.3)*.1+.06+sx*2;l.rotation.z=Math.sin(k.t*3.3+i*.9)*.1+sx;});   // her hair locks sway as she rides
   const dx=C.V.x-PL.x,dz=C.V.z-PL.z,d2=dx*dx+dz*dz;
   if(ds>3&&ds<16&&Math.abs(pe.v)>k.v+3&&!(k.bc>0)&&d2<20*20){k.bc=7;sfxBell();}   // rings her bell at a car coming up fast behind
-  if(d2<2.5*2.5&&!(k.hc>0)&&!PL.crash){const n=Nn[j],sd=Math.sign(dx*n.x+dz*n.z)||1;k.hc=1.4;k.hit=1;k.tg=clamp(k.lat+sd*3.5,-lim,lim);k.lv=sd*5;k.wt=1.3;k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);k.s=wrapS(k.s+1);   // knocked: shakes, swerves away and shoots off ahead, never blocking the car
+  if(d2<3.6*3.6&&!(k.hc>0)&&!PL.crash){const n=Nn[j],sd=Math.sign(dx*n.x+dz*n.z)||1;k.hc=1.4;k.hit=1;k.tg=clamp(k.lat+sd*3.5,-lim,lim);k.lv=sd*5;k.wt=1.3;k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);k.s=wrapS(k.s+1);   // knocked: shakes, swerves away and shoots off ahead, never blocking the car
     PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBell();speakF('Get out of my way!');say('"GET OUT OF MY WAY!"','',1.6);}}
 // Iguanas: grey-green, spiny crest, round scale patch on the cheek. They scurry along the road edge, now and then dart across, and one the car hits is flung up in an arc, lands and scurries off. Never a crash, no slowdown.
 const IGU={l:[],cd:3,V:new THREE.Vector3()};
