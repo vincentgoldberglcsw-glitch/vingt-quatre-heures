@@ -1062,6 +1062,32 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     ALM.boy={g:bp,tick(t){if(Math.hypot(PL.x-a.x,PL.z-a.z)>260){bo.visible=false;return;}const u=t%15;let z,f=0,walk=0,sip=0;   // 0-2.6 s out of the door, 2.6-6.6 stands and drinks, 6.6-9.2 back in, then inside for a while
         if(u<2.6){z=3.9+u*1.35;walk=1;}else if(u<6.6){z=7.4;sip=sst(u,3.1,3.6)*(1-sst(u,5.3,5.8));}else if(u<9.2){z=7.4-(u-6.6)*1.35;f=Math.PI;walk=1;}else{bo.visible=false;return;}
         bo.visible=true;const sw=walk?Math.sin(t*9)*.55:0;bo.position.set(3.6,walk?Math.abs(Math.sin(t*9))*.03:0,z);bo.rotation.y=f;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;arms[1].rotation.x=-sw*.7;arms[0].rotation.x=walk?sw*.3-.2:-.2-sip*2;bt.rotation.x=sip*.32;hc.rotation.x=-.3-.3*sip;}};}
+  { // ---- tall Rafe (2.1 m, green T-shirt and jeans) on the San Antonio pavement near 1611, and again a few blocks on, pumping an old-fashioned tin fly sprayer at big bugs scurrying round his feet: he turns to follow them and a mist puffs out with every stroke
+    const sk=std({color:0xd2a07a,roughness:.8}),ts=std({color:0x4f7a46,roughness:.85}),jn=std({color:0x34507a,roughness:.9}),shz=std({color:0x4a3020,roughness:.8}),hr=std({color:0x5a3a1c,roughness:.95}),red=std({color:0xa8281e,roughness:.5,metalness:.3}),brs=std({color:0xb08a3a,roughness:.35,metalness:.7}),stl=std({color:0x8a8a84,roughness:.4,metalness:.6}),wd=std({color:0x7a4a24,roughness:.7}),bugM=std({color:0x3a2412,roughness:.3}),eyeM=std({color:0x111111});
+    const bx=(w,h,d,mm,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},cy=(r1,r2,l,mm,x,y,z,p,ax)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,l,12),mm);o.position.set(x,y,z);if(ax==='z')o.rotation.x=Math.PI/2;if(ax==='x')o.rotation.z=Math.PI/2;o.castShadow=true;p.add(o);return o;};
+    ALM.rafe=[];
+    for(const[q,sd,tw]of[[Z.start+m(16),-1,1],[Z.start+m(330),-1,-.9]]){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
+      const legs=[];for(const x of[-.11,.11]){const p=new THREE.Group();p.position.set(x,1.05,0);bx(.15,1,.16,jn,0,-.5,0,p);bx(.14,.09,.28,shz,0,-1.0,.05,p);b.add(p);legs.push(p);}   // jeans, brown shoes
+      bx(.44,.64,.25,ts,0,1.38,0,b);bx(.41,.1,.24,jn,0,1.06,0,b);bx(.08,.1,.08,sk,0,1.74,0,b);
+      const hd=new THREE.Mesh(new THREE.SphereGeometry(.135,12,10),sk);hd.scale.set(1,1.12,1);hd.position.y=1.9;b.add(hd);const hc=new THREE.Mesh(new THREE.SphereGeometry(.142,12,8,0,Math.PI*2,0,Math.PI*.45),hr);hc.position.set(0,1.94,-.01);hc.rotation.x=-.3;b.add(hc);
+      for(const x of[-.048,.048]){const e=new THREE.Mesh(new THREE.SphereGeometry(.016,6,4),eyeM);e.position.set(x,1.93,.125);b.add(e);}bx(.11,.03,.03,hr,0,1.86,.13,b);   // eyes, moustache
+      const arms=[];for(const x of[-.27,.27]){const p=new THREE.Group();p.position.set(x,1.64,0);bx(.12,.2,.13,ts,0,-.08,0,p);bx(.085,.5,.09,sk,0,-.4,0,p);b.add(p);arms.push(p);}
+      const sp=new THREE.Group();sp.position.set(0,1.34,.44);sp.rotation.x=.5;b.add(sp);   // the sprayer: a red tin pump barrel, a brass tank across its front end, a nozzle, and a plunger with a wooden T-handle
+      cy(.04,.04,.42,red,0,0,0,sp,'z');cy(.07,.07,.16,brs,0,-.075,.17,sp,'x');cy(.016,.01,.06,brs,0,0,.24,sp,'z');cy(.042,.042,.02,brs,0,0,-.2,sp,'z');
+      const pl=new THREE.Group();sp.add(pl);cy(.009,.009,.3,stl,0,0,-.15,pl,'z');cy(.02,.02,.16,wd,0,0,-.3,pl,'x');
+      const mist=[];for(let k=0;k<8;k++){const o=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:0xe4eedc,transparent:true,opacity:0,depthWrite:false}));sp.add(o);mist.push(o);}
+      const bugs=[];for(let k=0;k<3;k++){const o=new THREE.Group(),bd=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),bugM);bd.scale.set(1,.45,1.6);bd.position.y=.06;o.add(bd);const hb=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),bugM);hb.position.set(0,.06,.17);o.add(hb);
+        for(const s of[-1,1])for(const z of[-.08,0,.08]){const l=bx(.16,.012,.012,eyeM,s*.1,.03,z,o);l.rotation.y=s*z*3;}for(const s of[-1,1]){const a2=bx(.006,.006,.18,eyeM,s*.03,.08,.27,o);a2.rotation.y=s*.4;a2.rotation.x=-.3;}   // six legs and two feelers
+        g.add(o);bugs.push({o,ph:k*2.1,w:1.1+k*.35});}
+      off(q,sd*(8.4+XW[q]),.13,g.position);g.rotation.y=faceRoad(q,sd)+tw;scene.add(g);g.visible=false;
+      const r={g,said:0,tick(t){const near=Math.hypot(PL.x-g.position.x,PL.z-g.position.z);g.visible=near<300;if(!g.visible){this.said=0;return;}
+          let tx=0,tz=1.6,best=9;for(const B of bugs){const a=t*B.w+B.ph,x=Math.cos(a)*.8+Math.sin(a*2.3)*.25,z=1.7+Math.sin(a*1.3)*.6,dx=-Math.sin(a)*.8+Math.cos(a*2.3)*.57,dz=Math.cos(a*1.3)*.78;B.o.position.set(x,0,z);B.o.rotation.y=Math.atan2(dx,dz);B.o.rotation.z=Math.sin(t*30+B.ph)*.06;if(Math.abs(x)<best){best=Math.abs(x);tx=x;tz=z;}}
+          const aim=Math.max(-.9,Math.min(.9,Math.atan2(tx,tz)));b.rotation.y+=(aim-b.rotation.y)*.06;
+          const pump=.5+.5*Math.sin(t*7),on=Math.sin(t*.9)>-.35?1:0;pl.position.z=-.21-.13*pump*on;arms[0].rotation.set(-1.15+.18*pump*on,0,.45);arms[1].rotation.set(-1.35,0,-.32);
+          for(let k=0;k<mist.length;k++){const p=(t*1.5+k/mist.length)%1,o=mist[k];o.position.set(Math.sin(k*2.7)*.06*p,-.02-p*p*.5,.27+p*1.45);o.scale.setScalar(.03+p*.32);o.material.opacity=on*(1-p)*.42;}
+          legs[0].rotation.x=.06*Math.sin(t*.9);legs[1].rotation.x=-.06*Math.sin(t*.9);
+          if(near<45&&!this.said){this.said=1;say('PSSHT !','RAFE VS THE BUGS',1.6);}}};
+      ALM.rafe.push(r);}}
   { // ---- the green school just past 1611 San Antonio, on the right (after the owner's street photos): a long pale-green two-storey block with a flat roof, rows of steel windows, a brick entry, a lawn, and a black letter board out front that cheers for Dylan
     const q=Z.start+m(130),g=new THREE.Group(),gn=mat('esGreen',{color:0xb9d6a2,roughness:.9}),tr=mat('esTrim',{color:0x5a4a3a,roughness:.8}),gl=mat('esGlass',{color:0x2a3a3a,roughness:.15,metalness:.3}),br=mat('esBrick',{color:0x9a4a32,roughness:.95}),L=34,D=12,fz=D/2;
     B(L,8,D,gn,0,4,0,0,g);B(L+.6,.5,D+.6,tr,0,8.25,0,0,g);B(L,.25,.3,tr,0,4.1,fz+.1,0,g);
@@ -2127,7 +2153,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   {const ch=std({color:0x1c1a18,roughness:1});for(const f of[.12,.27,.45,.6,.83]){const i=Z.b0+Math.round((Z.b1-Z.b0)*f),sd=f*10%2<1?1:-1,g=new THREE.Group();g.add(new THREE.Mesh(carG,ch),new THREE.Mesh(whG,ch));off(i,sd*7.4,0,g.position);g.rotation.set(0,yaw(i)+rr(-.6,.6),sd*.12);scene.add(g);OBST.push({x:g.position.x,z:g.position.z,r:2.2});BURN.push({x:g.position.x,y:g.position.y+1,z:g.position.z,s:.8});}}
   // last of all, merge the static scenery by material and by area, so the whole bay draws in a few hundred calls instead of tens of thousands
   Terrain.occupy(scene.children.slice(A0));Terrain.start(scene,CULL,LANDM,grassTex);   // the real hills: level ground is kept under everything built above, and the rest is queued to be raised tile by tile
-  bakeStatic(scene.children.slice(A0),new Set([...PKC,...(ALM.cat?ALM.cat.segs:[]),...(ALM.boy?[ALM.boy.g]:[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...DSTK.flatMap(o=>[o.g,...o.hs]),...Object.values(BTL.br).flat().map(x=>x[0])]));
+  bakeStatic(scene.children.slice(A0),new Set([...PKC,...(ALM.cat?ALM.cat.segs:[]),...(ALM.boy?[ALM.boy.g]:[]),...(ALM.rafe?ALM.rafe.map(r=>r.g):[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...DSTK.flatMap(o=>[o.g,...o.hs]),...Object.values(BTL.br).flat().map(x=>x[0])]));
   for(const o of [...scene.children])if(o.isInstancedMesh&&o.frustumCulled&&o.count>60)splitInstanced(o);
 }
 
@@ -5127,7 +5153,7 @@ function ggCloudTick(rdt){if(!DRIVE||!GGC.length)return;const fc=GGC[0].m.color.
     off(c.i,c.lat,c.y,c.sp.position);c.sp.scale.set(c.w,c.w*.5,1);c.m.color.copy(fc);c.m.opacity=.9*(1-sst(Math.abs(c.lat),220,320));}}
 // Alameda scenery tick: caterpillar crawls and waves, wildebeest/deer/rabbits wander their stretch, dust is kicked up behind the plough team. Nothing allocates per frame.
 const _al=[new THREE.Vector3(),new THREE.Vector3()],_alM=new THREE.Matrix4();
-function almTick(rdt){const t=tmNow();ALM.u.value=t;const c=ALM.cat;if(c)c.tick(t,Math.min(.1,rdt||.016));if(ALM.boy)ALM.boy.tick(t);
+function almTick(rdt){const t=tmNow();ALM.u.value=t;const c=ALM.cat;if(c)c.tick(t,Math.min(.1,rdt||.016));if(ALM.boy)ALM.boy.tick(t);if(ALM.rafe)for(const r of ALM.rafe)r.tick(t);
   const pi=PL.idx;
   for(const a of ALM.an){const near=Math.abs(a.i-pi)<320;a.g.visible=near;if(!near)continue;
     a.i+=a.dir*a.sp*rdt/SEG;if(a.i>a.hi){a.i=a.hi;a.dir=-1;}if(a.i<a.lo){a.i=a.lo;a.dir=1;}
