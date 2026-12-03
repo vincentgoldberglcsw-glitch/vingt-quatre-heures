@@ -3326,7 +3326,7 @@ const TK=[];
     A(new THREE.SphereGeometry(.045,6,5),rm,0,1,.44).scale.y=1.8;A(new THREE.ConeGeometry(.025,.09,5),lm,0,1.1,.47).rotation.x=Math.PI/2;for(const s of[-1,1])A(cyl(.02,.02,.32,5),lm,s*.1,.16,0);
     g.w=[1,-1].map(s=>{const p=new THREE.Group();p.position.set(s*.2,.66,0);const w=new THREE.Mesh(new THREE.PlaneGeometry(.62,.42).rotateX(-Math.PI/2),fm);w.position.x=s*.31;p.add(w);g.add(p);return p;});g.scale.setScalar(1.25);scene.add(g);return g;};
   const tm_=x=>Math.round(x/SEG);   // free drive: a few flocks in Alameda, and Richmond is overrun with them
-  for(const ci of DRIVE?[Z.start+tm_(150),Z.central+tm_(120),Z.central+tm_(420),Z.bv+tm_(400),Z.rb1+tm_(120),Z.richmond+tm_(120),Z.shane-tm_(200),Z.shane-tm_(60),Z.shane+tm_(80),Z.shane+tm_(220),Z.shane+tm_(380),Z.refinery-tm_(400),Z.refinery-tm_(220)]:[])for(let k=0;k<4;k++)TK.push({m:mk(),ci,lat:R(-11,11),ds:R(-9,9),tl:R(-11,11),td:R(-9,9),tt:R(1,5),st:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,h:R(0,6),sp:0});}
+  for(const ci of DRIVE?[Z.start+tm_(150),Z.central+tm_(120),Z.central+tm_(420),Z.bv+tm_(400),Z.rb1+tm_(120),Z.richmond+tm_(120),Z.shane-tm_(200),Z.shane-tm_(60),Z.shane+tm_(80),Z.shane+tm_(220),Z.shane+tm_(380),Z.refinery-tm_(400),Z.refinery-tm_(220)]:[])for(let k=0;k<2;k++)TK.push({m:mk(),ci,lat:R(-11,11),ds:R(-9,9),tl:R(-11,11),td:R(-9,9),tt:R(1,5),st:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,h:R(0,6),sp:0});}
 // newspapers in the tubes: loose sheets that skitter along the floor in the draught, tumble in the air, and are flung up behind a passing car. A small pool, kept ahead of the player.
 let PAPERS=null;
 function papersTick(rdt){const inT=zoneArr[PL.idx]===2;if(!PAPERS){if(!inT)return;
@@ -4152,7 +4152,7 @@ function debrisTick(rdt){for(let k=DEB.length-1;k>=0;k--){const d=DEB[k];if(d.do
     else if(d.water&&p.y<-44){d.done=true;d.m.visible=false;if(d.sz>.5){sfxSplash();NOGY=1;for(let q=0;q<10;q++)puff(V.set(p.x,-44.6,p.z),R(-3,3),R(4,10),R(-3,3),.8,R(3,6),R(1.2,2.2),.7,0xeef2f4);NOGY=0;}}}}
 function clearDeb(){for(const d of DEB){scene.remove(d.m);d.m.geometry.dispose();if(d.ob){const k=OBST.indexOf(d.ob);if(k>=0)OBST.splice(k,1);}}DEB.length=0;}
 function quakeTick(rdt){const q=QK,i=PL.idx;G.roll=0;if(!q)return;
-  if(q.st===0){if(i>q.a-330&&i<q.a-40&&!PL.crash){q.st=1;q.t=0;q.cr=0;q.side=-1;q.jolt=0;say('EARTHQUAKE !','THE BRIDGE IS BREAKING UP AHEAD - KEEP TO THE LEFT RAIL',6);sfxQuake();quakeStart(q);G.qd=1;for(let k=0;k<10;k++)crackRoad((q.a-R(4,70))*SEG,R(-RW,RW));
+  if(q.st===0){if(i>q.a-330&&i<q.a-40&&!PL.crash){q.st=1;q.t=0;q.cr=0;q.side=-1;q.jolt=0;say('EARTHQUAKE !','THE BRIDGE IS BREAKING UP AHEAD - KEEP TO THE LEFT RAIL',6);sfxQuake();quakeStart(q);G.qd=1;for(let k=0;k<5;k++)crackRoad((q.a-R(4,70))*SEG,R(-RW,RW));
       // metal shaken off the bridge (bent poles, lamp standards, cable, girder bits) and some bricks: some lands on the lanes that are left, some goes down through the gap
       for(let k=0;k<40;k++){const j=q.a-60+Math.random()*(q.b-q.a+110),inGap=j>q.a&&j<q.b,lat=inGap?R(-RW,q.ls-1):R(-RW,RW),over=inGap;spawnDeb(j*SEG,lat,R(18,45),'metal',R(1.2,9),over,0,R(.6,1.1));}}return;}   // only metal: no lumps of concrete
   q.t+=rdt;const m=q.half[1],sw=sst(q.t,.5,1.1)*(1-sst(q.t,1.7,2.1))+sst(q.t,5.4,6.2)*(1-sst(q.t,10.5,12.5)),ph=Math.sin(q.t*2.4);G.shake=Math.max(G.shake,q.t<8?(.65*(1-q.t/8)+.15)*(1-.8*sw):0);   // the rumble and the sway take turns
@@ -4827,9 +4827,9 @@ function cityQuakeTick(rdt){const i=PL.idx,a=Z.b1+70;
       spawnDeb(s,from,h,kind,R(0,.6),false,(from-to)/tF,kind==='chunk'?R(.35,.6):kind==='slab'?.5:1);if(kind==='brick')for(let q=0;q<3;q++)spawnDeb(s+R(-2,2),from,h+R(-2,2),'brick',R(0,.6),false,(from-to)/tF);
       if(kind==='slab')for(let q=0;q<3;q++)spawnDeb(s+R(-3,3),from,h+R(0,3),'glass',R(0,.8),false,(from-to)/Math.sqrt(2*h/9));}};
   if(CQ.st===0){if(i>a&&i<a+40&&!PL.crash){CQ.st=1;CQ.t=0;CQ.nx=0;G.qd=1;say('EARTHQUAKE !','THE STREET IS CRACKING UP - WATCH FOR FALLING DEBRIS',5);sfxQuake();
-      for(let k=0;k<14;k++)crackRoad(pe.s+30+k*R(18,30),R(-RW,RW));for(let k=0;k<6;k++)drop(70+k*45,1);}return;}
+      for(let k=0;k<7;k++)crackRoad(pe.s+30+k*R(36,60),R(-RW,RW));for(let k=0;k<6;k++)drop(70+k*45,1);}return;}
   CQ.t+=rdt;if(CQ.t<7)G.shake=Math.max(G.shake,.6*(1-CQ.t/7)+.12);
-  if(CQ.t<20&&!PL.crash){CQ.nx-=rdt;if(CQ.nx<=0){CQ.nx=R(1.1,2.4);drop(Math.max(50,pe.v*2.4)+R(0,80),1);if(Math.random()<.35)crackRoad(pe.s+R(60,140),R(-RW,RW));}}
+  if(CQ.t<20&&!PL.crash){CQ.nx-=rdt;if(CQ.nx<=0){CQ.nx=R(1.1,2.4);drop(Math.max(50,pe.v*2.4)+R(0,80),1);if(Math.random()<.18)crackRoad(pe.s+R(60,140),R(-RW,RW));}}
   if(CQ.t>12&&CQ.t<12.2&&!CQ.af){CQ.af=1;say('AFTERSHOCK !','',2);sfxQuake();G.shake=.7;}
   if(zoneOf(i)!=='city'&&!PL.crash){clearDeb();clearCracks();CQ.st=0;CQ.af=0;}}
 // ---- Marin extras (free drive): deer and rabbits crossing, the gentle rolling quake's falling branches and toppling trees, the San Quentin prisoners, gulls over the bay
@@ -4934,7 +4934,7 @@ function wqTick(rdt){const Q=WQK,pe=ents.find(e=>e.player);if(!DRIVE||!pe||!Z.wi
     Q.hole.position.copy(Q.V);Q.hole.rotation.y=yaw(Q.i0);Q.hole.scale.setScalar(.01);Q.hole.visible=false;
     if(!Q.l.length)for(let n=0;n<9;n++)Q.l.push(milMk());for(const k of Q.l){k.st=0;k.g.visible=false;}
     sfxRumble();say('EARTHQUAKE !','WILMA CHAN WAY',2);
-    for(let k=0;k<7;k++){const u=k/6;crackRoad(Q.s-R(10,40)*(1-u)+R(-4,4),lerp(-Q.sd*(w-1),Q.sd*(w+3),u)+R(-1.5,1.5));Q.cr.push(CRACKS[CRACKS.length-1]);}}   // cracks running across the road towards the verge
+    for(let k=0;k<4;k++){const u=k/3;crackRoad(Q.s-R(10,40)*(1-u)+R(-4,4),lerp(-Q.sd*(w-1),Q.sd*(w+3),u)+R(-1.5,1.5));Q.cr.push(CRACKS[CRACKS.length-1]);}}   // cracks running across the road towards the verge
   Q.t+=rdt;const t=Q.t,ds=wdiff(Q.s-pe.s);
   if(t<4.5)G.shake=Math.max(G.shake,t<1.2?.35+.4*t:.85*(1-(t-1.2)/3.3)+.15);
   if(t>1.1&&!Q.hole.visible){Q.hole.visible=true;sfxQuake();NOGY=1;for(let k=0;k<26;k++){const a=R(0,6.283);puff(V.set(Q.V.x+Math.cos(a)*R(1,4),Q.V.y+.3,Q.V.z+Math.sin(a)*R(1,4)),Math.cos(a)*R(2,6),R(2,7),Math.sin(a)*R(2,6),R(1.5,3),R(4,8),R(1.5,2.6),.55,0x7a6450);}NOGY=0;}   // the ground splits open in a burst of dust
@@ -5986,7 +5986,7 @@ function litterTick(rdt){if(!DRIVE||G.state!=='race')return;const L=LIT;
 const RTK={g:null,st:0,t:0};
 function rtkTick(rdt){if(!DRIVE||!TK.length)return;const a=Z.richmond-Math.round(120/SEG);
   if(PL.idx<Z.rb1){if(RTK.st){RTK.st=0;if(RTK.g)for(const o of RTK.g)o.m.visible=false;}return;}
-  if(RTK.st===0&&Math.abs(PL.idx-a)<Math.round(450/SEG)){if(!RTK.g){RTK.g=[];for(let k=0;k<12;k++){const m=TK[0].m.clone(true);scene.add(m);RTK.g.push({m,vx:0,vy:0,vz:0,x0:R(-6,6),l0:R(-7,7)});}}
+  if(RTK.st===0&&Math.abs(PL.idx-a)<Math.round(450/SEG)){if(!RTK.g){RTK.g=[];for(let k=0;k<7;k++){const m=TK[0].m.clone(true);scene.add(m);RTK.g.push({m,vx:0,vy:0,vz:0,x0:R(-6,6),l0:R(-7,7)});}}
     for(const o of RTK.g){at(a*SEG+o.x0,o.l0,0,o.m.position);o.m.rotation.set(0,yaw(a)+Math.PI,0);o.m.scale.setScalar(1.25);o.m.visible=true;const w=o.m.children;w[w.length-1].rotation.z=0;w[w.length-2].rotation.z=0;}RTK.st=1;RTK.t=0;}
   if(RTK.st===1){at(a*SEG,0,0,V);if((V.x-PL.x)**2+(V.z-PL.z)**2<45*45){RTK.st=2;RTK.t=0;for(const o of RTK.g){o.vy=R(7,12);o.vx=R(-5,5);o.vz=R(-5,5);}}}
   else if(RTK.st===2){RTK.t+=rdt;for(const o of RTK.g){if(!o.m.visible)continue;o.m.position.x+=o.vx*rdt;o.m.position.y+=o.vy*rdt;o.m.position.z+=o.vz*rdt;o.vy+=1.5*rdt;const w=o.m.children,fl=Math.sin(RTK.t*34+o.x0)*1.1;w[w.length-1].rotation.z=fl;w[w.length-2].rotation.z=-fl;if(RTK.t>5){o.m.visible=false;}else if(RTK.t>3.5)o.m.scale.setScalar(1.25*(1-(RTK.t-3.5)/1.5));}}}
@@ -6076,8 +6076,8 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
     if(q.st===0){if(G.state==='race'&&!PL.crash&&PL.idx>=q.ti&&PL.idx<q.ti+80){q.st=1;q.t=0;q.n=0;q.af=0;q.sd=Math.random()<.5?-1:1;q.fs=wrapS(pe.s+Math.max(280,pe.v*9));sfxRumble();say('EARTHQUAKE !','THE GROUND IS SHAKING - EASE OFF',4);}continue;}
     if(q.st!==1)continue;q.t+=rdt;const t=q.t,w=RW+XW[PL.idx];
     if(t<8)G.shake=Math.max(G.shake,(q.nm==='MARIN'?.3:1)*(.06+.72*sst(t,0,5)));G.qd=Math.max(G.qd||0,.45*sst(t,1,4.5));   // the shaking grows and the sky goes dark
-    if(t>2.4&&t<5.6){q.n-=rdt;if(q.n<=0){q.n=.12;const u=(t-2.4)/3.2;fqCrack(q,lerp(pe.s+40,q.fs+20,u)+R(-14,14),R(-w,w));}}   // cracks run across the road ahead, out towards where it will split
-    if(t>3.9&&t<5.4){q.m=(q.m||0)-rdt;if(q.m<=0){q.m=.07;const u=(t-3.9)/1.5,wf=RW+XW[wrapI(Math.floor(q.fs/SEG))];fqCrack(q,q.fs+R(-3,3),lerp(-q.sd*(wf+.5),q.sd*wf*.5,u)+R(-1,1));if(Math.random()<.4){NOGY=1;puff(at(q.fs,lerp(-q.sd*wf,q.sd*wf*.5,u),.2,V),R(-1,1),R(.5,2),R(-1,1),1,R(2,4),R(1,2),.4,0x9a9080);NOGY=0;}}}   // then a line of cracks races across the lanes where it will open, puffing dust
+    if(t>2.4&&t<5.6){q.n-=rdt;if(q.n<=0){q.n=.24;const u=(t-2.4)/3.2;fqCrack(q,lerp(pe.s+40,q.fs+20,u)+R(-14,14),R(-w,w));}}   // cracks run across the road ahead, out towards where it will split
+    if(t>3.9&&t<5.4){q.m=(q.m||0)-rdt;if(q.m<=0){q.m=.14;const u=(t-3.9)/1.5,wf=RW+XW[wrapI(Math.floor(q.fs/SEG))];fqCrack(q,q.fs+R(-3,3),lerp(-q.sd*(wf+.5),q.sd*wf*.5,u)+R(-1,1));if(Math.random()<.4){NOGY=1;puff(at(q.fs,lerp(-q.sd*wf,q.sd*wf*.5,u),.2,V),R(-1,1),R(.5,2),R(-1,1),1,R(2,4),R(1,2),.4,0x9a9080);NOGY=0;}}}   // then a line of cracks races across the lanes where it will open, puffing dust
     if(t>=5.4&&!q.F){sfxQuake();sfxCrunch(1);G.shake=1;
       if(q.nm==='I-80'){q.Fs=[];let s=q.fs,sd=q.sd;for(let n=0;n<4;n++){const F=fqFissure(q,s,sd,1);F.t0+=n*.45;q.Fs.push(F);q.fe=s;s+=R(60,90);sd=-sd;}q.F=q.Fs[0];say('THE ROAD IS OPENING UP !','HOLES AHEAD - STEER ROUND THEM',4);}   // I-80: no boulders - the road opens into a string of holes, each across most of the lanes, on alternate sides
       else{q.F=fqFissure(q,q.fs,q.sd);q.Fs=[q.F];say('THE ROAD IS SPLITTING !','KEEP TO THE '+(q.sd>0?'LEFT':'RIGHT')+' LANE',4);}}
@@ -6090,7 +6090,7 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
         else if(p&&F.prev!=null&&F.prev>0&&ds<=0&&p.h>.15){const v=pe.v;G.shake=1;sfxCrunch(1);NOGY=1;for(let k=0;k<12;k++)puff(V.set(PL.x+R(-1,1),P[PL.idx].y+.3,PL.z+R(-1,1)),R(-3,3),R(1,4),R(-3,3),1,R(3,6),R(1.2,2.4),.55,0x8a8070);NOGY=0;
           if(q.nm==='MARIN'){PL.air=1;PL.vy=Math.max(PL.vy||0,10);PL.vx*=.92;PL.vz*=.92;G.shake=1;sfxCrunch(1);say('BOING !','OVER THE CRACK',1.5);}else if(v>26)crashPlayer(v*.4,false);else{PL.vx*=.45;PL.vz*=.45;sfxScrape(1);}}   // over the fissure: a hard jolt, and at speed a crash
         F.prev=ds;}else F.prev=null;}
-    if(t>12.5&&!q.af){q.af=1;sfxQuake();G.shake=Math.max(G.shake,.75);say('AFTERSHOCK !','',2);for(let k=0;k<4;k++)fqCrack(q,q.fs+R(-40,40),R(-w,w));}
+    if(t>12.5&&!q.af){q.af=1;sfxQuake();G.shake=Math.max(G.shake,.75);say('AFTERSHOCK !','',2);for(let k=0;k<2;k++)fqCrack(q,q.fs+R(-40,40),R(-w,w));}
     if(q.af&&t<14.5)G.shake=Math.max(G.shake,.4*(1-(t-12.5)/2));
     const past=wdiff(pe.s-(q.fe||q.fs));if(!PL.crash&&t>14.5&&(past>220||past<-1500)){fqClear(q);q.st=2;}}}   // gone once you are well past it
 // hole: the road has opened under the car (the earthquake), {room: metres of gap left ahead}. The car then drops straight through, keeping only as much speed as keeps it inside the gap, instead of being thrown out over the side rail
