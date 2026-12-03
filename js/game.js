@@ -506,6 +506,18 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
   // the corners: low boards on the outside, along the Armco
   let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[wrapI(i-1)]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20)continue;const sd=-Math.sign(kS[i]);
     for(let j=i+4;j<i+48&&j<NS;j+=9)board(j,sd*10.6,.95,8,1.1,sd>0);}}
+  // two tall poster boards on the long straight, from the owner's photos of old posters (a red devil in a ring of light bulbs for a lamp maker; a brandy bottle, a bull and a glass): photo cropped to the poster, on two legs, lit at night
+  {const fr=std({color:0x2b2f33,roughness:.5,metalness:.6}),TL=new THREE.TextureLoader();
+    const pst=(f,cx,cy,cw,ch,i,sd,H)=>{const c=document.createElement('canvas');c.width=cw*2;c.height=ch*2;const g=c.getContext('2d');g.fillStyle='#222';g.fillRect(0,0,c.width,c.height);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;
+      TL.load('assets/billboards/'+f,s=>{g.drawImage(s.image,cx,cy,cw,ch,0,0,c.width,c.height);t.needsUpdate=true;});
+      const W=H*cw/ch,y0=3,G=new THREE.Group(),mm=std({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.45,roughness:.6});
+      const bx=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;G.add(o);};
+      {const o=new THREE.Mesh(new THREE.BoxGeometry(W,H,.3),[fr,fr,fr,fr,mm,fr]);o.position.set(0,y0+H/2,0);o.castShadow=true;G.add(o);}
+      bx(W+.8,.4,.45,fr,0,y0-.2,0);bx(W+.8,.4,.45,fr,0,y0+H+.2,0);bx(.4,H+.8,.45,fr,-W/2-.2,y0+H/2,0);bx(.4,H+.8,.45,fr,W/2+.2,y0+H/2,0);   // the frame
+      for(const x of[-W*.3,W*.3])bx(.5,y0+H*.5,.5,fr,x,(y0+H*.5)/2,-.5);   // the legs
+      off(i,sd*(16+W*.3),0,G.position);G.rotation.y=yaw(i)+Math.PI+sd*.5;scene.add(G);};
+    pst('lampe-osmine.jpg',25,94,290,486,330,-1,13);
+    pst('veterano-osborne.jpg',22,84,318,480,560,1,13);}
 }
 // Le Mans: silver double-rail Armco on posts, on the outside of the corners and along a few fast stretches (clear of the pit straight, the grandstand, the footbridge and the straw bales). One instanced mesh; a knock swaps the panels near it for bent copies (armcoHit)
 const ARM=DRIVE?null:(()=>{const OF=ARMS.OF,pr=[[0,0],[.065,.06],[.065,.11],[0,.155],[.065,.2],[.065,.25],[0,.31]],shp=y0=>{const s=new THREE.Shape();s.moveTo(pr[0][0],pr[0][1]+y0);for(let k=1;k<pr.length;k++)s.lineTo(pr[k][0],pr[k][1]+y0);for(let k=pr.length-1;k>=0;k--)s.lineTo(pr[k][0]+.012,pr[k][1]+y0);return s;},mkG=n=>new THREE.ExtrudeGeometry([shp(.33),shp(.66)],{depth:1,steps:n,bevelEnabled:false});
@@ -1146,6 +1158,50 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
       c.strokeStyle=fem?'#9e2a35':'#1d3f6a';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
     PBOARD(Z.emeryville+m(1350),-1,[[vis(0),2]],19);   // I-80, the long straight into Oakland
     PBOARD(Z.rb0-m(40),-1,[[vis(1),2]],19);}   // just before the Richmond-San Rafael bridge
+  {// a WANTED board on the road before San Quentin: two police mugshots (front and profile) of a hammer-headed creature, "FOR ???" (original art, after an idea in the owner's photo)
+    const wt=canvas(1536,768,(c,w,h)=>{c.fillStyle='#e9e2cf';c.fillRect(0,0,w,h);speck(c,w,h,2500,['rgba(90,80,60,.10)','rgba(255,255,255,.18)'],3);
+      c.fillStyle='#141414';c.font='900 170px Impact,"Arial Black",Arial';c.textAlign='center';c.textBaseline='alphabetic';c.fillText('WANTED',620,170);
+      const panel=(x0,prof)=>{const pw=520,ph=520,y0=200;const gr=c.createLinearGradient(0,y0,0,y0+ph);gr.addColorStop(0,'#bdbab2');gr.addColorStop(1,'#8f8c84');c.fillStyle=gr;c.fillRect(x0,y0,pw,ph);
+        c.strokeStyle='rgba(40,40,40,.35)';c.lineWidth=2;c.fillStyle='rgba(30,30,30,.55)';c.font='700 16px Arial';c.textAlign='left';for(let k=0;k<9;k++){const y=y0+40+k*55;c.beginPath();c.moveTo(x0,y);c.lineTo(x0+pw,y);c.stroke();c.fillText((7-k*.5).toFixed(1)+' FT',x0+8,y-4);}   // the height chart
+        const cx=x0+pw/2,sk=(a,b)=>{const g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#5a5852');g.addColorStop(.45,'#d8d5cc');g.addColorStop(1,'#46443f');return g;};
+        c.fillStyle='#2a2a2a';c.beginPath();c.moveTo(cx-170,y0+ph);c.quadraticCurveTo(cx-150,y0+400,cx,y0+390);c.quadraticCurveTo(cx+150,y0+400,cx+170,y0+ph);c.fill();   // dark shirt
+        if(!prof){c.fillStyle=sk(cx-80,cx+80);c.beginPath();c.moveTo(cx-55,y0+150);c.lineTo(cx-70,y0+330);c.quadraticCurveTo(cx,y0+400,cx+70,y0+330);c.lineTo(cx+55,y0+150);c.fill();   // the long face stalk
+          c.fillStyle=sk(cx-230,cx+230);c.beginPath();c.ellipse(cx,y0+120,225,62,0,0,7);c.fill();   // the wide flat head
+          for(const d of[-1,1]){c.fillStyle='#f0ede4';c.beginPath();c.ellipse(cx+d*170,y0+122,46,30,0,0,7);c.fill();c.fillStyle='#1a1a1a';c.beginPath();c.arc(cx+d*170,y0+124,17,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(cx+d*165,y0+118,5,0,7);c.fill();c.strokeStyle='#3a3934';c.lineWidth=5;c.beginPath();c.ellipse(cx+d*170,y0+118,52,34,0,Math.PI*1.05,Math.PI*1.95);c.stroke();}
+          c.strokeStyle='rgba(40,38,34,.55)';c.lineWidth=3;for(let k=0;k<5;k++){c.beginPath();c.moveTo(cx-40,y0+190+k*26);c.quadraticCurveTo(cx,y0+182+k*26,cx+40,y0+190+k*26);c.stroke();}   // wrinkles
+          c.fillStyle='#3a2f2c';c.beginPath();c.ellipse(cx,y0+330,58,20,0,0,7);c.fill();c.fillStyle='#6a5a54';c.beginPath();c.ellipse(cx,y0+322,52,9,0,0,7);c.fill();   // the wide lips
+          c.strokeStyle='#bbb';c.lineWidth=3;c.beginPath();c.moveTo(cx-60,y0+300);c.lineTo(cx-110,y0+390);c.moveTo(cx+60,y0+300);c.lineTo(cx+110,y0+390);c.stroke();   // the placard's chain
+          c.fillStyle='#111';c.fillRect(cx-150,y0+390,300,120);c.fillStyle='#f0ede4';c.textAlign='center';c.font='700 30px Courier New,monospace';c.fillText('MARIN CO. JAIL',cx,y0+428);c.font='700 44px Courier New,monospace';c.fillText('0 7 7 0 ?',cx,y0+470);c.font='700 24px Courier New,monospace';c.fillText('3 · 14 · 70',cx,y0+500);}
+        else{c.fillStyle=sk(cx-170,cx+150);c.beginPath();c.moveTo(cx-60,y0+390);c.quadraticCurveTo(cx-90,y0+300,cx-150,y0+190);c.quadraticCurveTo(cx-180,y0+60,cx-20,y0+50);c.quadraticCurveTo(cx+120,y0+60,cx+130,y0+170);c.quadraticCurveTo(cx+150,y0+250,cx+115,y0+300);c.quadraticCurveTo(cx+90,y0+340,cx+40,y0+330);c.lineTo(cx+50,y0+390);c.fill();   // the domed head in profile, the long face
+          c.fillStyle='#f0ede4';c.beginPath();c.ellipse(cx+80,y0+150,40,26,.2,0,7);c.fill();c.fillStyle='#1a1a1a';c.beginPath();c.arc(cx+96,y0+153,15,0,7);c.fill();c.strokeStyle='#3a3934';c.lineWidth=5;c.beginPath();c.ellipse(cx+78,y0+146,48,32,.2,Math.PI*1.1,Math.PI*2);c.stroke();
+          c.strokeStyle='rgba(40,38,34,.5)';c.lineWidth=3;for(let k=0;k<6;k++){c.beginPath();c.moveTo(cx-120+k*8,y0+120+k*30);c.quadraticCurveTo(cx-40,y0+100+k*30,cx+40,y0+200+k*18);c.stroke();}
+          c.fillStyle='#3a2f2c';c.beginPath();c.ellipse(cx+112,y0+305,22,12,.4,0,7);c.fill();}
+        c.strokeStyle='#141414';c.lineWidth=6;c.strokeRect(x0,y0,pw,ph);};
+      panel(70,0);panel(630,1);
+      c.fillStyle='#b01e1e';c.font='900 120px Impact,"Arial Black",Arial';c.textAlign='center';c.fillText('FOR',1340,330);c.font='900 170px Impact,"Arial Black",Arial';c.fillText('???',1340,500);
+      c.fillStyle='#141414';c.font='700 30px Georgia,serif';c.fillText('HAVE YOU SEEN',1340,580);c.fillText('THIS PERSON?',1340,616);c.font='900 26px Arial Black,Arial';c.fillText('DO NOT APPROACH',1340,680);c.font='700 22px Arial';c.fillText('REPORT ALL SIGHTINGS',1340,714);
+      c.strokeStyle='#141414';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
+    PBOARD(Z.sq-m(640),-1,[[wt,2]],16);}   // before San Quentin, where the road comes out of the bend
+  {// a cereal-box billboard on Wilma Chan Way in the style of a 1990s box (original: invented "DANDY'S DONUT O's" with a smiling frosted-donut mascot holding a spoon, a bowl of donut-ring cereal)
+    const cr=canvas(1536,768,(c,w,h)=>{const gr=c.createRadialGradient(560,300,60,560,330,900);gr.addColorStop(0,'#f2412c');gr.addColorStop(1,'#b8140e');c.fillStyle=gr;c.fillRect(0,0,w,h);
+      c.fillStyle='#fff';c.font='italic 900 74px Georgia,serif';c.textAlign='left';c.textBaseline='alphabetic';c.lineWidth=10;c.strokeStyle='#8a0e0a';c.strokeText("Dandy's",60,100);c.fillText("Dandy's",60,100);
+      const yl=(t,x,y,sz)=>{c.font='900 '+sz+'px "Arial Black",Impact,Arial';c.lineWidth=sz/6;c.strokeStyle="#1c3e8a";c.strokeText(t,x,y,800);c.fillStyle="#ffd81e";c.fillText(t,x,y,800);};
+      yl("DONUT O's",50,270,170);c.font='900 64px "Arial Rounded MT Bold","Arial Black",Arial';c.lineWidth=10;c.strokeStyle='#7a2a10';c.strokeText('Cinnamon Crunch',60,360);c.fillStyle='#fff';c.fillText('Cinnamon Crunch',60,360);c.fillStyle='#ffd81e';c.font='900 40px Arial';c.fillText('CEREAL',600,410);
+      c.save();c.translate(1400,90);c.rotate(.12);c.fillStyle='#fff';c.beginPath();c.roundRect(-110,-48,220,96,16);c.fill();c.fillStyle='#b8140e';c.font='900 34px "Arial Black",Arial';c.textAlign='center';c.fillText('LIMITED',0,-6);c.fillText('EDITION',0,32);c.restore();
+      const ring=(x,y,r,tilt=.55)=>{c.fillStyle='#c98a4a';c.beginPath();c.ellipse(x,y,r,r*tilt,0,0,7);c.fill();c.fillStyle='#a8662e';c.beginPath();c.ellipse(x,y+r*.08,r,r*tilt*.9,0,0,Math.PI);c.fill();c.fillStyle='#e0a868';c.beginPath();c.ellipse(x-r*.15,y-r*.12,r*.55,r*tilt*.4,0,0,7);c.fill();c.fillStyle='#8a4a1e';for(let k=0;k<5;k++){c.beginPath();c.arc(x+(Math.sin(k*2.4)*r*.7),y+(Math.cos(k*1.7)*r*tilt*.6),r*.06,0,7);c.fill();}c.fillStyle='#f6efe2';c.beginPath();c.ellipse(x,y,r*.33,r*tilt*.3,0,0,7);c.fill();};
+      c.fillStyle='#2a5aa8';c.beginPath();c.ellipse(420,700,420,120,0,0,Math.PI);c.fill();c.fillStyle='#f6efe2';c.beginPath();c.ellipse(420,640,420,90,0,0,7);c.fill();   // the bowl of milk
+      let s=7;const rn=()=>(s=(s*16807)%2147483647)/2147483647;for(let k=0;k<30;k++)ring(60+rn()*720,590+rn()*90,36+rn()*14);
+      // the mascot: a pink-frosted donut with a face, arms and a spoon
+      const mx=1130,my=420;c.fillStyle='#c98a4a';c.beginPath();c.arc(mx,my,230,0,7);c.fill();c.fillStyle='#f27ab0';c.beginPath();for(let a=0;a<=6.3;a+=.25){const r=200+Math.sin(a*7)*14;c.lineTo(mx+Math.cos(a)*r,my+Math.sin(a)*r);}c.fill();
+      c.fillStyle='#b8140e';c.beginPath();c.arc(mx,my+40,62,0,7);c.fill();   // the hole (the red box shows through)
+      for(const[col,k]of[['#ffd81e',0],['#4ac8f0',1],['#fff',2],['#7ad04a',3]])for(let q=0;q<7;q++){const a=q*.9+k*.22,r=110+((q*37+k*13)%70);c.save();c.translate(mx+Math.cos(a)*r,my+Math.sin(a)*r);c.rotate(a*3);c.fillStyle=col;c.fillRect(-12,-4,24,8);c.restore();}   // sprinkles
+      for(const d of[-1,1]){c.fillStyle='#fff';c.beginPath();c.ellipse(mx+d*62,my-90,40,48,0,0,7);c.fill();c.fillStyle='#1a1a1a';c.beginPath();c.arc(mx+d*62+8,my-82,18,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(mx+d*62+13,my-88,6,0,7);c.fill();}
+      c.strokeStyle='#5a1a1a';c.lineWidth=10;c.lineCap='round';c.beginPath();c.arc(mx,my-36,58,.25,Math.PI-.25);c.stroke();   // a big grin
+      c.strokeStyle='#c98a4a';c.lineWidth=26;c.beginPath();c.moveTo(mx+215,my+20);c.quadraticCurveTo(mx+300,my-40,mx+300,my-150);c.stroke();c.beginPath();c.moveTo(mx-215,my+20);c.quadraticCurveTo(mx-300,my+60,mx-330,my-20);c.stroke();   // arms
+      c.fillStyle='#d8dde2';c.save();c.translate(mx+300,my-200);c.rotate(.15);c.beginPath();c.ellipse(0,-30,30,44,0,0,7);c.fill();c.fillRect(-8,0,16,120);c.restore();   // the spoon
+      c.fillStyle='#fff';c.beginPath();c.ellipse(1430,560,110,62,0,0,7);c.fill();c.beginPath();c.moveTo(1350,590);c.lineTo(1310,640);c.lineTo(1390,600);c.fill();c.fillStyle='#b8140e';c.font='900 34px "Arial Black",Arial';c.textAlign='center';c.fillText('MMM...',1430,552);c.fillText('CRUNCHY!',1430,592);   // speech bubble
+      c.fillStyle='#fff';c.font='700 28px Arial';c.textAlign='left';c.fillText('NET WT. 12 OZ.',60,750);c.strokeStyle='#1c3e8a';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
+    PBOARD(Z.wilma+m(150),1,[[cr,2]],15);}   // Wilma Chan Way
   {// "OLIVER IS... THE SILVOR SORFER": a few billboards, an art-deco film poster (redrawn: a teal city at night behind a big bald head) on Wilma Chan Way, I-880 and I-80
     const ol=(bg,hl,sk)=>canvas(1024,512,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,bg[0]);gr.addColorStop(1,bg[1]);c.fillStyle=gr;c.fillRect(0,0,w,h);
       c.fillStyle='rgba(255,255,230,.12)';for(const x of[560,660,760]){c.beginPath();c.moveTo(x,0);c.lineTo(x-70,h);c.lineTo(x+70,h);c.fill();}   // searchlights
