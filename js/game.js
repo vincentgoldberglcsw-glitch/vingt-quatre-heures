@@ -1049,6 +1049,19 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
       const r=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,.12,24),[std({color:0x2a2a2a}),std({map:rs,emissiveMap:rs,emissive:0xffffff,emissiveIntensity:.3}),std({map:rs})]);r.rotation.x=Math.PI/2;r.rotation.y=Math.PI;r.position.set(-w/2+.6,4.4,d/2+.9);g.add(r);}
     {const ps=new THREE.Group();B(.1,3.2,.1,steelM,0,1.6,0,0,ps);const ys=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.04),std({map:canvas(128,128,(c,W,H)=>{c.fillStyle='#e8e020';c.fillRect(0,0,W,H);c.fillStyle='#111';c.beginPath();c.arc(64,30,10,0,7);c.fill();c.fillRect(58,42,12,40);c.fillRect(48,80,10,34);c.fillRect(70,80,10,34);c.fillRect(40,50,48,8);})}));ys.rotation.z=Math.PI/4;ys.position.y=2.9;ps.add(ys);ps.position.set(-w/2-1,0,d/2+3.2);g.add(ps);}   // a yellow crossing sign at the corner
     g.traverse(o=>{o.castShadow=true;});g.position.set(a.x,a.y,a.z);g.rotation.y=a.rot;scene.add(g);}
+  if(ALM.a1){ // ---- a boy in a T-shirt comes out of the A1 Market door with a bottle of cola, stops on the pavement for a swig, and goes back in (on a loop while you are near)
+    const a=ALM.a1,bp=new THREE.Group(),bo=new THREE.Group(),sk=std({color:0xc08a68,roughness:.8}),ts=std({color:0x2f8fd0,roughness:.85}),shM=std({color:0x3a4a5a,roughness:.9}),sn=std({color:0xf2f2ee,roughness:.7}),hr=std({color:0x3a2616,roughness:.95}),bx=(w,h,d,mm,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm);o.position.set(x,y,z);o.castShadow=true;(p||bo).add(o);return o;};
+    bx(.34,.42,.2,ts,0,.98,0);bx(.345,.06,.205,std({color:0xf0d050,roughness:.8}),0,1.03,0);bx(.06,.1,.06,sk,0,1.215,0);   // T-shirt with a yellow stripe, neck
+    const hd=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),sk);hd.position.y=1.33;bo.add(hd);const hc=new THREE.Mesh(new THREE.SphereGeometry(.127,12,8,0,Math.PI*2,0,Math.PI*.5),hr);hc.position.set(0,1.345,-.01);hc.rotation.x=-.3;bo.add(hc);
+    for(const x of[-.042,.042]){const e=new THREE.Mesh(new THREE.SphereGeometry(.016,6,4),std({color:0x111111}));e.position.set(x,1.345,.108);bo.add(e);}
+    const legs=[],arms=[];for(const x of[-.085,.085]){const p=new THREE.Group();p.position.set(x,.77,0);bx(.14,.24,.16,shM,0,-.1,0,p);bx(.09,.42,.1,sk,0,-.42,0,p);bx(.11,.08,.21,sn,0,-.66,.03,p);bo.add(p);legs.push(p);}   // shorts, legs, white trainers
+    for(const x of[-.215,.215]){const p=new THREE.Group();p.position.set(x,1.16,0);bx(.1,.15,.11,ts,0,-.05,0,p);bx(.075,.34,.08,sk,0,-.29,0,p);bo.add(p);arms.push(p);}   // short sleeves, bare arms
+    const bt=new THREE.Group(),pr=[[0,0],[.03,0],[.033,.03],[.027,.07],[.033,.11],[.029,.15],[.013,.2],[.012,.235],[0,.235]].map(([x,y])=>new THREE.Vector2(x,y));   // a contour glass bottle of cola (no brand), red band, metal cap
+    bt.add(new THREE.Mesh(new THREE.LatheGeometry(pr,12),std({color:0x4a1e0c,roughness:.12,metalness:.1,transparent:true,opacity:.9})));{const lb=new THREE.Mesh(new THREE.CylinderGeometry(.033,.033,.035,12,1,true),std({color:0xc8141c,roughness:.6}));lb.position.y=.09;bt.add(lb);const cp=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.014,8),std({color:0xd0d0c8,metalness:.6,roughness:.3}));cp.position.y=.24;bt.add(cp);}
+    bt.position.set(0,-.53,.03);bt.scale.setScalar(1.25);arms[0].add(bt);bp.add(bo);bp.position.set(a.x,a.y,a.z);bp.rotation.y=a.rot;scene.add(bp);bo.visible=false;
+    ALM.boy={g:bp,tick(t){if(Math.hypot(PL.x-a.x,PL.z-a.z)>260){bo.visible=false;return;}const u=t%15;let z,f=0,walk=0,sip=0;   // 0-2.6 s out of the door, 2.6-6.6 stands and drinks, 6.6-9.2 back in, then inside for a while
+        if(u<2.6){z=3.9+u*1.35;walk=1;}else if(u<6.6){z=7.4;sip=sst(u,3.1,3.6)*(1-sst(u,5.3,5.8));}else if(u<9.2){z=7.4-(u-6.6)*1.35;f=Math.PI;walk=1;}else{bo.visible=false;return;}
+        bo.visible=true;const sw=walk?Math.sin(t*9)*.55:0;bo.position.set(3.6,walk?Math.abs(Math.sin(t*9))*.03:0,z);bo.rotation.y=f;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;arms[1].rotation.x=-sw*.7;arms[0].rotation.x=walk?sw*.3-.2:-.2-sip*2;bt.rotation.x=sip*.32;hc.rotation.x=-.3-.3*sip;}};}
   { // ---- the green school just past 1611 San Antonio, on the right (after the owner's street photos): a long pale-green two-storey block with a flat roof, rows of steel windows, a brick entry, a lawn, and a black letter board out front that cheers for Dylan
     const q=Z.start+m(130),g=new THREE.Group(),gn=mat('esGreen',{color:0xb9d6a2,roughness:.9}),tr=mat('esTrim',{color:0x5a4a3a,roughness:.8}),gl=mat('esGlass',{color:0x2a3a3a,roughness:.15,metalness:.3}),br=mat('esBrick',{color:0x9a4a32,roughness:.95}),L=34,D=12,fz=D/2;
     B(L,8,D,gn,0,4,0,0,g);B(L+.6,.5,D+.6,tr,0,8.25,0,0,g);B(L,.25,.3,tr,0,4.1,fz+.1,0,g);
@@ -2114,7 +2127,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   {const ch=std({color:0x1c1a18,roughness:1});for(const f of[.12,.27,.45,.6,.83]){const i=Z.b0+Math.round((Z.b1-Z.b0)*f),sd=f*10%2<1?1:-1,g=new THREE.Group();g.add(new THREE.Mesh(carG,ch),new THREE.Mesh(whG,ch));off(i,sd*7.4,0,g.position);g.rotation.set(0,yaw(i)+rr(-.6,.6),sd*.12);scene.add(g);OBST.push({x:g.position.x,z:g.position.z,r:2.2});BURN.push({x:g.position.x,y:g.position.y+1,z:g.position.z,s:.8});}}
   // last of all, merge the static scenery by material and by area, so the whole bay draws in a few hundred calls instead of tens of thousands
   Terrain.occupy(scene.children.slice(A0));Terrain.start(scene,CULL,LANDM,grassTex);   // the real hills: level ground is kept under everything built above, and the rest is queued to be raised tile by tile
-  bakeStatic(scene.children.slice(A0),new Set([...PKC,...(ALM.cat?ALM.cat.segs:[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...DSTK.flatMap(o=>[o.g,...o.hs]),...Object.values(BTL.br).flat().map(x=>x[0])]));
+  bakeStatic(scene.children.slice(A0),new Set([...PKC,...(ALM.cat?ALM.cat.segs:[]),...(ALM.boy?[ALM.boy.g]:[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...DSTK.flatMap(o=>[o.g,...o.hs]),...Object.values(BTL.br).flat().map(x=>x[0])]));
   for(const o of [...scene.children])if(o.isInstancedMesh&&o.frustumCulled&&o.count>60)splitInstanced(o);
 }
 
@@ -5114,7 +5127,7 @@ function ggCloudTick(rdt){if(!DRIVE||!GGC.length)return;const fc=GGC[0].m.color.
     off(c.i,c.lat,c.y,c.sp.position);c.sp.scale.set(c.w,c.w*.5,1);c.m.color.copy(fc);c.m.opacity=.9*(1-sst(Math.abs(c.lat),220,320));}}
 // Alameda scenery tick: caterpillar crawls and waves, wildebeest/deer/rabbits wander their stretch, dust is kicked up behind the plough team. Nothing allocates per frame.
 const _al=[new THREE.Vector3(),new THREE.Vector3()],_alM=new THREE.Matrix4();
-function almTick(rdt){const t=tmNow();ALM.u.value=t;const c=ALM.cat;if(c)c.tick(t,Math.min(.1,rdt||.016));
+function almTick(rdt){const t=tmNow();ALM.u.value=t;const c=ALM.cat;if(c)c.tick(t,Math.min(.1,rdt||.016));if(ALM.boy)ALM.boy.tick(t);
   const pi=PL.idx;
   for(const a of ALM.an){const near=Math.abs(a.i-pi)<320;a.g.visible=near;if(!near)continue;
     a.i+=a.dir*a.sp*rdt/SEG;if(a.i>a.hi){a.i=a.hi;a.dir=-1;}if(a.i<a.lo){a.i=a.lo;a.dir=1;}
