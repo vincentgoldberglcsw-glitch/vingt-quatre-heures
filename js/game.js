@@ -3773,23 +3773,28 @@ function boof(txt='BOOF!'){let el=document.getElementById('boof');if(!el){el=doc
   el.animate([{opacity:1,transform:'scale(.1) rotate(-25deg)'},{opacity:1,transform:'scale(1.25) rotate(6deg)',offset:.14},{opacity:1,transform:'scale(1) rotate(-4deg)',offset:.24},{opacity:1,transform:'scale(1.06) rotate(-3deg)',offset:.8},{opacity:0,transform:'scale(1.5) rotate(4deg)'}],{duration:1150,easing:'ease-out',fill:'forwards'});}
 function wcIguTick(rdt){const W_=WCIG;if(!DRIVE||!Z.wilma||!Z.tu0)return;const pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),WL=Math.min(Z.tu0-Z.wilma,m_(464)),a=Math.round(Z.wilma+WL*.66),b=Z.tu0-m_(40);if(b-a<m_(40))return;
   const vl=j=>RW+XW[j]+4;   // where they wait, just off the tarmac
-  if(!W_.l){W_.l=[[1,.25],[-1,.55]].map(([sd,f])=>{const o=bigIguMk(),sc=7.5;o.g.scale.setScalar(sc);o.g.rotation.order='YXZ';const s=(a+(b-a)*f)*SEG;return Object.assign(o,{sc,sd,s,s0:s,lat:sd*vl(Math.round(s/SEG)),st:0,tl:0,y:0,vy:0,vs:0,vl:0,ro:0,rx:0,sp:0,cd:R(0,.5),kc:0,dir:1,h:0,ph:0,pz:0,t:R(0,5)});});}
+  if(!W_.l){W_.l=[[1,.25],[-1,.55]].map(([sd,f])=>{const o=bigIguMk(),sc=7.5;o.g.scale.setScalar(sc);o.g.rotation.order='YXZ';const s=(a+(b-a)*f)*SEG;return Object.assign(o,{sc,sd,s,s0:s,lat:sd*vl(Math.round(s/SEG)),st:0,tl:0,y:0,vy:0,vs:0,vl:0,ro:0,rx:0,sp:0,cd:R(0,.5),kc:0,dir:1,h:0,ph:0,pz:0,t:R(0,5),dd:0,sw:0,sws:1,swh:0,swc:0});});}
   const near=G.state==='race'&&PL.idx>Z.wilma-m_(100)&&PL.idx<Z.tu0+m_(20);for(const k of W_.l)k.g.visible=near;
   if(!near){for(const k of W_.l){k.st=0;k.s=k.s0;k.sd=Math.sign(k.lat)||k.sd;k.y=0;k.cd=R(0,.5);}return;}
   const vc=Math.max(Math.abs(pe.v),6);
   for(const k of W_.l){k.t+=rdt;k.kc-=rdt;const j=wrapI(Math.floor(k.s/SEG)),w=vl(j),ds=wdiff(k.s-pe.s);let us=0,ul=0;
     if(k.st===0){k.cd-=rdt;const side=Math.sign(k.lat)||1;k.lat+=(side*w-k.lat)*clamp(rdt*.5,0,1);
-      const tr=ds/vc,tm=w/14;   // dart out when the car will arrive just as it reaches the middle of the road, or any time the car is crawling up close
-      if(k.cd<=0&&ds>12&&ds<260&&((tr>tm+.15&&tr<tm+1.3)||(Math.abs(pe.v)<8&&ds<90))){k.st=1;k.tl=-side*(w+3.5);k.v=R(13,16);k.pz=0;}
+      const tr=ds/vc,tm=w/10.4;   // dart out when the car will arrive just as it reaches the middle of the road, or any time the car is crawling up close
+      if(k.cd<=0&&ds>12&&ds<260&&((tr>tm+.15&&tr<tm+1.3)||(Math.abs(pe.v)<8&&ds<90))){k.st=1;k.tl=-side*(w+3.5);k.v=R(13,16);k.pz=0;k.dd=k.s>k.s0?-1:1;}
       else if(k.pz>0)k.pz-=rdt;else{k.s+=k.dir*1.6*rdt;us=k.dir*1.6;k.ph+=1.6*rdt/k.sc*4.2;if(Math.abs(k.s-k.s0)>14)k.dir=-Math.sign(k.s-k.s0);if(Math.random()<rdt*.15)k.pz=R(.6,1.6);}}   // pacing, bobbing its head, between dashes
-    else if(k.st===1){const dl=k.tl-k.lat,st=k.v*rdt;if(Math.abs(dl)<=st){k.lat=k.tl;k.st=0;k.cd=R(.25,.9);k.pz=R(.3,.8);}else{k.lat+=Math.sign(dl)*st;ul=Math.sign(dl)*k.v;us=Math.sign(k.s0-k.s)*1.5;k.s+=us*rdt;}k.ph+=k.v*rdt/k.sc*4.2;}   // a fast scurry right across
+    else if(k.st===1){const dl=k.tl-k.lat,st=k.v*.72*rdt;if(Math.abs(dl)<=st){k.lat=k.tl;k.st=0;k.cd=R(.25,.9);k.pz=R(.3,.8);}else{k.lat+=Math.sign(dl)*st;ul=Math.sign(dl)*k.v*.72;us=k.dd?k.dd*k.v*.7:Math.sign(k.s0-k.s)*1.5;k.s+=us*rdt;}k.ph+=k.v*rdt/k.sc*4.2;}   // a fast scurry across the road on a diagonal (about 45 degrees), alternately up and down the road
     else{k.vy-=16*rdt;k.y+=k.vy*rdt;k.s+=k.vs*rdt;k.lat+=k.vl*rdt;k.ro+=k.sp*rdt;k.rx+=k.sp*.35*rdt;k.vs*=Math.exp(-.6*rdt);   // knocked flying, tumbling
-      if(k.y<=0&&k.vy<0){k.y=0;if(k.vy<-5){k.vy*=-.35;k.sp*=.5;}else{k.vy=0;k.ro=k.rx=0;k.st=1;k.tl=(Math.sign(k.lat)||1)*(w+3.5);k.v=R(10,13);}}}   // a bounce, then it lands, rights itself and runs off the road
+      if(k.y<=0&&k.vy<0){k.y=0;if(k.vy<-5){k.vy*=-.35;k.sp*=.5;}else{k.vy=0;k.ro=k.rx=0;k.st=1;k.tl=(Math.sign(k.lat)||1)*(w+3.5);k.v=R(10,13);k.dd=0;}}}   // a bounce, then it lands, rights itself and runs off the road
     if(k.st!==2)k.s=clamp(k.s,a*SEG,b*SEG);
     const i2=wrapI(Math.floor(k.s/SEG));at(k.s,k.lat,0,W_.V);const fy=W_.V.y;W_.V.y=Math.max(fy,Math.abs(k.lat)>RW+XW[i2]+1?groundAt(W_.V.x,W_.V.z):fy)+k.y;k.g.position.copy(W_.V);
     const n=Math.hypot(us,ul);if(n>1e-3&&k.st!==2){const u=us/n,v=ul/n;at(k.s+u*2,k.lat+v*2,0,W_.A);at(k.s-u*2,k.lat-v*2,0,W_.B);const hT=Math.atan2(W_.A.x-W_.B.x,W_.A.z-W_.B.z);let dh=hT-k.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));k.h+=dh*clamp(rdt*(k.st===1?14:4),0,1);}
     k.g.rotation.set(k.rx,k.h,k.ro);
-    const ph=k.ph,K=3.2,mv=k.st===2?.3:1;for(const sg of k.segs){const z=sg.z,A=(.04+.1*Math.max(0,.6-z)/1.9)*mv;sg.g.position.x=A*Math.sin(ph-K*z);sg.g.rotation.y=Math.atan(-A*K*Math.cos(ph-K*z));}   // the side-to-side wave down the body and tail
+    const ph=k.ph,K=3.2,mv=k.st===2?.3:1,swA=k.sw>0?k.sws*Math.sin(Math.PI*(1-k.sw/.7)):0;for(const sg of k.segs){const z=sg.z,A=(.04+.1*Math.max(0,.6-z)/1.9)*mv,tq=z<-.2?(-.2-z)/1.04:0;sg.g.position.x=A*Math.sin(ph-K*z)+swA*tq*Math.sqrt(tq);sg.g.rotation.y=Math.atan(-A*K*Math.cos(ph-K*z)-swA*1.44*Math.sqrt(tq));}   // the side-to-side wave down the body and tail, plus the tail swipe (swA)
+    if(k.sw>0){k.sw-=rdt;if(k.sw<=0&&!k.swh)k.swc=1.2;}else k.swc-=rdt;
+    if(k.st!==2&&!PL.crash&&Math.abs(PL.gy-fy)<3){const fx=Math.sin(k.h),fz=Math.cos(k.h),rx=Math.cos(k.h),rz=-Math.sin(k.h),dx=PL.x-W_.V.x,dz=PL.z-W_.V.z,al=dx*fx+dz*fz,lx=dx*rx+dz*rz;   // the tail: when the car passes close by its back half, it swings round and whacks the car (a shove, never a crash)
+      if(k.sw<=0&&k.swc<=0&&Math.abs(pe.v)>3&&al<2&&al>-13&&Math.abs(lx)>1.5&&Math.abs(lx)<10){k.sw=.7;k.sws=Math.sign(lx);k.swh=0;}
+      if(k.sw>0&&!k.swh){const u=1-k.sw/.7;if(u>.2&&u<.85){const am=Math.sin(Math.PI*u)*k.sc;if([[-.5,.16],[-.9,.55],[-1.24,1]].some(([z,f])=>(PL.x-(W_.V.x+fx*z*k.sc+rx*k.sws*am*f))**2+(PL.z-(W_.V.z+fz*z*k.sc+rz*k.sws*am*f))**2<2.6*2.6)){
+        k.swh=1;k.swc=2.5;const kk=clamp(Math.abs(pe.v)*.25,4,9);PL.vx=PL.vx*.9+rx*k.sws*kk;PL.vz=PL.vz*.9+rz*k.sws*kk;VS.r+=k.sws*R(.4,.8);G.shake=Math.max(G.shake,.55);sfxThump(1);sfxBoing(.8);boof('THWACK!');}}}}
     k.segs[0].g.rotation.x=k.st===0&&k.pz>0?-Math.max(0,Math.sin(k.t*5))*.3:0;
     for(const L of k.legs){const q=Math.sin(ph)*L.s*L.f;L.g.rotation.y=q*.55;L.g.rotation.z=L.s*Math.max(0,Math.cos(ph)*L.s*L.f)*.25;}
     if(k.st!==2&&k.kc<=0&&!PL.crash&&Math.abs(pe.v)>3&&Math.abs(PL.gy-fy)<3){   // the car against the long body (head to tail tip), never a crash
