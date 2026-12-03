@@ -2144,65 +2144,82 @@ for(const key in SHELL){const m=MODELS[key];m.key=key;
   const ring=[],P=new THREE.Vector3();for(let j=0;j<=48;j++){const[la,t]=sec917(thOfV917(j/48));pt917(m,m.zR,la,t,P);ring.push(new THREE.Vector2(P.x,P.y));}
   m.tail917=new THREE.ShapeGeometry(new THREE.Shape(ring));   // the cut-off tail panel
   m.can917=grid917(40,24,(u,v,P)=>{const z=canZ(m,u),[b,tp,w]=can917col(m,z),th=v*Math.PI,c=Math.cos(th),s=Math.sin(th),E=2/2.6;P.set(Math.sign(c)*Math.abs(c)**E*w,b+Math.abs(s)**E*(tp-b),z);});}
-const FL={};   // smooth bodies: a low-poly cage of cross-section rings, Catmull-Clark subdivided with chosen sharp creases kept (FL.sd, FL.cage): the Countach and the M1
-FL.sd=(V,F,FC,S,lv)=>{const K=(a,b)=>a<b?a+','+b:b+','+a;   // V points, F faces (index lists, outward winding), FC a colour per face, S the sharp edges ('a,b' keys); lv levels
+const FL={};   // smooth bodies: a low-poly cage of cross-section rings, Catmull-Clark subdivided with chosen creases kept (FL.sd, FL.cage), thin shut lines laid on the surface (FL.seam): the Countach and the M1
+FL.sd=(V,F,FC,S,lv,pick)=>{const K=(a,b)=>a<b?a+','+b:b+','+a,lp=(p,q,t)=>p.map((c,i)=>c+(q[i]-c)*t);   // V points, F faces (index lists, outward winding), FC a colour per face, S crease sharpness per edge (Map 'a,b' -> s: 1 rounds it off a little, 3 keeps it crisp); pick(colour): faces put in a second geometry
   for(let l=0;l<lv;l++){const nV=V.length,E=new Map(),VE=V.map(()=>[]),VF=V.map(()=>[]),FP=F.map(f=>{const p=[0,0,0];for(const i of f)for(let c=0;c<3;c++)p[c]+=V[i][c]/f.length;return p;});
-    F.forEach((f,fi)=>f.forEach((a,j)=>{const b=f[(j+1)%f.length],k=K(a,b);let e=E.get(k);if(!e){e={a,b,f:[],s:S.has(k),i:E.size};E.set(k,e);VE[a].push(e);VE[b].push(e);}e.f.push(fi);VF[a].push(fi);}));
+    F.forEach((f,fi)=>f.forEach((a,j)=>{const b=f[(j+1)%f.length],k=K(a,b);let e=E.get(k);if(!e){e={a,b,f:[],s:S.get(k)||0,i:E.size};E.set(k,e);VE[a].push(e);VE[b].push(e);}e.f.push(fi);VF[a].push(fi);}));
     const nE=E.size,W=new Array(nV+nE+F.length),av=(...p)=>[0,1,2].map(c=>p.reduce((s,q)=>s+q[c],0)/p.length);
-    for(const e of E.values())W[nV+e.i]=e.s||e.f.length<2?av(V[e.a],V[e.b]):av(V[e.a],V[e.b],FP[e.f[0]],FP[e.f[1]]);   // edge points: the plain midpoint on a crease
+    for(const e of E.values()){const md=av(V[e.a],V[e.b]);W[nV+e.i]=e.f.length<2?md:lp(av(V[e.a],V[e.b],FP[e.f[0]],FP[e.f[1]]),md,Math.min(e.s,1));}   // edge points: towards the plain midpoint on a crease
     FP.forEach((p,i)=>W[nV+nE+i]=p);
-    for(let v=0;v<nV;v++){const es=VE[v],sh=es.filter(e=>e.s||e.f.length<2),P=V[v],n=es.length;
-      if(sh.length>2||!n)W[v]=P.slice();   // a corner where three creases meet stays put
-      else if(sh.length===2){const o=sh.map(e=>V[e.a===v?e.b:e.a]);W[v]=[0,1,2].map(c=>(o[0][c]+6*P[c]+o[1][c])/8);}   // on a crease: a smooth curve along it
-      else{const Q=av(...VF[v].map(i=>FP[i])),R=av(...es.map(e=>av(V[e.a],V[e.b])));W[v]=[0,1,2].map(c=>(Q[c]+2*R[c]+(n-3)*P[c])/n);}}
-    const NF=[],NC=[],NS=new Set(),ep=(a,b)=>nV+E.get(K(a,b)).i;
+    for(let v=0;v<nV;v++){const es=VE[v],sh=es.filter(e=>e.s>0||e.f.length<2),P=V[v],n=es.length;if(!n){W[v]=P.slice();continue;}
+      const Q=av(...VF[v].map(i=>FP[i])),R=av(...es.map(e=>av(V[e.a],V[e.b]))),sm=[0,1,2].map(c=>(Q[c]+2*R[c]+(n-3)*P[c])/n);
+      if(sh.length<2){W[v]=sm;continue;}
+      const o=sh.map(e=>V[e.a===v?e.b:e.a]),cp=sh.length===2?[0,1,2].map(c=>(o[0][c]+6*P[c]+o[1][c])/8):P.slice(),vs=sh.reduce((s,e)=>s+(e.f.length<2?9:e.s),0)/sh.length;   // on a crease a curve along it, where three meet a corner that stays put
+      W[v]=vs>=1?cp:lp(sm,cp,vs);}
+    const NF=[],NC=[],NS=new Map(),ep=(a,b)=>nV+E.get(K(a,b)).i;
     F.forEach((f,fi)=>{const n=f.length,c=nV+nE+fi;for(let j=0;j<n;j++){const a=f[j];NF.push([a,ep(a,f[(j+1)%n]),c,ep(f[(j+n-1)%n],a)]);NC.push(FC[fi]);}});
-    for(const e of E.values())if(e.s){const m=nV+e.i;NS.add(K(e.a,m));NS.add(K(m,e.b));}
+    for(const e of E.values())if(e.s>1){const m=nV+e.i;NS.set(K(e.a,m),e.s-1);NS.set(K(m,e.b),e.s-1);}
     V=W;F=NF;FC=NC;S=NS;}
   const T=[],TC=[];F.forEach((f,i)=>{for(let j=1;j+1<f.length;j++){T.push([f[0],f[j],f[j+1]]);TC.push(FC[i]);}});
   const nT=T.length,par=new Int32Array(nT*3).map((_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},EM=new Map(),
     FN=T.map(([a,b,c])=>{const A=V[a],B=V[b],C=V[c],u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];return[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];});
-  T.forEach((t,ti)=>{for(let j=0;j<3;j++)for(const w of[t[(j+1)%3],t[(j+2)%3]]){const k=t[j]+'>'+w,o=EM.get(k);if(o===undefined)EM.set(k,ti*3+j);else if(!S.has(K(t[j],w)))par[fd(o)]=fd(ti*3+j);}});   // corners round a point share one normal unless a crease parts them
-  const SN=new Float32Array(nT*9),pos=new Float32Array(nT*9),nor=new Float32Array(nT*9),col=new Float32Array(nT*9);
-  for(let i=0;i<nT*3;i++){const r=fd(i)*3,n=FN[(i/3)|0];SN[r]+=n[0];SN[r+1]+=n[1];SN[r+2]+=n[2];}
-  for(let i=0;i<nT*3;i++){const ti=(i/3)|0,p=V[T[ti][i%3]],r=fd(i)*3,l=Math.hypot(SN[r],SN[r+1],SN[r+2])||1;for(let c=0;c<3;c++){pos[i*3+c]=p[c];nor[i*3+c]=SN[r+c]/l;col[i*3+c]=TC[ti];}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(nT*6).fill(.5),2));return g;};
-FL.cage=(zs,ring,dk,cap,cl,tr,lv=2)=>{   // zs stations nose to tail; ring(z) a half section [x,y] from the bottom centre round to the top centre (mirrored here); dk(k,z) colour of band k; cap(sign) end colours; cl ring points whose lines along the car are creases; tr [z,[k..]] ring edges at a station that are creases (the end rings always are)
-  const R=zs.map(z=>{const H=ring(z);return[...H,...H.slice(1,-1).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>[x,y,z]);}),n=R[0].length,N=zs.length,V=[],F=[],FC=[],S=new Set(),K=(a,b)=>a<b?a+','+b:b+','+a,id=(i,k)=>i*n+((k%n)+n)%n;
+  T.forEach((t,ti)=>{for(let j=0;j<3;j++)for(const w of[t[(j+1)%3],t[(j+2)%3]]){const k=t[j]+'>'+w,o=EM.get(k);if(o===undefined)EM.set(k,ti*3+j);else if(!S.has(K(t[j],w)))par[fd(o)]=fd(ti*3+j);}});   // corners round a point share one normal unless a still-sharp crease parts them
+  const SN=new Float32Array(nT*9);for(let i=0;i<nT*3;i++){const r=fd(i)*3,n=FN[(i/3)|0];SN[r]+=n[0];SN[r+1]+=n[1];SN[r+2]+=n[2];}
+  const mk=ts=>{const N=ts.length,pos=new Float32Array(N*9),nor=new Float32Array(N*9),col=new Float32Array(N*9);
+    ts.forEach((ti,q)=>{for(let j=0;j<3;j++){const i=ti*3+j,o=(q*3+j)*3,p=V[T[ti][j]],r=fd(i)*3,l=Math.hypot(SN[r],SN[r+1],SN[r+2])||1;for(let c=0;c<3;c++){pos[o+c]=p[c];nor[o+c]=SN[r+c]/l;col[o+c]=TC[ti];}}});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(N*6).fill(.5),2));return g;};
+  const A=[],B=[];TC.forEach((c,i)=>(pick&&pick(c)?B:A).push(i));return pick?[mk(A),mk(B)]:mk(A);};
+FL.cage=(zs,ring,dk,cap,cl,tr,o={})=>{   // zs stations nose to tail; ring(z) a half section [x,y(,dz)] from the bottom centre round to the top centre (mirrored here); dk(k,z) colour of band k; cap(sign) end colours; cl [ring point, sharpness or fn(z)]: creases along the car; tr [z,[k..],s]: ring edges at a station that are creases; o.capS the end rings' sharpness, o.pick splits faces off by colour
+  const R=zs.map(z=>{const H=ring(z);return[...H,...H.slice(1,-1).reverse().map(([x,y,d])=>[-x,y,d])].map(([x,y,d])=>[x,y,z+(d||0)]);}),n=R[0].length,N=zs.length,V=[],F=[],FC=[],S=new Map(),K=(a,b)=>a<b?a+','+b:b+','+a,id=(i,k)=>i*n+((k%n)+n)%n,
+    put=(a,b,s)=>{if(s>0)S.set(K(a,b),Math.max(s,S.get(K(a,b))||0));};
   R.forEach(r=>r.forEach(p=>V.push(p)));
   for(let i=0;i+1<N;i++)for(let k=0;k<n;k++){F.push([id(i,k),id(i+1,k),id(i+1,k+1),id(i,k+1)]);FC.push(dk(k,(zs[i]+zs[i+1])/2));}
   F.push(R[0].map((_,k)=>id(0,k)));FC.push(cap(1));F.push(R[0].map((_,k)=>id(N-1,n-1-k)));FC.push(cap(-1));
-  for(let k=0;k<n;k++){S.add(K(id(0,k),id(0,k+1)));S.add(K(id(N-1,k),id(N-1,k+1)));}
-  for(const k of cl)for(let i=0;i+1<N;i++)S.add(K(id(i,k),id(i+1,k)));
-  for(const[z,ks]of tr){const i=zs.indexOf(z);if(i>=0)for(const k of ks)S.add(K(id(i,k),id(i,k+1)));}
-  return FL.sd(V,F,FC,S,lv);};
+  for(let k=0;k<n;k++){put(id(0,k),id(0,k+1),o.capS||9);put(id(N-1,k),id(N-1,k+1),o.capS||9);}
+  for(const c of cl){const[k,s]=Array.isArray(c)?c:[c,9];for(let i=0;i+1<N;i++)put(id(i,k),id(i+1,k),typeof s==='function'?s((zs[i]+zs[i+1])/2):s);}
+  for(const[z,ks,s]of tr){const i=zs.indexOf(z);if(i>=0)for(const k of ks)put(id(i,k),id(i,k+1),s||9);}
+  return FL.sd(V,F,FC,S,o.lv||2,o.pick);};
+FL.seam=(geo,lines,wd=.009)=>{const ms=new THREE.Mesh(geo),rc=new THREE.Raycaster(),P=[],N=[],v=new THREE.Vector3(),d=new THREE.Vector3();   // thin dark ribbons laid on the surface along lines of rays ([ox,oy,oz,dx,dy,dz] each): shut lines of doors and lids
+  for(const L of lines){const H=[];for(const r of L){rc.set(v.set(r[0],r[1],r[2]),d.set(r[3],r[4],r[5]).normalize());const h=rc.intersectObject(ms,false)[0];if(h)H.push([h.point.clone().addScaledVector(h.face.normal,.0025),h.face.normal.clone()]);}
+    for(let i=0;i+1<H.length;i++){const q=[i,i+1].map(j=>{const t=H[Math.min(j+1,H.length-1)][0].clone().sub(H[Math.max(j-1,0)][0]),b=t.cross(H[j][1]).normalize().multiplyScalar(wd/2);return[H[j][0].clone().add(b),H[j][0].clone().sub(b),H[j][1]];});
+      for(const[a,c]of[[0,0],[0,1],[1,0],[0,1],[1,1],[1,0]].map(([j,s])=>[q[j][s],q[j][2]])){P.push(a.x,a.y,a.z);N.push(c.x,c.y,c.z);}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g;};
+FL.side=(sd,y0,z0,y1,z1,n=8)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[sd*2,y0+(y1-y0)*t,z0+(z1-z0)*t,-sd,0,0];});   // rays at the side, from (y0,z0) to (y1,z1)
+FL.seams=(M,add,sh)=>{if(!M.seams)M.seams=FL.seam(M.geo,[...M.seamL(1),...M.seamL(-1)]);if(!FL.seamM)FL.seamM=std({color:0x060606,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});sh(add(new THREE.Mesh(M.seams,FL.seamM),0,0,0,false));};   // the shut lines, made once per car model
+FL.top=(x0,z0,x1,z1,n=8)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[x0+(x1-x0)*t,3,z0+(z1-z0)*t,0,-1,0];});   // rays straight down
 {const m=MODELS.lp400,L=(t,z)=>lk917(t[0],t[1],z);   // Countach LP400: a smooth wedge with crisp creases (body m.geo, glasshouse m.facGlass; details in makeCar)
   // over z, tail to nose: waist-crease half width and height, top outer edge height and its inset, centre-line top, bottom
   const W=[[-1.94,-1.7,-1.3,-.6,.2,.9,1.6,1.95,2.2],[.93,.975,.99,.985,.975,.965,.955,.92,.8]],YC=[[-1.94,-1.3,-.6,.3,1.25,1.9,2.2],[.64,.66,.62,.6,.66,.5,.36]],
     YE=[[-1.94,-1.5,-.95,-.45,.9,1.25,1.8,2.2],[.84,.87,.9,.74,.73,.72,.57,.42]],CH=[[-1.94,-.95,-.45,.9,1.3,2.2],[.1,.13,.16,.16,.06,.1]],
     YT=[[-1.94,-.56,-.5,.9,1.25,2.2],[.84,.93,.72,.72,.65,.41]],YB=[[-1.94,-1.85,1.9,2.08,2.2],[.3,.14,.14,.19,.27]];
   const arch=z=>{let y=0;for(const zw of WZ){const d=Math.abs(z-zw);if(d<.5)y=Math.max(y,d<.3?.7:.7-(d-.3)/.2*.56);}return y;};   // angular arches with slanted sides
-  // ring: bottom centre, floor, arch lip (crease), lower side, waist (crease), upper side, shoulder edge (crease), top centre
-  m.geo=FL.cage([2.2,2.12,2,1.85,1.75,1.55,1.4,1.25,1.1,.95,.75,.55,.3,.05,-.2,-.42,-.5,-.56,-.68,-.8,-1,-1.15,-1.3,-1.45,-1.6,-1.8,-1.88,-1.94],z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),ya=arch(z),bo=ya?Math.min(ya,yc-.01):yb;
-      return[[0,yb],[.5,bo],[w-.04,bo],[w-.012,(bo+yc)/2],[w,yc],[w-ch/2+.012,(yc+ye)/2+.012],[w-ch,ye],[0,yt+.014]];},
-    k=>k<2||k>11?.05:1,()=>1,[2,4,6,8,10,12],[[-.5,[6,7]],[-.56,[6,7]]]);   // underside and wheel wells dark, the rest in the paint; the step at the back of the cabin stays sharp
+  // ring: bottom centre, floor, arch lip (crisp, a small flare over the wheels), lower side, waist (crisp), upper side, shoulder edge (a little rounded), top centre; the lower nose tucked back under the lip
+  m.geo=FL.cage([2.2,2.12,2,1.85,1.75,1.55,1.4,1.25,1.1,.95,.75,.55,.3,.05,-.2,-.42,-.5,-.56,-.68,-.8,-1,-1.15,-1.3,-1.45,-1.6,-1.8,-1.88,-1.94],z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),ya=arch(z),bo=ya?Math.min(ya,yc-.01):yb,fl=ya?.014:0,u=z>2.19?-.04:0;
+      return[[0,yb,u],[.5,bo,u],[w-.04+fl,bo,u],[w-.012+fl*.5,(bo+yc)/2,u*.5],[w,yc],[w-ch/2+.012,(yc+ye)/2+.012],[w-ch,ye],[0,yt+.014]];},
+    k=>k<2||k>11?.05:1,()=>1,[[2,3],[4,3],[6,2],[8,2],[10,3],[12,3]],[[-.5,[6,7]],[-.56,[6,7]]],{capS:2});   // underside and wheel wells dark, the rest in the paint; the step at the back of the cabin stays sharp
   const YR=[[-.56,-.48,0,.92],[.93,1.05,1.065,.79]],WR=[[-.56,-.02,.45,.92],[.58,.6,.67,.78]],WB=[[-.56,0,.92],[.82,.82,.8]],GL=.07;
   m.facGlass=FL.cage([.92,.75,.55,.35,.15,-.02,-.2,-.36,-.48,-.56],z=>{const yb=L(YE,z)+.005,yr=L(YR,z),wr=L(WR,z),wb=L(WB,z);return[[0,yb-.03],[wb,yb],[wr,yr],[wr-.07,yr+.012],[0,yr+.03]];},
-    (k,z)=>k===1||k===6?(z<-.36?1:GL):k===2||k===5?1:k===3||k===4?(z>-.02||z<-.48?GL:1):GL,sg=>sg<0?GL:1,[1,2,6,7],[[-.02,[2,3,4,5]],[-.48,[2,3,4,5]]]);   // side windows (painted sails behind them), pillar strips and roof in the paint, screen and rear window glass
+    (k,z)=>k===1||k===6?(z<-.36?1:GL):k===2||k===5?1:k===3||k===4?(z>-.02||z<-.48?GL:1):GL,sg=>sg<0?GL:1,[[1,3],[2,1.5],[6,1.5],[7,3]],[[-.02,[2,3,4,5],2],[-.48,[2,3,4,5],2]]);   // side windows (painted sails behind them), pillar strips and roof in the paint, screen and rear window glass
+  m.seamL=sd=>[FL.side(sd,.36,.74,.7,.8),FL.side(sd,.36,-.44,.72,-.5)];   // door shut lines
   m.cnt={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YE,z),yt:z=>L(YT,z),yr:z=>L(YR,z),wr:z=>L(WR,z)};}
-{const m=MODELS.m1,L=(t,z)=>lk917(t[0],t[1],z);   // BMW M1: a low smooth wedge, crisp waist crease and nose edge, round-topped arches and a louvred fastback between two sails
-  const W=[[-2.16,-1.9,-1.3,0,1.25,1.9,2.2],[.86,.9,.91,.9,.9,.87,.8]],YC=[[-2.16,-1.3,0,1.25,2.2],[.6,.62,.6,.6,.5]],
-    YE=[[-2.16,-1.7,-.85,-.75,.75,1.25,2.2],[.86,.88,.9,.8,.8,.72,.56]],CH=[[-2.16,-.85,-.75,.75,1.25,2.2],[.1,.12,.12,.12,.08,.1]],
-    YT=[[-2.16,-.8,-.75,.75,2.2],[.84,.86,.78,.78,.55]],YB=[[-2.16,-2.06,2.1,2.2],[.3,.16,.16,.2]];
-  const arch=z=>{let y=0;for(const zw of WZ){const d=Math.abs(z-zw);if(d<.44)y=Math.max(y,.24+Math.sqrt(.44*.44-d*d));}return y;};   // round-topped arches, flattened at the waist
-  // ring: bottom centre, floor, arch lip (crease), lower side, waist (crease), upper side, shoulder (soft), top quarter, top centre
-  m.geo=FL.cage([2.2,2.12,2,1.85,1.69,1.65,1.55,1.25,.95,.85,.81,.6,.35,.1,-.15,-.45,-.75,-.85,-.9,-1,-1.3,-1.6,-1.7,-1.74,-1.9,-2.05,-2.16],z=>{const w=L(W,z),yc=L(YC,z),ye=L(YE,z),ch=L(CH,z),yt=L(YT,z),yb=L(YB,z),a=arch(z),bo=a>yb+.02?Math.min(a,yc-.01):yb;
-      return[[0,yb],[.5,bo],[w-.035,bo],[w-.008,(bo+yc)/2],[w,yc],[w-ch/2+.02,(yc+ye)/2+.02],[w-ch,ye],[(w-ch)/2,(ye+yt)/2+.025],[0,yt+.02]];},
-    k=>k<2||k>13?.05:1,()=>1,[2,4,12,14],[[-.75,[6,7,8,9]],[-.85,[6,7,8,9]]]);
-  const YR=[[-1.95,-.75,-.15,.76],[.9,1.12,1.13,.79]],WR=[[-1.95,-.75,-.15,.3,.76],[.68,.6,.58,.64,.74]],WB=[[-1.95,-.75,0,.76],[.78,.79,.78,.76]],GL=.07,LV=.06;
-  m.facGlass=FL.cage([.76,.6,.4,.2,.02,-.15,-.35,-.58,-.75,-.95,-1.2,-1.45,-1.7,-1.95],z=>{const yb=L(YE,z)+.005,yr=L(YR,z),wr=L(WR,z),wb=L(WB,z);return[[0,yb-.03],[wb,yb],[wr,yr],[wr-.06,yr+.01],[0,yr+.028]];},
-    (k,z)=>k===1||k===6?(z<-.58?1:GL):k===2||k===5?1:k===3||k===4?(z>-.15?GL:z<-.75?LV:1):GL,()=>1,[1,2,6,7],[[-.15,[2,3,4,5]]]);   // side windows, painted sails, screen, painted roof, the dark louvred fastback
-  m.m1={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YE,z),yt:z=>L(YT,z),yr:z=>L(YR,z),wr:z=>L(WR,z)};
+{const m=MODELS.m1,L=(t,z)=>lk917(t[0],t[1],z);   // BMW M1 after the owner's photos: body and cabin as one smooth cage - a long low nose with a sharp lip, a thin crisp waist crease, rounded shoulders, wide rear hips, a raked screen running into the A-pillars, wide sloping sails beside a louvred fastback
+  const W=[[-2.16,-1.9,-1.3,-.4,.4,1.25,1.9,2.2],[.86,.92,.925,.9,.89,.9,.86,.76]],YC=[[-2.16,-1.3,0,1.25,2.2],[.56,.56,.54,.52,.44]],
+    YS=[[-2.16,-1.6,-1.3,-.7,.78,1.25,1.9,2.2],[.86,.87,.86,.82,.77,.79,.66,.52]],YB=[[-2.16,-2,2,2.2],[.32,.17,.17,.24]],
+    X7=[[-2.16,-1.6,-.6,.4,.78,1.5,2.2],[.74,.8,.785,.75,.66,.6,.5]],Y7=[[-2.16,-1.6,-.6,.4,.78],[.88,.875,.83,.81,.79]],
+    X8=[[-2.16,-1.9,-.75,-.15,.78,1.5,2.2],[.6,.6,.575,.56,.5,.4,.33]],Y8=[[-2.16,-1.9,-.75,-.15,.78],[.89,.91,1.09,1.105,.8]],YR=[[-2.16,-1.9,-.75,-.15,.78],[.9,.925,1.11,1.13,.8]],
+    INS=.085,CR=.02,GL=.07,LV=.06,SB=.78;   // SB: the screen base; ahead of it the cabin points lie on the bonnet
+  const arch=z=>{let y=0;for(const zw of WZ){const d=Math.abs(z-zw);if(d<.39)y=Math.max(y,.3+Math.sqrt(.39*.39-d*d));}return y;};   // round arches
+  const yB=(z,x)=>{const xs=L(W,z)-INS;return L(YS,z)+CR*(1-Math.min(1,(x/xs)**2));};   // the bonnet, crowned a little
+  // ring: bottom centre, floor, sill / arch lip (flared over the wheels), lower side, waist crease, upper side, shoulder, belt (window bottom, sail foot), roof edge, roof quarter, roof centre
+  [m.geo,m.facGlass]=FL.cage([2.2,2.1,1.95,1.64,1.56,1.42,1.25,1.08,.94,.86,.78,.45,.15,-.15,-.45,-.75,-.91,-.99,-1.13,-1.3,-1.47,-1.61,-1.69,-1.9,-2.16],z=>{
+      const w=L(W,z),yc=L(YC,z),ys=L(YS,z),yb=L(YB,z),a=arch(z),ia=a>yb+.02,bo=ia?a:Math.max(yb+.1,.27),y4=Math.max(yc,a+.03),fr=z>=SB,u=z>2.19?-.05:0,
+        x7=L(X7,z),x8=L(X8,z),y7=fr?yB(z,x7):L(Y7,z),y8=fr?yB(z,x8):L(Y8,z),y10=fr?yB(z,0):L(YR,z);
+      return[[0,yb,u],[.55,ia?a:yb,u],[ia?w+.014:w-.04,bo,u],[ia?w+.007:w-.012,Math.max((bo+yc)/2,a+.015),u*.5],[w,y4],[w-.014,(y4+ys)/2+.012],[w-INS,ys],[x7,y7],[x8,y8],[x8/2,fr?yB(z,x8/2):(y8+y10)/2+.008],[0,y10]];},
+    (k,z)=>k<2||k>17?.05:(k===7||k===12)&&z<.74&&z>-.62?GL:k>=8&&k<=11&&z>-.15&&z<SB?GL:k>=8&&k<=11&&z<-.75&&z>-1.9?LV:1,()=>1,
+    [[2,3],[18,3],[4,z=>arch(z)?1:3],[16,z=>arch(z)?1:3],[6,1],[14,1],[7,z=>z<SB?2:0],[13,z=>z<SB?2:0],[8,z=>z<SB?1.5:0],[12,z=>z<SB?1.5:0]],
+    [[SB,[7,8,9,10,11],1],[-.15,[8,9,10,11],1.5]],{capS:2,pick:c=>c===GL});   // side windows and screen split off as the glass; the louvred fastback dark
+  m.seamL=sd=>[FL.side(sd,.33,.8,.76,.76),FL.side(sd,.33,-.6,.78,-.6),FL.top(sd*.58,1.98,0,1.98,4),FL.top(sd*.58,1.98,sd*.5,.9),FL.top(sd*.66,-.72,sd*.64,-1.98),FL.top(sd*.64,-1.98,0,-1.98,4)];   // doors, the front lid, the engine cover
+  m.m1={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YS,z),yt:z=>z>=SB?L(YS,z)+CR:L(YR,z),yr:z=>L(YR,z),wr:z=>L(X8,z)};
   MODELS.m1r={...m,key:'m1r',name:'BMW M1 - reflective paint',desc:'A trial: the same M1 in a deep glossy paint that mirrors what is round it.',refl:1};MODELS.m1r.dyn=makeDyn('m1',MODELS.m1r);}   // temporary second M1 to compare the reflective paint
 function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X=z=>(ZF-z)*kx,Yth=th=>H*(1-vOfTh917(th)),PI=Math.PI,
     thT=la=>Math.acos(Math.sign(la)*Math.abs(clamp(la,-1,1))**(N917/2)),YT=la=>Yth(thT(la)),
@@ -2458,7 +2475,7 @@ function makeCar(o){
   car.wheels=[];car.knuckles=[];car.corners=[];car.tail=tailM;
   WZ.forEach((z,k)=>{for(const sd of[-1,1]){const wd=k?.42:.32,kn=new THREE.Group(),holder=new THREE.Group();kn.position.set(sd*(.965-wd/2),.33,z);holder.rotation.z=-sd*Math.PI/2;
     const w=wheel(k,M.wh==='cap'?paintOf(o.base):o.rim==='gold'?rimGold:o.rim==='black'?rimDark:rimSilver,M.wh);if(M.road){w.children.pop();w.scale.y=M.road;}holder.add(w);kn.add(holder);car.add(kn);w.userData.dir=sd;car.wheels.push(w);car.corners.push(kn);if(!k)car.knuckles.push(kn);}});
-  if(o.model==='lp400'){const C=M.cnt,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;   // Countach details on the faceted body
+  if(o.model==='lp400'){const C=M.cnt,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;FL.seams(M,add,sh);   // Countach details on the smooth body
     const lens=std({color:0xf2ead2,emissive:0xffe6b0,emissiveIntensity:.35,roughness:.15}),amb=std({color:0xd87a18,emissive:0xff8a20,emissiveIntensity:.5,roughness:.2}),grl=std({color:0x0a0a0b,roughness:.7}),
       top=(x,z)=>C.yt(z)+(C.ye(z)-C.yt(z))*Math.min(1,Math.abs(x)/(C.w(z)-.12)),slope=z=>Math.atan((C.yt(z-.1)-C.yt(z+.1))/.2);
     B(1.5,.06,.09,dark,0,.3,ZF-.02);   // the black blade under the nose
@@ -2475,7 +2492,7 @@ function makeCar(o){
     {const z=-.25;B(.34,.01,.42,grl,0,C.yr(z)+.017,z);}   // the periscope channel in the roof
     B(1.2,.2,.02,grl,0,.62,zR-.006);B(.42,.12,.012,std({color:0xeeeee6,roughness:.5}),0,.43,zR-.012);B(1.72,.05,.07,dark,0,.33,zR-.02);   // tail panel, plate, bumper
     B(.95,.012,.025,dark,-.05,C.ye(.88)+.025,.86).rotation.y=.12;}   // the single big wiper
-  if(o.model==='m1'||o.model==='m1r'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;   // M1 details on the faceted body
+  if(o.model==='m1'||o.model==='m1r'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;FL.seams(M,add,sh);   // M1 details on the smooth body
     const lens=std({color:0xf2ead2,emissive:0xffe6b0,emissiveIntensity:.35,roughness:.15}),amb=std({color:0xd87a18,emissive:0xff8a20,emissiveIntensity:.5,roughness:.2}),grl=std({color:0x0a0a0b,roughness:.7}),slat=std({color:0x26272a,roughness:.55}),
       top=(x,z)=>C.yt(z)+(C.ye(z)-C.yt(z))*Math.min(1,Math.abs(x)/(C.w(z)-.12)),
       rnd=std({map:canvas(64,64,(g)=>{g.fillStyle='#141414';g.beginPath();g.arc(32,32,32,0,7);g.fill();for(let q=0;q<4;q++){g.fillStyle=q%2?'#f0f0ec':'#2a6ec4';g.beginPath();g.moveTo(32,32);g.arc(32,32,21,q*Math.PI/2,(q+1)*Math.PI/2);g.fill();}}),roughness:.3}),rg=new THREE.CircleGeometry(.045,24);
@@ -2483,7 +2500,7 @@ function makeCar(o){
     for(const sd of[-1,1]){B(.11,.12,.015,chrome,sd*.07,.31,ZF+.03);B(.09,.1,.015,grl,sd*.07,.31,ZF+.04);for(const x of[-.025,0,.025])B(.006,.09,.01,slat,sd*.07+x,.31,ZF+.048);   // the twin kidneys
       B(.18,.05,.02,amb,sd*.66,.3,ZF+.035);B(.3,.012,.02,slat,sd*.35,.3,ZF+.035);   // indicators and a slot in the band
       {const z=1.78,y=top(.58,z);B(.32,.16,.13,paint,sd*.58,y+.08,z);B(.27,.11,.02,lens,sd*.58,y+.09,z+.066);B(.32,.012,.13,grl,sd*.58,y+.004,z);}   // the square pop-up lamps, standing up
-      for(let z=-1.95;z<1.9;z+=.3){const zc=z+.15;B(.012,.035,.31,grl,sd*(C.w(zc)+.004),C.yc(zc)-.03,zc);}   // the black waist stripe
+      for(let z=-1.95;z<1.9;z+=.3){const zc=z+.15;if(WZ.some(w=>Math.abs(zc-w)<.5))continue;B(.012,.035,.31,grl,sd*(C.w(zc)+.004),C.yc(zc)-.03,zc);}   // the black waist stripe
       B(.03,.07,.03,grl,sd*.82,.84,.6);B(.12,.08,.06,grl,sd*.86,.88,.6);B(.012,.02,.13,grl,sd*(C.w(-.3)+.004),.7,-.3);   // door mirror, door handle
       for(let k=0;k<4;k++){const y=.86+k*.06,x=.79-(y-.8)/.32*.19+.006;B(.012,.02,.3,grl,sd*x,y,-.74).rotation.z=sd*.53;}   // louvred vent in the sail
       B(.3,.1,.03,tailM,sd*.6,.68,zR-.012);B(.13,.1,.03,amb,sd*.83,.68,zR-.012);sh(add(new THREE.Mesh(rg,rnd),sd*.72,.8,zR-.004,false)).rotation.y=Math.PI;}   // tail lamps and the roundels in the tail corners
