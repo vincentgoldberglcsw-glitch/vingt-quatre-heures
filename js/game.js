@@ -6126,6 +6126,18 @@ function centTick(rdt){const C=CENT,pe=ents.find(e=>e.player);if(!DRIVE||!pe||!F
 // into the trees. Drive over one and it squashes flat with a "boing" and springs back. Never a crash, no slowdown (WQK, wqTick).
 const WQK={st:0,l:[],cr:[],V:new THREE.Vector3(),i0:null};
 function segTex(top,rim){return canvas(64,64,(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(.4,top);g.addColorStop(.48,rim);g.addColorStop(.6,rim);g.addColorStop(.68,'#140a06');g.addColorStop(1,'#140a06');c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(0,H*.1,W,H*.06);});}   // a body ring: glossy dark back, a bright rim round its edge, dark underside
+/* owner 2026-12-04: the millipedes stay on the freeway deck: at the edge each one either turns back along the road, or slinks down the face of the deck and drops off below. None hang in the air */
+function milEdge(k,rdt){const O=k.ov;
+  if(O){O.d+=(O.d<1.9?k.v*.4:(O.vy+=14*rdt))*rdt;const y=O.y-O.d,out=O.d>1.9?(O.out+=rdt*1.2):0;if(y<.15){k.st=0;k.ov=null;k.g.visible=false;return true;}
+    k.ph+=rdt*14;k.g.position.set(O.x+O.nx*out,y,O.z+O.nz*out);k.g.rotation.order='YXZ';k.g.rotation.set(Math.PI/2*Math.min(1,O.d/1.1),Math.atan2(O.nx,O.nz),Math.sin(k.ph*.35)*.12);
+    for(const sg of k.segs)sg.g.position.x=Math.sin(k.ph*.35-sg.z*3)*.07;for(const L of k.legs){const q=k.ph-L.n*.75;L.g.rotation.y=Math.sin(q)*.5;}return true;}
+  const i=k.fi;if(i==null||H[i]<=2.5||zoneArr[i]!==3)return false;const n=Nn[i],t=T[i],la=(k.x-P[i].x)*n.x+(k.z-P[i].z)*n.z,sd=Math.sign(la)||1,E=8.45+XW[i];
+  if(Math.abs(la)<E-1.1){k.go=undefined;return false;}
+  if(k.go===undefined)k.go=Math.random()<.55;
+  if(!k.go){const al=Math.sin(k.hd)*t.x+Math.cos(k.hd)*t.z>=0?1:-1,over=Math.abs(la)-(E-1.1);k.x-=n.x*sd*over;k.z-=n.z*sd*over;k.hd=Math.atan2(t.x*al-n.x*sd*.3,t.z*al-n.z*sd*.3);return false;}
+  const want=Math.atan2(n.x*sd,n.z*sd);k.hd+=Math.atan2(Math.sin(want-k.hd),Math.cos(want-k.hd))*Math.min(1,rdt*4);
+  if(Math.abs(la)>=E-.15){const p=E+.14-Math.abs(la);k.x+=n.x*sd*p;k.z+=n.z*sd*p;k.ov={x:k.x,z:k.z,nx:n.x*sd,nz:n.z*sd,y:P[i].y+bkY(i,sd*E)+.1,d:0,vy:1,out:0};k.life=k.t+20;}
+  return false;}
 function millTilt(k){const L=1.1*(k.sc||1),sx=Math.sin(k.hd)*L,cz=Math.cos(k.hd)*L,a=footY(k.x+sx,k.z+cz,k.fa||(k.fa={fi:k.fi})),b=footY(k.x-sx,k.z-cz,k.fb||(k.fb={fi:k.fi}));k.g.rotation.order='YXZ';k.g.rotation.set(-Math.atan2(a-b,2*L),k.hd,0);const m=(a+b)/2;if(m>k.g.position.y)k.g.position.y=m+.02;}
 function milMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const M=milMk.M||(milMk.M=[std({roughness:.3,map:segTex('#4a1a0c','#e0902e')}),std({roughness:.3,map:segTex('#24110a','#e0902e')}),std({color:0xc0702e,roughness:.5}),std({color:0x050505,roughness:.1})]),sg=milMk.sg||(milMk.sg=new THREE.SphereGeometry(1,10,6)),lg=milMk.lg||(milMk.lg=cyl(.014,.022,1,4).translate(0,-.5,0));
   const segs=[],legs=[],N=14;
@@ -6616,8 +6628,8 @@ function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.fi
       c.bt=.15;ctBreak(c);}}   // and it breaks open
   for(const c of M.cts||[]){if(!(c.bt>0))continue;c.bt-=rdt;if(c.bt>0)continue;c.m.material=ctMk.ROPEN;const E=c.m.localToWorld(new THREE.Vector3(6.3,-.9,0)),D=c.m.localToWorld(new THREE.Vector3(14,-.9,0)).sub(E).normalize();
     sfxCrunch(.6);sfxHiss();say('THEY\'RE LOOSE !','GIANT MILLIPEDES !',1.8);NOGY=1;for(let q=0;q<8;q++)puff(V.set(E.x,E.y,E.z),D.x*R(2,5),R(.5,2),D.z*R(2,5),1,R(3,6),R(1,1.8),.5,0x9a8c74);NOGY=0;
-    if(!M.mil)M.mil=[];while(M.mil.length<22)M.mil.push(milMk());let n=0;for(const k of M.mil){if(k.st)continue;const a=Math.atan2(D.x,D.z)+R(-1.1,1.1);Object.assign(k,{st:1,t:-n*.15,dead:0,fi:null,x:E.x+R(-.6,.6),z:E.z+R(-.6,.6),y:Math.max(groundAt(E.x,E.z),E.y-1.2),hd:a,v:R(3,6),life:R(11,16),ph:R(0,6),tw:R(-.6,.6),sc:R(2,2.9)});k.g.scale.setScalar(k.sc);k.g.visible=false;if(++n>=12)break;}}   // millipedes stream out of the open end, one after another
-  for(const k of M.mil||[]){if(!k.st)continue;k.t+=rdt;if(k.t<0)continue;if(k.t>k.life){k.st=0;k.g.visible=false;continue;}k.g.visible=true;
+    if(!M.mil)M.mil=[];while(M.mil.length<22)M.mil.push(milMk());let n=0;for(const k of M.mil){if(k.st)continue;const a=Math.atan2(D.x,D.z)+R(-1.1,1.1);Object.assign(k,{st:1,t:-n*.15,dead:0,fi:null,fa:null,fb:null,ov:null,go:undefined,x:E.x+R(-.6,.6),z:E.z+R(-.6,.6),y:Math.max(groundAt(E.x,E.z),E.y-1.2),hd:a,v:R(3,6),life:R(11,16),ph:R(0,6),tw:R(-.6,.6),sc:R(2,2.9)});k.g.scale.setScalar(k.sc);k.g.visible=false;if(++n>=12)break;}}   // millipedes stream out of the open end, one after another
+  for(const k of M.mil||[]){if(!k.st)continue;k.t+=rdt;if(k.t<0)continue;if(k.t>k.life){k.st=0;k.ov=null;k.go=undefined;k.g.visible=false;continue;}k.g.visible=true;if(!k.dead&&milEdge(k,rdt))continue;
     const sp=k.dead?0:1;k.hd+=Math.sin(k.t*1.3+k.ph)*k.tw*rdt;k.x+=Math.sin(k.hd)*k.v*sp*rdt;k.z+=Math.cos(k.hd)*k.v*sp*rdt;k.ph+=rdt*14*sp;{const fy=footY(k.x,k.z,k)+.02;k.y=k.y>fy?Math.max(fy,k.y-3*rdt):fy;}k.g.position.set(k.x,k.y,k.z);millTilt(k);const ph=k.ph;
     for(const sg of k.segs){sg.g.position.x=Math.sin(ph*.35-sg.z*3)*.06;sg.g.rotation.y=Math.cos(ph*.35-sg.z*3)*.15;}for(const L of k.legs){const q2=ph-L.n*.75;L.g.rotation.y=Math.sin(q2)*.5;L.g.rotation.z=L.sd*Math.max(0,Math.cos(q2))*.25;}
     if(k.dead)k.b.scale.set(1.5,.12,1.15);else{k.b.scale.set(1,1,1);const dx=k.x-PL.x,dz=k.z-PL.z,ch=Math.sin(PL.h),cc=Math.cos(PL.h),al=dx*ch+dz*cc,ac=dx*cc-dz*ch;if(Math.abs(al)<2.8&&Math.abs(ac)<2.2&&Math.abs(pe.v)>2&&!PL.crash){k.dead=1;k.life=k.t+5;sfxSquelch();G.shake=Math.max(G.shake,.25);}}}   // run over one: smooshed flat
@@ -7494,7 +7506,7 @@ function fqFissure(q,s,sd,hole=0){const i=wrapI(Math.floor(s/SEG)),w=RW+XW[i],ed
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:po}));m.frustumCulled=false;scene.add(m);return m;};
   const rim=strip(0x2c2620,-5),core=strip(0x060505,-9),parts=[rim,core],slabs=[];
   if(!FQ.slabG){FQ.slabG=new THREE.BoxGeometry(1,.2,1);FQ.slabM=std({color:0x2c2d30,roughness:.95});}
-  for(let j=0;j<N;j++)for(const side of[-1,1]){if(Math.random()<.08)continue;const o=new THREE.Mesh(FQ.slabG,FQ.slabM);o.scale.set(R(1,2),1.4,R(.8,1.5));o.castShadow=true;o.visible=false;scene.add(o);parts.push(o);slabs.push({o,j,side,tilt:R(.55,1.15),dl:R(-.4,.4),sp:R(0,6)});}
+  for(let j=0;j<N;j++)for(const side of[-1,1]){if(Math.random()<.08)continue;const o=new THREE.Mesh(FQ.slabG,FQ.slabM);if(q.nm==='I-880')o.scale.set(R(.35,.8),.8,R(.3,.65));else o.scale.set(R(1,2),1.4,R(.8,1.5));o.castShadow=true;o.visible=false;scene.add(o);parts.push(o);slabs.push({o,j,side,tilt:R(.55,1.15),dl:R(-.4,.4),sp:R(0,6)});}
   return{s,sd,pts,rim,core,slabs,parts,kL:0,kW:0,wid:1,t0:q.t,prev:null,ch:0,lo:Math.min(edge,tip),hi:Math.max(edge,tip),free:sd*w*.75,edge,tip};}
 function fqShape(F){const N=F.pts.length,rp=F.rim.geometry.attributes.position,cp=F.core.geometry.attributes.position;
   for(let j=0;j<N;j++){const p=F.pts[j],vis=clamp((F.kL-p.u)*6,0,1),h=p.hw*F.kW*vis*F.wid;p.h=h;
@@ -7675,7 +7687,8 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
       if(!PL.crash&&PL.safe<=0&&G.state==='race'){const f=(pe.lat-F.edge)/(F.tip-F.edge),p=f>=0&&f<=1?F.pts[Math.round(f*(F.pts.length-1))]:null,ds=p?wdiff(F.s+p.c-pe.s):null;
         if(p&&F.prev!=null&&F.prev>0&&ds<=0&&p.h>.15&&q.nm==='I-80'){if(p.h>.5){F.prev=null;startDive(-F.sd,1.2,PL.idx,{room:p.h*2});break;}}   /* into a hole: down through the road */
         else if(p&&F.prev!=null&&F.prev>0&&ds<=0&&p.h>.15){const v=pe.v;G.shake=1;sfxCrunch(1);NOGY=1;for(let k=0;k<12;k++)puff(V.set(PL.x+R(-1,1),P[PL.idx].y+.3,PL.z+R(-1,1)),R(-3,3),R(1,4),R(-3,3),1,R(3,6),R(1.2,2.4),.55,0x8a8070);NOGY=0;
-          if(q.nm==='MARIN'){PL.air=1;PL.vy=Math.max(PL.vy||0,10);PL.vx*=.92;PL.vz*=.92;G.shake=1;sfxCrunch(1);say('BOING !','OVER THE CRACK',1.5);}else if(v>26)crashPlayer(v*.4,false);else{PL.vx*=.45;PL.vz*=.45;sfxScrape(1);}}   // over the fissure: a hard jolt, and at speed a crash
+          if(q.nm==='MARIN'){PL.air=1;PL.vy=Math.max(PL.vy||0,10);PL.vx*=.92;PL.vz*=.92;G.shake=1;sfxCrunch(1);say('BOING !','OVER THE CRACK',1.5);}else if(q.nm==='I-880'){PL.vx*=.7;PL.vz*=.7;PL.bump=Math.max(PL.bump||0,.4);sfxThump(.8);sfxScrape(1);NOGY=1;for(let k=0;k<46;k++){const a=R(0,6.283),sp=R(2,9);puff(V.set(PL.x+R(-3,3),P[PL.idx].y+R(.2,1.2),PL.z+R(-3,3)),Math.cos(a)*sp+PL.vx*.35,R(1,6),Math.sin(a)*sp+PL.vz*.35,R(1.4,3),R(7,15),R(1.8,3.6),.7,k%3?0xb09c7c:0x8a7a62);}NOGY=0;for(let k=0;k<7;k++)fqDeb(q,F.s+R(-3,3),pe.lat+R(-2,2),R(.5,1.5),0,R(.18,.3),R(3,7));}   /* owner 2026-12-04: on I-880 it is loose rubble: it only slows you, in a burst of dust */
+          else if(v>26)crashPlayer(v*.4,false);else{PL.vx*=.45;PL.vz*=.45;sfxScrape(1);}}   // over the fissure: a hard jolt, and at speed a crash
         F.prev=ds;}else F.prev=null;}
     if(t>12.5&&!q.af){q.af=1;sfxQuake();G.shake=Math.max(G.shake,.75);say('AFTERSHOCK !','',2);for(let k=0;k<2;k++)fqCrack(q,q.fs+R(-40,40),R(-w,w));}
     if(q.af&&t<14.5)G.shake=Math.max(G.shake,.4*(1-(t-12.5)/2));
