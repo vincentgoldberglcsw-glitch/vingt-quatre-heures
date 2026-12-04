@@ -427,6 +427,7 @@ if(!DRIVE){ // telegraph poles + wires
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
   scene.add(poles,new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x1c1c1c})));
 }
+const LMFARM=[];   // Le Mans farmhouses near the road, kept so the countryside further out keeps clear of them
 if(!DRIVE){ // farmhouses
   const wall=canvas(512,256,(g,w,h)=>{g.fillStyle='#e2d8bf';g.fillRect(0,0,w,h);speck(g,w,h,5000,['rgba(150,130,100,.18)','rgba(255,255,255,.2)'],5);
     g.fillStyle='rgba(110,96,70,.25)';g.fillRect(0,h-30,w,30);
@@ -440,7 +441,156 @@ if(!DRIVE){ // farmhouses
     const b=new THREE.Mesh(new THREE.BoxGeometry(L,H,D),std({map:wall,roughness:.95}));b.position.y=H/2;g.add(b);
     const rf=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:L+.8,bevelEnabled:false}),std({map:roofT,roughness:.9}));rf.scale.set(D/2+.5,3.2,1);rf.rotation.y=Math.PI/2;rf.position.set(-(L+.8)/2,H,0);g.add(rf);
     const ch=new THREE.Mesh(new THREE.BoxGeometry(.8,2.4,.8),std({color:0x9a6a52}));ch.position.set(L*.3,H+2.4,0);g.add(ch);
-    g.traverse(m=>{m.castShadow=m.receiveShadow=true;});g.position.copy(V);g.rotation.y=yaw(i)+rr(-.4,.4);scene.add(g);}
+    g.traverse(m=>{m.castShadow=m.receiveShadow=true;});g.position.copy(V);g.rotation.y=yaw(i)+rr(-.4,.4);scene.add(g);LMFARM.push([V.x,V.z]);}
+}
+if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 1970: orchards and vineyards with dirt tracks, old farmhouses gone to seed, two ruined chateaux, two small chapels, haymaking and gleaning in the stubble. Loosely made; its own seeded numbers (nothing else moves); merged by bakeStatic
+  const k0=scene.children.length;let sq=90731;const cr=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},cR=(a,b)=>a+cr()*(b-a),pick=a=>a[cr()*a.length|0];
+  const TX=(w,h,base,rx,ry,fn)=>{const t=canvas(w,h,(g,W,Hh)=>{g.fillStyle=base;g.fillRect(0,0,W,Hh);fn(g,W,Hh);});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;};
+  const blot=(g,W,Hh,n,cols,s0,s1)=>{for(let k=0;k<n;k++){g.fillStyle=cols[k%cols.length];g.beginPath();g.ellipse(Math.random()*W,Math.random()*Hh,s0+Math.random()*(s1-s0),(s0+Math.random()*(s1-s0))*.7,Math.random()*3,0,7);g.fill();}};
+  const plasterT=TX(256,256,'#e8dcc2',2,1,(g,W,Hh)=>{speck(g,W,Hh,4000,['rgba(140,120,90,.18)','rgba(255,250,235,.2)'],3);blot(g,W,Hh,26,['rgba(120,100,70,.13)','rgba(150,110,90,.16)','rgba(90,84,70,.12)'],8,40);
+    for(let k=0;k<10;k++){const x=Math.random()*W,y=Math.random()*Hh,w=10+Math.random()*30,h=8+Math.random()*20;g.fillStyle='rgba(150,135,110,.55)';g.fillRect(x,y,w,h);g.strokeStyle='rgba(80,70,55,.35)';for(let r=y+4;r<y+h;r+=6){g.beginPath();g.moveTo(x,r);g.lineTo(x+w,r);g.stroke();}}   // plaster fallen away to the stone
+    for(let k=0;k<16;k++){g.fillStyle='rgba(80,72,58,.08)';g.fillRect(Math.random()*W,0,2+Math.random()*4,30+Math.random()*100);}});   // rain streaks
+  const stoneT=TX(256,256,'#a89a80',3,2,(g,W,Hh)=>{for(let y=0;y<Hh;y+=12){let x=-Math.random()*20;while(x<W){const w=12+Math.random()*16;g.fillStyle=`hsl(${32+Math.random()*14},${10+Math.random()*12}%,${46+Math.random()*18}%)`;g.fillRect(x+1,y+1,w-2,10);x+=w;}}
+    g.fillStyle='rgba(60,50,40,.25)';for(let y=0;y<Hh;y+=12)g.fillRect(0,y,W,1.5);blot(g,W,Hh,14,['rgba(60,70,40,.14)','rgba(40,36,30,.12)'],8,30);});
+  const slateT=TX(128,128,'#3d4147',3,3,(g,W,Hh)=>{for(let y=0;y<Hh;y+=8)for(let x=-(y/8%2)*5;x<W;x+=10){g.fillStyle=`hsl(${205+Math.random()*20},${5+Math.random()*7}%,${20+Math.random()*14}%)`;g.fillRect(x,y,9,7);}blot(g,W,Hh,10,['rgba(110,120,70,.25)','rgba(160,150,120,.2)'],3,12);});   // lichen
+  const tileT=TX(128,128,'#8e5a44',3,3,(g,W,Hh)=>{for(let y=0;y<Hh;y+=8)for(let x=-(y/8%2)*6;x<W;x+=12){g.fillStyle=`hsl(${12+Math.random()*12},${26+Math.random()*16}%,${30+Math.random()*14}%)`;g.fillRect(x,y,11,7);}blot(g,W,Hh,12,['rgba(60,60,40,.25)','rgba(150,140,110,.2)'],3,12);});
+  const strawDraw=(g,W,Hh)=>{for(let k=0;k<900;k++){g.strokeStyle=`hsl(${38+Math.random()*12},${30+Math.random()*25}%,${36+Math.random()*32}%)`;const x=Math.random()*W,y=Math.random()*Hh,a=Math.random()*.8-.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*14,y+Math.cos(a)*14);g.stroke();}};
+  const hayT=TX(128,128,'#bca465',1,1,strawDraw);
+  const vineT=TX(64,128,'#4f6c36',2,8,(g,W,Hh)=>{for(let k=0;k<320;k++){g.fillStyle=`hsl(${74+Math.random()*26},${28+Math.random()*20}%,${24+Math.random()*28}%)`;g.beginPath();g.arc(Math.random()*W,Math.random()*Hh,2+Math.random()*4,0,7);g.fill();}});
+  const flatT=(base,rx,ry,fn)=>TX(128,128,base,rx,ry,fn);
+  const gravelT=flatT('#c2b597',4,4,(g,W,Hh)=>speck(g,W,Hh,3000,['rgba(110,100,80,.4)','rgba(240,235,220,.4)','rgba(150,140,120,.4)'],2));
+  const dirtT=flatT('#8a7457',1,14,(g,W,Hh)=>{speck(g,W,Hh,2000,['rgba(60,48,34,.35)','rgba(170,150,120,.3)'],2);g.fillStyle='rgba(70,56,40,.4)';g.fillRect(W*.22,0,W*.1,Hh);g.fillRect(W*.68,0,W*.1,Hh);g.fillStyle='rgba(90,120,60,.4)';g.fillRect(W*.45,0,W*.1,Hh);});   // two ruts and grass up the middle
+  const soilT=flatT('#6b5844',8,8,(g,W,Hh)=>{speck(g,W,Hh,1500,['rgba(40,32,24,.4)','rgba(140,120,90,.3)'],2);blot(g,W,Hh,10,['rgba(80,100,50,.25)'],4,12);});
+  const stubT=flatT('#c4b27a',10,10,(g,W,Hh)=>{for(let y=0;y<Hh;y+=4){g.fillStyle=`rgba(${120+Math.random()*30},${100+Math.random()*25},60,.35)`;g.fillRect(0,y,W,1.5);}speck(g,W,Hh,800,['rgba(90,110,60,.35)','rgba(230,215,160,.4)'],2);});
+  const M=o=>std(Object.assign({roughness:.95},o)),FL=(t,u)=>M({map:t,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:u});   // each kind of ground a step further forward, so where they overlap they do not flicker
+  const PL1=M({map:plasterT}),PL2=M({map:plasterT,color:0xf3ddd0}),ST=M({map:stoneT}),SL=M({map:slateT,roughness:.75}),TL=M({map:tileT}),DARK=M({color:0x141517,roughness:1}),HAY=M({map:hayT,roughness:1});
+  const SHB=M({color:0x7d95a4}),SHG=M({color:0x8e9786}),SHW=M({color:0x9a958a}),WD=M({color:0x5c4734}),WDL=M({color:0x7c6649}),BR=M({color:0x8c5543}),IV=[M({color:0x3a5729}),M({color:0x4c6832})],RK=M({map:stoneT,color:0xd8d2c4}),IRON=M({color:0x262626,roughness:.6,metalness:.4});
+  const GRV=FL(gravelT,-12),DRT=FL(dirtT,-16),SOIL=FL(soilT,-8),STB=FL(stubT,-4);
+  const CL={red:M({color:0x8c3a2d}),blue:M({color:0x4a5e77}),brown:M({color:0x67503d}),cream:M({color:0xd8cdb2}),ochre:M({color:0xa3854b}),skin:M({color:0xc99a78}),dark:M({color:0x2c2824}),horse:M({color:0x5a3d27}),grey:M({color:0x9b9286})};
+  const BX=new THREE.BoxGeometry(1,1,1),BLOB=new THREE.IcosahedronGeometry(1,1),ROCK=new THREE.DodecahedronGeometry(1,0),CY=cyl(1,1,1,10),CN=new THREE.ConeGeometry(1,1,10),SP=new THREE.SphereGeometry(1,10,7),SPIRE=new THREE.ConeGeometry(1,1,8),SKIRT=cyl(.55,1,1,8);
+  const mk=(par,geo,m,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.castShadow=o.receiveShadow=true;par.add(o);return o;};
+  const grp=(x,z,ry,par=scene)=>{const g=new THREE.Group();g.position.set(x,groundAt(x,z),z);g.rotation.y=ry;par.add(g);return g;};
+  // a hipped (or, with a=L/2, gabled) roof: ridge of half-length a, height h, eaves L x D
+  const roofG=(L,D,h,a)=>{const l=L/2,d=D/2,b0=[-l,0,-d],b1=[l,0,-d],b2=[l,0,d],b3=[-l,0,d],r0=[-a,h,0],r1=[a,h,0],tri=[b0,r0,b1,b1,r0,r1,b2,r1,r0,b2,r0,b3,b1,r1,b2,b3,r0,b0];
+    const pos=[],uv=[];for(const p of tri){pos.push(...p);uv.push((p[0]+p[2])*.22,p[1]*.6+Math.abs(p[2])*.1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;};
+  const gableG=(D,h)=>{const s=new THREE.Shape();s.moveTo(-D/2,0);s.lineTo(D/2,0);s.lineTo(0,h);return new THREE.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false});};
+  const ivy=(par,x,y,z,nx,nz,s,n=4)=>{for(let k=0;k<n;k++){const u=cR(-1,1)*s,v=cR(-1,1)*s*1.3;mk(par,BLOB,pick(IV),x+(nz?u:nx*.1),Math.max(.5,y+v),z+(nx?u:nz*.1),nx?.22:cR(.5,1)*s,cR(.6,1.2)*s,nz?.22:cR(.5,1)*s);}};
+  const rubble=(par,x,z,n,sp)=>{for(let k=0;k<n;k++){const r=cR(.15,.55);mk(par,cr()<.75?ROCK:BX,cr()<.8?RK:cr()<.5?WD:BR,x+cR(-sp,sp),r*.4,z+cR(-sp*.5,sp*.5),r*cR(.8,1.6),r,r*cR(.8,1.4),cR(0,3),cR(0,3),cR(0,3));}};
+  // a slab of ground: gravel, dirt track, ploughed soil, stubble
+  const slab=(m,x,z,ry,w,d)=>mk(scene,BX,m,x,groundAt(x,z)+.04,z,w,.02,d,0,ry,0);
+  const track=(x0,z0,x1,z1,w=3.2)=>{const L=Math.hypot(x1-x0,z1-z0);slab(DRT,(x0+x1)/2,(z0+z1)/2,Math.atan2(x1-x0,z1-z0),w,L);};
+  // a house: walls, roof, windows with surrounds, shutters (some hanging off one hinge or gone), chimneys. ruin 0..1. Front is -z
+  const house=(par,o)=>{const{L,D,fl}=o,H=fl*3+.4,rh=o.rh||D*.45,ru=o.ruin||0;mk(par,BX,o.wall,0,H/2,0,L,H,D);
+    const rf=new THREE.Mesh(roofG(L+.7,D+.7,rh,o.ra!=null?o.ra:Math.max(.5,(L-D)/2)),o.roof);rf.position.y=H;rf.castShadow=rf.receiveShadow=true;par.add(rf);
+    if(o.ra!=null&&o.ra>=L/2-.5)for(const s of[-1,1]){const gb=new THREE.Mesh(gableG(D,rh*.97),o.wall);gb.rotation.y=Math.PI/2;gb.position.set(s*(L/2)-(s>0?.3:0),H,0);gb.position.x=s>0?L/2-.3:-L/2;gb.castShadow=true;par.add(gb);}
+    const n=Math.max(2,Math.round(L/3.4));for(const s of[-1,1])for(let f=0;f<fl;f++)for(let k=0;k<n;k++){const x=(k-(n-1)/2)*L/n,y=f*3+1.75,door=f===0&&k===(n>>1)&&s<0;
+      if(o.surr)mk(par,BX,o.surr,x,door?1.2:y,s*(D/2+.02),door?1.55:1.3,door?2.5:1.8,.06);
+      mk(par,BX,DARK,x,door?1.1:y,s*(D/2+.05),door?1.1:.9,door?2.2:1.4,.06);if(door)continue;
+      for(const sd of[-1,1]){const r=cr();if(r<ru*.35)continue;const sh=mk(par,BX,o.shut,x+sd*.73,y,s*(D/2+.09),.52,1.42,.05);
+        if(r<ru*.75){sh.rotation.z=sd*cR(.25,.7);sh.position.y-=.3;sh.position.x+=sd*.1;}else if(cr()<.35){sh.rotation.y=sd*s*cR(.5,1.1);sh.position.z+=s*.2;}}}
+    for(const s of[-1,1])for(let f=0;f<fl;f++)if(cr()<.6)mk(par,BX,DARK,s*(L/2+.05),f*3+1.75,cR(-D/5,D/5),.06,1.4,.9);
+    const nc=o.chim??1,ch=o.ch||2.4;for(let c=0;c<nc;c++){const cx=nc===1?L*.28*(cr()<.5?-1:1):(c/(nc-1)-.5)*L*.78,cz=cR(-.4,.4),cm=o.chm||o.wall;mk(par,BX,cm,cx,H+rh*.55+ch/2,cz,.95,ch+1.4,.95);mk(par,BX,cm,cx,H+rh*.55+ch+.75,cz,1.15,.16,1.15);
+      if(cr()<.5)mk(par,CY,BR,cx+.2,H+rh*.55+ch+1,cz,.12,.5,.12);}   // a chimney pot
+    return{H,rh};};
+  // a gap in the roof slope: dark hole, rafters showing (some broken), a few slates hanging off the edge
+  const hole=(par,L,D,H,rh,x0,w,len,side)=>{const g=new THREE.Group();g.rotation.order='YXZ';g.rotation.y=side>0?Math.PI:0;g.rotation.x=-Math.atan2(rh,D/2+.35);g.position.set(x0,H+rh*.5,side*(D/4+.1));par.add(g);
+    mk(g,BX,DARK,0,.07,0,w,.08,len);const nr=Math.max(2,Math.round(w/.8));for(let k=0;k<nr;k++){const bk=cr()<.3;mk(g,BX,WD,(k/(nr-1)-.5)*(w-.3),.2,bk?cR(-.3,.3)*len:0,.14,.14,len*(bk?cR(.3,.6):1.05),0,0,bk?cR(-.4,.4):0);}
+    for(let k=0;k<2;k++)mk(g,BX,WD,cR(-.1,.1),.3,cR(-.4,.4)*len,w*cR(.5,1),.08,.08,0,cR(-.15,.15),0);
+    for(let k=0;k<5;k++)mk(g,BX,SL,cR(-.5,.5)*w,.12,(cr()<.5?-1:1)*len/2,.5,.04,.4,cR(-.5,.5),cR(-.5,.5),0);};
+  const ORC=[],VIN=[];   // fruit trees (x,z,size,lightness) and vine-row lengths (x,z,angle), made as instances at the end
+  const tree=(x,z,s,wild)=>{if(!farFromRoad(x,z,50)||treePos.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-z)<4))return;ORC.push([x,z,s,wild?1:0]);};
+  // ---- where things go: clear of the road, the old farmhouses, the fairground and grandstand, and each other
+  const SITES=LMFARM.map(([x,z])=>[x,z,18]),fc=off(128,-64);SITES.push([fc.x,fc.z,190]);
+  const faceR=(i,sd)=>Math.atan2(sd*Nn[i].x,sd*Nn[i].z);
+  const spot=(o0,o1,clear,r,farmOnly)=>{for(let t=0;t<700;t++){const i=cr()*NS|0,sd=cr()<.5?-1:1,o=cR(o0,o1);if(farmOnly&&!(Math.sin(i/NS*25.13+1.3)>.45))continue;const p=off(i,sd*o);
+      if(Math.abs(p.x-170)>3100||Math.abs(p.z-220)>3100)continue;if(SITES.some(([x,z,q])=>Math.hypot(x-p.x,z-p.z)<q+r+8))continue;if(!farFromRoad(p.x,p.z,clear))continue;
+      if(treePos.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<Math.min(r*.7,24)))continue;SITES.push([p.x,p.z,r]);return{x:p.x,z:p.z,ry:faceR(i,sd),i,sd,o};}return null;};
+  const toRoad=(s,w)=>{const p=off(s.i,s.sd*48);track(s.x,s.z,p.x,p.z,w);};   // a dirt track from the yard towards the circuit
+  // ---- farmhouses: cream plaster with brick round the windows and a slate roof; stone with blue shutters, a tiled L-wing and a gravel yard; and two further gone
+  const farm=(s,v)=>{const g=grp(s.x,s.z,s.ry+cR(-.3,.3));
+    if(v===0){const h=house(g,{L:12,D:7.5,fl:2,wall:PL1,roof:SL,shut:SHW,surr:BR,ruin:.35,chim:2,chm:BR});for(const x of[-3,3])mk(g,BX,SL,x,h.H+h.rh*.45,-2.1,.9,.8,.9);   // two skylights / dormers
+      slab(GRV,s.x,s.z,s.ry,9,24);ivy(g,-6.1,2,1,-1,0,1.2,3);}
+    if(v===1){house(g,{L:13,D:7.5,fl:2,wall:ST,roof:TL,shut:SHB,ruin:.25,chim:2,ch:2});const w=grp(-9.5,4.5,Math.PI/2,g);house(w,{L:10,D:7,fl:1,wall:ST,roof:TL,shut:SHB,ruin:.4,rh:3});mk(w,BX,WD,0,1.6,-3.56,3.2,3,.1);   // barn doors on the wing
+      slab(GRV,s.x-Math.sin(s.ry)*7,s.z-Math.cos(s.ry)*7,s.ry,22,14);for(let k=0;k<3;k++)tree(s.x+cR(-14,14),s.z+cR(-14,14),cR(1,1.4));mk(g,BX,ST,7.5,.5,-9,.6,1,8);}   // low yard wall
+    if(v===2){const h=house(g,{L:11,D:7,fl:2,wall:ST,roof:SL,shut:SHG,ruin:.8,chim:1,ch:2.8});hole(g,11.7,7.7,h.H,h.rh,cR(-2,2),3.6,2.6,-1);rubble(g,0,-5,14,4);ivy(g,5.6,3,0,1,0,1.6,5);ivy(g,-2,2,-3.8,0,-1,1.4,4);
+      const b=grp(10,1,0,g);mk(b,BX,WDL,0,2.4,0,8,4.8,6.5);const r=new THREE.Mesh(roofG(8.6,7.1,2.6,4.3),TL);r.position.y=4.8;r.rotation.z=.05;r.castShadow=true;b.add(r);mk(b,BX,DARK,0,1.8,-3.28,3,3.6,.06);hole({add:o=>b.add(o)},8.6,7.1,4.8,2.6,1,3,2.2,1);
+      slab(GRV,s.x,s.z,s.ry,8,18);}
+    if(v===3){const h=house(g,{L:10,D:7,fl:1,wall:PL1,roof:TL,shut:SHB,ruin:.6,chim:1,rh:3.6,ra:4.6});g.children[1].rotation.z=.035;hole(g,10.7,7.7,h.H,h.rh,2,2.6,1.8,1);ivy(g,0,1.8,-3.7,0,-1,1.5,4);
+      const sh=grp(-8,5,.3,g);house(sh,{L:5,D:4,fl:1,wall:ST,roof:TL,shut:WD,ruin:.9,chim:0,rh:1.8});mk(g,BX,WD,4,.5,-6,2.4,1,1.2);mk(g,BX,WD,4,1.05,-6,2.2,.1,1);   // a woodpile
+      slab(GRV,s.x,s.z,s.ry,7,14);for(let k=0;k<4;k++)tree(s.x+cR(-16,16),s.z+cR(-16,16),cR(.9,1.3));}
+    toRoad(s,3);};
+  for(let v=0;v<4;v++){const s=spot(85,230,80,26);if(s)farm(s,v);}
+  // ---- ruined chateaux, further out: a big manor with three tall chimneys, the roof fallen in, ivy up the walls, open shutters, rubble, a wing caving in, old trees all round
+  const chateau=s=>{const g=grp(s.x,s.z,s.ry+cR(-.2,.2)),h=house(g,{L:26,D:13,fl:3,wall:PL2,roof:SL,shut:SHW,surr:ST,ruin:.75,chim:3,ch:4.5,chm:BR,rh:5.8,ra:6});
+    hole(g,26.7,13.7,h.H,h.rh,cR(-6,0),6.5,4.6,-1);hole(g,26.7,13.7,h.H,h.rh,cR(3,7),4,3.6,1);
+    for(let k=0;k<4;k++)mk(g,BX,cr()<.5?BR:DARK,cR(-10,10),cR(5,9),-6.56,cR(1.2,3),cR(1.4,3.5),.06);   // plaster gone to the brick, and holes in the wall
+    for(let k=0;k<8;k++){const s2=cr()<.5?-1:1;ivy(g,cR(-11,11),cR(2,8),s2*6.6,0,s2,cR(1.6,2.6),6);}for(const s2 of[-1,1])ivy(g,s2*13.1,cR(3,7),cR(-3,3),s2,0,2.4,6);
+    mk(g,BX,ST,0,.3,-8,6,.6,2.4);mk(g,BX,ST,0,.65,-7.4,4.5,.5,1.2);rubble(g,0,-8.5,40,12);
+    const w=grp(-17.5,1.5,0,g),hw=house(w,{L:9,D:10,fl:1,wall:PL2,roof:SL,shut:SHW,ruin:.9,chim:0,rh:3.6});w.children[1].rotation.z=-.08;w.children[1].position.y-=.4;hole(w,9.7,10.7,hw.H,hw.rh,0,4,3.2,-1);ivy(w,-4.6,2,0,-1,0,2.2,6);rubble(w,0,-6,14,4);
+    const gy=g.rotation.y,gc=Math.cos(gy),gs=Math.sin(gy);for(let k=0;k<12;k++){const u=cR(-38,38),v=k<9?cR(14,40):cR(-30,10);if(Math.abs(u)<20&&v<12)continue;tree(s.x+u*gc+v*gs,s.z-u*gs+v*gc,cR(1.5,2.1),1);}   // old trees behind and beside it, the front left open to the fieldsfor(let k=0;k<14;k++)mk(g,BLOB,pick(IV),cR(-20,20),.4,cR(-14,-7),cR(1,2.5),cR(.6,1.2),cR(1,2));   // brambles
+    const e=off(s.i,s.sd*48);track(s.x,s.z,e.x,e.z,4.5);const L=Math.hypot(e.x-s.x,e.z-s.z),dx=(e.x-s.x)/L,dz=(e.z-s.z)/L;for(let d=30;d<L-20;d+=16)for(const q of[-1,1])if(cr()<.7)tree(s.x+dx*d-dz*q*5.5,s.z+dz*d+dx*q*5.5,cR(1.4,1.8),1);};   // an avenue of old trees up to it
+  for(let k=0;k<2;k++){const s=spot(300,560,260,60);if(s)chateau(s);}
+  // ---- small chapels: stone nave, slate roof, a slate-hung bell turret with a spire and a cross, ivy, a heap of stones beside
+  const chapel=s=>{const g=grp(s.x,s.z,s.ry+cR(-.5,.5));const h=house(g,{L:8,D:5,fl:1,wall:ST,roof:SL,shut:WD,ruin:1,chim:0,rh:3.4,ra:4.2});
+    g.children.filter(o=>o.material===WD).forEach(o=>o.visible=false);
+    const tx=2.6,ty=3.4+3.4*.85;mk(g,BX,SL,tx,ty+1,0,1.7,2.4,1.7);for(const q of[-1,1])mk(g,BX,DARK,tx,ty+1.3,q*.87,.5,.8,.04);mk(g,SPIRE,SL,tx,ty+2.2+1.6,0,1.25,3.2,1.25,0,Math.PI/8,0);
+    mk(g,BX,IRON,tx,ty+5.8,0,.08,1.1,.08);mk(g,BX,IRON,tx,ty+5.95,0,.08,.08,.6);mk(g,BX,DARK,4.07,1.2,0,.06,2.2,1.2);mk(g,BX,ST,4.1,2.5,0,.08,.4,1.5);
+    ivy(g,0,2.2,-2.6,0,-1,1.8,6);ivy(g,4.2,2.4,0,1,0,1.4,4);ivy(g,-4.2,2,0,-1,0,1.6,4);rubble(g,5.5,-3.5,18,1.6);mk(g,BX,RK,6,.3,-2,1.6,.3,.8,0,.3,0);mk(g,BX,RK,6.1,.55,-2.1,1.4,.25,.7,0,.1,.05);
+    track(s.x,s.z,off(s.i,s.sd*48).x,off(s.i,s.sd*48).z,2.4);};
+  {const s=spot(110,240,100,16);if(s)chapel(s);}{const s=spot(240,460,200,16);if(s)chapel(s);}
+  // ---- hay: round stacks with a pointed top, haycocks in rows, stooks of sheaves
+  const stack=(par,x,z,r,h)=>{mk(par,CY,HAY,x,h/2,z,r,h,r,cR(-.03,.03),0,cR(-.03,.03));mk(par,CN,HAY,x,h+r*.42,z,r*1.08,r*.9,r*1.08);mk(par,SP,HAY,x,h*.04,z,r*1.12,r*.35,r*1.12);};
+  const cock=(par,x,z,s)=>mk(par,SP,HAY,x,0,z,s,s*.8,s*1.1,0,cR(0,3),0);
+  const stook=(par,x,z)=>{const n=5;for(let k=0;k<n;k++){const a=k/n*6.283+cR(-.2,.2);mk(par,CN,HAY,x+Math.cos(a)*.3,.6,z+Math.sin(a)*.3,.24,1.25,.24,-Math.sin(a)*.2,0,Math.cos(a)*.2);}mk(par,CN,HAY,x,.7,z,.26,1.45,.26);};
+  // ---- people of the fields: bent to glean, forking hay; headscarves, aprons, muted blue, brown, red and cream
+  const fig=(par,x,z,ry,o)=>{const f=grp(0,0,ry,par);f.position.set(x,o.y||0,z);
+    if(o.skirt){mk(f,SKIRT,o.bot,0,.47,0,.3,.92,.3);if(o.apron)mk(f,BX,o.apron,0,.5,.21,.3,.78,.03,-.12,0,0);mk(f,SP,CL.dark,-.08,.04,.05,.06,.05,.1);mk(f,SP,CL.dark,.08,.04,.05,.06,.05,.1);}
+    else for(const q of[-1,1])mk(f,CY,o.bot,q*.09,.44,0,.075,.88,.075);
+    const t=grp(0,0,0,f);t.position.y=.9;t.rotation.x=o.bend||0;mk(t,CY,o.top,0,.3,0,.17,.62,.13);mk(t,SP,CL.skin,0,.74,.03,.1,.12,.1);
+    if(o.scarf){mk(t,SP,o.scarf,0,.78,-.01,.118,.1,.122);mk(t,BX,o.scarf,0,.7,-.11,.1,.1,.05);}else{mk(t,CY,o.hat||CL.ochre,0,.83,0,.2,.02,.2);mk(t,CY,o.hat||CL.ochre,0,.89,0,.11,.12,.11);}
+    for(const q of[-1,1]){const a=grp(0,0,0,t);a.position.set(q*.21,.56,0);a.rotation.x=o.arm!=null?o.arm:-(o.bend||0);a.rotation.z=q*.08;mk(a,CY,o.top,0,-.29,0,.045,.58,.045);mk(a,SP,CL.skin,0,-.62,0,.05,.06,.05);}
+    if(o.fork){const fa=o.fork,cx=.1,cy=.35,cz=.35;mk(t,CY,WDL,cx,cy,cz,.022,2.3,.022,fa,0,0);const ty=cy+Math.cos(fa)*1.15,tz=cz+Math.sin(fa)*1.15;for(const q of[-.06,0,.06])mk(t,CY,IRON,cx+q,ty+Math.cos(fa)*.15,tz+Math.sin(fa)*.15,.012,.32,.012,fa,0,0);}
+    return f;};
+  const horse=(par,x,z,ry,m)=>{const h=grp(0,0,ry,par);h.position.set(x,0,z);mk(h,CY,m,0,1.38,0,.4,1.55,.44,Math.PI/2,0,0);mk(h,SP,m,0,1.4,.72,.42,.44,.4);mk(h,SP,m,0,1.42,-.72,.42,.46,.42);
+    for(const[a,b]of[[-.2,.66],[.2,.66],[-.2,-.66],[.2,-.66]]){mk(h,CY,m,a,.62,b,.08,1.2,.08);mk(h,CY,CL.dark,a,.06,b,.1,.12,.1);}
+    mk(h,CY,m,0,1.85,1.05,.17,.95,.26,.65,0,0);mk(h,BX,m,0,2.12,1.5,.2,.24,.62,.55,0,0);mk(h,BX,CL.dark,0,2.0,.95,.05,.75,.3,.65,0,0);mk(h,BX,CL.dark,0,1.15,-1.15,.08,.8,.12,.25,0,0);   // neck, head, mane, tail
+    mk(h,CY,CL.brown,0,1.65,.95,.32,.12,.34,.65,0,0);return h;};   // collar
+  const cart=(par,x,z,ry)=>{const c=grp(0,0,ry,par);c.position.set(x,0,z);for(const q of[-1,1]){mk(c,CY,WD,q*1.15,.9,-.9,.9,.12,.9,0,0,Math.PI/2);mk(c,CY,WD,q*1.05,.7,1.4,.7,.12,.7,0,0,Math.PI/2);}
+    mk(c,BX,WDL,0,1.2,.2,1.9,.18,4.4);for(const q of[-1,1]){mk(c,BX,WDL,q*1.2,2.1,.2,.08,.08,5,0,0,q*.25);for(let k=0;k<5;k++)mk(c,BX,WDL,q*1.08,1.65,-1.8+k*1,.06,.95,.06,0,0,q*.25);}
+    mk(c,BX,WDL,0,2.5,-2.5,1.8,.07,.07);mk(c,BX,WDL,0,1.9,-2.45,.07,1.4,.07);mk(c,SP,HAY,0,2.45,.1,1.55,1.25,2.6);for(const q of[-1,1])mk(c,BX,WDL,q*.45,1.05,3.4,.07,.07,2.6,.08,0,0);return c;};
+  // a haymaking field: haycocks, two stacks, the cart and its horses, people forking hay up and raking
+  {const s=spot(70,135,64,40,1);if(s){const g=grp(s.x,s.z,s.ry+cR(-.3,.3));slab(STB,s.x,s.z,s.ry,70,48);
+    for(let r=0;r<4;r++)for(let k=0;k<7;k++)cock(g,-24+k*8+cR(-1.5,1.5),-14+r*9+cR(-1,1),cR(.8,1.2));stack(g,18,14,2.6,2.8);stack(g,24,8,2.3,2.4);
+    const c=cart(g,2,4,1.2);horse(c,0,4.5,0,CL.horse);horse(c,0,7.4,0,CL.grey);mk(c,BX,CL.dark,0,1.6,6,.04,.04,3);
+    fig(c,.3,.4,0,{y:3.6,top:CL.cream,bot:CL.brown,bend:.3,fork:2.2,arm:-1.2});   // on top of the load
+    fig(g,-.8,2.2,-1.9,{top:CL.blue,bot:CL.brown,bend:.2,fork:.45,arm:-1.05});   // forking up to him
+    fig(g,-8,-4,2.6,{skirt:1,top:CL.cream,bot:CL.blue,apron:CL.blue,scarf:CL.red,bend:.75,fork:1.7,arm:-1.2});   // the woman with the fork, as in the painting's look
+    fig(g,-15,-6,.4,{skirt:1,top:CL.cream,bot:CL.brown,apron:CL.cream,scarf:CL.blue,bend:.35,fork:1.2,arm:-.9});
+    fig(g,-20,8,-2.2,{top:CL.cream,bot:CL.blue,bend:.6,hat:CL.ochre,fork:1.5,arm:-1.1});toRoad(s,3);}}
+  // gleaners: three women bent double over the stubble, stooks in rows behind, a stack far off
+  {const s=spot(55,100,50,28,1);if(s){const g=grp(s.x,s.z,s.ry+cR(-.3,.3));slab(STB,s.x,s.z,s.ry,60,40);
+    for(let r=0;r<3;r++)for(let k=0;k<6;k++)stook(g,-20+k*7+cR(-1,1),4+r*7+cR(-1,1));stack(g,22,-10,2.4,2.6);
+    fig(g,-5,-6,.3,{skirt:1,top:CL.brown,bot:CL.blue,apron:CL.cream,scarf:CL.red,bend:1.25,arm:-.9});
+    fig(g,-1,-9,-.2,{skirt:1,top:CL.cream,bot:CL.brown,apron:CL.blue,scarf:CL.blue,bend:1.1,arm:-1.3});
+    fig(g,3.5,-5,.6,{skirt:1,top:CL.blue,bot:CL.brown,scarf:CL.cream,bend:.95,arm:-.6});mk(g,SP,CL.cream,1.8,.25,-7,.3,.35,.3);}}   // a sack
+  // more stubble fields with stacks and stooks, further off
+  for(let k=0;k<7;k++){const s=spot(100,480,95,38);if(!s)continue;const ry=s.ry+cR(-.6,.6),g=grp(s.x,s.z,ry),w=cR(60,85),d=cR(40,60);slab(STB,s.x,s.z,ry,w,d);
+    for(let q=0;q<cR(2,5);q++)stack(g,cR(-w/2+5,w/2-5),cR(-d/2+5,d/2-5),cR(2,2.8),cR(2.2,3));for(let q=0;q<14;q++)(k%2?stook:cock)(g,cR(-w/2+3,w/2-3),cR(-d/2+3,d/2-3),cR(.8,1.1));track(s.x-Math.sin(ry)*(d/2+3)-Math.cos(ry)*w/2,s.z-Math.cos(ry)*(d/2+3)+Math.sin(ry)*w/2,s.x-Math.sin(ry)*(d/2+3)+Math.cos(ry)*w/2,s.z-Math.cos(ry)*(d/2+3)-Math.sin(ry)*w/2);}
+  // ---- orchards (rows of small round fruit trees) and vineyards (long rows of vines on bare soil), with dirt tracks along them
+  const field=(kind,o0,o1)=>{const s=spot(o0,o1,o0-8,40);if(!s)return;const ry=yaw(s.i)+cR(-.25,.25)+(cr()<.5?Math.PI/2:0),cs=Math.cos(ry),sn=Math.sin(ry),w=cR(50,80),d=cR(36,56),at=(u,v)=>[s.x+u*cs+v*sn,s.z-u*sn+v*cs];
+    if(kind){slab(SOIL,s.x,s.z,ry,w+2,d+2);for(let v=-d/2;v<=d/2;v+=2.6)for(let u=-w/2+5;u<w/2;u+=10){const[x,z]=at(u,v);if(farFromRoad(x,z,45))VIN.push([x,z,ry]);}}
+    else{const sp=cR(6,7.5);for(let v=-d/2;v<=d/2;v+=sp)for(let u=-w/2;u<=w/2;u+=sp)if(cr()<.93){const[x,z]=at(u+cR(-.6,.6),v+cR(-.6,.6));tree(x,z,cR(.8,1.15));}}
+    const[a,b]=at(-w/2-1,d/2+4),[c,e]=at(w/2+1,d/2+4);track(a,b,c,e,3.4);const[f,h]=at(-w/2-4,-d/2-3),[i2,j]=at(-w/2-4,d/2+4);track(f,h,i2,j,3);};
+  for(let k=0;k<16;k++){field(1,cR(90,150),cR(250,620));field(0,cR(90,150),cR(250,620));}
+  // a patchwork of ploughed and stubble fields further out, and hedgerows of old trees along the field edges (the Sarthe bocage)
+  for(let k=0;k<40;k++){const s=spot(140,720,130,72);if(!s)continue;const ry=yaw(s.i)+cR(-.5,.5),w=cR(70,120),d=cR(55,90);slab(cr()<.45?SOIL:STB,s.x,s.z,ry,w,d);const cs=Math.cos(ry),sn=Math.sin(ry),v=d/2+3;track(s.x-w/2*cs+v*sn,s.z+w/2*sn+v*cs,s.x+w/2*cs+v*sn,s.z-w/2*sn+v*cs);}
+  for(let k=0;k<60;k++){const s=spot(80,650,72,6);if(!s)continue;const a=yaw(s.i)+(cr()<.5?Math.PI/2:0)+cR(-.3,.3),L=cR(90,200),dx=Math.sin(a),dz=Math.cos(a);for(let d=-L/2;d<L/2;d+=cR(7,12)){const x=s.x+dx*d+cR(-1.5,1.5),z=s.z+dz*d+cR(-1.5,1.5);if(SITES.some(([px,pz,q],j)=>j<SITES.length-1&&Math.hypot(px-x,pz-z)<q*.9))continue;tree(x,z,cR(1.1,1.7),1);}}
+  const trunkIM=new THREE.InstancedMesh(cyl(.1,.16,1,5),M({color:0x4d3e2f}),ORC.length),crownIM=new THREE.InstancedMesh(coreG,M({color:0xffffff,flatShading:true}),ORC.length);
+  ORC.forEach(([x,z,s,wild],k)=>{const y=groundAt(x,z),th=wild?1.9*s:1.25*s;M4.compose(V.set(x,y+th/2,z),Q.identity(),S.set(s*(wild?1.6:1),th,s*(wild?1.6:1)));trunkIM.setMatrixAt(k,M4);
+    Q.setFromAxisAngle(YAX,cR(0,6));M4.compose(V.set(x,y+th+(wild?1.3:1)*s,z),Q,S.set((wild?1.9:1.6)*s,(wild?1.6:1.25)*s,(wild?1.9:1.6)*s));crownIM.setMatrixAt(k,M4);crownIM.setColorAt(k,C.setHSL(cR(.2,.28),cR(.28,.42),wild?cR(.14,.2):cR(.2,.28)));});
+  const vineIM=new THREE.InstancedMesh(cyl(.5,.5,1,6).rotateX(Math.PI/2),M({map:vineT}),VIN.length);VIN.forEach(([x,z,ry],k)=>{Q.setFromAxisAngle(YAX,ry+Math.PI/2);M4.compose(V.set(x,groundAt(x,z)+.55,z),Q,S.set(.62,1.1,10));vineIM.setMatrixAt(k,M4);vineIM.setColorAt(k,C.setHSL(cR(.17,.24),cR(.25,.4),cR(.72,.86)));});
+  const ims=[trunkIM,crownIM,vineIM];crownIM.castShadow=true;scene.add(...ims);
+  bakeStatic(scene.children.slice(k0),new Set());for(const im of ims){im.computeBoundingSphere();if(im.count>60)splitInstanced(im);}
 }
 let BALE=null;   // Le Mans straw bales: each instance kept by track point and side, so the ones the car hits can be knocked loose (baleKnock, baleTick)
 if(!DRIVE){ // hay bales
