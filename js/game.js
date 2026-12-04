@@ -9,6 +9,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
 import {buildTables,makeCar as makeDyn,createVehicle,createInput,createEnv,resetVehicle,stepVehicle,latCap,MU_REF} from './sim/vehicle.js';
 import {BOOT} from './boot.js';
+import {makeFilm} from './film/film.js';
 import {Terrain} from './world/terrain.js';
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
@@ -3722,7 +3723,7 @@ function lmTick(rdt,pe){const K=SHP;if(!rdt)return;
 // 1970 racing overalls, one suit to a driver so the grid reads in colour (owner 2026-12-04: not all white): zip front and stand-up collar, small sponsor patches, pale socks, leather boots. After the pit-wall photos: cream with a red zip-up jacket, white with a thin
 // red-white-blue chest stripe, royal blue, bright red with white piping; then pale blue with orange and dark blue stripes (the player's own driver), navy, burnt orange and dark green
 /* each body is one smooth skin over a few bones (hips, waist, chest, knees, elbows), so the joints bend without gaps; the cloth, stripes and zip are painted on a canvas per driver */
-const runners=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',pipe:'#e8e4d8',patch:'#f2c230'},{o:'#e9e6dc',st:['#c8302a','#f6f4ee','#1f3a8a']},{o:'#1b2236',st:['#e0b23a'],patch:'#e8e4d8'},
+const runners=[],CREW=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',pipe:'#e8e4d8',patch:'#f2c230'},{o:'#e9e6dc',st:['#c8302a','#f6f4ee','#1f3a8a']},{o:'#1b2236',st:['#e0b23a'],patch:'#e8e4d8'},
     {o:'#ddd0ae',j:'#b3241c'},{o:'#7fb8dc',gulf:1,patch:'#f4f1e8'},{o:'#d2641c',st:['#f4f1e8','#f4f1e8'],patch:'#1b2236'},{o:'#23533a',pipe:'#e8dfc0',patch:'#e8dfc0'}],
     helmC=[0xe9e6dc,0xe6e1d0,0x1d3a8a,0xd8a423,0x171717,0xf0eee6,0x1a1a1a,0xb3241c],helmS=[0xb3241c,0x1d3a6a,0xc8302a,0x1a1a1a,0xe9e6dc,0x1d2f6a,0xe0661c,0xe9e6dc],
     hairC=[0x3a2a1c,0x1a1410,0x8a6a40,0x2a1e14,0x5a3e22,0x4a3420,0x6b4a2a,0x2e2218],skinC=[0xd9a988,0xcf9c7c,0xe0b394,0xc68e6c,0xd6a584,0xd9a988,0xcb9674,0xdcae90],
@@ -3745,7 +3746,7 @@ const runners=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',pipe:'#e8
     let sd=w+h;const rn=()=>(sd=sd*16807%2147483647)/2147483647;draw({g,Y,band,line,rect,w,h});
     for(let k=0;k<46;k++){const y=rn()*h,x=rn()*w;g.strokeStyle=rn()<.6?'rgba(0,0,0,.09)':'rgba(255,255,255,.08)';g.lineWidth=1+rn()*3;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+10+rn()*18,y+rn()*10-5,x+22+rn()*30,y+rn()*14-7);g.stroke();}   // creases in the cloth
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return std({map:t,roughness:.82});};
-  for(let i=0;i<8;i++){const st=STY[i],top=st.j||st.o,patch=st.patch||'#f2ede0';
+  for(let n=0;n<14;n++){const i=n%8,crew=n>=8,st=crew?{o:n%3?'#d9601a':'#e4701f',patch:'#f4f1e8',pipe:n%2?'#1b2a52':undefined}:STY[i],top=st.j||st.o,patch=st.patch||'#f2ede0';
     const torM=paint(256,256,TOR,P=>{P.band(.615,-.1,st.o);if(st.j){P.band(.615,.065,st.j);P.band(.1,.065,'rgba(0,0,0,.3)');}else{P.band(.135,.1,'rgba(0,0,0,.32)');P.rect(.5,.137,12,11,'#b8b6ae');}
       P.line(.5,.59,st.j?.07:-.03,3,'#d8d6ce');P.line(.25,.44,-.05,2,'rgba(0,0,0,.28)');P.line(.75,.44,-.05,2,'rgba(0,0,0,.28)');P.band(.615,.575,'rgba(0,0,0,.18)');
       P.rect(.43,.43,19,13,patch);P.rect(.43,.375,22,6,'#c8302a');P.rect(.57,.43,17,17,patch);P.rect(.57,.415,11,7,'#1d3a6a');
@@ -3773,7 +3774,7 @@ const runners=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',pipe:'#e8
     g.updateMatrixWorld(true);for(const[o,bones]of skins)o.bind(new THREE.Skeleton(bones));
     g.tor=tor;g.chest=chest;g.head=hd;g.helm=hm;g.size=new THREE.Vector3(SIZE[i][0]*SIZE[i][1],SIZE[i][0],SIZE[i][0]*SIZE[i][1]);
     g.J=[tor,chest,hd,...g.legs.flatMap(l=>[l,l.kn,l.ft]),...g.arms.flatMap(a=>[a,a.el])];g.last=new Float32Array(g.J.length*3);g.from=new Float32Array(g.J.length*3);g.key='';g.bt=1;
-    helmHand(g);g.visible=false;scene.add(g);runners.push(g);}}
+    if(!crew)helmHand(g);g.visible=false;scene.add(g);(crew?CREW:runners).push(g);}}
 // Le Mans only: gendarmes among the people at the fences and in the pits (pale-blue shirt, dark tie, white gloves, dark kepi with a gold band, as in the 1970 photos),
 // and press photographers wandering along the edge of the track, stopping to raise their cameras and fire a flash. Some of each stroll, some stand. (FOLK, folkTick)
 const FOLK=[];if(!DRIVE){const capG=new THREE.CapsuleGeometry(1,1,3,8),sph=new THREE.SphereGeometry(1,10,8),boxG=new THREE.BoxGeometry(1,1,1),cylG=new THREE.CylinderGeometry(1,1,1,12);
@@ -8917,7 +8918,7 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
     const pa=car.dA||0,sv=clamp(14/camera.position.distanceTo(cp),0,1);if(pa<=0&&da>0)sfxDoor(sv,1);else if(pa>.04&&da<=0&&c>.7)sfxDoor(sv);car.dA=da;setDoor(car,da);
     if(k>=1&&Math.random()<rdt*9){puff(V.set(cp.x-Math.sin(hy)*2.4,.4,cp.z-Math.cos(hy)*2.4),R(-.6,.6),R(.4,1.4),R(-.6,.6),.6,3,R(1.2,2.2),.32,0xb9bcc4);}});}
 // The opening: quick cuts between drivers' eyes, the clock and the cars, each shorter than the last, over a heartbeat, until four o'clock.
-const cutC=$('cut'),cutG=cutC.getContext('2d');let INTRO=null;
+let INTRO=null;
 function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startIntro(true)))return;   // every race: the opening film from the storyboard (Space skips), then on to the grid
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();hero.visible=true;
   const order=['clock','eyes','car','eyes','wheel','crowd','eyes','tach','clock','car2','eyes','exh','flag','eyes','clock','wheel','eyes','car','tach','eyes','clock','car2','eyes','exh','eyes','clock','eyes','car','eyes','tach','eyes','clock','eyes','car2','eyes','clock'];
@@ -8925,17 +8926,16 @@ function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startI
   G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));shots.push({type:order[n%order.length],t0:t,d,v:n});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.4,v:0});t+=3.4;shots.push({type:'clock',t0:t,d:1.15,v:99});t+=1.15;
   INTRO={shots,T:t,i:-1,sw:5.5};G.state='intro';G.t=0;}
-function beginRace(){INTRO=null;ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});cutC.style.display='none';for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
+function beginRace(){INTRO=null;ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
   if(G.smkA==null)G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
 function introTick(rdt){const I=INTRO;if(!I.hold)G.t+=rdt;if(G.t>=I.T){beginRace();return null;}
   let i=Math.max(I.i,0);while(i+1<I.shots.length&&I.shots[i+1].t0<=G.t)i++;const s=I.shots[i];
   if(i!==I.i){I.i=i;if(s.type==='clock'&&s.v!==99)sfxTick();}
   const quiet=I.T-1.15,sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.nb=G.t+lerp(.9,.27,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead: a second of silence before the engines
-  const flat=s.type==='eyes'||s.type==='clock';cutC.style.display=flat?'block':'none';
-  if(flat){const w=innerWidth,h=Math.round(innerHeight*.84);if(cutC.width!==w||cutC.height!==h){cutC.width=w;cutC.height=h;}
-    if(s.type==='eyes')drawEyes(cutG,w,h,s.v,G.t);else drawClock(cutG,w,h,s.v,s.v===99?60:60-(I.T-G.t));}
   if(s.type==='run')runStart(clamp((G.t-s.t0)/(s.d-.15),0,1),rdt);else if(s.type==='sweep')runStart(0,rdt,true);else if(runners[0].visible)runners.forEach(r=>{r.visible=false;});
   return s;}
+function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms;g.time.value=tm;g.fade.value=1;g.flash.value=0;
+  if(s.type==='eyes')FILM.studio.eyes(FILM.studioGrade,s.v,.25+u*.2+(s.v%3)*.2,G.t);else{const last=s.v===99;FILM.studio.watch(FILM.studioGrade,last?4:[0,3,1,2][s.v%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0);}}
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
     case'sweep':{const e=sst(u,0,1);at(S0+16-e*46,1.55,lerp(1.2,3.4,e),camera.position);at(S0-24-e*40,RW+2.5,1.4,look);camera.fov=42;break;}   // a slow track along the grid at eye height
@@ -8949,30 +8949,21 @@ function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set
     case'run':at(S0+18,-6.5,2.6,camera.position);at(S0-30,2.5,.9,look);camera.fov=36;break;
     default:at(S0-96,8.6,6.2,camera.position);at(S0+30,1.5,.4,look);camera.fov=25;}   // eyes and clock are painted over the top
   hero.canopy.visible=!cock;interior.visible=cock;camera.position.y+=R(-1,1)*.0006*s.v;}
-function drawEyes(g,w,h,v,t){const k=v%4,hel=['#10151f','#6e1512','#d9d4c4','#141414'][k],iris=['#3f7fc0','#6b4a2a','#3f7fc0','#5a7f6a'][k],zoom=(1.25+((v*37)%5)*.07)*w/1000;
-  g.setTransform(1,0,0,1,0,0);g.fillStyle=hel;g.fillRect(0,0,w,h);g.translate(w/2+Math.sin(t*23+v)*3+((v%3)-1)*w*.03,h/2+Math.cos(t*19)*2);g.scale(zoom,zoom);
-  const rr=(x,y,ww,hh,r,c)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,ww,hh,r);g.fill();};
-  rr(-470,-175,940,350,130,'#e7e3d8');rr(-340,-86,680,168,78,'#c79779');                       // balaclava, then the strip of face left showing
-  const sh=g.createLinearGradient(0,-90,0,82);sh.addColorStop(0,'rgba(60,30,20,.55)');sh.addColorStop(.35,'rgba(60,30,20,0)');sh.addColorStop(1,'rgba(60,30,20,.3)');g.fillStyle=sh;g.beginPath();g.roundRect(-340,-86,680,168,78);g.fill();
-  const open=(Math.sin(t*1.7+v*2.3)>.97?.12:.8),dx=Math.sin(t*2.3+v)*16+(Math.sin(t*7+v)>.9?24:0),dy=Math.sin(t*1.9)*4;
-  for(const sx of[-1,1]){const cx=sx*168;g.save();g.beginPath();g.moveTo(cx-98,6);g.quadraticCurveTo(cx,-70*open,cx+98,6);g.quadraticCurveTo(cx,56*open,cx-98,6);g.closePath();g.fillStyle='#f1ede4';g.fill();g.clip();
-    g.fillStyle=iris;g.beginPath();g.arc(cx+dx,dy,46,0,7);g.fill();g.strokeStyle='rgba(10,20,40,.6)';g.lineWidth=7;g.stroke();
-    g.fillStyle='#070707';g.beginPath();g.arc(cx+dx,dy,19,0,7);g.fill();g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.arc(cx+dx-14,dy-15,7,0,7);g.fill();
-    g.fillStyle='rgba(40,20,14,.35)';g.fillRect(cx-100,-70,200,34);g.restore();
-    g.strokeStyle='#4a2c20';g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(cx-98,6);g.quadraticCurveTo(cx,-70*open,cx+98,6);g.stroke();
-    g.strokeStyle='rgba(120,80,60,.6)';g.lineWidth=3;g.beginPath();g.moveTo(cx-90,26);g.quadraticCurveTo(cx,62,cx+92,24);g.stroke();
-    g.strokeStyle='#7d5f3c';g.lineWidth=17;g.beginPath();g.moveTo(cx-sx*104,-66);g.quadraticCurveTo(cx,-88-(1-open)*4,cx+sx*100,-74);g.stroke();}
-  g.fillStyle='rgba(90,50,35,.3)';g.beginPath();g.ellipse(0,20,30,70,0,0,7);g.fill();
-  g.setTransform(1,0,0,1,0,0);const vg=g.createRadialGradient(w/2,h/2,h*.25,w/2,h/2,w*.62);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=vg;g.fillRect(0,0,w,h);}
-// the last of the intro's cuts: the rally stopwatch, filling the screen, its sweep hand coming up to sixty
-function drawClock(g,w,h,v,sec){g.setTransform(1,0,0,1,0,0);const bg=g.createRadialGradient(w/2,h*.4,h*.1,w/2,h/2,w*.7);bg.addColorStop(0,'#4a3424');bg.addColorStop(1,'#140d09');g.fillStyle=bg;g.fillRect(0,0,w,h);
-  const all=v===99,z=all?Math.min(h/1050,w/900):(1+(v%5)*.16)*h/900;g.translate(w/2+(all?0:((v%3)-1)*w*.05),all?h*.62:h/2+((v%2)?-.01:.1)*h);g.scale(z,z);   /* the final cut shows the whole watch, crown and pushers; the earlier flashes are close-ups */g.save();g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=60*z;g.shadowOffsetY=30*z;swRing(g,372,'#222');g.restore();
-  swWatch(g,375,sec,29+sec/60,true);g.setTransform(1,0,0,1,0,0);const vg=g.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.65);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=vg;g.fillRect(0,0,w,h);}
 function sfxHeart(v){if(!AC)return;const t=AC.currentTime;tone('sine',66,t,.17,1.1*v,master,{to:34,h:.2});tone('sine',110,t,.07,.5*v,master,{to:60});hit(t,.06,.35*v,300,'lowpass',master);tone('sine',56,t+.18,.15,.8*v,master,{to:32,h:.2});hit(t+.18,.05,.22*v,260,'lowpass',master);}
 function sfxRoar(){if(!AC)return;const t=AC.currentTime;FLD.at=t;hit(t,6.5,1.4,420,'lowpass',master);hit(t+.1,3.2,.65,1600,'bandpass',master);hit(t,3,.9,110,'lowpass',master);   // the whole grid firing up at once: a pack of engines, each a little apart, that pulls away and fades
   for(let i=0;i<18;i++){const d=Math.random()*.45,f=38+Math.random()*40,far=i>9,dur=(far?7.5:5.5)+Math.random()*1.5;tone(i%3?'sawtooth':'square',f,t+d,dur,far?.065:.095,master,{to:f*(2.4+Math.random()*1.2),a:.08+Math.random()*.2,h:.28,lp:far?700:1900,lpTo:far?260:500,det:(Math.random()-.5)*30});}}
 function sfxCheer(){if(!AC)return;const t=AC.currentTime;hit(t,4.5,.5,1400,'bandpass',master);hit(t+.2,4,.35,2600,'bandpass',master);}
 function sfxTick(){if(!AC)return;const t=AC.currentTime;tone('square',2100,t,.018,.14,master);hit(t,.02,.12,5000,'highpass',master);}
+
+const FILM=DRIVE?null:makeFilm({scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
+  weather:n=>{G.weather=n;updateWeather(5);envT=-99;},
+  clearFx:()=>{for(const p of parts)p.life=0;updateParts(0);},
+  flagman:v=>{if(flagman)flagman.visible=v;},
+  flag:k=>{if(flagman)flagman.arm.rotation.z=k==null?2.5:lerp(0,2.5,k);},
+  mute:on=>{if(window.speechSynthesis&&on)speechSynthesis.cancel();if(AC&&master){if(on&&FILM.vol==null){FILM.vol=master.gain.value;master.gain.value=0;}else if(!on&&FILM.vol!=null){master.gain.value=FILM.vol;FILM.vol=null;}}},
+  title:()=>{titleGrid();refreshTitle();first=true;},
+  // one frame of the world for the film's camera: weather, light, people, smoke
+  world:(dt,t,hour,cam,lk,exp)=>{updateWeather(dt);mcq.visible=false;folkTick(dt);for(const f of FOLK)if(f.g.position.distanceToSquared(cam.position)<500)f.g.visible=false;cam.updateProjectionMatrix();cam.lookAt(lk);setTime(hour,t);renderer.toneMappingExposure*=exp;updatePrecip(dt,t);updateParts(dt);sky.position.copy(cam.position);hills.position.copy(cam.position).setY(93);first=true;}});
 
 await BOOT.step('WARMING UP',.95);
 /* ================= LOOP ================= */
@@ -8992,7 +8983,7 @@ function autopilot(n){let crashes=0,was=false,off=0,vmax=0;const pe=ents.find(e=
 signFlush();
 // batches of instanced pieces that are only placed when first needed (waves and the like) sat as one dark box at the world origin, in the road by the house: hide them until then
 scene.traverse(o=>{if(!o.isInstancedMesh||o.count<2)return;const e=o.instanceMatrix.array;for(let k=0;k<o.count*16;k++)if(e[k]!==(k%16%5?0:1))return;e.fill(0);for(let k=15;k<e.length;k+=16)e[k]=1;o.instanceMatrix.needsUpdate=true;});
-window.__test={SIGNK,signTick:()=>signTick(ents.find(e=>e.player)),brkTick:d=>brkTick(d),propArt,gfPiece,personGait,PRIS,PEDS,pedsTick:d=>pedsTick(d),mkPerson,prisTick:d=>prisTick(d),SQX:()=>SQX,ents,RUN:{runners,at:(k,dt)=>runStart(k,dt===undefined?1:dt),RD,RA},RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
+window.__test={film:t=>{window.TEASER.seek(t);frame(true);},SIGNK,signTick:()=>signTick(ents.find(e=>e.player)),brkTick:d=>brkTick(d),propArt,gfPiece,personGait,PRIS,PEDS,pedsTick:d=>pedsTick(d),mkPerson,prisTick:d=>prisTick(d),SQX:()=>SQX,ents,RUN:{runners,at:(k,dt)=>runStart(k,dt===undefined?1:dt),RD,RA},RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
   jumpTo:k=>jumpTo(JUMPS[k]?JUMPS[k][0]:k),JUMPS,
   goto:i=>{i=wrapI(i);PL.idx=i;PL.x=P[i].x-Nn[i].x*3;PL.z=P[i].z-Nn[i].z*3;PL.h=G.camH=yaw(i);PL.vx=Math.sin(PL.h)*30;PL.vz=Math.cos(PL.h)*30;resetVehicle(VS,hero.M.dyn,30);ents.find(e=>e.player).s=i*SEG;first=true;},
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
@@ -9002,6 +8993,7 @@ function frame(manual){
   const rdt=Math.min(clock.getDelta(),.05);tm+=rdt;
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
   let dt=rdt*G.slow;if(G.paused||G.state==='title')dt=0;
+  if(FILM&&FILM.on){FILM.tick(rdt,tm);if(manual!==true)requestAnimationFrame(frame);return;}
   const pe=ents.find(e=>e.player);
   if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);sfxBeep(false);}else{say('PARTEZ !','',1.2);sfxBeep(true);sfxRoar();G.waveT=tm+5;G.state='race';first=true;announce("Et c'est parti pour les vingt-quatre heures !");}}placeAll(0);
     // drivers sprint across the road to their cars; engines fire and smoke as they arrive
@@ -9084,7 +9076,7 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0)composer.render();if(manual!==true)requestAnimationFrame(frame);
+  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(shot&&G.state==='intro'&&(shot.type==='eyes'||shot.type==='clock'))introMacro(shot);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
