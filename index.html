@@ -52,6 +52,21 @@
   @media (max-width:760px){#dash{zoom:.8}#tl{max-width:calc(100vw - min(250px,44vw) - 7vw)}}
   #bl{font-size:9px!important;animation:blOut 1.2s 9s forwards}@keyframes blOut{to{opacity:0}}
   #warn{font-size:13px!important;bottom:20vh!important}#map{transform:scale(.75);transform-origin:left bottom}
+  /* owner 2026-12-04: the speed dial big in the upper right with the rev counter beside it, the gear gate bottom right, and the track map twice the size */
+  #gau{position:fixed;right:1.2vw;top:8.4vh;width:min(432px,38vw)!important}#shf{display:block;width:min(150px,16vw);height:auto;margin-left:auto}#tr{top:calc(8.4vh + min(432px,38vw)*.71 + 4px)!important}#map{width:225px!important;height:225px;transform:none!important}
+  body.touch #br{top:auto!important;bottom:auto!important}body.touch #gau{width:min(300px,52vw)!important}body.touch #shf{display:none}body.touch #tr{top:calc(8.4vh + min(300px,52vw)*.71 + 4px)!important}body.touch #map{width:150px!important;height:150px}
+  @media (max-height:560px){#gau{width:min(300px,34vw)!important}#tr{top:calc(8.4vh + min(300px,34vw)*.71 + 4px)!important}#map{width:150px!important;height:150px}}
+  /* owner 2026-12-04: the figures in a red 1970s flip-clock case, miles per hour large */
+  #lf:not(.hide){display:block!important}#lf{left:50%!important;top:auto!important;bottom:8.8vh;transform:translateX(-50%);padding:9px 14px 12px 9px;background:linear-gradient(#e9463a,#c4221a 55%,#8e140f);border-radius:9px 9px 13px 13px;box-shadow:0 10px 22px rgba(0,0,0,.55),inset 0 2px 1px rgba(255,255,255,.45),inset 0 -3px 5px rgba(0,0,0,.35);text-shadow:none;letter-spacing:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+  #lf .lens{display:flex;align-items:center;gap:11px;padding:8px 12px 10px;background:linear-gradient(168deg,#2b2b2d 0,#101011 34%,#060607 100%);border:1.5px solid rgba(235,240,244,.7);border-radius:6px;position:relative;color:#eeece6}
+  #lf .mk{font-size:8px;font-weight:700;letter-spacing:.08em;align-self:center}#lf .leaves{display:flex;align-items:flex-end;gap:2px}
+  #lf #mph{display:flex!important;gap:2px;margin:0!important;font-size:38px!important}#lf #mph i{display:block;width:28px;height:48px;line-height:48px;text-align:center;font-style:normal;font-weight:500;background:linear-gradient(#222224 0,#161617 48%,#000 49%,#000 52%,#1c1c1e 53%,#0e0e0f 100%);border-radius:3px;position:relative;box-shadow:inset 0 0 5px #000}
+  #lf #mph i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:#000;box-shadow:0 1px 0 rgba(255,255,255,.1)}
+  #lf em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;margin-left:3px}
+  #lf .side{display:flex;flex-direction:column;gap:3px;font-size:9px;color:#b9b6ac;min-width:54px;border-left:1px solid #3a3a3c;padding-left:8px;text-align:right}#lf .side b{display:inline!important;font-size:12px!important;margin:0!important;font-weight:500;color:#eeece6}
+  #lf #rev{position:absolute;left:12px;right:12px;bottom:3px;width:auto!important;height:2px;margin:0!important;background:rgba(255,255,255,.14)}#lf #rev div{background:#e9463a}
+  body.touch #lf{bottom:auto!important;top:8.8vh!important;left:34%!important;transform:translateX(-50%) scale(.7);transform-origin:top center}
+  @media (max-width:760px){#lf{transform:translateX(-50%) scale(.72)!important;transform-origin:bottom center}}
   #flash{position:fixed;inset:0;background:#fff3d0;opacity:0;z-index:5;pointer-events:none}
   #fade{position:fixed;inset:0;opacity:0;z-index:5;pointer-events:none;background:#000}
   #flare{position:fixed;inset:0;opacity:0;z-index:4;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 50% 30%,rgba(255,246,220,1) 0,rgba(255,220,150,.7) 7%,rgba(255,190,110,.28) 24%,transparent 56%),linear-gradient(transparent 27.5%,rgba(255,225,170,.45) 30%,transparent 32.5%),radial-gradient(circle at 60% 58%,rgba(255,200,140,.22) 0 3.5%,transparent 4%),radial-gradient(circle at 68% 76%,rgba(160,220,255,.18) 0 6%,transparent 6.5%),radial-gradient(circle at 41% 12%,rgba(255,170,120,.2) 0 2.5%,transparent 3%)}
@@ -172,8 +187,8 @@ if(new URLSearchParams(location.search).get('mode')==='drive')document.getElemen
 <div class="bar t"></div><div class="bar b"></div>
 <div class="hud hide" id="tl"><div id="dash"><canvas id="clkC"></canvas><div id="odo"></div></div><br><b id="pos">P6</b><span id="of"> / 8</span><br>S. McQUEEN <span id="hnumW">&nbsp;·&nbsp; No. <span id="hnum">20</span></span> &nbsp;·&nbsp; <span id="mdl">917K</span><br><i id="clk">16:00</i> &nbsp;<span id="hr">HOUR 1 OF 24</span><br><span id="wxl">COUVERT</span></div>
 <div class="hud hide" id="tr">LAP <span id="lap">1</span><br>LAST <span id="last">–</span><br>BEST <span id="best">–</span></div>
-<div class="hud hide" id="lf"><b id="spd">0</b>KM/H<b id="mph">0</b>MPH<b id="rpmN">0</b>RPM<div id="rev"><div></div></div></div>
-<div class="hud hide" id="br"><canvas id="gau"></canvas><b id="gear">1</b><div id="steer"><div></div></div><div id="peds"><span><i id="pedB"></i></span><span><i id="pedT"></i></span></div></div>
+<div class="hud hide" id="lf"><div class="lens"><span class="mk">VAUCLAIR</span><div class="leaves"><b id="mph"></b><em>MPH</em></div><div class="side"><span><b id="spd">0</b> km/h</span><span><b id="rpmN">0</b> rpm</span></div><div id="rev"><div></div></div></div></div>
+<div class="hud hide" id="br"><canvas id="gau"></canvas><canvas id="shf"></canvas><b id="gear">1</b><div id="steer"><div></div></div><div id="peds"><span><i id="pedB"></i></span><span><i id="pedT"></i></span></div></div>
 <div class="hud" id="warn"></div>
 <canvas class="hud hide" id="map" width="150" height="150"></canvas>
 <div class="hud hide" id="bl">ARROWS / WASD DRIVE &nbsp; SPACE BRAKE &nbsp; X REVERSE &nbsp; [ ] STEERING &nbsp; C CAMERA &nbsp; T WEATHER &nbsp; M MUSIC (OFF) &nbsp; N ANNOUNCER &nbsp; H AIDS &nbsp; P PAUSE &nbsp; R RESET &nbsp; ESC TITLE SCREEN &nbsp; · &nbsp; GAMEPAD OK</div>
