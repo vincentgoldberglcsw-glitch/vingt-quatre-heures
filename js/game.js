@@ -4192,7 +4192,7 @@ function birdsTick(rdt){const B=BIRDS,pe=ents.find(e=>e.player);if(!pe)return;
   else if(B.bat){lat=B.dir*Math.sin(u*5)*3.5;h=2+46*u*u;sAl=pe.s+lerp(-14,40,Math.min(1,u*1.6));}   /* bats out of the Posey Tube: they stream out with the car and climb away into the sky */
   at(sAl,lat,0,B.V);at(sAl,lat+B.dir,0,B.S);const hd=Math.atan2(B.S.x-B.V.x,B.S.z-B.V.z),pt=u<.5?.35:-.35;
   for(let k=0;k<B.n;k++){const b=B.b[k],a=tm*b.w+b.ph,cx=b.ox*Math.cos(a*.5)+Math.sin(a)*b.r,cz=b.oz+Math.cos(a)*b.r,cy=b.oy*(.5+.5*Math.abs(2*u-1))+Math.sin(a*1.3)*.6;
-    at(sAl+cz,lat+cx,h+cy,B.V);B.E.set(pt,hd+Math.sin(a)*.3,Math.sin(a)*.4);B.Q.setFromEuler(B.E);
+    at(sAl+cz,lat+cx,Math.max(.6,h+cy),B.V);B.E.set(pt,hd+Math.sin(a)*.3,Math.sin(a)*.4);B.Q.setFromEuler(B.E);
     const fp=tm*(14+k%5)+b.ph,fl=Math.sin(fp);if(B.bat){B.S.set(1.25,1.25,1.25);B.bm.geometry.attributes.aPh.setX(k,fp);}else B.S.set(1.3,fl*1.3,1.3);B.M.compose(B.V,B.Q,B.S);(B.bat?B.bm:B.im).setMatrixAt(k,B.M);}
   const im=B.bat?B.bm:B.im;B.im.count=B.bm.count=0;im.count=B.n;im.instanceMatrix.needsUpdate=true;if(B.bat)B.bm.geometry.attributes.aPh.needsUpdate=true;}
 // Owls: wet, ruffled and a bit grumpy. Perched on poles and snags in Alameda and the Marin redwoods, turning their heads; now and then one swoops low across the road far ahead and climbs away (also on I-80). Never solid.
@@ -4539,7 +4539,7 @@ function bigIguTick(rdt){const B_=BIGI,pe=ents.find(e=>e.player);if(!pe||!DRIVE)
     if(k.st===2){k.vy-=14*rdt;k.y+=k.vy*rdt;k.s=wrapS(k.s+k.vs*rdt);k.lat+=k.vl*rdt;k.b.rotation.x+=k.sp*rdt;k.b.rotation.z+=k.sp*.4*rdt;if(k.y<=0&&k.vy<0){k.y=0;k.st=1;k.b.rotation.set(0,0,0);}}   // flung up; lands and walks on
     else if(k.pz>0)k.pz-=rdt;   // stops a moment and bobs its head
     else{k.lat+=k.v*rdt;k.ph+=rdt*k.v*4.2;if(Math.random()<rdt*.12)k.pz=R(.8,2);}
-    at(k.s,k.lat,0,B_.V);B_.V.y+=k.y;k.g.position.copy(B_.V);k.g.rotation.y=yaw(j)+Math.PI/2;
+    footAt(k.s,k.lat,B_.V);B_.V.y+=k.y;k.g.position.copy(B_.V);k.g.rotation.y=yaw(j)+Math.PI/2;
     const ph=k.ph,K=3.2;for(const sg of k.segs){const z=sg.z,A=.04+.1*Math.max(0,.6-z)/1.9;sg.g.position.x=A*Math.sin(ph-K*z);sg.g.rotation.y=Math.atan(-A*K*Math.cos(ph-K*z));}   // the side-to-side wave down the body and tail
     k.segs[0].g.rotation.x=k.pz>0?-Math.max(0,Math.sin(k.t*6))*.3:0;
     for(const L of k.legs){const q=Math.sin(ph)*L.s*L.f;L.g.rotation.y=q*.55;L.g.rotation.z=L.s*Math.max(0,Math.cos(ph)*L.s*L.f)*.25;}   // diagonal pairs swing together, the forward one lifted
