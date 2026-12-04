@@ -3991,8 +3991,8 @@ function pennyTick(rdt){const P_=PENNY,pe=ents.find(e=>e.player);if(!pe||!DRIVE)
     if(dx*dx+dz*dz<2.6*2.6&&!(k.bt>0)&&!PL.crash){k.bt=.8;k.vy=R(3,4.5);k.wob=1;k.s+=2;k.v=Math.max(k.v,Math.abs(pe.v)+R(2,4));PL.vx*=.97;PL.vz*=.97;G.shake=Math.max(G.shake,.15);sfxBoing(.7);}   // boing: bounced on ahead, never run over
     else if(k.bt<=0&&k.v>5.5)k.v=Math.max(R(3.5,5.5),k.v-rdt*3);}}
 // The cargo-bike rider on the Alameda streets: a woman with long auburn hair on a Dutch wooden box trike (plant, shopping and a baguette in the box) riding fast and weaving
-// unpredictably from side to side. A car that hits her only makes her shake: she stays upright, shouts "Get out of my way!" and shoots off ahead out of the car's way; never solid, never a crash.
-const CARGO={k:null,cd:1.5,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),C:new THREE.Vector3(),UP:new THREE.Vector3(0,1,0)};
+// unpredictably from side to side. She is solid: she and the car bump apart, never a crash. Sometimes a bent wheel, spilt groceries, a hop over the car, an oncoming wheelie jump; hyper speed on Wilma Chan Way.
+const CARGO={k:null,cd:1.5,gr:[],vc:0,fm:0,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),C:new THREE.Vector3(),UP:new THREE.Vector3(0,1,0)};
 function cargoTube(m,a,b){const d=CARGO.C.subVectors(b,a),l=d.length()||1;m.position.copy(a).add(b).multiplyScalar(.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(CARGO.UP,d.divideScalar(l));return m;}
 function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const V3=(x,y,z)=>new THREE.Vector3(x,y,z),TG=new THREE.CylinderGeometry(1,1,1,10),SG=new THREE.SphereGeometry(1,16,12);
   const pat=canvas(64,64,(c,w,h)=>{c.fillStyle='#1c2647';c.fillRect(0,0,w,h);const P=['#4d6a9c','#7f93bf','#3f7f86','#a0603f','#2e3d6b'];for(let i=0;i<26;i++){c.fillStyle=P[i%5];c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,2+Math.random()*5,1.5+Math.random()*3,Math.random()*3,0,7);c.fill();}});pat.wrapS=pat.wrapT=THREE.RepeatWrapping;pat.repeat.set(2,2);   // the cardigan's navy paisley
@@ -4023,15 +4023,15 @@ function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const 
   const lamp=new THREE.Mesh(cyl(.04,.035,.06,10),std({color:0xfff2c8,emissive:0xfff2c8,emissiveIntensity:1.2}));lamp.rotation.x=Math.PI/2;lamp.position.set(0,.92,BZ1+.04);fs.add(lamp);
   for(const s of[-1,1])tube(V3(s*.2,Y1-.06,BZ0-.02),V3(s*.2,1.06,BZ0-.1),.014,M.fr,fs);tube(V3(-.36,1.06,BZ0-.1),V3(.36,1.06,BZ0-.1),.014,M.fr,fs);for(const s of[-1,1]){const gp=new THREE.Mesh(cyl(.02,.02,.11,8),M.blk);gp.rotation.z=Math.PI/2;gp.position.set(s*.31,1.06,BZ0-.1);fs.add(gp);}   // the long bar across the back of the box
   const bell=new THREE.Mesh(new THREE.SphereGeometry(.03,10,6,0,Math.PI*2,0,Math.PI/2),M.al);bell.position.set(-.15,1.08,BZ0-.1);fs.add(bell);
-  const BB=V3(0,.31,-.02),SA=V3(0,.94,-.36);
+  const BB=V3(0,.31,-.02),SA=V3(0,.87,-.36);
   tube(BB,V3(0,.88,-.34),.024,M.fr);for(const s of[-1,1]){tube(V3(s*.05,.3,-.6),V3(s*.03,.31,-.04),.013,M.fr);tube(V3(s*.05,.3,-.6),V3(s*.03,.82,-.32),.013,M.fr);}   // seat tube, chainstays, seat stays
   tube(BB,V3(0,.3,.34),.032,M.fr);tube(V3(0,.72,-.3),V3(0,.56,.34),.028,M.fr);tube(V3(0,.24,.34),V3(0,.6,.34),.035,M.fr);box(.012,.13,.68,M.blk,.075,.32,-.31);   // low beam and step-through tube to the pivot, the pivot tube, chainguard
-  ball(M.lth,.09,.035,.13,0,SA.y+.03,SA.z);ball(M.lth,.06,.03,.06,0,SA.y+.03,SA.z+.12);tube(SA,V3(0,.88,-.34),.013,M.al);   // brown leather saddle and seatpost
+  ball(M.lth,.09,.035,.13,0,SA.y+.03,SA.z);ball(M.lth,.06,.03,.06,0,SA.y+.03,SA.z+.12);tube(SA,V3(0,.8,-.34),.013,M.al);   // brown leather saddle and seatpost
   for(const s of[-1,1]){tube(V3(s*.11,.7,-.3),V3(s*.11,.7,-.85),.01,M.blk);tube(V3(s*.11,.7,-.8),V3(s*.06,.3,-.6),.009,M.blk);}for(const z of[-.45,-.6,-.75,-.85])tube(V3(-.11,.7,z),V3(.11,.7,z),.008,M.blk);   // rear rack
   const crank=new THREE.Group();crank.position.copy(BB);b.add(crank);const ring=new THREE.Mesh(cyl(.1,.1,.012,18),M.al);ring.rotation.z=Math.PI/2;ring.position.x=.06;crank.add(ring);
   const arms=[1,-1].map(s=>{const a=box(.016,.17,.03,M.al,s*.09,-.085,0,crank);return a;});
   // the rider: upright on the saddle, hands on the bar across the back of the box, legs worked out from the pedals each frame
-  const lean=.22,HIP=V3(0,1.04,-.36),tor=new THREE.Group();tor.position.copy(HIP);tor.rotation.x=lean;b.add(tor);
+  const lean=.22,HIP=V3(0,.97,-.36),tor=new THREE.Group();tor.position.copy(HIP);tor.rotation.x=lean;tor.scale.setScalar(.91);b.add(tor);
   ball(M.jn,.15,.1,.12,0,0,0,tor);const ch=new THREE.Mesh(cyl(.135,.155,.5,14),M.top);ch.position.y=.27;ch.castShadow=true;tor.add(ch);   // hips, green top
   const cg=new THREE.Mesh(new THREE.CylinderGeometry(.152,.174,.52,14,1,true,.55,Math.PI*2-1.1),M.cdD);cg.position.y=.25;cg.castShadow=true;tor.add(cg);ball(M.cd,.18,.09,.13,0,.5,0,tor);   // the open cardigan, shoulders
   const nkb=new THREE.Mesh(new THREE.TorusGeometry(.055,.016,6,14),M.top);nkb.rotation.x=Math.PI/2;nkb.position.y=.565;tor.add(nkb);   // crew neck
@@ -4043,32 +4043,70 @@ function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const 
   for(const s of[-1,1]){const sh=shW(s),hand=V3(s*.29,1.07,.3),el=sh.clone().lerp(hand,.5).add(V3(s*.08,-.06,-.02));tube(sh,el,.045,M.cd);tube(el,hand,.038,M.cd);ball(M.sk,.035,.03,.045,hand.x,hand.y+.01,hand.z);ball(M.cd,.042,.042,.042,el.x,el.y,el.z);}   // arms to the bar
   const legs=[1,-1].map(s=>({s,th:tube(V3(0,0,0),V3(0,1,0),.07,M.jn),sh:tube(V3(0,0,0),V3(0,1,0),.055,M.jn),kn:ball(M.jn,.065,.065,.065,0,0,0),ft:box(.09,.07,.24,M.shoe,0,0,0),hip:V3(s*.1,HIP.y-.03,HIP.z+.04)}));
   g.visible=false;scene.add(g);return{g,b,rw,fw,fs,crank,arms,legs,locks,hd,tor,BB,bags,bj:-1,st:0,s:0,lat:0,lv:0,tg:0,v:10,vt:10,wt:0,t:0,c:0,hit:0,hc:0,bc:0,lean:0};}
-function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.48;   // two-bone legs from each hip down to its pedal, the knee bending forward
+function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.45;   // two-bone legs from each hip down to its pedal, the knee bending forward
   for(const g of k.legs){const a=k.c+(g.s>0?0:Math.PI),p=Bv.set(g.s*.12,k.BB.y-Math.cos(a)*.17,k.BB.z+Math.sin(a)*.17),h=g.hip,d=Math.min(h.distanceTo(p),2*L-.01);
     const dy=p.y-h.y,dz=p.z-h.z,dl=Math.hypot(dy,dz)||1,m=Math.sqrt(Math.max(0,L*L-(d/2)**2)),mx=(h.x+p.x)/2,my=(h.y+p.y)/2,mz=(h.z+p.z)/2;let py=-dz/dl,pz=dy/dl;if(pz<0){py=-py;pz=-pz;}A.set(mx,my+py*m,mz+pz*m);
-    cargoTube(g.th,h,A);g.th.scale.x=g.th.scale.z=.07;cargoTube(g.sh,A,p);g.sh.scale.x=g.sh.scale.z=.055;g.kn.position.copy(A);g.ft.position.set(p.x,p.y+.02,p.z+.04);}
+    cargoTube(g.th,h,A);g.th.scale.x=g.th.scale.z=.064;cargoTube(g.sh,A,p);g.sh.scale.x=g.sh.scale.z=.05;g.kn.position.copy(A);g.ft.position.set(p.x,p.y+.02,p.z+.04);}
   k.arms[0].rotation.x=-k.c;k.arms[1].rotation.x=-k.c;k.arms[0].position.set(.09,-Math.cos(k.c)*.085,Math.sin(k.c)*.085);k.arms[1].position.set(-.09,Math.cos(k.c)*.085,-Math.sin(k.c)*.085);}
 function speakF(txt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),F=/female|samantha|victoria|karen|susan|zira|aria|jenny|libby|sonia|hazel|tessa|moira|fiona|allison|ava|serena/i,vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),v=vs.find(v=>F.test(v.name))||vs[0];
   if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-US';u.rate=1.15;u.pitch=v&&F.test(v.name)?1.15:1.6;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}   // a generic synthetic female voice
-function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,town=G.state==='race'&&zoneArr[PL.idx]===1;
-  if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const s=pe.s+Math.max(45,Math.abs(pe.v)*3)+R(0,30),w=RW+XW[wrapI(Math.floor(s/SEG))];
-    Object.assign(k,{st:1,s,lat:R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0});k.tg=k.lat;k.g.visible=true;}
-  k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=R(8,18);return;}
-  const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],lim=Math.max(1,w-1.2);
-  k.wt-=rdt;if(k.wt<=0){k.wt=R(.7,2.2);k.tg=R(-1,1)*(w-1.6);if(Math.random()<.35)k.tg=-Math.sign(k.lat||1)*R(.5,1)*(w-1.6);if(!(k.hc>0))k.vt=R(9,13.5);}   // a new line every second or two, often right across the road
-  k.lv+=(clamp((k.tg-k.lat)*1.8,-3.8,3.8)-k.lv)*clamp(rdt*3,0,1);k.lat=clamp(k.lat+k.lv*rdt,-lim,lim);
-  k.v+=(k.vt-k.v)*clamp(rdt*.8,0,1);k.s=wrapS(k.s+k.v*rdt);if(k.hc>0)k.hc-=rdt;if(k.bc>0)k.bc-=rdt;
-  at(k.s,k.lat,0,C.V);at(k.s+2,k.lat+k.lv*2/Math.max(k.v,1),0,C.W);k.g.position.copy(C.V);const ry=Math.atan2(C.W.x-C.V.x,C.W.z-C.V.z),yr=k.ry===undefined?0:Math.atan2(Math.sin(ry-k.ry),Math.cos(ry-k.ry))/Math.max(rdt,1e-3);k.ry=ry;k.g.rotation.set(0,ry,0);
-  k.fs.rotation.y=clamp(k.lv*.06,-.22,.22);   // the whole box steers about its rear-centre pivot with each swerve; a trike does not lean
+// groceries spilled from her box (cargoGr): apples, oranges, lemons, plums, carrots, lettuce and a baguette tumble onto the road, bounce, lie there and fade after a while
+function cargoGr(k,n){const C=CARGO,Gm=C.Gm||(C.Gm={sg:new THREE.SphereGeometry(1,10,8),cn:new THREE.ConeGeometry(.018,.16,6),br:cyl(.035,.035,.5,8)}),TY=[[0xc8241c,'s',.045],[0xf08a1a,'s',.045],[0xd8c020,'s',.04],[0x6a2a6a,'s',.04],[0xe8701a,'c'],[0x4f8f34,'l'],[0xd29a52,'b']];
+  for(let q=0;q<n;q++){if(C.gr.length>=36){const o=C.gr.shift();scene.remove(o.m);o.m.material.dispose();}const[c,t,r]=TY[Math.floor(Math.random()*TY.length)],m=new THREE.Mesh(t==='c'?Gm.cn:t==='b'?Gm.br:Gm.sg,std({color:c,roughness:.5,transparent:true}));
+    if(t==='s')m.scale.setScalar(r);else if(t==='l')m.scale.set(.07,.08,.06);m.scale.multiplyScalar(1.7);m.castShadow=true;scene.add(m);
+    C.gr.push({m,fl:t==='c'||t==='b',s:k.s,lat:k.lat+R(-.5,.5),y:k.y+R(1.3,1.8),vs:k.dir*k.v*R(.4,.8),vl:R(-3,3),vy:R(2.5,5.5),wx:R(-12,12),wz:R(-12,12),t:0,r:t==='c'||t==='b'?.06:t==='l'?.12:r*1.7});}}
+function cargoGrTick(rdt){const L=CARGO.gr;for(let q=L.length-1;q>=0;q--){const o=L[q];o.t+=rdt;
+    if(o.vy!==null){o.vy-=18*rdt;o.s=wrapS(o.s+o.vs*rdt);o.lat+=o.vl*rdt;o.y+=o.vy*rdt;o.m.rotation.x+=o.wx*rdt;o.m.rotation.z+=o.wz*rdt;
+      if(o.y<=o.r){o.y=o.r;if(o.vy<-3){o.vy*=-.35;o.vs*=.6;o.vl*=.6;o.wx*=.5;o.wz*=.5;}else{o.vy=null;if(o.fl)o.m.rotation.set(0,R(0,6.3),Math.PI/2);}}}   // tumble, bounce, then lie still on the road
+    at(o.s,o.lat,o.y,o.m.position);if(o.t>9){o.m.material.opacity=Math.max(0,1-(o.t-9)/2);if(o.t>11){scene.remove(o.m);o.m.material.dispose();L.splice(q,1);}}}}
+function cargoSay(t,s){const C=CARGO;if(C.vc>0)return;C.vc=6;speakF(t);say(s,'',1.6);}   // her voice lines, never more than one every few seconds
+function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,inW=i=>Z.wilma>0&&Z.tu0>Z.wilma&&i>=Z.wilma&&i<Z.tu0,town=G.state==='race'&&(zoneArr[PL.idx]===1||inW(PL.idx));
+  if(C.vc>0)C.vc-=rdt;cargoGrTick(rdt);
+  if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const fm=C.fm;C.fm=0;const wh=fm==='wh'||(!fm&&Math.random()<.18),s=wrapS(pe.s+(wh?Math.max(90,Math.abs(pe.v)*4):Math.max(fm==='hop'?30:45,Math.abs(pe.v)*3)+(fm?0:R(0,30)))),w=RW+XW[wrapI(Math.floor(s/SEG))];
+    Object.assign(k,{st:1,s,dir:wh?-1:1,md:wh?'on':0,lat:wh||fm==='hop'?clamp(pe.lat,-(w-1.2),w-1.2):R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,hopOK:fm==='hop'||(!fm&&Math.random()<.4)});
+    k.tg=k.lat;k.fw[0].rotation.z=0;k.fw[0].scale.set(1,1,1);k.g.visible=true;}   // sometimes she comes the other way, in your lane, ready for the wheelie stunt
+  k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=R(2.5,6);return;}
+  const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],lim=Math.max(1,w-1.2),hy=k.dir>0&&inW(j)&&!k.md;
+  if(hy&&!k.hyp){k.hyp=1;k.cy=null;}else if(!hy&&k.hyp&&!k.air){k.hyp=0;k.vt=R(9,13);}   // Wilma Chan Way: hyper speed
+  if(k.hc>0)k.hc-=rdt;if(k.bc>0)k.bc-=rdt;if(k.bo>0){k.bo-=rdt;k.vt=Math.max(k.vt,Math.abs(pe.v)+5);}
+  k.wt-=rdt;if(k.wt<=0){if(k.md==='on'){k.wt=R(.3,.6);k.tg=clamp(pe.lat+R(-.4,.4),-lim,lim);}   // oncoming: she holds your lane
+    else if(k.bent>0){k.wt=R(.35,.55);k.zz=-(k.zz||1);k.tg=k.zz*(w-1.8)*R(.5,.9);}   // bent front wheel: a zigzag
+    else{k.wt=k.hyp?R(.4,1):R(.7,2.2);k.tg=R(-1,1)*(w-1.6);if(Math.random()<.35)k.tg=-Math.sign(k.lat||1)*R(.5,1)*(w-1.6);}   // a new line every second or two, often right across the road
+    if(!(k.hc>0)&&!(k.bo>0))k.vt=k.hyp?clamp(Math.abs(pe.v)*1.3+10,40,75):R(9,13.5);}
+  if(k.hyp)for(const L of[WCIG.l,IGU.l])if(L)for(const I of L){if(!I.g||!I.g.visible||I.s===undefined)continue;const a=wdiff(I.s-k.s);if(a>0&&a<35&&Math.abs(I.lat-k.lat)<3.5){const sd=k.lat>=I.lat?1:-1;k.tg=clamp(I.lat+sd*4.5,-lim,lim);if(Math.abs(k.tg-I.lat)<3)k.tg=clamp(I.lat-sd*4.5,-lim,lim);k.wt=.25;}}   // weaves round the iguanas
+  const lr=k.hyp?10:k.bent>0?6:3.8;k.lv+=(clamp((k.tg-k.lat)*(k.hyp?3:1.8),-lr,lr)-k.lv)*clamp(rdt*(k.hyp?6:3),0,1);
+  const rl=pe.lat-k.lat;
+  if(!k.md&&k.dir>0&&k.hopOK&&!k.hyp&&ds>3.5&&ds<8&&Math.abs(pe.v)>k.v+3&&Math.abs(rl)<2.6){k.md='hop';k.au=1e-4;k.aT=1.3;k.a0=ds;k.a1=10;k.aD=(ds+10)/2;k.aH=3;sfxBoing(.8);}   // closing in from behind: she hops up and over the car
+  if(k.md==='on'&&!k.au&&ds<9&&ds>0){k.md='wh';k.au=1e-4;k.aT=clamp(18/(Math.abs(pe.v)+k.v),.7,1.5);k.a0=ds;k.a1=-9;k.aD=0;k.aH=3.4;sfxBoing(.8);}   // the wheelie launch over the oncoming car
+  if(k.au>0){k.au+=rdt/k.aT;const u=Math.min(1,k.au),sn=Math.sin(Math.PI*u);k.s=wrapS(pe.s+k.a0+(k.a1-k.a0)*u-k.aD*sn);k.lat+=(clamp(pe.lat,-lim,lim)-k.lat)*clamp(rdt*8,0,1);k.y=k.aH*sn;k.lv=0;k.wa=k.md==='wh'?.5*(1-u):.4*(1-2*u);
+    if(u>=1){k.au=0;k.y=0;k.bj=0;sfxBoing(.6);if(k.md==='wh'){k.v=k.vt=14;cargoSay("Eat my dust!",'"EAT MY DUST!"');}else{k.v=k.vt=Math.abs(pe.v)+6;k.bo=2.5;k.hopOK=false;}k.md=0;}}
+  else{k.v+=(k.vt-k.v)*clamp(rdt*(k.hyp?1.5:.8),0,1);k.s=wrapS(k.s+k.dir*k.v*rdt);k.lat=clamp(k.lat+k.lv*rdt,-lim,lim);}
+  at(k.s,k.lat,0,C.V);const gy=C.V.y;
+  if(k.hyp&&!k.au){if(k.cy===null){k.cy=gy;k.vy=0;k.air=0;k.gp=gy;k.kk=R(.6,1.4);}   // over the bumps and the crest she catches air, and groceries fly out as she lands
+    if(k.air){k.vy-=18*rdt;k.cy+=k.vy*rdt;if(k.cy<=gy){k.cy=gy;k.air=0;const hard=k.vy<-4;k.vy=0;if(hard){sfxBoing(.4);k.bj=0;k.hit=Math.max(k.hit,.5);cargoGr(k,Math.floor(R(2,5)));}}}
+    else{const vg=(gy-k.gp)/Math.max(rdt,1e-3);k.kk-=rdt;if(k.kk<=0||vg<k.vy-18*rdt-1.5){k.air=1;k.vy=k.kk<=0?Math.max(vg,0)+R(4,7):k.vy-18*rdt;k.kk=R(.8,1.8);k.cy+=k.vy*rdt;}else{k.vy=vg;k.cy=gy;}}
+    k.gp=gy;k.y=Math.max(0,k.cy-gy);}else if(!k.au){k.y=0;k.air=0;}
+  at(k.s+2*k.dir,k.lat+k.lv*2/Math.max(k.v,1),0,C.W);k.g.position.copy(C.V);k.g.position.y+=k.y;const ry=Math.atan2(C.W.x-C.V.x,C.W.z-C.V.z);k.ry=ry;k.g.rotation.set(0,ry,0);
+  k.fs.rotation.y=clamp(k.lv*.06*k.dir,-.22,.22);   // the whole box steers about its rear-centre pivot with each swerve; a trike does not lean
   k.rw.rotation.x+=k.v*rdt/.3;for(const w of k.fw)w.rotation.x+=k.v*rdt/.25;k.c+=k.v*rdt/.8;cargoLegs(k);
+  const bw=k.fw[0];if(k.bent>0){k.bent-=rdt;bw.rotation.z=.22+Math.sin(bw.rotation.x)*.16;bw.scale.set(1,.86,1.08);if(k.bent<=0){bw.rotation.z=0;bw.scale.set(1,1,1);}}   // the bent front wheel wobbles round, buckled
   let sx=0,sz=0;if(k.hit>0){k.hit=Math.max(0,k.hit-rdt*.8);sx=Math.sin(k.t*47)*.1*k.hit;sz=Math.sin(k.t*39)*.05*k.hit;}   // the shake after a knock: a quick shimmy, still upright
   k.b.rotation.set(sz*.3,sx*.6,sx*.25+Math.sin(k.t*8)*.16*k.hit);if(k.bj>=0){k.bj+=rdt;let up=0;k.bags.forEach((B2,n)=>{const tt=k.bj-n*.07,yb=tt>0?Math.max(0,2.2*tt-4.9*tt*tt):0,yf=tt>0?Math.max(0,3*tt-4.9*tt*tt):0;B2.bg.position.y=yb;B2.top.position.y=.32+.36+yf-yb;B2.top.rotation.z=yf*1.5;up+=yf;});if(k.bj>.4&&!up)k.bj=-1;}   // the grocery bags hop up, the fruit and vegetables higher still, and all land back in the box
   k.b.position.y=Math.abs(Math.sin(k.t*31))*.03*k.hit;k.tor.rotation.z=Math.sin(k.c)*.035;k.hd.rotation.z=sx*1.5;   // a shimmy that never tips the trike; the rider sways a little with the pedals
+  if(k.md==='on'&&ds<22)k.wa+=(.55-k.wa)*clamp(rdt*4,0,1);else if(!k.au)k.wa+=(0-k.wa)*clamp(rdt*5,0,1);
+  {const a=k.wa,ca=Math.cos(a),sa=Math.sin(a);k.b.rotation.x-=a;k.b.position.y+=.3-(.3*ca-.6*sa);k.b.position.z=-.6+.3*sa+.6*ca;}   // a wheelie: the trike pitches up about its rear axle
   k.locks.forEach((l,i)=>{l.rotation.x=Math.sin(k.t*4.5+i*1.3)*.1+.06+sx*2;l.rotation.z=Math.sin(k.t*3.3+i*.9)*.1+sx;});   // her hair locks sway as she rides
   const dx=C.V.x-PL.x,dz=C.V.z-PL.z,d2=dx*dx+dz*dz;
-  if(ds>3&&ds<16&&Math.abs(pe.v)>k.v+3&&!(k.bc>0)&&d2<20*20){k.bc=7;sfxBell();}   // rings her bell at a car coming up fast behind
-  if(d2<3.2*3.2&&!(k.hc>0)&&!PL.crash){const n=Nn[j],sd=Math.sign(dx*n.x+dz*n.z)||1;k.hc=1.4;k.hit=1;k.bj=0;k.tg=clamp(k.lat+sd*3.5,-lim,lim);k.lv=sd*5;k.wt=1.3;k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);k.s=wrapS(k.s+1);   // knocked: shakes, swerves away and shoots off ahead, never blocking the car
-    PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBell();speakF("Watch where you're going!");say('"WATCH WHERE YOU\'RE GOING!"','',1.8);}}
+  if(k.dir>0&&ds>3&&ds<16&&Math.abs(pe.v)>k.v+3&&!(k.bc>0)&&d2<20*20){k.bc=7;sfxBell();}   // rings her bell at a car coming up fast behind
+  if(!k.pv&&d2<6*6&&Math.abs(pe.v)>12&&!k.au){k.pv=1;if(Math.random()<.3)cargoSay("Slow down. This is a residential area.",'"SLOW DOWN. RESIDENTIAL AREA."');}   // now and then as you pass close
+  if(!k.au&&k.y<1.2&&!PL.crash){const rs=wdiff(pe.s-k.s),HS=3.3,HL=1.85;if(Math.abs(rs)<HS&&Math.abs(rl)<HL){const pL=HL-Math.abs(rl),pS=HS-Math.abs(rs),sl=Math.sign(rl)||1,ss=Math.sign(rs)||1,n=Nn[j],tg=T[j];   // solid: she and the car are pushed apart, a soft bump, never a crash
+    if(pL<pS){const nl=clamp(k.lat-sl*pL*.75,-lim,lim),cm=pL-Math.abs(k.lat-nl);k.lat=nl;PL.x+=n.x*sl*cm;PL.z+=n.z*sl*cm;k.lv=-sl*Math.max(Math.abs(k.lv),4);k.tg=clamp(k.lat-sl*3,-lim,lim);k.wt=1;}
+    else{k.s=wrapS(k.s-ss*pS*.75);PL.x+=tg.x*ss*pS*.25;PL.z+=tg.z*ss*pS*.25;if(ss<0&&k.dir>0)k.v=Math.max(k.v,Math.abs(pe.v)+1);}
+    PL.vx*=.985;PL.vz*=.985;
+    if(!(k.hc>0)){k.hc=1.4;k.hit=1;k.bj=0;G.shake=Math.max(G.shake,.12);sfxBell();sfxBoing(.4);if(k.dir>0&&!k.hyp)k.vt=k.v=clamp(Math.abs(pe.v)*.7,k.v,20);
+      if(Math.random()<.35)k.bent=R(7,12);if(Math.random()<.5)cargoGr(k,Math.floor(R(2,6)));   // sometimes a bent wheel, sometimes the groceries fall out
+      if(Math.random()<.6)cargoSay("Watch where you're going!",'"WATCH WHERE YOU\'RE GOING!"');else cargoSay("Slow down. This is a residential area.",'"SLOW DOWN. RESIDENTIAL AREA."');}}}}
+Object.assign(CARGO,{go:m=>{CARGO.fm=m;CARGO.cd=0;if(CARGO.k){CARGO.k.st=0;CARGO.k.g.visible=false;}},bend:()=>{CARGO.k.bent=10;},spill:()=>cargoGr(CARGO.k,5)});   // test hooks: go('hop') / go('wh')
 // Iguanas: grey-green, spiny crest, round scale patch on the cheek. They scurry along the road edge, now and then dart across, and one the car hits is flung up in an arc, lands and scurries off. Never a crash, no slowdown.
 const IGU={l:[],cd:3,V:new THREE.Vector3()};
 // the small land iguana (lizMk), about a third of a car long (1.45 m at scale 1): slim and smooth, a long thin tail, a low spiny crest; built as a chain of segments like
