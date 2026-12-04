@@ -3781,7 +3781,7 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
   pkPieces(dt);for(let q=PKM.length-1;q>=0;q--){const o=PKM[q],g=o.pc,dk=Math.exp(-1.6*dt);o.cd=(o.cd||0)-dt;o.x+=o.vx*dt;o.z+=o.vz*dt;g.rotation.y+=o.w*dt;o.vx*=dk;o.vz*=dk;o.w*=dk;const mx=o.x-o.hx,mz=o.z-o.hz,md=Math.hypot(mx,mz);if(md>9){o.x=o.hx+mx*9/md;o.z=o.hz+mz*9/md;o.vx*=-.35;o.vz*=-.35;}g.position.x=o.x;g.position.z=o.z;
     if(o.by!==undefined){o.vy-=20*dt;o.y=(o.y||0)+o.vy*dt;if(o.y<0){o.y=0;o.vy=o.vy<-1.5?-o.vy*.4:0;}g.position.y=o.by+o.y;o.rt+=dt;const a=o.rk*Math.sin(o.rt*10)*Math.exp(-o.rt*2.2);g.rotation.z=a*o.rs;g.rotation.x=a*.45;}   // hops and rocks on its springs
     if(Math.hypot(o.vx,o.vz)<.05&&Math.abs(o.w)<.01&&!(o.y>0)&&!(o.rt<2.5)){g.rotation.x=g.rotation.z=0;PKM.splice(q,1);}}   // shoved parked cars bounce and slide to a stop
-  for(const o of OBST){const ox=PL.x-o.x,oz=PL.z-o.z,d2=ox*ox+oz*oz,R0=o.r||2.5;
+  for(const o of OBST){let ox=PL.x-o.x,oz=PL.z-o.z;if(o.hl){const k=clamp(ox*o.ux+oz*o.uz,-o.hl,o.hl);ox-=k*o.ux;oz-=k*o.uz;}const d2=ox*ox+oz*oz,R0=o.r||2.5;   // o.hl: a long vehicle is a capsule along its heading, so it is solid from bumper to bumper
     if(o.pc&&d2<R0*R0&&d2>.01){const d=Math.sqrt(d2),nx=ox/d,nz=oz/d,vn=PL.vx*nx+PL.vz*nz;PL.x=o.x+nx*(R0+.02);PL.z=o.z+nz*(R0+.02);
       if(vn<-.3&&!(o.cd>0)){o.cd=.6;const im=-vn,kk=im*.12,psp=Math.hypot(PL.vx,PL.vz)||1,pux=PL.vx/psp,puz=PL.vz/psp;PL.vx+=nx*kk;PL.vz+=nz*kk;VS.r+=R(-1,1)*Math.min(im*.015,.25);   // the player car barely notices: it loses a little speed and wiggles
         
@@ -5199,7 +5199,7 @@ function logTick(dt,pe){const L=LOGT;if(!L.g)return;const m_=x=>Math.round(x/SEG
       const ps=-al,pl=as,va=o.vs*as+o.vl*al,vp=o.vs*ps+o.vl*pl,va2=va*Math.exp(-3.5*dt),vp2=vp*Math.exp(-.9*dt);o.vs=va2*as+vp2*ps;o.vl=va2*al+vp2*pl;o.wr=-vp2/o.r;}
     o.ro+=o.wr*dt;const wl=wallAt[i]-.6;if(Math.abs(o.lat)>wl){o.lat=Math.sign(o.lat)*wl;o.vl*=-.3;}
     at(o.s,o.lat,o.y,o.m.position);o.m.rotation.set(o.pi,yaw(i)+o.ya,o.ro);}}
-function placeVehicle(t){const i=wrapI(Math.floor(t.s/SEG)),j=wrapI(i+1);at(t.s,t.lat,0,t.g.position);const sl=(H[wrapI(i+1)]-H[wrapI(i-1)])/(2*SEG);t.g.rotation.set(-Math.atan(sl),yaw(i),0);t.ob.x=t.g.position.x;t.ob.z=t.g.position.z;}
+function placeVehicle(t){const i=wrapI(Math.floor(t.s/SEG)),j=wrapI(i+1);at(t.s,t.lat,0,t.g.position);const sl=(H[wrapI(i+1)]-H[wrapI(i-1)])/(2*SEG);t.g.rotation.set(-Math.atan(sl),yaw(i),0);t.ob.x=t.g.position.x;t.ob.z=t.g.position.z;if(t.len>7){t.ob.r=2.2;t.ob.hl=t.len/2-.1;t.ob.ux=Math.sin(yaw(i));t.ob.uz=Math.cos(yaw(i));}}
 // Wheels that come off a failing vehicle: a small pool of loose tyres that roll and bounce away, then vanish
 const WHL={l:null};
 function wheelsOff(t){const W=WHL;if(!W.l){const gm=new THREE.CylinderGeometry(.4,.4,.3,12).rotateZ(Math.PI/2),mm=std({color:0x151515,roughness:.9});W.l=[];for(let k=0;k<10;k++){const m=new THREE.Mesh(gm,mm);m.visible=false;scene.add(m);W.l.push({m,t:0,vx:0,vy:0,vz:0,gy:0,w:0});}}
@@ -5255,8 +5255,8 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
     for(const wh of t.g.wh)wh.rotation.x+=t.v*dt/.4;if(t.g.legs){const q=tmNow()*9;t.g.legs.forEach((l,k)=>{l.rotation.x=Math.sin(q+(k%2?0:Math.PI)+(k>1?.6:0))*.5;});}
     if(t.bt>0)t.bt-=dt;
     if(t.wob>0){t.wob=Math.max(0,t.wob-dt*1.6);const q=Math.sin(t.wob*34)*t.wob*.22;t.g.scale.set(1+q,1-q,1+q*.6);if(!t.wob)t.g.scale.set(1,1,1);}   // rubbery: it squashes and springs back a few times after a bump
-    const dx=t.g.position.x-PL.x,dz=t.g.position.z-PL.z,rel=Math.abs(pe.v-t.v);
-    if(dx*dx+dz*dz<(t.r+1)**2&&!PL.crash&&!t.stop&&G.state==='race'){const two=t.kind==='moto'||t.kind==='bike',n=Nn[i],sd=(dx*n.x+dz*n.z)>=0?1:-1;
+    let dx=t.g.position.x-PL.x,dz=t.g.position.z-PL.z;const rel=Math.abs(pe.v-t.v),lng=t.len>7;if(lng){const ux=t.ob.ux,uz=t.ob.uz,k=clamp(-(dx*ux+dz*uz),-t.ob.hl,t.ob.hl);dx+=k*ux;dz+=k*uz;}   // long vehicles: measure to the nearest point of their length, not their middle
+    if(dx*dx+dz*dz<(lng?2.65:t.r+1)**2&&!PL.crash&&!t.stop&&G.state==='race'){const two=t.kind==='moto'||t.kind==='bike',n=Nn[i],sd=(dx*n.x+dz*n.z)>=0?1:-1;
       if(t.kind==='tanker'){tankerBoom(t);continue;}   // a fuel tanker: hit it and it goes up in a fireball; the car drives on through untouched
       if(two){if(!(t.bt>0)){t.bt=.6;t.wob=1;if(t.kind==='moto'&&zoneArr[i]===4&&i>=Z.b0&&i<=Z.b1&&(t.hit=(t.hit||0)+1)>=2){const tg=T[i],s2=Math.sign(t.lat)||sd;t.fall={vx:tg.x*Math.max(t.v,8)+n.x*s2*9,vz:tg.z*Math.max(t.v,8)+n.z*s2*9,vy:2,w:R(2,4)*s2};sfxCrunch(.6);sfxScrape(1);bubble(t.g,"HEY DUDE, WATCH IT!");}
         t.s+=2.5;t.v=Math.max(t.v,pe.v+R(5,9));t.kv=sd*R(3.5,6.5);PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.15);sfxBoing(.6);if(t.kind==='moto'&&!t.fall){t.sk=1;t.skd=sd;t.v=Math.max(pe.v*.95,16);t.kv=sd*R(1,2.5);sfxScrape(1);}}}   // motorcycles and bicycles: never a crash, at any speed, just bounced on ahead
