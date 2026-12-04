@@ -3630,23 +3630,61 @@ function lmTick(rdt,pe){const K=SHP;if(!rdt)return;
   if(K.hit&&!K.said){K.said=1;say('"TU VAS ME LE PAYER !"','YOU WILL PAY !',3.2);speakFr('Tu vas me le payer !');}
   if(Math.random()<rdt*.9&&gap>-40&&gap<140)sfxBaa();}
 // the other drivers, seen only during the running start
-// 1970 suits, as in the pit-wall photos: one-piece zip-front overalls with a stand-up collar - cream with a red zip-up jacket over them, white with a thin red-white-blue chest stripe, royal blue, bright red with white piping down the arms; small pale sponsor patches, pale socks, dark leather boots
-const runners=[];{const skinM=std({color:0xd9a988,roughness:.8}),helmC=[0xd8d2c0,0xb3241c,0xe6e1d0,0x1a1a1a,0xe3c94a,0x1d3a6a,0x1f3358,0xe6e1d0],sm=c=>std({color:c,roughness:.85}),
-    STY=[{o:0xe8e0c8,j:0xb3241c},{o:0x1f3f9a},{o:0xf0eee8,st:1},{o:0xc42a22,pp:1},{o:0xe8e0c8,j:0xa8221a},{o:0xf0eee8,st:1},{o:0x24469e},{o:0xc42a22,pp:1}],
-    patchM=std({color:0xf2ede0,roughness:.8}),sockM=std({color:0xe8e4da,roughness:.9}),bootM=[std({color:0x161412,roughness:.6}),std({color:0x4a2e1c,roughness:.6})],rwb=[0xc8302a,0xf2f0ea,0x1f3a8a].map(c=>std({color:c,roughness:.8})),pipM=std({color:0xf2f0ea,roughness:.8}),bx=(w,h,d,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);par.add(o);return o;};
-  /* jointed drivers: hips, knees, shoulders, elbows; shared geometries; the helmet is carried in the hand until they set off */
-  const CG=(r,l)=>new THREE.CapsuleGeometry(r,l,3,8),gTH=CG(.078,.3),gSH=CG(.062,.32),gUA=CG(.052,.2),gFA=CG(.046,.17),gWA=CG(.13,.1),gCH=CG(.165,.16),gSB=CG(.068,.3),gPV=CG(.12,.08),gGL=new THREE.SphereGeometry(.05,8,6),gBT=new THREE.BoxGeometry(.1,.08,.25),gSK=cyl(.058,.058,.07,8),gNK=cyl(.05,.056,.1,8),gHD=new THREE.SphereGeometry(.098,12,10),gHR=new THREE.SphereGeometry(.104,12,8,0,Math.PI*2,0,1.3),gHM=new THREE.SphereGeometry(.135,14,10,Math.PI/2+.5,Math.PI*2-1,0,2.3),gPK=new THREE.BoxGeometry(.15,.012,.06),gCL=cyl(.075,.09,.06,10),
-    gloveM=[std({color:0x3a2416,roughness:.7}),std({color:0xd8cfb8,roughness:.8})],hairC=[0x3a2a1c,0x1a1410,0x8a6a40,0x2a1e14,0x5a3e22,0x14100c,0x6b4a2a,0x2e2218],
-    ms=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;},grp=(x,y,z,par)=>{const p=new THREE.Group();p.position.set(x,y,z);par.add(p);return p;};
-  for(let i=0;i<8;i++){const st=STY[i],suitM=sm(st.o),topM=st.j?sm(st.j):suitM,g=new THREE.Group();
-    ms(gPV,suitM,0,.96,0,g).scale.set(1.15,.7,.8);const tor=grp(0,.92,0,g);ms(gWA,topM,0,.14,0,tor).scale.z=.72;ms(gCH,topM,0,.36,0,tor).scale.set(1.08,1,.7);ms(gSB,topM,0,.5,0,tor).rotation.z=Math.PI/2;
-    ms(gCL,topM,0,.6,0,tor);bx(.012,.36,.01,rwb[1],0,.3,.125,tor);for(const[px,py]of[[-.08,.42],[-.07,.35]])bx(.06,.035,.01,patchM,px,py,.12,tor);if(st.st)rwb.forEach((m,k)=>bx(.012,.34,.01,m,.06+k*.013,.3,.122,tor));
-    ms(gNK,skinM,0,.63,0,tor);const hd=grp(0,.66,0,tor);ms(gHD,skinM,0,.1,0,hd).scale.y=1.12;ms(gHR,sm(hairC[i]),0,.115,-.01,hd).rotation.x=-.35;
-    const hm=new THREE.Group(),hmM=std({color:helmC[i],roughness:.3,side:THREE.DoubleSide});ms(gHM,hmM,0,0,0,hm);ms(gPK,hmM,0,.05,.12,hm).rotation.x=-.2;
-    const leg=x=>{const th=grp(x,.92,0,g);ms(gTH,suitM,0,-.22,0,th);const kn=grp(0,-.44,0,th);ms(gSH,suitM,0,-.2,0,kn);ms(gSK,sockM,0,-.38,0,kn);ms(gBT,bootM[i%2],0,-.44,.04,kn);th.kn=kn;return th;};
-    const arm=x=>{const sh=grp(x,.5,0,tor);ms(gUA,topM,0,-.15,0,sh);const el=grp(0,-.3,0,sh);ms(gFA,topM,0,-.13,0,el);const hn=grp(0,-.28,0,el);ms(gGL,gloveM[i%2],0,-.02,0,hn);
-      if(st.pp){bx(.012,.28,.012,pipM,Math.sign(x)*.055,-.15,0,sh);bx(.012,.26,.012,pipM,Math.sign(x)*.05,-.13,0,el);}sh.el=el;sh.hd=hn;return sh;};
-    g.legs=[leg(-.09),leg(.09)];g.arms=[arm(-.22),arm(.22)];g.tor=tor;g.head=hd;g.helm=hm;helmHand(g);g.visible=false;scene.add(g);runners.push(g);}}
+// 1970 racing overalls, one suit to a driver so the grid reads in colour (owner 2026-12-04: not all white): zip front and stand-up collar, small sponsor patches, pale socks, leather boots. After the pit-wall photos: cream with a red zip-up jacket, white with a thin
+// red-white-blue chest stripe, royal blue, bright red with white piping; then pale blue with orange and dark blue stripes (the player's own driver), navy, burnt orange and dark green
+/* each body is one smooth skin over a few bones (hips, waist, chest, knees, elbows), so the joints bend without gaps; the cloth, stripes and zip are painted on a canvas per driver */
+const runners=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',pipe:'#e8e4d8',patch:'#f2c230'},{o:'#e9e6dc',st:['#c8302a','#f6f4ee','#1f3a8a']},{o:'#1b2236',st:['#e0b23a'],patch:'#e8e4d8'},
+    {o:'#ddd0ae',j:'#b3241c'},{o:'#7fb8dc',gulf:1,patch:'#f4f1e8'},{o:'#d2641c',st:['#f4f1e8','#f4f1e8'],patch:'#1b2236'},{o:'#23533a',pipe:'#e8dfc0',patch:'#e8dfc0'}],
+    helmC=[0xe9e6dc,0xe6e1d0,0x1d3a8a,0xd8a423,0x171717,0xf0eee6,0x1a1a1a,0xb3241c],helmS=[0xb3241c,0x1d3a6a,0xc8302a,0x1a1a1a,0xe9e6dc,0x1d2f6a,0xe0661c,0xe9e6dc],
+    hairC=[0x3a2a1c,0x1a1410,0x8a6a40,0x2a1e14,0x5a3e22,0x4a3420,0x6b4a2a,0x2e2218],skinC=[0xd9a988,0xcf9c7c,0xe0b394,0xc68e6c,0xd6a584,0xd9a988,0xcb9674,0xdcae90],
+    SIZE=[[1,1],[1.035,.98],[.965,1.03],[1.015,1.06],[.985,.97],[1,1],[1.045,1.02],[.955,1]],
+    bootM=[std({color:0x161412,roughness:.55}),std({color:0x4a2e1c,roughness:.55})],soleM=std({color:0x0e0d0c,roughness:.9}),sockM=std({color:0xe8e4da,roughness:.9}),gloveM=[std({color:0x3a2416,roughness:.65}),std({color:0xcbbd9c,roughness:.75})],eyeM=std({color:0x1c1410,roughness:.5});
+  const put=(g,x,y,z,sx,sy,sz,rx,ry,rz)=>{g=g.index?g.toNonIndexed():g;g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy||1,sz||1)));return g;};
+  const ball=(r,x,y,z,sx,sy,sz,rx,ry,rz)=>put(new THREE.SphereGeometry(r,12,9),x,y,z,sx,sy,sz,rx,ry,rz),cap=(r,l,x,y,z,sx,sy,sz,rx,ry,rz)=>put(new THREE.CapsuleGeometry(r,l,3,8),x,y,z,sx,sy,sz,rx,ry,rz),box=(w,h,d,x,y,z,rx,ry,rz)=>put(new THREE.BoxGeometry(w,h,d),x,y,z,1,1,1,rx,ry,rz);
+  const mesh=(geos,m,par,x,y,z)=>{const o=new THREE.Mesh(mergeGeometries(geos),m);o.position.set(x||0,y||0,z||0);o.castShadow=true;par.add(o);return o;};
+  // a lofted tube: rings of [height, half width, half depth, forward offset], top to bottom; u runs round from the back (0) by the +x side (.25), the front (.5) and the -x side (.75)
+  const SEGS=16,loft=(R,dx,dy,weights)=>{const P=[],U=[],SI=[],SW=[],I=[],top=R[0][0],bot=R[R.length-1][0],n=SEGS+1;
+    for(const[y,rx,rz,zc=0]of R){const w=weights(y);for(let j=0;j<n;j++){const u=j/SEGS,f=u*Math.PI*2,s=Math.sin(f),c=Math.cos(f);P.push(dx+rx*Math.sign(s)*Math.abs(s)**.9,dy+y,zc-rz*Math.sign(c)*Math.abs(c)**.9);U.push(u,(y-bot)/(top-bot));SI.push(w[0],w[2],0,0);SW.push(w[1],1-w[1],0,0);}}
+    for(let k=0;k<R.length-1;k++)for(let j=0;j<SEGS;j++){const a=k*n+j+1,b=a+n,c=b-1,d=a-1;I.push(a,b,c,a,c,d);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4));g.setIndex(I);g.computeVertexNormals();
+    const N=g.attributes.normal,v=new THREE.Vector3(),w=new THREE.Vector3();for(let k=0;k<R.length;k++){const a=k*n,b=a+SEGS;v.fromBufferAttribute(N,a).add(w.fromBufferAttribute(N,b)).normalize();N.setXYZ(a,v.x,v.y,v.z);N.setXYZ(b,v.x,v.y,v.z);}return g;};
+  const TOR=[[.615,.004,.004],[.6,.062,.056],[.575,.125,.078],[.54,.188,.094],[.48,.207,.11],[.4,.19,.124,.006],[.31,.168,.118,.004],[.22,.143,.102],[.13,.138,.099],[.05,.157,.11],[-.03,.155,.108],[-.085,.105,.082],[-.1,.004,.004]],
+    LEG=[[.075,.004,.004],[.052,.062,.066],[0,.094,.098],[-.12,.09,.093],[-.28,.076,.079],[-.38,.067,.071],[-.44,.065,.069,.004],[-.5,.068,.07,-.004],[-.58,.07,.073,-.01],[-.7,.058,.061,-.004],[-.795,.054,.056],[-.815,.063,.064],[-.83,.05,.052],[-.835,.004,.004]],
+    ARM=[[.065,.004,.004],[.05,.046,.046],[.012,.069,.066],[-.08,.058,.058],[-.19,.05,.052],[-.28,.045,.046],[-.31,.046,.048,-.003],[-.37,.05,.051],[-.45,.043,.043],[-.535,.033,.033],[-.545,.038,.038],[-.565,.036,.036],[-.57,.004,.004]];
+  const blend=(y,lo,hi,a,b)=>{const t=clamp((y-lo)/(hi-lo),0,1);return[b,t*t*(3-2*t),a];};   // from bone a (below lo) to bone b (above hi)
+  const paint=(w,h,R,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),top=R[0][0],bot=R[R.length-1][0],Y=y=>(top-y)/(top-bot)*h,band=(y0,y1,col)=>{g.fillStyle=col;g.fillRect(0,Y(y0),w,Y(y1)-Y(y0));},line=(u,y0,y1,pw,col)=>{g.fillStyle=col;g.fillRect(u*w-pw/2,Y(y0),pw,Y(y1)-Y(y0));},rect=(u,y,pw,ph,col)=>{g.fillStyle=col;g.fillRect(u*w-pw/2,Y(y),pw,ph);};
+    let sd=w+h;const rn=()=>(sd=sd*16807%2147483647)/2147483647;draw({g,Y,band,line,rect,w,h});
+    for(let k=0;k<46;k++){const y=rn()*h,x=rn()*w;g.strokeStyle=rn()<.6?'rgba(0,0,0,.09)':'rgba(255,255,255,.08)';g.lineWidth=1+rn()*3;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+10+rn()*18,y+rn()*10-5,x+22+rn()*30,y+rn()*14-7);g.stroke();}   // creases in the cloth
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return std({map:t,roughness:.82});};
+  for(let i=0;i<8;i++){const st=STY[i],top=st.j||st.o,patch=st.patch||'#f2ede0';
+    const torM=paint(256,256,TOR,P=>{P.band(.615,-.1,st.o);if(st.j){P.band(.615,.065,st.j);P.band(.1,.065,'rgba(0,0,0,.3)');}else{P.band(.135,.1,'rgba(0,0,0,.32)');P.rect(.5,.137,12,11,'#b8b6ae');}
+      P.line(.5,.59,st.j?.07:-.03,3,'#d8d6ce');P.line(.25,.44,-.05,2,'rgba(0,0,0,.28)');P.line(.75,.44,-.05,2,'rgba(0,0,0,.28)');P.band(.615,.575,'rgba(0,0,0,.18)');
+      P.rect(.43,.43,19,13,patch);P.rect(.43,.375,22,6,'#c8302a');P.rect(.57,.43,17,17,patch);P.rect(.57,.415,11,7,'#1d3a6a');
+      if(st.st)st.st.forEach((c,k)=>P.line(.57+k*.021,.37,.15,5,c));if(st.gulf){P.line(.385,.6,-.05,11,'#e8701c');P.line(.337,.6,-.05,11,'#16213f');P.rect(.59,.34,26,12,'#e8701c');}
+      if(st.pipe){P.line(.31,.56,.14,3,st.pipe);P.line(.69,.56,.14,3,st.pipe);}P.rect(0,.45,70,15,patch);P.rect(1,.45,70,15,patch);});
+    const legM=paint(96,256,LEG,P=>{P.band(.075,-.835,st.o);P.line(.5,0,-.8,1,'rgba(0,0,0,.2)');P.band(-.79,-.815,'rgba(0,0,0,.3)');if(st.pipe)for(const u of[.25,.75])P.line(u,.06,-.8,4,st.pipe);if(st.gulf)for(const u of[.25,.75]){P.line(u-.035,.06,-.8,5,'#e8701c');P.line(u+.035,.06,-.8,5,'#16213f');}});
+    const armM=paint(96,256,ARM,P=>{P.band(.065,-.57,top);P.band(-.535,-.57,'rgba(0,0,0,.35)');if(st.pipe)for(const u of[.25,.75])P.line(u,.05,-.53,4,st.pipe);if(st.gulf)for(const u of[.25,.75])P.rect(u,-.1,30,20,'#e8701c');else for(const u of[.25,.75])P.rect(u,-.09,22,15,patch);});
+    const skinM=std({color:skinC[i],roughness:.75}),hairM=std({color:hairC[i],roughness:.9}),g=new THREE.Group(),bone=(x,y,z,par)=>{const b=new THREE.Bone();b.position.set(x,y,z);par.add(b);return b;};
+    const pel=bone(0,.92,0,g),tor=bone(0,.92,0,g),chest=bone(0,.24,0,tor),skins=[];
+    const skin=(geo,m,bones)=>{const o=new THREE.SkinnedMesh(geo,m);o.castShadow=true;o.frustumCulled=false;g.add(o);skins.push([o,bones]);return o;};
+    skin(loft(TOR,0,.92,y=>y<.17?blend(y,-.02,.17,0,1):blend(y,.19,.36,1,2)),torM,[pel,tor,chest]);
+    const hand=(sh,s)=>{const el=sh.el,hn=bone(0,-.275,0,el),m=gloveM[i%2],G=[ball(.034,0,-.025,0,.68,1.15,.98),cap(.0125,.045,s*-.004,-.073,.025,1,1,1,0,0,s*-.12),cap(.0125,.052,s*-.005,-.078,.005,1,1,1,0,0,s*-.14),cap(.0122,.047,s*-.005,-.075,-.015,1,1,1,0,0,s*-.14),cap(.0112,.035,s*-.004,-.067,-.032,1,1,1,0,0,s*-.12),cap(.0135,.036,s*-.012,-.038,.038,1,1,1,-.65,0,s*-.15)];mesh(G,m,hn);sh.hd=hn;};
+    const leg=x=>{const th=bone(x,.92,0,g),kn=bone(0,-.44,0,th),ft=bone(0,-.4,0,kn);skin(loft(LEG,x,.92,y=>blend(y,-.52,-.36,1,0)),legM,[th,kn]);
+      mesh([put(new THREE.CylinderGeometry(.043,.043,.075,10),0,.015,0)],sockM,ft);mesh([put(new THREE.CylinderGeometry(.052,.05,.07,10),0,-.025,0),cap(.05,.11,0,-.047,.045,1.02,1,.78,Math.PI/2),ball(.05,0,-.045,-.012,1.02,.9,1)],bootM[(i>>1)%2],ft);mesh([box(.098,.014,.235,0,-.073,.038)],soleM,ft);th.kn=kn;th.ft=ft;return th;};
+    const arm=x=>{const sh=bone(x,.26,0,chest),el=bone(0,-.3,0,sh);sh.el=el;skin(loft(ARM,x,1.42,y=>blend(y,-.37,-.23,1,0)),armM,[sh,el]);hand(sh,Math.sign(x));return sh;};
+    g.legs=[leg(-.092),leg(.092)];g.arms=[arm(-.212),arm(.212)];   // [0] the driver's right, [1] the left
+    mesh([put(new THREE.CylinderGeometry(.047,.056,.11,12),0,.385,-.004)],skinM,chest);mesh([put(new THREE.CylinderGeometry(.059,.072,.052,14,1,true),0,.365,0,1,1,.92)],std({color:top,roughness:.85,side:THREE.DoubleSide}),chest);
+    const hd=bone(0,.42,0,chest);
+    mesh([ball(.093,0,.108,-.004,.95,1.1,1.03),ball(.064,0,.062,.022,1,.82,1.02),put(new THREE.ConeGeometry(.017,.046,8),0,.094,.098,1,1,1,-.2),ball(.021,-.088,.098,-.008,.45,1.15,.8),ball(.021,.088,.098,-.008,.45,1.15,.8),box(.04,.007,.012,0,.054,.083)],skinM,hd);
+    mesh([ball(.0075,-.031,.119,.083,1.2,.8,.6),ball(.0075,.031,.119,.083,1.2,.8,.6)],eyeM,hd);
+    const hr=[put(new THREE.SphereGeometry(.103,14,9,0,Math.PI*2,0,1.15),0,.12,-.012,1,1.1,1.06,-.42),ball(.082,0,.098,-.034,1.07,1.08,.86),box(.036,.007,.01,-.031,.137,.088,0,.18,.07),box(.036,.007,.01,.031,.137,.088,0,-.18,-.07),box(.012,.05,.022,-.087,.097,.025),box(.012,.05,.022,.087,.097,.025)];
+    if(i%3===1)hr.push(cap(.007,.038,0,.069,.09,1,1,1,0,0,Math.PI/2));if(i%4===2)hr.push(ball(.06,0,.056,-.06,1.25,.8,.8));mesh(hr,hairM,hd);
+    const hm=new THREE.Group(),hmM=std({color:helmC[i],roughness:.25,side:THREE.DoubleSide});mesh([put(new THREE.SphereGeometry(.133,18,13,Math.PI/2+.55,Math.PI*2-1.1,0,2.25),0,0,0)],hmM,hm);
+    mesh([put(new THREE.TorusGeometry(.1345,.008,5,28,Math.PI*1.12),0,0,0,1,1,1,0,Math.PI/2,-.06)],std({color:helmS[i],roughness:.3}),hm);mesh([box(.15,.01,.062,0,.058,.128,-.22),box(.012,.1,.008,-.104,-.075,.045,0,0,.32),box(.012,.1,.008,.104,-.075,.045,0,0,-.32)],bootM[0],hm);
+    g.updateMatrixWorld(true);for(const[o,bones]of skins)o.bind(new THREE.Skeleton(bones));
+    g.tor=tor;g.chest=chest;g.head=hd;g.helm=hm;g.size=new THREE.Vector3(SIZE[i][0]*SIZE[i][1],SIZE[i][0],SIZE[i][0]*SIZE[i][1]);
+    g.J=[tor,chest,hd,...g.legs.flatMap(l=>[l,l.kn,l.ft]),...g.arms.flatMap(a=>[a,a.el])];g.last=new Float32Array(g.J.length*3);g.from=new Float32Array(g.J.length*3);g.key='';g.bt=1;
+    helmHand(g);g.visible=false;scene.add(g);runners.push(g);}}
 // Le Mans only: gendarmes among the people at the fences and in the pits (pale-blue shirt, dark tie, white gloves, dark kepi with a gold band, as in the 1970 photos),
 // and press photographers wandering along the edge of the track, stopping to raise their cameras and fire a flash. Some of each stroll, some stand. (FOLK, folkTick)
 const FOLK=[];if(!DRIVE){const capG=new THREE.CapsuleGeometry(1,1,3,8),sph=new THREE.SphereGeometry(1,10,8),boxG=new THREE.BoxGeometry(1,1,1),cylG=new THREE.CylinderGeometry(1,1,1,12);
@@ -4417,7 +4455,7 @@ function sfxBlip(cy){if(!AC)return;const t=AC.currentTime+.02,f=r=>r/60*cy*.5;if
 // the Le Mans title camera: low and close beside the chosen car like a period grid photo, gliding along the echelon to the next one; the player's driver stands by his car; the start-up blip and its exhaust smoke
 function walkCam(rdt){const k=1-Math.exp(-rdt*1.7),c=hero;c.localToWorld(V.set(-2.3,.78+Math.sin(tm*.3)*.04,7));c.localToWorld(V2.set(-.55,.55,0));
   if(!G.wk){G.wk=1;camP.copy(V);look.copy(V2);}else{camP.lerp(V,k);look.lerp(V2,Math.min(1,k*1.4));}camera.position.copy(camP);camera.fov=lerp(camera.fov,36,.1);hero.canopy.visible=true;interior.visible=false;
-  const r=runners[5];r.visible=true;r.scale.setScalar(1);c.localToWorld(r.position.set(-1.45,0,.75));r.position.y=c.position.y;r.rotation.y=c.rotation.y-.55+Math.sin(tm*.35)*.12;if(r.hOn)helmHand(r);r.position.y+=poseIdle(r,5,.5)-.92;
+  const r=runners[5];r.visible=true;r.scale.copy(r.size);c.localToWorld(r.position.set(-1.45,0,.75));r.position.y=c.position.y;r.rotation.y=c.rotation.y-.55+Math.sin(tm*.35)*.12;if(r.hOn)helmHand(r);r.position.y+=(poseIdle(r,5,.5)-.92)*r.size.y;
   if(G.blipAt&&tm>=G.blipAt){G.blipAt=0;sfxBlip((ENG[G.model]||[0,6])[1]);G.puffB=tm+.6;G.puffT=tm+2.4;}
   if(G.puffT&&tm>G.puffB&&tm<G.puffT){const u=tm-G.puffB,big=u<.3||(u>.3&&u<.75);if(Math.random()<rdt*(big?45:9)){const zr=c.M.zR!=null?c.M.zR:-2,fx=Math.sin(c.rotation.y),fz=Math.cos(c.rotation.y),sp=R(.8,big?2.6:1.2);c.localToWorld(V.set(R(-.3,.3),.28,zr-.2));
     puff(V,-fx*sp+R(-.3,.3),R(.25,.8),-fz*sp+R(-.3,.3),.3,big?1.9:1.2,R(1,1.8),big?.42:.26,u<.3?0x6f6d6b:0xb9bcc4);}}}
@@ -8577,7 +8615,8 @@ function folkTick(rdt){const cp=camera.position;
         const fl=g.cam.fl.material;fl.opacity=Math.max(0,fl.opacity-rdt*9);g.cam.fl.scale.setScalar(.12+fl.opacity*.25);}
       else g.arms[0].rotation.x=g.arms[1].rotation.x=.25;}   // hands behind the back
     if(f.st===0&&f.snap)g.arms[0].rotation.z=g.arms[1].rotation.z=0;}}
-// Doors: the body and canopy triangles over the driver's door are copied into a hinged panel in the car's own livery; a dark copy covers the opening while it is open. 917s and the 512 swing forward and up taking part of the roof, the others swing out on a front hinge
+// Doors: the body and canopy triangles over the driver's door (on the right: these cars are right-hand drive) are copied into a hinged panel in the car's own livery; a dark copy covers the opening while it is open. Each opens as the real car's does:
+// the 917s' dihedral doors pivot forward, up and out, taking part of the roof; the 512 S door is hinged straight across its front and lifts forward and up; the GT40's swings out on an upright front hinge with its cut of the roof; the others swing out on a front hinge
 const DOORHOLE=std({color:0x0b0b0c,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),DOORIN=std({color:0x1d1d1f,roughness:.8,side:THREE.BackSide});
 function doorGeo(car,fly){const M=car.M;if(M._door!==undefined)return M._door;M._door=null;const can=car.canopy;can.updateMatrix();
   const bb=new THREE.Box3().setFromBufferAttribute(M.geo.attributes.position),hw=Math.max(-bb.min.x,bb.max.x),cb=new THREE.Box3().setFromBufferAttribute(can.geometry.attributes.position).applyMatrix4(can.matrix),cw=Math.max(-cb.min.x,cb.max.x),z0=-.22,z1=.8;
@@ -8586,45 +8625,85 @@ function doorGeo(car,fly){const M=car.M;if(M._door!==undefined)return M._door;M.
       if(!test((v[0].x+v[1].x+v[2].x)/3,(v[0].y+v[1].y+v[2].y)/3,(v[0].z+v[1].z+v[2].z)/3))continue;
       for(let j=0;j<3;j++){P.push(v[j].x,v[j].y,v[j].z);if(n){w.fromBufferAttribute(n,q[j]);if(nm)w.applyMatrix3(nm).normalize();N.push(w.x,w.y,w.z);}if(uv)U.push(uv.getX(q[j]),uv.getY(q[j]));if(cl)CL.push(cl.getX(q[j]),cl.getY(q[j]),cl.getZ(q[j]));}}
     if(!P.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));if(N.length)g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));else g.computeVertexNormals();if(U.length)g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(CL.length)g.setAttribute('color',new THREE.Float32BufferAttribute(CL,3));return g;};
-  const b=take(M.geo,null,(x,y,z)=>x<-hw*.6&&y>.33&&z>z0&&z<z1),c=take(can.geometry,can.matrix,(x,y,z)=>x<(fly?-.1:-cw*.62)&&y>.3&&z>z0&&z<z1);if(!b)return null;
+  const b=take(M.geo,null,(x,y,z)=>x<-hw*.6&&y>.33&&z>z0&&z<z1),c=take(can.geometry,can.matrix,(x,y,z)=>x<(fly===3?-cw*.22:fly?-.1:-cw*.62)&&y>.3&&z>z0&&z<z1);if(!b)return null;
   const h=new THREE.Box3().setFromBufferAttribute(b.attributes.position);if(c)h.union(new THREE.Box3().setFromBufferAttribute(c.attributes.position));
-  const hp=new THREE.Vector3(fly?(h.min.x+h.max.x)/2:h.min.x+.04,fly?h.max.y-.04:(h.min.y+h.max.y)/2,h.max.z);for(const g of[b,c])if(g)g.translate(-hp.x,-hp.y,-hp.z);return M._door={b,c,hp};}
+  const up=fly===1||fly===2,hp=new THREE.Vector3(fly===1?h.max.x-.08:fly===2?(h.min.x+h.max.x)/2:h.min.x+.04,up?h.max.y-(fly===2?.12:.04):(h.min.y+h.max.y)/2,h.max.z);for(const g of[b,c])if(g)g.translate(-hp.x,-hp.y,-hp.z);return M._door={b,c,hp};}
 function carDoor(car){if(car.door!==undefined)return car.door;car.door=null;const o=car.o;if(!o||!car.M||!car.M.geo||!car.body||!car.body.visible||!car.canopy||car.canopy.scale.x<.01)return null;
-  const fly=IS917[o.model]?1:o.model==='f512'?2:0,D=doorGeo(car,fly);if(!D)return null;
+  const fly=IS917[o.model]?1:o.model==='f512'?2:o.model==='gt40'?3:0,D=doorGeo(car,fly);if(!D)return null;
   const po=m=>{m=m.clone();m.side=THREE.FrontSide;m.polygonOffset=true;m.polygonOffsetFactor=m.polygonOffsetUnits=-4;return m;},piv=new THREE.Group(),hole=new THREE.Group();piv.position.copy(D.hp);hole.position.copy(D.hp);piv.rotation.order='YXZ';
   for(const[g,m]of[[D.b,car.body.material],[D.c,car.canopy.material]])if(g){piv.add(new THREE.Mesh(g,po(m)),new THREE.Mesh(g,DOORIN));hole.add(new THREE.Mesh(g,DOORHOLE));}
   piv.visible=hole.visible=false;car.add(piv,hole);return car.door={piv,hole,fly};}
 function setDoor(car,a){const d=carDoor(car);if(!d)return;d.piv.visible=d.hole.visible=a>.003;if(a<=.003)return;const e=a*a*(3-2*a);
-  if(d.fly===1)d.piv.rotation.set(e*1.0,e*.55,0);else if(d.fly===2)d.piv.rotation.set(e*1.2,e*.3,0);else d.piv.rotation.set(0,e*1.15,0);}
+  if(d.fly===1)d.piv.rotation.set(e*.95,e*.42,-e*.28);else if(d.fly===2)d.piv.rotation.set(e*1.2,e*.06,0);else d.piv.rotation.set(0,e*1.12,0);}
 function sfxDoor(v,open){if(!AC||v<.04)return;const t=AC.currentTime;if(open){hit(t,.05,.12*v,2800,'bandpass',master);return;}hit(t,.18,.6*v,380,'lowpass',master);tone('sine',92,t,.2,.4*v,master,{to:48});hit(t+.015,.05,.2*v,2400,'bandpass',master);}
 const RD=[0,.05,.025,.07,.04,.1,.015,.06],RA=[.54,.58,.5,.6,.64,.56,.52,.57],RV=new THREE.Vector3();   /* each driver's reaction delay, and the share of the time he takes to reach his car; driver 4 stumbles */
-function legPose(l,a,b){l.rotation.x=a;l.kn.rotation.x=b;return .44*Math.cos(a)+.48*Math.cos(a+b);}
-function helmHand(r){r.arms[1].hd.add(r.helm);r.helm.position.set(0,-.13,.05);r.helm.rotation.set(.5,0,0);r.hOn=0;}
-// standing on the grid with the helmet in one hand: weight shifting from leg to leg, looking around, now and then a glance up the grid toward the flag
-function poseIdle(r,i,fy){const s1=Math.sin(tm*.55+i*1.7),a1=Math.abs(s1),[L,Rl]=r.legs,[AL,AR]=r.arms;L.rotation.z=.06+.03*s1;Rl.rotation.z=-.06+.03*s1;
-  const d=Math.max(legPose(s1>0?Rl:L,-.12*a1,.28*a1),legPose(s1>0?L:Rl,0,0));r.tor.rotation.set(.03,0,-.04*s1);
-  let lk=.5*Math.sin(tm*.29+i*2.3)+.2*Math.sin(tm*.71+i);const q=(tm*.12+i*.37)%1;if(q<.2)lk=lerp(lk,fy,Math.sin(Math.PI*q/.2));r.head.rotation.set(-.05+.05*Math.sin(tm*.4+i),clamp(lk,-1.3,1.3),0);
-  AR.rotation.set(.08,0,.12);AR.el.rotation.x=-.2;if(i%3===0){AL.rotation.set(.25,0,-.6);AL.el.rotation.x=-1.6;}else{AL.rotation.set(-.12+.05*Math.sin(tm*.5+i),0,-.06);AL.el.rotation.x=-.45;}return d;}
-function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r,i)=>{const e=ents[i];if(!e){r.visible=false;return;}r.visible=k<1;const car=e.car,cp=car.position,hy=car.rotation.y,[L,Rl]=r.legs,[AL,AR]=r.arms,tor=r.tor,hd=r.head;
-    /* each driver waits some 4 m behind his own car, reacts at his own moment, pulls his helmet on as he sprints up the driver's side, the door swings open as he arrives, he climbs in over the sill and slams it */
-    const ra=RA[i],kk=stand?0:clamp((k-RD[i])/(.97-RD[i]),0,1),u=clamp(kk/ra,0,1),c=clamp((kk-ra)/(.95-ra),0,1);let da=0,dep=.92,bob=0;
-    car.localToWorld(V.set(-1.3,0,.25));at(e.s-4.2,e.lat+.6,0,V2);r.scale.setScalar(1);if(stand&&r.hOn)helmHand(r);
-    if(c<=0){let f=u*u*(3-2*u),yaw=Math.atan2(V.x-V2.x,V.z-V2.z);
+/* no two run alike: hip swing, stride length (m), forward lean, arm swing, elbow bend, elbows out, heel kick, bounce, shoulder twist, how wide of the straight line (m), when the helmet goes on (0 setting off .. 1 at the car), one-handed */
+const GAIT=[[.88,2.7,.3,.9,1.4,.12,1.35,.055,.16,.25,.03,0],[.72,2.3,.18,.65,1.7,.2,1.05,.035,.1,-.2,.14,0],[.98,3,.4,1.05,1.2,.1,1.55,.065,.2,.1,.84,0],[.66,2.1,.14,.5,1.15,.3,.85,.075,.24,.4,.07,1],
+  [.8,2.5,.34,.8,1.55,.24,1.2,.05,.14,-.35,.2,0],[.9,2.8,.24,.85,1.45,.14,1.4,.045,.15,.05,.06,0],[.84,2.6,.46,.72,1.05,.16,1.15,.03,.08,-.1,.8,1],[1,2.45,.2,1,1.8,.18,1.65,.08,.22,.3,.1,0]];
+function legPose(l,a,b,flat=1){l.rotation.x=a;l.kn.rotation.x=b;l.ft.rotation.x=-(a+b)*flat;return .44*Math.cos(a)+.48*Math.cos(a+b);}
+function armPose(a,x,z,el,elz=0){a.rotation.set(x,0,z);a.el.rotation.set(el,0,elz);}
+function armMix(a,w,x,z,el){a.rotation.x=lerp(a.rotation.x,x,w);a.rotation.z=lerp(a.rotation.z,z,w);a.el.rotation.x=lerp(a.el.rotation.x,el,w);a.el.rotation.z*=1-w;}
+function zeroPose(r){for(const j of r.J)j.rotation.set(0,0,0);}
+// when a driver goes from standing to running, or from running to climbing in, the joints ease across instead of snapping
+function easePose(r,key,rdt){if(r.key!==key){r.from.set(r.last);r.bt=r.key?0:1;r.key=key;}
+  if(r.bt<1){r.bt=Math.min(1,r.bt+rdt/.3);const w=r.bt*r.bt*(3-2*r.bt);r.J.forEach((j,k)=>j.rotation.set(lerp(r.from[k*3],j.rotation.x,w),lerp(r.from[k*3+1],j.rotation.y,w),lerp(r.from[k*3+2],j.rotation.z,w)));}
+  r.J.forEach((j,k)=>{r.last[k*3]=j.rotation.x;r.last[k*3+1]=j.rotation.y;r.last[k*3+2]=j.rotation.z;});}
+function helmHand(r){r.arms[1].hd.add(r.helm);r.helm.position.set(.02,-.17,.03);r.helm.rotation.set(.5,0,0);r.hOn=0;}
+// a gesture that comes round every so often: 0 most of the time, rising to 1 and back over `len` of each period
+function now_and_then(period,len,ph){const q=(tm/period+ph)%1;return q<len?Math.sqrt(Math.sin(Math.PI*q/len)):0;}
+// standing on the grid with the helmet in the left hand: breathing, weight shifting from leg to leg, looking about, a glance up the grid toward the flag, and each with his own habits
+function poseIdle(r,i,fy){zeroPose(r);const s1=Math.sin(tm*(.45+.05*(i%4))+i*1.7),a1=Math.abs(s1),[L,Rl]=r.legs,[aR,aL]=r.arms,br=Math.sin(tm*(1.5+.1*(i%3))+i);
+  const bounce=i===4?now_and_then(9,.3,.2)*Math.abs(Math.sin(tm*6.5)):0,squat=i===7?now_and_then(11,.28,.55):0,bend=.1*bounce+.55*squat;
+  const bent=s1>0?L:Rl,straight=s1>0?Rl:L,d=Math.max(legPose(bent,-.12*a1-bend,.28*a1+2*bend),legPose(straight,-bend,2*bend));L.rotation.z=-.06-.03*s1;Rl.rotation.z=.06-.03*s1;
+  r.tor.rotation.set(.02+.3*squat,0,.045*s1);r.chest.rotation.set(.018*br-.01,.07*Math.sin(tm*.33+i*3),-.025*s1);
+  let lk=.5*Math.sin(tm*.29+i*2.3)+.2*Math.sin(tm*.71+i);const q=(tm*.12+i*.37)%1;if(q<.2)lk=lerp(lk,fy,Math.sin(Math.PI*q/.2));r.head.rotation.set(-.04+.05*Math.sin(tm*.4+i)-.2*squat,clamp(lk,-1.2,1.2),.03*Math.sin(tm*.23+i*5));
+  armPose(aR,-.04+.03*br,-.13,-.24);armPose(aL,-.06+.035*Math.sin(tm*.5+i),.17,-.28);
+  if(i===0){armPose(aR,.35,-.72,-.55,1.25);}   // hand on hip
+  else if(i===1||i===6){armPose(aL,.06,.34,-1.35);if(i===6){const w=now_and_then(10,.3,.1);armMix(aR,w,-2.45,-.35,-2.15);r.head.rotation.x-=.15*w;}}   // helmet held against the hip; a hand through the hair
+  else if(i===2){const w=now_and_then(7,.45,.3);armMix(aR,w,-.5,.2,-1.55+.12*Math.sin(tm*9));armMix(aL,w,-.45,-.16,-1.5);r.head.rotation.x+=.3*w;r.head.rotation.y*=1-w;}   // working his gloves tighter
+  else if(i===3){const w=now_and_then(8,.35,.65),sh=Math.sin(tm*11);armMix(aR,w,.16*sh,-.32,-.35-.25*sh);r.chest.rotation.x-=.1*w;r.head.rotation.z+=.25*w*Math.sin(tm*3);}   // shaking out an arm
+  else if(i===4){armMix(aR,bounce,-.2,-.25,-.8);}
+  else if(i===5){const w=now_and_then(13,.2,.5);armMix(aR,w,-1.9,.12,-2);r.head.rotation.x+=.12*w;}   // a hand across the brow
+  else if(i===7){armMix(aR,squat,-.75,-.1,-.2);}
+  return d;}
+function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r,i)=>{const e=ents[i];if(!e){r.visible=false;return;}r.visible=k<1;const car=e.car,cp=car.position,hy=car.rotation.y,[L,Rl]=r.legs,[aR,aL]=r.arms,tor=r.tor,ch=r.chest,hd=r.head,Q=GAIT[i],sz=r.size.y;
+    /* each driver waits some 4 m behind his own car, reacts at his own moment, runs up the car's right side (they are right-hand drive), pulls his helmet on in his own way, opens the door as it opens on that car, climbs in over the sill and shuts it */
+    const ra=RA[i],kk=stand?0:clamp((k-RD[i])/(.97-RD[i]),0,1),u=clamp(kk/ra,0,1),c=clamp((kk-ra)/(.95-ra),0,1),door=carDoor(car),kind=door?door.fly:0,up=kind===1||kind===2;let da=0,dep=.92,bob=0,key='idle';
+    const az=up?.25:-.08;car.localToWorld(V.set(-1.3,0,az));at(e.s-4.2,e.lat+.6,0,V2);const runYaw=Math.atan2(V.x-V2.x,V.z-V2.z);r.scale.copy(r.size);if(stand&&r.hOn)helmHand(r);
+    const q=u+c,dq=q-Q[10],don=dq>0&&dq<.3?Math.sin(Math.PI*dq/.3):0;
+    if(c<=0){let f=u*u*(3-2*u),yaw=runYaw;
       if(kk<=0){if(stand)yaw+=Math.sin(tm*.4+i*2)*.3;dep=poseIdle(r,i,Math.atan2(Math.sin(hy-yaw+.5),Math.cos(hy-yaw+.5)));}
-      else{const sb=i===4?Math.max(0,Math.sin(Math.PI*clamp((u-.3)/.18,0,1))):0;f-=.05*sb;
-        const amp=Math.min(1,6*u*(1-u)*1.3),p=f*V2.distanceTo(V)/2.6*Math.PI*2+i,sp=Math.sin(p),cs=Math.cos(p);L.rotation.z=Rl.rotation.z=0;
-        dep=Math.max(legPose(L,-.85*amp*sp-.1*amp,amp*(.25+1.25*Math.max(0,cs))+.6*sb),legPose(Rl,.85*amp*sp-.1*amp,amp*(.25+1.25*Math.max(0,-cs))));
-        tor.rotation.set(.28*amp+.55*sb,0,.15*sb);hd.rotation.set(-.2*amp-.3*sb,0,0);AL.rotation.set(.85*amp*sp,0,-.9*sb);AR.rotation.set(-.85*amp*sp,0,.7*sb);AL.el.rotation.x=AR.el.rotation.x=-.15-1.4*amp;
-        if(u<.32){const w=Math.sin(Math.PI*Math.min(1,u/.28));AR.rotation.x=lerp(AR.rotation.x,-2.6,w);AR.el.rotation.x=lerp(AR.el.rotation.x,-1.7,w);AL.rotation.x=lerp(AL.rotation.x,-2.2,w*.6);AL.el.rotation.x=lerp(AL.el.rotation.x,-1.8,w*.6);}
-        bob=.05*amp*Math.abs(sp);da=clamp((u-.8)/.2,0,1);}
-      r.position.lerpVectors(V2,V,f);r.position.y+=dep-.92+bob;r.rotation.y=yaw;}
-    else{const c1=clamp(c/.4,0,1),c2=clamp((c-.4)/.35,0,1),e2=c2*c2*(3-2*c2),c3=clamp((c-.7)/.3,0,1);L.rotation.z=Rl.rotation.z=0;   /* a leg over the sill, swing round and drop into the seat */
-      legPose(L,lerp(-1.9*Math.sin(Math.PI*.5*c1),-1.5,e2),lerp(1.8*c1,.4,e2));legPose(Rl,lerp(0,-1.5,e2),lerp(.15*c1,.4,e2));tor.rotation.set(lerp(.35*c1,-.3,c3),0,0);hd.rotation.set(lerp(-.1,.15,c3),0,0);
-      AL.rotation.set(lerp(-1.3*c1,-1.15,c3),0,0);AR.rotation.set(lerp(-1.3*c1,-1.15,c3),0,0);AL.el.rotation.x=AR.el.rotation.x=lerp(-.4,-.55,c3);
-      car.localToWorld(r.position.set(lerp(lerp(-1.3,-.85,c1),-.26,e2),.08*Math.sin(Math.PI*c1)-.7*e2,lerp(.25,.15,e2)));r.rotation.y=hy+Math.PI/2*(1-e2);da=c<.8?1:Math.max(0,1-((c-.8)/.13)**2);}
-    if(!stand&&(u>=.16||c>0)&&!r.hOn){r.updateMatrixWorld(true);hd.attach(r.helm);r.hOn=1;}
-    if(r.hOn){const s=u>=.34||c>0?1:Math.min(1,rdt*14);r.helm.position.lerp(RV.set(0,.115,0),s);r.helm.rotation.x*=1-s;r.helm.rotation.y*=1-s;r.helm.rotation.z*=1-s;}
-    const pa=car.dA||0,sv=clamp(14/camera.position.distanceTo(cp),0,1);if(pa<=0&&da>0)sfxDoor(sv,1);else if(pa>.04&&da<=0&&c>.8)sfxDoor(sv);car.dA=da;setDoor(car,da);
+      else{key='run';zeroPose(r);const sb=i===4?Math.max(0,Math.sin(Math.PI*clamp((u-.3)/.18,0,1))):0;f-=.05*sb;
+        const amp=Math.min(1,6*u*(1-u)*1.3),p=f*V2.distanceTo(V)/Q[1]*Math.PI*2+i*1.3,sp=Math.sin(p),cs=Math.cos(p),A=Q[0]*amp;
+        const stride=(l,s)=>legPose(l,-A*s*sp-.12*amp,amp*(.22+Q[6]*Math.max(0,s*cs)**1.3+.12*Math.max(0,-s*cs))+.6*sb,.55-.3*Math.max(0,s*cs));
+        dep=Math.max(stride(L,1),stride(Rl,-1));L.rotation.z=-.025;Rl.rotation.z=.025;
+        tor.rotation.set(Q[2]*amp+.55*sb,-.45*Q[8]*sp*amp,.05*cs*amp+.15*sb);ch.rotation.set(.07*amp+.03*amp*Math.cos(2*p),Q[8]*1.35*sp*amp,-.03*cs*amp);
+        hd.rotation.set(-Q[2]*.75*amp-.3*sb,-Q[8]*.8*sp*amp+.16*amp*Math.sin(u*9+i*2),0);
+        const sw=(a,s,m,carry)=>{const x=Q[3]*amp*s*sp*m;armPose(a,x-.05-.1*carry*amp,(s>0?-1:1)*(Q[5]+.9*sb),-.2-Q[4]*amp*(carry?.6:1)+.35*amp*Math.max(0,x));};sw(aR,1,1,0);sw(aL,-1,r.hOn?1:.45,r.hOn?0:1);
+        L.rotation.z-=.08*sb;bob=Q[7]*amp*Math.abs(cs);r.position.set(0,0,0);
+        da=clamp((u-.8)/.2,0,1);if(da>0){const w=Math.sin(Math.PI*Math.min(1,da*.9));if(up)armMix(aR,w,-1.1-1.5*da,.15,-.35);else armMix(aR,w,-1.15+.4*da,-.2-.5*da,-.35-.7*da);tor.rotation.x+=.15*w;}}   // a hand to the door: up it goes, or out it swings
+      r.position.lerpVectors(V2,V,f);const bow=Q[9]*Math.sin(Math.PI*f)*(kk>0?1:0);r.position.x+=Math.cos(runYaw)*bow;r.position.z-=Math.sin(runYaw)*bow;r.position.y+=(dep-.92)*sz+bob;r.rotation.y=yaw+(kk>0?Math.atan(Q[9]*Math.PI*Math.cos(Math.PI*f)/Math.max(2,V2.distanceTo(V))):0);}
+    else{key='climb';zeroPose(r);const c1=clamp(c/.4,0,1),e1=c1*c1*(3-2*c1),c2=clamp((c-.4)/.35,0,1),e2=c2*c2*(3-2*c2),c3=clamp((c-.7)/.3,0,1);
+      if(up){   /* 917 and 512: the door is overhead; he steps over the sill with the left leg, ducks under the door, folds down into the seat, then reaches up and pulls it shut */
+        legPose(Rl,lerp(-1.75*e1,-1.5,e2),lerp(1.75*e1,.4,e2),.5);Rl.rotation.z=.38*Math.sin(Math.PI*c1*.85)*(1-e2);legPose(L,lerp(.08*e1,-1.5,e2),lerp(.35*e1,.4,e2),.6);
+        tor.rotation.set(lerp(.4*e1,-.3,c3),0,-.2*e1*(1-e2));ch.rotation.set(lerp(.22*e1,0,c3),0,0);hd.rotation.set(lerp(.2*e1,.12,c3),-.25*e1*(1-e2),0);
+        armPose(aR,-2.5*e1,-.2*e1,-.35);armPose(aL,-.95*e1,.4*e1,-.5);}
+      else{   /* GT40 (and other front-hinged doors, which swing out): he sits down on the wide sill, holding the door, swings both legs over into the footwell, slides across and pulls the door in */
+        const lift=clamp((c-.28)/.32,0,1);legPose(Rl,lerp(lerp(-1.25*e1,-2.05,lift),-1.5,e2),lerp(lerp(1.35*e1,1.7,lift),.4,e2),.55);legPose(L,lerp(lerp(-1.25*e1,-1.9,clamp(lift*1.5-.5,0,1)),-1.5,e2),lerp(1.35*e1,.4,e2),.55);Rl.rotation.z=.25*Math.sin(Math.PI*lift);
+        tor.rotation.set(lerp(.5*Math.sin(Math.PI*c1*.75),-.3,c3),0,0);ch.rotation.set(.12*e1*(1-c3),0,0);hd.rotation.set(lerp(.22*e1,.12,c3),-.2*e1*(1-e2),0);
+        armPose(aR,-1.05*e1,-.72*e1,-.4);armPose(aL,-.55*e1,.5*e1,-.75);}
+      const shut=clamp((c-.66)/.14,0,1),w=Math.sin(Math.PI*clamp((c-.62)/.28,0,1));
+      for(const[a,s]of[[aR,-1],[aL,1]]){a.rotation.x=lerp(a.rotation.x,-1.15,c3);a.rotation.z=lerp(a.rotation.z,-s*.05,c3);a.el.rotation.x=lerp(a.el.rotation.x,-.6,c3);}
+      if(door){if(up)armMix(aR,w,-2.75+1.35*shut,-.35,-.25-.9*shut);else armMix(aR,w,-.85,-1.25+1*shut,-.2-1.1*shut);}
+      const sill=up?.08*Math.sin(Math.PI*c1):-.3*e1;
+      car.localToWorld(r.position.set(lerp(lerp(-1.3,up?-.9:-.84,e1),-.26,e2),lerp(sill,(up?-.77:-.85)-(sz-1)*.9,e2),lerp(az,.12,e2)));
+      const turn=Math.atan2(Math.sin(runYaw-hy),Math.cos(runYaw-hy)),inYaw=up?.75:-.55;   /* stepping in, he is half turned to the car; sitting on the sill, half turned away from it */
+      r.rotation.y=hy+lerp(lerp(turn,inYaw,e1),0,e2);da=c<.66?1:Math.max(0,1-((c-.66)/.14)**2);}
+    if(don>0){const a2=Q[11];armMix(aL,don,-2.5,a2?.05:-.12,-1.85);armMix(aR,don*(a2?.7:1),a2?-1.25:-2.5,a2?.25:.12,a2?-2.1:-1.85);hd.rotation.x+=.18*don;}
+    easePose(r,key,rdt);
+    if(!stand&&dq>=.15&&!r.hOn){r.updateMatrixWorld(true);hd.attach(r.helm);r.hOn=1;}
+    if(r.hOn){const s=dq>=.3?1:Math.min(1,rdt*14);r.helm.position.lerp(RV.set(0,.118,-.004),s);r.helm.rotation.x*=1-s;r.helm.rotation.y*=1-s;r.helm.rotation.z*=1-s;r.helm.scale.lerp(RV.set(1,1,1),s);}
+    const pa=car.dA||0,sv=clamp(14/camera.position.distanceTo(cp),0,1);if(pa<=0&&da>0)sfxDoor(sv,1);else if(pa>.04&&da<=0&&c>.7)sfxDoor(sv);car.dA=da;setDoor(car,da);
     if(k>=1&&Math.random()<rdt*9){puff(V.set(cp.x-Math.sin(hy)*2.4,.4,cp.z-Math.cos(hy)*2.4),R(-.6,.6),R(.4,1.4),R(-.6,.6),.6,3,R(1.2,2.2),.32,0xb9bcc4);}});}
 // The opening: quick cuts between drivers' eyes, the clock and the cars, each shorter than the last, over a heartbeat, until four o'clock.
 const cutC=$('cut'),cutG=cutC.getContext('2d');let INTRO=null;
@@ -8702,7 +8781,7 @@ function autopilot(n){let crashes=0,was=false,off=0,vmax=0;const pe=ents.find(e=
 signFlush();
 // batches of instanced pieces that are only placed when first needed (waves and the like) sat as one dark box at the world origin, in the road by the house: hide them until then
 scene.traverse(o=>{if(!o.isInstancedMesh||o.count<2)return;const e=o.instanceMatrix.array;for(let k=0;k<o.count*16;k++)if(e[k]!==(k%16%5?0:1))return;e.fill(0);for(let k=15;k<e.length;k+=16)e[k]=1;o.instanceMatrix.needsUpdate=true;});
-window.__test={RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
+window.__test={RUN:{runners,at:(k,dt)=>runStart(k,dt===undefined?1:dt),RD,RA},RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
   jumpTo:k=>jumpTo(JUMPS[k]?JUMPS[k][0]:k),JUMPS,
   goto:i=>{i=wrapI(i);PL.idx=i;PL.x=P[i].x-Nn[i].x*3;PL.z=P[i].z-Nn[i].z*3;PL.h=G.camH=yaw(i);PL.vx=Math.sin(PL.h)*30;PL.vz=Math.cos(PL.h)*30;resetVehicle(VS,hero.M.dyn,30);ents.find(e=>e.player).s=i*SEG;first=true;},
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
