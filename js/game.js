@@ -15,7 +15,7 @@ let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/21474836
 // the Out and In Burger lot on Wilma Chan Way (owner 2026-12-04: a wider, easier way in and out): it flares open from the corner, runs full width past the stalls, then narrows gently back to the road
 function lotW(i){const s=(i-Z.wilma)*SEG,e=RW+XW[i]+.3;return s<12?lerp(e,40,sst(s,-6,12)):s<72?40:lerp(40,e,sst(s,72,138));}
 const lotEnd=()=>Z.wilma+Math.round(138/SEG);
-function lotHas(x,z){for(let i=Z.wilma;i<=lotEnd();i++){const dx=x-P[i].x,dz=z-P[i].z;if(Math.abs(dx*T[i].x+dz*T[i].z)>SEG)continue;const la=dx*Nn[i].x+dz*Nn[i].z;if(la>RW+XW[i]+.5&&la<lotW(i)+1)return true;}return false;}
+function lotHas(x,z){{const c=Z.tu0-Math.round(330/SEG);for(let i=c-22;i<=c+22;i++){const dx=x-P[i].x,dz=z-P[i].z;if(Math.abs(dx*T[i].x+dz*T[i].z)>SEG)continue;const la=-(dx*Nn[i].x+dz*Nn[i].z);if(la>RW+XW[i]+.5&&la<RW+XW[i]+36)return true;}}for(let i=Z.wilma;i<=lotEnd();i++){const dx=x-P[i].x,dz=z-P[i].z;if(Math.abs(dx*T[i].x+dz*T[i].z)>SEG)continue;const la=dx*Nn[i].x+dz*Nn[i].z;if(la>RW+XW[i]+.5&&la<lotW(i)+1)return true;}return false;}
 function lotClear(...L){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().makeScale(0,0,0);for(const im of L){for(let k=0;k<im.count;k++){im.getMatrixAt(k,M_);if(lotHas(M_.elements[12],M_.elements[14]))im.setMatrixAt(k,Z0);}im.instanceMatrix.needsUpdate=true;}}
 const HERD=[],HDV=new THREE.Vector3(),HDW=new THREE.Vector3();
 const ALM={u:{value:0},an:[],cat:null,dust:null,dn:0};   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
@@ -187,7 +187,7 @@ if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SE
       +12*bump(i,z.i80+m(150),z.i80+m(330),z.wt1-m(600),z.wt1-m(380))+16*bump(i,z.i80+m(260),z.i80+m(700),z.berkeley-m(260),z.berkeley+m(200));   /* I-80: up onto the viaduct, then a climb over the first bends, and down towards Berkeley */
     wallAt[i]+=XW[i];edgeAt[i]+=XW[i];if(i>=z.wilma+m(10)&&i<=z.wilma+m(75))wallAt[i]=edgeAt[i]=38;   // the drive-in lot on Wilma Chan Way is open ground
     if(i>=z.detour-m(30)&&i<=z.detour-m(30)+175){const u=(i-(z.detour-m(30)))/240;wallR[i]=RW+XW[i]+14+150*u*u;}}   // the detour exit lane opens on the right
-  {const a=z.tu0-m(352),b=z.tu0-m(308);for(let i=a;i<=b;i++){const e=Math.min(1,(i-a)/m(8),(b-i)/m(8));wallR[i]=Math.max(wallAt[i],RW+XW[i]+23*e);}}   // Wilma Chan Way: you can pull into the Quik Mart forecourt on the right, up to the shop front
+  {const a=z.tu0-m(420),b=z.tu0-m(280);for(let i=a;i<=b;i++){const e=Math.min(1,(i-a)/m(16),(b-i)/m(16));wallR[i]=Math.max(wallAt[i],RW+XW[i]+24*e);edgeAt[i]=Math.max(edgeAt[i],RW+XW[i]+24*e);}}   // Wilma Chan Way: you can pull into the Quik Mart forecourt on the right, up to the shop front
   // banked bends: the outside of the curve raised, by how tightly the road turns (from the tangents), faded in and out at the ends of each stretch
   const bankOn=(a,b,amt,g=45)=>{const fd=m(25);for(let i=a;i<=b;i++){let c=0;for(let q=-8;q<8;q++){const u=wrapI(i+q),v=wrapI(u+1);c+=(T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z;}const env=sst(i,a,a+fd)*(1-sst(i,b-fd,b));BK[wrapI(i)]=clamp(-c/(16*SEG)*g,-amt,amt)*env;}};
   bankOn(z.refinery-m(60),z.i80+m(60),.17,120);bankOn(z.i80+m(80),z.berkeley+m(40),.12,120);bankOn(z.berkeley+m(60),z.emeryville+m(40),.12,120);   // the wide sweep from Shane Drive onto I-80, taken at speed
@@ -906,7 +906,7 @@ await BOOT.step('LAND AND WATER',.22);
 await BOOT.step('KERBS AND BARRIERS',.26);
   // ---- kerbs, pavements, fences and concrete barriers
   const pavement=(a,b,hedged,sides=[-1,1])=>{if(b-a<3)return;for(const sd of sides){for(let i=a;i<b;i++)KB[i]|=sd>0?1:2;ribbon(i=>sd*(9.6+XW[i]),i=>sd*(6.6+XW[i]),.13,.13,side,3,a,b);ribbon(i=>sd*(6.6+XW[i]),i=>sd*(6.6+XW[i]),0,.13,side,3,a,b);if(hedged){let a0=a;for(const[g0,g1]of(sd<0?HG:HGL)){if(g1<=a0||g0>=b)continue;if(g0-a0>=2)FEN.push({m:ribbon(i=>sd*(9.6+XW[i]),i=>sd*(9.6+XW[i]),.13,1.05,hedge,3,a0,g0),sd,a:a0,b:g0});a0=Math.max(a0,g1);}if(b-a0>=2)FEN.push({m:ribbon(i=>sd*(9.6+XW[i]),i=>sd*(9.6+XW[i]),.13,1.05,hedge,3,a0,b),sd,a:a0,b});}}};
-  const PARU=DRIVE?Z.start+m(98):-1e9,HG=DRIVE?(h=>[[h-6,h-1],[h+1,h+3],[Z.start+m(112),Z.start+m(149)]])(Math.round(Z.start/9)*9):[],HGL=DRIVE?[[Z.start+m(104),Z.start+m(184)]]:[];   /* PARU: the one crossing left on San Antonio (Paru St, just before the school); the school and the park on the left have no picket fence */   // gaps in the front fence at 1611 for the driveway and the walk (the house stands at the multiple of 9 nearest Z.start, its driveway 7 m back along the street)
+  const PARU=DRIVE?Z.start+m(98):-1e9,HG=DRIVE?(h=>[[h-6,h-1],[h+1,h+3],[Z.start+m(112),Z.start+m(149)],[Z.tu0-m(440),Z.tu0-m(272)],[Z.wt0+118,Z.wt0+198]])(Math.round(Z.start/9)*9):[],HGL=DRIVE?[[Z.start+m(104),Z.start+m(184)],[Z.wt0+118,Z.wt0+198]]:[];   /* PARU: the one crossing left on San Antonio (Paru St, just before the school); the school and the park on the left have no picket fence */   // gaps in the front fence at 1611 for the driveway and the walk (the house stands at the multiple of 9 nearest Z.start, its driveway 7 m back along the street)
   const barrier=(a,b,sides=[-1,1],mm=jersey)=>{if(b-a<3)return;for(const sd of sides){ribbon(i=>sd*(8.3+XW[i]),i=>sd*(6.6+XW[i]),.012,.012,side,4,a,b);ribbon(i=>sd*(8.3+XW[i]),i=>sd*(8.3+XW[i]),0,.85,mm,4,a,b).castShadow=true;}};
   const CROSS=[];   // (Paru St and its nine cross streets are gone: San Antonio runs straight into Central Ave)
   const CROSS2=[];for(let d=85;Z.central+m(d)<Z.wilma-m(70);d+=112){if(Math.abs(d-190)<38||Math.abs(d-420)<26)d+=40;const c=Z.central+m(d);if(c<Z.wilma-m(70)&&!curved(c)&&!curved(c+8)&&!curved(c-8))CROSS2.push(c);}   // cross streets on Central Ave, clear of the theatre and the roadside board (visual only, like Paru's)
@@ -919,7 +919,8 @@ await BOOT.step('KERBS AND BARRIERS',.26);
     span(Z.wt0+m(130),0,(a,b)=>pavement(a,b,true));pavement(0,PARU-4,true);pavement(PARU+4,Z.central,true);}
   pavement(Z.b1+m(300),Z.gg0-m(320),false,[-1]);{let a=Z.b1+m(300);for(const c of SFX){pavement(a,c-8,false,[1]);a=c+8;}pavement(a,Z.gg0-m(320),false,[1]);}pavement(Z.rb1+m(30),Z.i80-m(20),false);
   const ivy=std({color:0x3e5a2c,roughness:1,side:D2});
-  barrier(Z.wilma+m(142),Z.tu0-52,[1],ivy);barrier(Z.wilma+m(82),Z.tu0-m(352),[-1],ivy);barrier(Z.tu0-m(308),Z.tu0-52,[-1],ivy);   /* a gap on the right for the Quik Mart */barrier(Z.tu1+52,Z.detour-m(30));barrier(Z.detour-m(30),Z.detour+m(220),[1]);barrier(Z.detour+m(220),Z.b0);barrier(Z.i80+m(20),Z.wt1-52);barrier(Z.gg0-m(320),Z.gg0);
+  {const a=Z.tu0-m(420),b=Z.tu0-m(280),e=i=>Math.max(0,Math.min(1,(i-a)/m(16),(b-i)/m(16)));ribbon(i=>-(RW+XW[i]-.1),i=>-(RW+XW[i]+23*e(i)),.036,.036,std({color:0x47484b,roughness:.92,side:D2}),8,a,b);}   /* owner 2026-12-04: the Quik Mart forecourt opens straight off the road, no hedge or fence in the way */
+  barrier(Z.wilma+m(142),Z.tu0-52,[1],ivy);barrier(Z.wilma+m(82),Z.tu0-m(436),[-1],ivy);barrier(Z.tu0-m(274),Z.tu0-52,[-1],ivy);   /* a gap on the right for the Quik Mart */barrier(Z.tu1+52,Z.detour-m(30));barrier(Z.detour-m(30),Z.detour+m(220),[1]);barrier(Z.detour+m(220),Z.b0);barrier(Z.i80+m(20),Z.wt1-52);barrier(Z.gg0-m(320),Z.gg0);
   {const wr=std({color:0x6a5240,roughness:.9,side:D2}),a=CLF[0]+15,b=CLF[1];ribbon(-9.2,-9.2,.45,.75,wr,3,Z.gg1,Z.rb0);ribbon(9.2,9.2,.45,.75,wr,3,Z.gg1,a);ribbon(9.2,9.2,.45,.75,wr,3,b,Z.rb0);   // a timber guard rail through the woods
     const N=Math.ceil((b-a)/2),pg=new THREE.BoxGeometry(.1,.3,2*SEG+.04),im=new THREE.InstancedMesh(pg,wr,N),po=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.85,.16),wr,N);   /* along the cliff above the lake it is planks on posts that a hard hit breaks (LKR, lakeRailBreak) */
     for(let k=0;k<N;k++){const i=a+k*2;off(i+1,9.2,.6,V);Q.setFromAxisAngle(YAX,yaw(i));const m=new THREE.Matrix4().compose(V,Q,S.set(1,1,1));off(i,9.2,.42,V);const mp=new THREE.Matrix4().compose(V,Q,S.set(1,1,1));im.setMatrixAt(k,m);po.setMatrixAt(k,mp);LKR.p.push({i:i+1,m,mp,br:0});}
@@ -1221,7 +1222,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   const parked=(i,sd)=>{const g=new THREE.Group();const cm=mat('car'+(rnd()*PCOL.length|0),{color:pick(PCOL),roughness:.4,metalness:.3});
     if((((i/9)|0)*5+(sd>0?2:0))%7===0)g.add(ctruck());   // now and then the stainless pickup instead of an ordinary car (chosen without the shared random numbers, so the rest of the street is unchanged)
     else{g.add(new THREE.Mesh(carG,cm),new THREE.Mesh(whG,tyreM),new THREE.Mesh(carGl,glassM));carTrim(g.children[0]);}
-    g.traverse(o=>{o.castShadow=true;});off(i,sd*(5.15+XW[i]),0,g.position);g.rotation.y=yaw(i)+(sd>0?Math.PI:0);scene.add(g);PKC.push(g);OBST.push({x:g.position.x,z:g.position.z,pc:g,hx:g.position.x,hz:g.position.z,vx:0,vz:0,w:0});if(g.children.length===3)IGCL.c.push({g,i:wrapI(i)});};
+    g.traverse(o=>{o.castShadow=true;});off(i,sd*(5.15+XW[i]),0,g.position);g.rotation.y=yaw(i)+(sd>0?Math.PI:0);{const la=sd*(5.15+XW[i]),rx=Math.cos(g.rotation.y),rz=-Math.sin(g.rotation.y),k=(bkY(i,la+.8)-bkY(i,la-.8))/1.6;if(k||BK[i]){const bz=Math.atan(k*(rx*Nn[i].x+rz*Nn[i].z));g.rotation.z=bz;g.userData.rb={i,y0:g.position.y-bkY(i,la),bz};}}scene.add(g);PKC.push(g);OBST.push({x:g.position.x,z:g.position.z,pc:g,hx:g.position.x,hz:g.position.z,vx:0,vz:0,w:0});if(g.children.length===3)IGCL.c.push({g,i:wrapI(i)});};
   {let n=0;const homeI=Z.start;   // houses on both sides wherever the town zone runs straight, with gaps at the cross streets and the shops on Central Ave
     for(let i=0;i<NS;i+=9){if(zoneArr[i]!==1||curved(i)||curved(i+6)||curved(i-6)||nearCross(i,m(16))||(i>Z.wt0-5&&i<Z.wt0+m(140)))continue;const shops=i>Z.central+m(30)&&i<Z.wilma-m(20);
       for(const sd of[-1,1]){const isHome=sd<0&&Math.abs(i-homeI)<5;if(!shops&&!isHome&&(i/9|0)%3===1)continue;   /* open spaces between the houses */if(shops&&sd<0&&Math.abs(i-(Z.central+m(190)))<14)continue;   // the theatre's plot
@@ -1319,7 +1320,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
           const hn=new THREE.Group();const h1=new THREE.Mesh(new THREE.CylinderGeometry(.05,.11,1.3,6).translate(0,.65,0),brn);hn.add(h1);const tw=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.45,5).translate(0,.22,0),brn);tw.position.y=.75;tw.rotation.z=sx*.9;hn.add(tw);const tw2=tw.clone();tw2.position.y=1.05;tw2.rotation.z=-sx*.8;hn.add(tw2);hn.position.set(sx*r*.35,r*.75,r*.1);hn.rotation.set(-.25,0,-sx*.45);o.add(hn);o.userData['horn'+(sx>0?1:0)]=hn;}
         for(const[x,y]of[[-.35,-.2],[.35,-.2],[-.22,-.42],[.22,-.42]]){const bs=new THREE.Mesh(new THREE.CylinderGeometry(.02,.03,.3,4),brn);bs.position.set(x*r,y*r,r*.88);bs.rotation.x=1.2;o.add(bs);}}   // little bristles round the mouth
       o.traverse(m2=>{m2.castShadow=true;});o.visible=false;sg.add(o);segs.push({o,r});}
-    const pts=[[0,-3.5],[0,fz+1.5],[.6,fz+2.6],[2,fz+2.9],[15,fz+2.9]].map(([x,z])=>new THREE.Vector2(x,z)),cum=[0];for(let k=1;k<pts.length;k++)cum.push(cum[k-1]+pts[k].distanceTo(pts[k-1]));const PLn=cum[cum.length-1];
+    const pts=[[0,-3.5],[0,fz+1.5],[.4,fz+4],[1.4,fz+6.5],[.2,fz+9],[-.6,13+XW[q]+3.4]].map(([x,z])=>new THREE.Vector2(x,z)),cum=[0];for(let k=1;k<pts.length;k++)cum.push(cum[k-1]+pts[k].distanceTo(pts[k-1]));const PLn=cum[cum.length-1];
     const at2=(s,o)=>{s=Math.max(0,Math.min(PLn,s));let k=1;while(k<pts.length-1&&cum[k]<s)k++;const a=pts[k-1],b=pts[k],f=(s-cum[k-1])/(cum[k]-cum[k-1]||1);o.x=a.x+(b.x-a.x)*f;o.z=a.y+(b.y-a.y)*f;o.h=Math.atan2(b.x-a.x,b.y-a.y);return o;};
     sg.traverse(o2=>{if(!o2.isInstancedMesh)o2.castShadow=true;});off(q,-(21+XW[q]),0,sg.position);sg.rotation.y=faceRoad(q,-1);scene.add(sg);OBST.push({x:sg.position.x,z:sg.position.z,r:5});
     const Lv=new THREE.Vector3(),pp={x:0,z:0,h:0};
@@ -1623,8 +1624,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     const lp=new THREE.InstancedMesh(new THREE.BoxGeometry(.25,11,.25),steelM,60),lh=new THREE.InstancedMesh(new THREE.BoxGeometry(1.6,.25,.5),lampMat,60);k=0;
     for(let i=Z.wilma+m(20);i<Z.tu0-60&&k<60;i+=m(40)){const sd=k%2?1:-1;off(i,sd*(9.1+XW[i]),5.5,V);M4.compose(V,Q.setFromAxisAngle(YAX,yaw(i)),S.set(1,1,1));lp.setMatrixAt(k,M4);off(i,sd*(8.3+XW[i]),11,V);M4.compose(V,Q,S);lh.setMatrixAt(k++,M4);}lp.count=lh.count=k;scene.add(lp,lh);lotClear(lp,lh);
     const t=canvas(512,300,(kk,w,h)=>{kk.fillStyle='#f6f3ea';kk.fillRect(0,0,w,h);kk.strokeStyle='#c32a22';kk.lineWidth=12;kk.strokeRect(10,10,w-20,h-20);kk.fillStyle='#c32a22';kk.textAlign='center';kk.font='900 74px Georgia';kk.fillText('OUT AND IN',256,100);
-      kk.fillStyle='#f2a21e';kk.font='900 58px Georgia';kk.fillText('BURGER',256,162);kk.fillStyle='#2a2a2a';kk.font='700 30px Arial';kk.fillText('WILMA CHAN WAY',256,214);kk.font='900 40px Arial';kk.fillText('NEXT LEFT  ↖',256,266);});
-    board(Z.central+m(420),15+XW[Z.central+m(420)],10,5.9,t);}
+      kk.fillStyle='#f2a21e';kk.font='900 58px Georgia';kk.fillText('BURGER',256,162);kk.fillStyle='#2a2a2a';kk.font='700 30px Arial';kk.fillText('WILMA CHAN WAY',256,214);kk.font='900 40px Arial';kk.fillText('NEXT LEFT  ↖',256,266);});}   /* owner 2026-12-04: the first burger board, on Central, is gone (too cluttered) */
 if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyptus and bushes and a plough team on Wilma Chan Way, turn arrows, wind-blown wildflowers, wildlife
   const tv=new THREE.Vector3(),tq=new THREE.Quaternion(),tm=new THREE.Matrix4(),ts=new THREE.Vector3(),tc=new THREE.Color(),w0=Z.wilma,wE=Z.tu0-m(160),cB=Z.wilma+m(45),inLot=i=>Math.abs(i-cB)<m(40);
   const hill=new THREE.Mesh(new THREE.CylinderGeometry(16,46,12,24),std({color:0x6a7f3f,roughness:1}));off(cB,78,6,hill.position);scene.add(hill);
@@ -1641,7 +1641,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     tuft.material.onBeforeCompile=sh=>{sh.uniforms.uT=ALM.u;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.5;transformed.x+=sin(uT*2.2+ph)*.28*position.y*position.y;transformed.z+=cos(uT*1.7+ph)*.2*position.y*position.y;');};
     const fl=[0xf2d230,0xe8e8f0,0xd45a9a,0x9a6ad8,0xe8803a,0x8a9a4a,0x9aa860];let n=0;
     for(let i=Z.start+m(20);i<wE&&n<900;i+=m(2.2)){if(zoneArr[i]!==1||curved(i)||nearCross(i,m(12))||inLot(i))continue;const sd=n%2?1:-1,left=i>=w0;for(let q=0;q<2&&n<900;q++){gpos(i,sd*rr(11.6,left?30:16.5),tv);tm.compose(tv,tq.setFromAxisAngle(YAX,rr(0,6.3)),ts.set(rr(.8,1.4),rr(.5,1.3),rr(.8,1.4)));tuft.setMatrixAt(n,tm);tuft.setColorAt(n++,tc.setHex(pick(fl)));}}
-    tuft.count=n;scene.add(tuft);lotClear(tuft);}
+    tuft.count=0;}   /* owner 2026-12-04: the swaying triangles are gone */
   {// a convenience store and gas station on the right of Wilma Chan Way before the Posey Tube: a lit shop with a red and yellow band, a canopy with two pumps, a tall price sign (invented brand "QUIK MART")
     const B=(sx,sy,sz,mm,x,y,z,ry=0,par=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mm);o.position.set(x,y,z);o.rotation.y=ry;par.add(o);return o;},i=Z.tu0-m(330),g=new THREE.Group(),asp=std({color:0x3a3b3e,roughness:.95}),wal=std({color:0xe8e4d6,roughness:.85}),stl=std({color:0x9aa0a4,metalness:.6,roughness:.4}),glw=std({color:0x1f2a30,roughness:.1,metalness:.4}),
       lit=(w,h,fn)=>new THREE.MeshBasicMaterial({map:canvas(w,h,fn),side:THREE.DoubleSide});
@@ -3970,8 +3970,8 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
       b.vx+=ux*cl*.75;b.vz+=uz*cl*.75;o.vx-=ux*cl*.9;o.vz-=uz*cl*.9;b.w+=R(-1.6,1.6);o.w+=R(-1,1);if(b.by===undefined)b.by=b.pc.position.y;b.vy=(b.vy||0)+Math.min(cl*.22,3.2);b.rk=Math.min(cl*.012,.16);b.rt=0;b.rs=R(-1,1)<0?-1:1;if(PKM.indexOf(b)<0)PKM.push(b);sfxBang(clamp(cl/16,.25,.8));}
     if(o.by!==undefined){o.vy-=20*dt;o.y=(o.y||0)+o.vy*dt;if(o.y<0){o.y=0;if(o.vy<-3)sfxThump(clamp(-o.vy/12,.2,.8));o.vy=o.vy<-1.5?-o.vy*.38:0;}o.rt+=dt;const a=o.rk*Math.sin(o.rt*10)*Math.exp(-o.rt*2.2);
       let ro=o.roll||0;if(o.rv){ro+=o.rv*dt;if(o.y<=0&&o.vy<=0){o.rv*=Math.exp(-5*dt);const to=Math.round((ro+o.rv*.12)/Math.PI)*Math.PI;ro+=(to-ro)*(1-Math.exp(-9*dt));if(Math.abs(o.rv)<.4&&Math.abs(to-ro)<.02){ro=to;o.rv=0;}}o.roll=ro;}   /* a hard hit sends it rolling; it settles on its wheels or its roof */
-      g.rotation.z=ro+a*o.rs;g.rotation.x=a*.45;g.position.y=o.by+o.y+(1-Math.cos(ro))*.74+Math.abs(Math.sin(ro))*.55;}   // hops and rocks on its springs
-    if(Math.hypot(o.vx,o.vz)<.05&&Math.abs(o.w)<.01&&!(o.y>0)&&!(o.rt<2.5)&&!o.rv){g.rotation.x=0;g.rotation.z=o.roll||0;PKM.splice(q,1);}}   // shoved parked cars bounce and slide to a stop
+      const rb=g.userData.rb,base=rb?rb.y0+bkY(rb.i,(o.x-P[rb.i].x)*Nn[rb.i].x+(o.z-P[rb.i].z)*Nn[rb.i].z):o.by;g.rotation.z=ro+a*o.rs+(rb?rb.bz:0);g.rotation.x=a*.45;g.position.y=base+o.y+(1-Math.cos(ro))*.74+Math.abs(Math.sin(ro))*.55;}   // hops and rocks on its springs
+    if(Math.hypot(o.vx,o.vz)<.05&&Math.abs(o.w)<.01&&!(o.y>0)&&!(o.rt<2.5)&&!o.rv){g.rotation.x=0;g.rotation.z=(o.roll||0)+(g.userData.rb?g.userData.rb.bz:0);PKM.splice(q,1);}}   // shoved parked cars bounce and slide to a stop
   for(const o of OBST){let ox=PL.x-o.x,oz=PL.z-o.z;if(o.hl){const k=clamp(ox*o.ux+oz*o.uz,-o.hl,o.hl);ox-=k*o.ux;oz-=k*o.uz;}const d2=ox*ox+oz*oz,R0=o.r||2.5;   // o.hl: a long vehicle is a capsule along its heading, so it is solid from bumper to bumper
     if(o.pc&&d2<R0*R0&&d2>.01){const d=Math.sqrt(d2),nx=ox/d,nz=oz/d,vn=PL.vx*nx+PL.vz*nz;PL.x=o.x+nx*(R0+.02);PL.z=o.z+nz*(R0+.02);
       if(vn<-.3&&!(o.cd>0)){o.cd=.6;const im=-vn,kk=im*.12,psp=Math.hypot(PL.vx,PL.vz)||1,pux=PL.vx/psp,puz=PL.vz/psp;PL.vx+=nx*kk;PL.vz+=nz*kk;VS.r+=R(-1,1)*Math.min(im*.015,.25);   // the player car barely notices: it loses a little speed and wiggles
@@ -4466,7 +4466,7 @@ function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;p
     {const cx=k.g.position.x-PL.x,cz=k.g.position.z-PL.z,vv=Math.abs(pe.v);if(k.t>.2&&vv>2&&!PL.crash&&cx*cx+cz*cz<2.3*2.3){k.y=0;k.air={vy:clamp(3+vv*.1,4,8.5),vs:pe.v*.55+R(1,3),vl:(Math.sign(k.lat-pe.lat)||1)*R(1.5,3.5),sx:R(-11,11),sz:R(-9,9)};sfxBoing(.45);sfxSqueak();if(k.kd===0&&!k.baby&&(K.spN||0)<3){K.spN=(K.spN||0)+1;skunkSpray(k);}G.shake=Math.max(G.shake,.08);continue;}}   // hit by the car: bounced, never squashed
     if(k.baby){const m=k.ma;if(!m||!m.st){k.st=0;k.ma=null;k.g.visible=false;continue;}   // babies trot along behind their mother and hide behind her while she sprays
       const dir=Math.sign(m.tg-m.lat)||-m.side,want=m.lat-dir*(k.n+1)*.55,d=want-k.lat;k.lat+=Math.sign(d)*Math.min(Math.abs(d),(m.mv+1)*rdt);k.s+=(m.s+(k.n-1)*.25-k.s)*clamp(rdt*3,0,1);
-      at(k.s,k.lat,0,K.V);k.g.position.copy(K.V);const mov=Math.abs(d)>.03;
+      footAt(k.s,k.lat,K.V);k.g.position.copy(K.V);const mov=Math.abs(d)>.03;
       if(mov){at(k.s,k.lat+Math.sign(d),0,K.W);k.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}k.g.rotation.y=k.ry;
       k.b.rotation.z=mov?Math.sin(k.t*26)*.14:0;k.b.position.y=mov?Math.abs(Math.sin(k.t*26))*.03:0;continue;}
     const ds=wdiff(k.s-pe.s);
@@ -4477,7 +4477,7 @@ function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;p
       if(k.t>(k.ks?5:2)){k.st=3;k.t=0;k.sp=0;const w=RW+XW[wrapI(Math.floor(k.s/SEG))];k.tg=(Math.random()<.6?-k.side:k.side)*(w+9);k.mv=R(3,4.2);}}
     else if(k.st===3){mv=k.mv;k.b.rotation.x=0;k.tp.rotation.x=lerp(k.tp.rotation.x,.45,clamp(rdt*3,0,1));if(Math.abs(k.lat-k.tg)<.2){k.st=0;k.g.visible=false;continue;}}   // move on, off the road
     if(mv){const d=k.tg-k.lat;k.lat+=Math.sign(d)*Math.min(Math.abs(d),mv*rdt);}
-    at(k.s,k.lat,0,K.V);k.g.position.copy(K.V);
+    footAt(k.s,k.lat,K.V);k.g.position.copy(K.V);
     if(face){at(k.s,k.lat+face,0,K.W);k.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}else k.ry=Math.atan2(K.V.x-PL.x,K.V.z-PL.z)+(k.ks?Math.PI:0);   /* spraying: back to the car; the knife raccoon faces it */
     if(k.ks&&k.kn){const q=Math.max(0,Math.sin(k.t*9));k.kn.position.z=.4+.22*q;k.kn.rotation.x=-.9+1.5*q;k.b.position.z=.1*q;}
     k.g.rotation.y=k.ry;const wd=mv&&Math.abs(k.tg-k.lat)>.05?1:0;k.b.rotation.z=wd*Math.sin(k.t*22)*.12;k.b.position.y=wd*Math.abs(Math.sin(k.t*22))*.035;}}
@@ -4603,8 +4603,8 @@ function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
   if(k.hyp)for(const L of[WCIG.l,IGU.l])if(L)for(const I of L){if(!I.g||!I.g.visible||I.s===undefined)continue;const a=wdiff(I.s-k.s);if(a>0&&a<35&&Math.abs(I.lat-k.lat)<3.5){const sd=k.lat>=I.lat?1:-1;k.tg=clamp(I.lat+sd*4.5,-lim,lim);if(Math.abs(k.tg-I.lat)<3)k.tg=clamp(I.lat-sd*4.5,-lim,lim);k.wt=.25;}}   // weaves round the iguanas
   const lr=k.hyp?10:k.bent>0?6:3.8;k.lv+=(clamp((k.tg-k.lat)*(k.hyp?3:1.8),-lr,lr)-k.lv)*clamp(rdt*(k.hyp?6:3),0,1);
   const rl=pe.lat-k.lat;
-  if(!k.md&&k.dir>0&&k.hopOK&&!k.hyp&&ds>3.5&&ds<8&&Math.abs(pe.v)>k.v+3&&Math.abs(rl)<2.6){k.md='hop';k.au=1e-4;k.aT=1.3;k.a0=ds;k.a1=10;k.aD=(ds+10)/2;k.aH=3;sfxBoing(.8);}   // closing in from behind: she hops up and over the car
-  if(k.md==='on'&&!k.au&&ds<9&&ds>0){k.md='wh';k.au=1e-4;k.aT=clamp(18/(Math.abs(pe.v)+k.v),.7,1.5);k.a0=ds;k.a1=-9;k.aD=0;k.aH=3.4;sfxBoing(.8);}   // the wheelie launch over the oncoming car
+  if(!k.md&&k.dir>0&&k.hopOK&&!k.hyp&&ds>3.5&&ds<8&&Math.abs(pe.v)>k.v+3&&Math.abs(rl)<2.6){k.md='hop';k.au=1e-4;k.aT=.85;k.a0=ds;k.a1=5;k.aD=(ds+5)/2;k.aH=1.95;sfxBoing(.8);}   // closing in from behind: she hops up and over the car
+  if(k.md==='on'&&!k.au&&ds<4.8&&ds>0){k.md='wh';k.au=1e-4;k.aT=clamp(9/(Math.abs(pe.v)+k.v),.4,.85);k.a0=ds;k.a1=-4.2;k.aD=0;k.aH=1.75;sfxBoing(.8);}   // the wheelie launch over the oncoming car
   if(k.au>0){k.au+=rdt/k.aT;const u=Math.min(1,k.au),sn=Math.sin(Math.PI*u);k.s=wrapS(pe.s+k.a0+(k.a1-k.a0)*u-k.aD*sn);k.lat+=(clamp(pe.lat,-lim,lim)-k.lat)*clamp(rdt*8,0,1);k.y=k.aH*sn;k.lv=0;k.wa=k.md==='wh'?.5*(1-u):.4*(1-2*u);
     if(u>=1){k.au=0;k.y=0;k.bj=0;sfxBoing(.6);if(k.md==='wh'){k.v=k.vt=14;cargoSay("Eat my dust!",'"EAT MY DUST!"');}else{k.v=k.vt=Math.abs(pe.v)+6;k.bo=2.5;k.hopOK=false;}k.md=0;}}
   else{k.v+=(k.vt-k.v)*clamp(rdt*(k.hyp?1.5:.8),0,1);k.s=wrapS(k.s+k.dir*k.v*rdt);k.lat=clamp(k.lat+k.lv*rdt,-lim,lim);}
