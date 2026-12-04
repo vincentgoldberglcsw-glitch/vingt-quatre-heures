@@ -8083,8 +8083,30 @@ const GAU=$('gau'),GX=GAU.getContext('2d');function gDial(c,cx,cy,r,v,mx,step,la
   const a=A(v),ca=Math.cos(a),sa=Math.sin(a);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=3;c.beginPath();c.moveTo(cx-ca*9+1.5,cy-sa*9+1.5);c.lineTo(cx+ca*(r-6)+1.5,cy+sa*(r-6)+1.5);c.stroke();
   c.strokeStyle='#efe6c8';c.lineWidth=2.2;c.beginPath();c.moveTo(cx-ca*9,cy-sa*9);c.lineTo(cx+ca*(r-6),cy+sa*(r-6));c.stroke();   // long cream needle
   c.fillStyle='#0a0a0a';c.beginPath();c.arc(cx,cy,5,0,7);c.fill();c.strokeStyle='#555';c.lineWidth=.8;c.stroke();}
-function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=250,H=140;if(GAU.width!==W*d){GAU.width=W*d;GAU.height=H*d;}const c=GX;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
-  gDial(c,54,80,48,rpm/1000,10,1,'RPM ×1000',8,gear<0?'R':gear===0?'N':''+gear);gDial(c,180,70,64,mph,240,20,'MPH',null,null);}
+/* owner 2026-12-04: the dashboard: a speed dial and a rev counter in stopwatch cases, and a gated gear change with a black ball knob (white "VQ" monogram) that moves through the gate as the gears change */
+const DSH={bg:null,d:0,x:0,y:0,t:0,g:null};
+function dshDial(g,R,mx,step,label,unit,red){swCase(g,R,true);const D=R*.855,q=g.createRadialGradient(0,-D*.35,D*.1,0,0,D);q.addColorStop(0,'#262628');q.addColorStop(1,'#060607');swRing(g,D,q);const A=v=>-Math.PI*.75+v/mx*Math.PI*1.5;
+  if(red){g.strokeStyle='#b8321e';g.lineWidth=D*.09;g.beginPath();g.arc(0,0,D*.91,A(red)-Math.PI/2,A(mx)-Math.PI/2);g.stroke();}
+  g.strokeStyle='#eadfc0';for(let k=0;k<=mx/step*5;k++){const a=A(k*step/5),mj=k%5===0,r=D*(mj?.8:.89);g.lineWidth=D*(mj?.028:.012);g.beginPath();g.moveTo(Math.sin(a)*D*.96,-Math.cos(a)*D*.96);g.lineTo(Math.sin(a)*r,-Math.cos(a)*r);g.stroke();}
+  g.fillStyle='#f1e6c6';g.textAlign='center';g.textBaseline='middle';g.font='700 '+(D*.165).toFixed(1)+'px "Arial Narrow",Arial';for(let n=0;n<=mx;n+=step){const a=A(n);g.fillText(n,Math.sin(a)*D*.62,-Math.cos(a)*D*.62);}
+  g.font='700 '+(D*.11).toFixed(1)+'px Georgia,serif';g.fillText('VAUCLAIR',0,-D*.26);g.font='700 '+(D*.14).toFixed(1)+'px Arial';g.fillText(label,0,D*.5);g.fillStyle='#c9b98e';g.font='600 '+(D*.085).toFixed(1)+'px Arial';g.fillText(unit,0,D*.68);}
+const DSH_P={'-1':[-1,-1],0:[0,0],1:[-1,1],2:[0,-1],3:[0,1],4:[1,-1],5:[1,1]};
+function dshPlate(g,w,h){g.fillStyle=swMetal(g,0,0,w*.9,h*1.2);g.beginPath();g.roundRect(-w/2,-h/2,w,h,13);g.fill();g.save();g.clip();for(let y=-h/2;y<h/2;y+=1.4){g.fillStyle=((y+h)*7|0)%3?'rgba(255,255,255,.13)':'rgba(30,30,36,.14)';g.fillRect(-w/2,y,w,.6);}g.restore();g.strokeStyle='rgba(20,20,24,.8)';g.lineWidth=1.2;g.beginPath();g.roundRect(-w/2,-h/2,w,h,13);g.stroke();
+  for(const sx of[-1,1])for(const sy of[-1,1]){g.save();g.translate(sx*(w/2-9),sy*(h/2-9));swRing(g,3.6,'#55585d');swRing(g,2.8,swMetal(g,-3,-3,3,3));g.strokeStyle='#26282c';g.lineWidth=1;g.beginPath();g.moveTo(-2,-1.5);g.lineTo(2,1.5);g.stroke();g.restore();}
+  const sl=(x0,y0,x1,y1)=>{for(const[lw,c]of[[13,'#8d9095'],[10.5,'#050506']]){g.strokeStyle=c;g.lineWidth=lw;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}};const X=33,Y=33;
+  for(const x of[-X,0,X])sl(x,-Y,x,Y);sl(-X,0,X,0);g.strokeStyle='#050506';g.lineWidth=10.5;for(const x of[-X,0,X]){g.beginPath();g.moveTo(x,-Y);g.lineTo(x,Y);g.stroke();}
+  g.fillStyle='#17181a';g.font='700 11px "Arial Narrow",Arial';g.textAlign='center';g.textBaseline='middle';for(const[k,t]of[[-1,'R'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']]){const p=DSH_P[k];g.fillText(t,p[0]*X,p[1]*(Y+15));}}
+function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=440,H=168;if(GAU.width!==W*d){GAU.width=W*d;GAU.height=H*d;}
+  if(!DSH.bg||DSH.d!==d){DSH.d=d;const e=DSH.bg=document.createElement('canvas');e.width=W*d;e.height=H*d;const g=e.getContext('2d');g.setTransform(d,0,0,d,0,0);g.save();g.translate(75,92);dshDial(g,66,200,40,'MPH','SPEED',0);g.restore();g.save();g.translate(219,92);dshDial(g,66,10,1,'RPM','x 1000',8);g.restore();g.save();g.translate(366,88);dshPlate(g,136,148);g.restore();}
+  const c=GX;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W*d,H*d);c.drawImage(DSH.bg,0,0);c.setTransform(d,0,0,d,0,0);const D=66*.855;
+  for(const[x,v,mx]of[[75,mph,200],[219,rpm/1000,10]]){c.save();c.translate(x,92);swHand(c,-Math.PI*.75+clamp(v/mx,0,1)*Math.PI*1.5,D*.86,D*.075,D*.22,'#e0452a');swRing(c,D*.085,swMetal(c,-6,-6,6,6));swRing(c,D*.025,'#141414');swGlass(c,66);c.restore();}
+  /* the lever: it goes back to the middle rail, across, and into the new gear */
+  const now=performance.now(),dt=Math.min(.1,(now-DSH.t)/1000);DSH.t=now;const tg=DSH_P[gear]||DSH_P[0];let step=dt*9;
+  while(step>1e-4){const ax=Math.abs(tg[0]-DSH.x),ay=Math.abs(tg[1]-DSH.y);if(ax>.001){if(Math.abs(DSH.y)>.001){const s=Math.min(step,Math.abs(DSH.y));DSH.y-=Math.sign(DSH.y)*s;step-=s;}else{const s=Math.min(step,ax);DSH.x+=Math.sign(tg[0]-DSH.x)*s;step-=s;}}else if(ay>.001){const s=Math.min(step,ay);DSH.y+=Math.sign(tg[1]-DSH.y)*s;step-=s;}else break;}
+  c.save();c.translate(366,88);const kx=DSH.x*33,ky=DSH.y*33,bx=kx*1.12,by=ky*.86-13;
+  c.lineCap='round';c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=9;c.beginPath();c.moveTo(kx+3,ky+3);c.lineTo(bx+9,by+14);c.stroke();swRing(c,0,'#000');c.strokeStyle=swMetal(c,kx-5,0,kx+5,0);c.lineWidth=7;c.beginPath();c.moveTo(kx,ky);c.lineTo(bx,by);c.stroke();
+  c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.ellipse(bx+9,by+15,19,13,0,0,7);c.fill();c.translate(bx,by);const q=c.createRadialGradient(-7,-9,1,0,0,22);q.addColorStop(0,'#9a9ca2');q.addColorStop(.18,'#3a3b40');q.addColorStop(.55,'#0c0c0e');q.addColorStop(1,'#000');swRing(c,21,q);
+  c.strokeStyle='#f4f2ea';c.lineWidth=1.3;c.beginPath();c.arc(0,0,11.5,0,7);c.stroke();c.fillStyle='#f4f2ea';c.font='italic 700 12px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('VQ',0,.5);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(-8,-12,6,3,-.7,0,7);c.fill();c.restore();}
 /* 1970s LED clock (seven segments, red glow) and a rolling drum odometer, top left */
 const CK=$('clkC'),CKX=CK.getContext('2d'),SEG7=[0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f];let ckS='';
 function drawClk(s,col){const key=s+col;if(key===ckS)return;ckS=key;const d=Math.min(2,devicePixelRatio||1),W=76,H=28;if(CK.width!==W*d){CK.width=W*d;CK.height=H*d;}const c=CKX;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);c.lineCap='round';c.lineWidth=2.4;
@@ -8130,7 +8152,7 @@ function drawPlate(hour,lap){let P_=drawPlate.p;if(!P_){const el=document.create
   g.save();g.translate(47,45);swClock8(g,36,hour);g.restore();g.save();g.translate(129,50);swWatch(g,31,lap%60,(lap/60)%30,true);g.restore();}
 function hud(pe,hour){const st=standings();$('pos').textContent=DRIVE?placeOf(PL.idx)[1]:'P'+(st.indexOf(pe)+1);if(DRIVE)$('tr').textContent=(clamp(pe.dist,0,LEN)/1000).toFixed(1)+' / '+Math.round(LEN/1000)+' KM';   /* the free drive is one lap: distance round the bay instead of laps */
   else{$('lap').textContent=Math.min(LAPS,Math.max(1,Math.floor(Math.max(pe.dist,0)/LEN)+1))+' / '+LAPS;$('last').textContent=PL.last?fmt(PL.last):'–';$('best').textContent=PL.best?fmt(PL.best):'–';}
-  const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);{const ct=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;$('clk').textContent=ct;drawClk(ct,(performance.now()/500|0)%2===0);}drawOdo(Math.max(0,pe.dist)/1609.344);if(!DRIVE)drawPlate(hour,Math.max(0,G.raceT-PL.lapStart));$('hr').textContent=DRIVE?'':'HOUR '+Math.min(24,Math.floor(clamp(pe.dist/(LAPS*LEN),0,1)*24)+1)+' OF 24';
+  const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);{const ct=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;$('clk').textContent=ct;}$('hr').textContent=DRIVE?'':'HOUR '+Math.min(24,Math.floor(clamp(pe.dist/(LAPS*LEN),0,1)*24)+1)+' OF 24';
   $('spd').textContent=Math.round(Math.abs(pe.v)*3.6);$('mph').textContent=Math.round(Math.abs(pe.v)*2.23694);$('gear').textContent=PL.gear<0?'R':PL.gear;$('rpmN').textContent=Math.round(PL.rpm/50)*50;$('rev').firstChild.style.width=clamp((PL.rpm-1000)/7400*100,0,100)+'%';drawGau(Math.abs(pe.v)*2.23694,PL.rpm,PL.gear);
   $('steer').firstChild.style.left=clamp(50-PL.steer*50,0,100)+'%';$('pedT').style.height=PL.thr*100+'%';$('pedB').style.height=PL.brk*100+'%';
   $('warn').textContent=PL.warn&&!PL.crash?'FREINEZ · BRAKE':'';drawMap();}
