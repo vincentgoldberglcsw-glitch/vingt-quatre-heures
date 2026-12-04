@@ -50,10 +50,25 @@ const VANS=[];   // the ice-cream truck and the taco truck, driving up and down 
 const BEARS=[],BUFF=[];let DRUMG=null,DRUMM=null,TREFM=null,TREFG=null;
 const MILLC={tw:[],i:-1,t:0,x:0,z:0,ry:0,y:0,w:null};   // the steel mill: its track index, and a timer for the falling pieces during the quake
 const SHOP={ic:0,F:0,list:null,t:0};   // the supermarket shoppers (see shopTick)
-const BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
+const XOVER={d:[],go:0,t:0},BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
 const DETR={a:-1};   // the detour ramp: starts at index a, 240 segments long, drops to the ground by 60% of the way
 // hyperspace jump into the portal: streaking stars stretch out from the centre (w 0..1 building), then on arrival they shrink away again (w 0..-1)
 const WARP={c:null,s:null};
+// owner 2026-12-04: a lit crossover doorway in the left wall of each tunnel. Steer into it and you come out in the other tube, carrying on the other way
+function xoverBuild(){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
+  const door=(a,b,base,lat,to,title,sub,arrive)=>{const i=Math.round((a+b)/2),w=wallAt[i];for(let k=-6;k<=6;k++){if(!wallR[i+k])wallR[i+k]=wallAt[i+k];wallAt[i+k]=base+1.3;edgeAt[i+k]=Math.max(edgeAt[i+k],base+1.3);}
+    const tx=canvas(1024,164,(g,W,Hh)=>{for(let x=-Hh;x<W;x+=44){g.fillStyle=(x/44|0)%2?'#141210':'#f2c230';g.beginPath();g.moveTo(x,0);g.lineTo(x+44,0);g.lineTo(x+44+30,Hh);g.lineTo(x+30,Hh);g.fill();}g.fillStyle='#0c0a08';g.fillRect(26,22,W-52,Hh-22);const q=g.createRadialGradient(W/2,Hh,20,W/2,Hh,W*.5);q.addColorStop(0,'rgba(255,236,170,.95)');q.addColorStop(.55,'rgba(230,160,60,.55)');q.addColorStop(1,'rgba(40,20,6,0)');g.fillStyle=q;g.fillRect(26,22,W-52,Hh-22);
+      g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 62px Impact,"Arial Black",Arial';g.lineWidth=9;g.strokeStyle='#141210';g.strokeText('CROSSOVER',W/2,72);g.fillText('CROSSOVER',W/2,72);g.font='900 30px Arial Black,Arial';g.strokeText(title,W/2,128);g.fillText(title,W/2,128);});
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(24,3.85),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide,fog:false}));off(i,lat,1.95,p.position);p.rotation.y=Math.atan2(-Nn[i].x,-Nn[i].z);scene.add(p);
+    const st=canvas(512,144,(g,W,Hh)=>{g.fillStyle='#0f5a34';g.fillRect(0,0,W,Hh);g.strokeStyle='#f4f1e8';g.lineWidth=8;g.strokeRect(8,8,W-16,Hh-16);g.fillStyle='#f4f1e8';g.textAlign='center';g.textBaseline='middle';g.font='900 52px Arial Black,Arial';g.fillText('◀ CROSSOVER',W/2,52,470);g.font='700 32px Arial';g.fillText(sub,W/2,108,470);});
+    for(const d of[40,110]){const j=i-m_(d),s=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.3),new THREE.MeshBasicMaterial({map:st,side:THREE.DoubleSide}));off(j,2.9,4.55,s.position);s.rotation.y=yaw(j)+Math.PI;scene.add(s);}
+    XOVER.d.push({i,lat:base+.15,to,arrive});};
+  const p=Math.round((Z.tu0+Z.tu1)/2),w=Math.round((Z.wt1+Z.wt0)/2);
+  door(Z.tu0,Z.tu1,5.8,6.26,w+m_(50),'TO THE WEBSTER TUBE · HOME','KEEP LEFT · TO ALAMEDA','WEBSTER TUBE · HEADING HOME');
+  door(Z.wt1,Z.wt0,5.4,5.86,p+m_(50),'TO THE POSEY TUBE · OAKLAND','KEEP LEFT · TO OAKLAND','POSEY TUBE · TO OAKLAND');}
+function xoverTick(rdt,pe){const X=XOVER;if(!X.go){if(G.state!=='race'||PL.crash||FADE.go||Math.hypot(PL.vx,PL.vz)<3)return;for(const d of X.d)if(Math.abs(PL.idx-d.i)<=6&&pe.lat>d.lat){X.go=1;X.t=0;X.D=d;X.v=Math.max(Math.abs(pe.v),14);$('fade').style.background='#ffe6ae';sfxThump(.4);break;}if(!X.go)return;}
+  X.t+=rdt;if(X.go===1&&X.t>=.45){X.go=2;const v=X.v;jumpTo(X.D.to);resetVehicle(VS,hero.M.dyn,v);PL.vx=Math.sin(PL.h)*v;PL.vz=Math.cos(PL.h)*v;pe.v=v;say('CROSSOVER',X.D.arrive,2.2);}
+  const k=X.go===1?X.t/.4:1-(X.t-.55)/.6;$('fade').style.opacity=clamp(k,0,1).toFixed(3);if(X.go===2&&X.t>1.2){X.go=0;$('fade').style.opacity='0';$('fade').style.background='';}}
 function warpDraw(w){if(!WARP.c){const c=document.createElement('canvas');c.width=480;c.height=270;c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none';document.body.appendChild(c);WARP.c=c;WARP.s=Array.from({length:110},()=>({a:Math.random()*6.283,r:Math.random(),v:.5+Math.random()}));}
   const c=WARP.c;if(w===null||Math.abs(w)>=1){c.style.display='none';return;}c.style.display='block';const g=c.getContext('2d'),W=c.width,Hh=c.height,cx=W/2,cy=Hh/2,k=Math.abs(w),build=w>0;
   g.fillStyle=build?'rgba(0,6,24,'+(.15+k*.35)+')':'rgba(0,6,24,'+(.5*(1-k))+')';g.fillRect(0,0,W,Hh);
@@ -1038,6 +1053,7 @@ await BOOT.step('BORING THE TUBES',.29);
       if(d===20){const sg=new THREE.Mesh(new THREE.PlaneGeometry(16,2.6),std({map:canvas(512,84,(g,w,h)=>{g.fillStyle='rgba(0,0,0,0)';g.clearRect(0,0,w,h);g.fillStyle='rgba(235,225,200,.8)';g.font='900 58px Georgia,serif';g.textAlign='center';g.fillText('ESTUARY CANNING CO.',w/2,62);}),transparent:true,alphaTest:.2,roughness:.9}));
         off(i,sd*(lat-.1),Hh-2.4,sg.position);sg.position.y=V.y+Hh-2.4;sg.rotation.y=Math.atan2(-sd*Nn[i].x,-sd*Nn[i].z);scene.add(sg);}}}   // a faded painted sign on the first (an invented name)
   tube(Z.wt1,Z.wt0,'W E B S T E R   T U B E');
+  xoverBuild();
   {// owner 2026-12-03: DYLAN sprayed big across the Posey Tube's front over the arch, THEO on one wing, a RAFE tag on the other (the portal's face is its -z side)
     const g=new THREE.Group(),a=gfPlane(gfPiece('DYLAN',1),21,.3),b=gfPlane(gfPiece('THEO',2),9.6,.3),c=gfPlane(gfTag('RAFE',4),8.4,.2);a.scale.setScalar(17/21);a.position.set(0,11,.25);b.position.set(12.6,4.4,.25);c.position.set(-12.6,4.3,.25);g.add(a,b,c);g.position.copy(P[Z.tu0]);g.rotation.y=yaw(Z.tu0)+Math.PI;scene.add(g);}
   {// graffiti along the Posey Tube's walls, above the railing: tags and big letters in spray paint, with drips
@@ -6015,7 +6031,7 @@ function extrasTick(rdt){const pe=ents.find(e=>e.player);if(!pe)return;const m_=
       if(!FADE.go&&RL.f>=PORTAL.i-2){FADE.go=1;FADE.t=0;$('fade').style.background='#d8f0ff';say('DETOUR','BERKELEY · RICHMOND',2.5);}}}
     if(FADE.go){FADE.t+=rdt;FADE.k=clamp((FADE.t-.75)/.3,0,1);warpDraw(FADE.go===1?FADE.t/1.05:-(FADE.t-1.05)/.9);if(FADE.t>1.05&&FADE.go===1){FADE.go=2;PORTAL.rail=null;const j=PL.idx=wrapI(Z.rb1+m_(30)),sp=Math.max(pe.v,16);pe.s=j*SEG;pe.lat=0;PL.x=P[j].x;PL.z=P[j].z;PL.h=G.camH=yaw(j);PL.vx=Math.sin(PL.h)*sp;PL.vz=Math.cos(PL.h)*sp;PL.cy=PL.gy=H[j];PL.air=0;PL.vy=0;PL.steer=0;resetVehicle(VS,hero.M.dyn,sp);first=true;say('RICHMOND','THE DETOUR BROUGHT YOU ROUND · I-80 SOUTH TO HOME',3);}
       if(FADE.go===2){FADE.k=clamp(1-(FADE.t-1.05)/.8,0,1);if(FADE.k<=0){warpDraw(null);FADE.go=null;$('fade').style.background='';}}}
-    $('fade').style.opacity=FADE.k.toFixed(3);}}
+    $('fade').style.opacity=FADE.k.toFixed(3);xoverTick(rdt,pe);}}
 // Sunny weather is a heatwave: the tyres slowly melt (a little less grip, black smoke off the wheels) and there are wildfires burning in the country round about, more of them in the city.
 const FIRES=[];
 {const n=DRIVE?52:22;for(let k=0;k<n;k++){const i=Math.floor(NS*(k+.5)/n),sd=k%2?1:-1,city=DRIVE&&zoneArr[i]===5;if(DRIVE&&(zoneArr[i]===4||zoneArr[i]===2))continue;const p=off(i,sd*(city?R(26,60):R(70,170)),0);FIRES.push({x:p.x,y:p.y,z:p.z,s:city?1:R(1.5,3)});}
