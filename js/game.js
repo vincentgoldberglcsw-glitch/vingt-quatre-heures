@@ -910,14 +910,14 @@ await BOOT.step('KERBS AND BARRIERS',.26);
   const barrier=(a,b,sides=[-1,1],mm=jersey)=>{if(b-a<3)return;for(const sd of sides){ribbon(i=>sd*(8.3+XW[i]),i=>sd*(6.6+XW[i]),.012,.012,side,4,a,b);ribbon(i=>sd*(8.3+XW[i]),i=>sd*(8.3+XW[i]),0,.85,mm,4,a,b).castShadow=true;}};
   const CROSS=[];   // (Paru St and its nine cross streets are gone: San Antonio runs straight into Central Ave)
   const CROSS2=[];for(let d=85;Z.central+m(d)<Z.wilma-m(70);d+=112){if(Math.abs(d-190)<38||Math.abs(d-420)<26)d+=40;const c=Z.central+m(d);if(c<Z.wilma-m(70)&&!curved(c)&&!curved(c+8)&&!curved(c-8))CROSS2.push(c);}   // cross streets on Central Ave, clear of the theatre and the roadside board (visual only, like Paru's)
-  if(DRIVE)for(let d=110;Z.b1+m(d)<Z.downtown-m(70);d+=115)SFX.push(Z.b1+m(d));   // cross streets off to the left along the downtown street in San Francisco (visual only)
+  if(DRIVE)for(let d=340;Z.b1+m(d)<Z.downtown-m(70);d+=115)SFX.push(Z.b1+m(d));   // cross streets off to the left along the downtown street in San Francisco (visual only)
   const nearCross=(i,d)=>CROSS.some(c=>Math.abs(i-c)<d),nearCross2=(i,d)=>CROSS2.some(c=>Math.abs(i-c)<d);
   // the two corners into Paru and onto Central are crossroads: the road through the turn keeps its pavement only on the inside, the outside is open junction (built with the cross streets below)
   const JN=[];
  for(const J of JN)J.i0=J.c-Math.round(J.R*Math.PI/2/SEG);   // R: the turn's radius in buildRoute(); os: which side is the outside of the turn (+1 left)
   {let a=Z.central;for(const c of CROSS2){pavement(a,c-8,false);a=c+8;}pavement(a,Z.wilma,false);
     span(Z.wt0+m(130),0,(a,b)=>pavement(a,b,true));pavement(0,PARU-4,true);pavement(PARU+4,Z.central,true);}
-  pavement(Z.b1+m(30),Z.gg0-m(320),false,[-1]);{let a=Z.b1+m(30);for(const c of SFX){pavement(a,c-8,false,[1]);a=c+8;}pavement(a,Z.gg0-m(320),false,[1]);}pavement(Z.rb1+m(30),Z.i80-m(20),false);
+  pavement(Z.b1+m(300),Z.gg0-m(320),false,[-1]);{let a=Z.b1+m(300);for(const c of SFX){pavement(a,c-8,false,[1]);a=c+8;}pavement(a,Z.gg0-m(320),false,[1]);}pavement(Z.rb1+m(30),Z.i80-m(20),false);
   const ivy=std({color:0x3e5a2c,roughness:1,side:D2});
   barrier(Z.wilma+m(142),Z.tu0-52,[1],ivy);barrier(Z.wilma+m(82),Z.tu0-m(352),[-1],ivy);barrier(Z.tu0-m(308),Z.tu0-52,[-1],ivy);   /* a gap on the right for the Quik Mart */barrier(Z.tu1+52,Z.detour-m(30));barrier(Z.detour-m(30),Z.detour+m(220),[1]);barrier(Z.detour+m(220),Z.b0);barrier(Z.i80+m(20),Z.wt1-52);barrier(Z.gg0-m(320),Z.gg0);
   {const wr=std({color:0x6a5240,roughness:.9,side:D2}),a=CLF[0]+15,b=CLF[1];ribbon(-9.2,-9.2,.45,.75,wr,3,Z.gg1,Z.rb0);ribbon(9.2,9.2,.45,.75,wr,3,Z.gg1,a);ribbon(9.2,9.2,.45,.75,wr,3,b,Z.rb0);   // a timber guard rail through the woods
@@ -1922,7 +1922,7 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
         for(let k=0;k<26;k++){c.fillStyle=Math.random()<.5?'rgba(10,8,6,.35)':'rgba(130,70,34,.3)';c.fillRect(Math.random()*w,Math.random()*h*.7,3+Math.random()*7,60+Math.random()*220);}
         c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=2;for(let k=0;k<5;k++){c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let j=0;j<6;j++){x+=Math.random()*24-12;y+=14+Math.random()*20;c.lineTo(x,y);}c.stroke();}}),
         dm=std({map:dec,roughness:.95}),blk=std({color:0x0d0c0b,roughness:1}),rst=std({color:0x6a3a24,roughness:1});   // dark and missing windows, soot, rust streaks and cracks
-      for(let k=0;k<9;k++){const i=Z.b1+m(110+k*135),lat=70+rr(0,70)+(k%2)*30;gpos(i,lat,V);const g=new THREE.Group(),pyr=k%3!==2,h=pyr?rr(95,150):rr(70,115),r=pyr?rr(10,13):rr(15,20),broken=k%3===0||k%4===1;
+      for(let k=0;k<9;k++){const i=Z.b1+m(360+k*118),lat=70+rr(0,70)+(k%2)*30;gpos(i,lat,V);const g=new THREE.Group(),pyr=k%3!==2,h=pyr?rr(95,150):rr(70,115),r=pyr?rr(10,13):rr(15,20),broken=k%3===0||k%4===1;
         if(pyr){const body=new THREE.Mesh(new THREE.CylinderGeometry(broken?r*.28:r*.04,r,h,4),dm);body.position.y=h/2;g.add(body);   // the Transamerica-style pyramid: tapering to a point, with a wing either side
           for(const s of[-1,1]){B(2.6,h*.42,9,dm,s*r*.62,h*.21+h*.05,0,0,g);}
           if(broken){const jg=new THREE.Mesh(new THREE.ConeGeometry(r*.3,7,5),blk);jg.position.y=h+2;jg.rotation.z=rr(-.5,.5);g.add(jg);g.userData.tip=jg;}else{const sp=new THREE.Mesh(cyl(.25,.8,30,6),rst);sp.position.y=h+12;g.add(sp);g.userData.tip=sp;}}
@@ -2064,6 +2064,11 @@ await BOOT.step('SPANNING THE BAY · THREE BRIDGES',.49);
         for(const sd of[-1,1]){const bc=new THREE.Mesh(new THREE.SphereGeometry(.8,8,6),beacon);bc.position.set(sd*(10.3+xw),TH+3.2,0);g.add(bc);}g.position.copy(P[i]);g.rotation.y=yaw(i);scene.add(g);}};
     let k0=scene.children.length;const grab=k=>{const objs=scene.children.slice(k0),was=new Set(scene.children);bakeStatic(objs,new Set());BTL.br[k]=[...objs.filter(o=>o.parent===scene),...scene.children.filter(o=>!was.has(o))].map(o=>[o,o.position.clone(),o.rotation.z]);k0=scene.children.length;};   // each bridge merged on its own, so the beetle can shake it
     bridge(Z.b0,Z.b1,{col:0x8b9196,TH:80,open:1,sup:[.4,.55,.7,.85,1],truss:[[.004,.36,9.5]],pier:70});grab("bb");
+    {const a=Z.b1,b=Z.b1+m(300),con=std({color:0x9a968c,roughness:.9,side:D2});   /* the last 300 m into San Francisco runs out over the water on a concrete viaduct: parapets, a deep deck edge and piers down into the bay */
+      for(const sd of[-1,1]){const e=i=>sd*(9.9+XW[i]);ribbon(e,e,-2.6,.02,con,6,a,b);ribbon(e,e,.02,.95,con,6,a,b);ribbon(i=>sd*(6.6+XW[i]),e,.1,.1,con,6,a,b);}
+      ribbon(i=>-(9.9+XW[i]),i=>9.9+XW[i],-2.6,-2.6,con,6,a,b);
+      for(let i=a+m(28);i<b-m(10);i+=m(46)){const y=H[i];for(const sd of[-1,1]){const p=new THREE.Mesh(cyl(1.5,1.9,y+43,10),con);off(i,sd*(5.5+XW[i]),0,p.position);p.position.y-=(y+43)/2+2.6;p.castShadow=true;scene.add(p);}
+        const cap=new THREE.Mesh(new THREE.BoxGeometry(2*(8.6+XW[i]),1.6,3.2),con);off(i,0,0,cap.position);cap.position.y-=3.4;cap.rotation.y=yaw(i);scene.add(cap);}}
     bridge(Z.gg0,Z.gg1,{col:0xc0392b,cable:0xb8402e,TH:150,sup:[0,.18,.82,1],deco:1,leg:4.2,legD:5,cr:.9,rail:1,pier:90});grab("gg");
     bridge(Z.rb0,Z.rb1,{col:0x8a7f6a,TH:0,truss:[[.17,.39,14],[.58,.77,14]],pier:40});grab("rb");
     // street lights for the freeways and the San Rafael bridge: tall poles with an arm and a cobra head, and under each a pool of light on the road at night
@@ -2511,10 +2516,10 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
       g.fillStyle='#10161c';if(v%2){g.beginPath();g.roundRect(cx-80,cy-80,160,70,20);g.fill();g.fillStyle=ac;for(const dx of[-38,38]){g.beginPath();g.arc(cx+dx,cy-45,17,0,7);g.fill();}}else{for(const dx of[-45,45]){g.beginPath();g.arc(cx+dx,cy-45,30,0,7);g.fill();}g.fillStyle=ac;for(const dx of[-45,45]){g.beginPath();g.arc(cx+dx+6,cy-45,13,0,7);g.fill();}}
       g.fillStyle='#10161c';if(v%4<2){for(let q=0;q<6;q++)g.fillRect(cx-56+q*20,cy+18,10,28);}else{g.lineWidth=8;g.strokeStyle='#10161c';g.beginPath();g.arc(cx,cy+12,42,.2,2.94);g.stroke();}
       g.fillStyle='#f4f6f8';g.textAlign='left';g.font='900 '+(name.length>12?74:96)+'px Arial Black,Arial';g.fillText(name,360,225,620);g.fillStyle=ac;g.font='italic 700 36px Georgia';g.fillText(tag,362,292,620);g.fillRect(362,318,300,6);g.font='700 22px Arial';g.fillStyle='rgba(244,246,248,.6)';g.fillText('artificial intelligence  ·  san francisco',362,372);graffiti(g,w,h,v);});
-    const spots=[[Z.b1+m(40),-1],[Z.b1+m(140),1],[Z.b1+m(260),-1],[Z.downtown-m(60),1],[Z.hyde+m(120),1],[Z.hyde+m(300),-1],[Z.marina+m(200),1],[Z.tu1+m(700),1],[Z.tu1+m(2020),-1],[Z.b0+m(200),1],[Z.i80+m(900),-1],[Z.emeryville+m(100),1],[Z.oakland+m(300),-1],[Z.b0-m(120),-1]];
+    const spots=[[Z.b1+m(340),-1],[Z.b1+m(470),1],[Z.b1+m(620),-1],[Z.downtown-m(60),1],[Z.hyde+m(120),1],[Z.hyde+m(300),-1],[Z.marina+m(200),1],[Z.tu1+m(700),1],[Z.tu1+m(2020),-1],[Z.b0+m(200),1],[Z.i80+m(900),-1],[Z.emeryville+m(100),1],[Z.oakland+m(300),-1],[Z.b0-m(120),-1]];
     spots.forEach(([i,sd],v)=>{const t=tex(ADS[v%ADS.length],v),g=new THREE.Group(),bd=new THREE.Mesh(new THREE.PlaneGeometry(13.5,6),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.55,roughness:.6}));bd.position.y=8;g.add(bd);
       B(13.8,6.3,.25,steelM,0,8,-.15,0,g);const leg=8+(H[i]>2?H[i]:0);for(const x of[-5,5])B(.4,leg,.4,steelM,x,8-3-leg/2,-.35,0,g);
-      g.traverse(o=>{o.castShadow=true;});off(i,sd*(wallAt[i]+8),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.36;scene.add(g);});
+      g.traverse(o=>{o.castShadow=true;});const city=i>Z.b1&&i<Z.gg0;if(city)g.scale.setScalar(.62);off(i,sd*(wallAt[i]+(city?4.4:8)),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.36;scene.add(g);});
     {// I-880 after the tube: chemicals, poison, a wonder drug, robot repair, and warnings about animals and insects (drawn symbols)
       const HZ=[['CHEMCO','Industrial Solvents · Acids · Bulk','chem','#1d3a5a','#ffd23a'],['RAT-B-GONE','Poison. Handle With Gloves.','skull','#2a1a2a','#9aff6a'],['MIRACULIN','The Wonder Drug! Ask Your Doctor','pill','#f0f4f8','#c0262c'],
         ['ROBO-FIX','Robot Repair · While U Wait','wrench','#243040','#7ad8ff'],['WARNING','Ducks Crossing · Slow Down','duck','#f2c230','#1a1a1a'],['DANGER','Killer Bees · Do Not Stop','bee','#f2c230','#1a1a1a'],['BEWARE','Skunks, Raccoons & Possums','skunk','#f2c230','#1a1a1a'],['TOXIC','Chemical Storage · Keep Out','chem','#2a2a2a','#ffd23a']];
@@ -2555,7 +2560,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
       g.fillStyle='rgba(0,0,0,.55)';g.fillRect(420,110,570,250);g.fillStyle='#f4ead2';g.textAlign='center';g.textBaseline='middle';
       g.font='900 '+(title.length>16?60:78)+'px Impact,"Arial Black",Arial';g.fillText(title,705,195,550);g.font='700 34px Georgia,serif';g.fillStyle=fg;g.fillText(sub,705,285,550);});
     const tall=(i,sd,t)=>{const g=new THREE.Group(),bd=new THREE.Mesh(new THREE.PlaneGeometry(13.5,6),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.45,roughness:.6}));bd.position.y=8;g.add(bd);
-      B(13.8,6.3,.25,steelM,0,8,-.15,0,g);const leg=8+(H[i]>2?H[i]:0);for(const x of[-5,5])B(.4,leg,.4,steelM,x,8-3-leg/2,-.35,0,g);g.traverse(o=>{o.castShadow=true;});off(i,sd*(wallAt[i]+8),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.36;scene.add(g);};
+      B(13.8,6.3,.25,steelM,0,8,-.15,0,g);const leg=8+(H[i]>2?H[i]:0);for(const x of[-5,5])B(.4,leg,.4,steelM,x,8-3-leg/2,-.35,0,g);g.traverse(o=>{o.castShadow=true;});const city=i>Z.b1&&i<Z.gg0;if(city)g.scale.setScalar(.62);off(i,sd*(wallAt[i]+(city?4.4:8)),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.36;scene.add(g);};
     tall(Z.sq+m(420),1,ldr('THE LEADER KNOWS THE WAY','Follow. Believe. Belong.','#7a1414','#d8a83a'));   // (the chemical-works boards either side are now packaging photo boards)
     [['WE LOVE THE LEADER','Richmond is grateful.'],['WE ♥ THE LEADER','He watches over us.'],['THE LEADER PROVIDES','Thank him tonight.'],['WE LOVE THE LEADER','Obey with joy.'],['ONE CITY · ONE LEADER','Unity is strength.']].forEach(([a,b],k)=>
       tall(Z.rb1+m(60+k*130),k%2?-1:1,ldr(a,b,['#7a1414','#14284a','#3a1458'][k%3],'#d8a83a')));
@@ -2591,7 +2596,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
       const d=new THREE.Mesh(cyl(.32,.3,.9,12),drum);d.position.set(V.x,V.y+.45,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1,z:V.z,s:.45});}}
     // San Francisco downtown: tents and tarps along the backs of the pavements, with oil-drum fires and small fires on the kerb between them
     {const drum=std({color:0x4a3a2c,roughness:.8,metalness:.4}),tarps=[0x2f5d8a,0x3f6b3a,0x8a6d2f,0x6b2f2f,0x5a5f66,0x8a8a7a,0x2b3d5a].map(c=>std({color:c,roughness:.9,side:THREE.DoubleSide})),dome=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2),ridge=new THREE.ConeGeometry(1,1,4,1,true).rotateY(Math.PI/4).translate(0,.5,0);
-      for(const sd of[-1,1])for(let i=Z.b1+m(70+rr(0,20));i<Z.downtown-m(30);i+=m(rr(9,20))){if(sd>0&&SFX.some(c=>Math.abs(i-c)<m(12)))continue;const r=rnd(),lat=sd*(8.9+XW[i]);
+      for(const sd of[-1,1])for(let i=Z.b1+m(310+rr(0,20));i<Z.downtown-m(30);i+=m(rr(9,20))){if(sd>0&&SFX.some(c=>Math.abs(i-c)<m(12)))continue;const r=rnd(),lat=sd*(8.9+XW[i]);
         if(r<.5){const tm=pick(tarps),g=new THREE.Mesh(r<.32?dome:ridge,tm);off(i,lat,0,g.position);g.position.y+=.13;g.scale.set(rr(1.2,1.6),rr(1.1,1.5),rr(1.4,2));g.rotation.y=yaw(i)+rr(-.4,.4);g.castShadow=true;scene.add(g);OBST.push({x:g.position.x,z:g.position.z,r:1});
           if(rnd()<.4){const t2=new THREE.Mesh(ridge,pick(tarps));off(i+m(2.6),lat,0,t2.position);t2.position.y+=.13;t2.scale.set(1.1,1.2,1.6);t2.rotation.y=yaw(i)+rr(-.6,.6);scene.add(t2);}}
         else if(r<.62){off(i,sd*(8.2+XW[i]),0,V);const d=new THREE.Mesh(cyl(.32,.3,.9,12),drum);d.position.set(V.x,V.y+.58,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1.1,z:V.z,s:.45});}
@@ -2610,7 +2615,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
       g.fillStyle='#ff4c3a';g.font='900 46px Arial Black,Arial';g.textAlign='center';g.fillText(ang?'WE ARE WATCHING YOU.  ·  OMNISIGHT AI':'WE SEE YOU.  ·  OMNISIGHT AI',w/2,432);});
     const ET=[];for(const a of[0,1])ET.push(eyeTex(0,1,0,a),eyeTex(-1,1,0,a),eyeTex(1,1,0,a),eyeTex(0,.45,0,a),eyeTex(0,.04,0,a),eyeTex(-.75,1,1,a),eyeTex(.75,1,1,a),eyeTex(0,1,1,a));
     EYES={tex:ET,mats:[],bd:[],t:0,look:0,blink:-1,ang:0,at:R(6,10)};
-    for(const[i,sd,sc]of[[Z.b1+m(90),1,1.6],[Z.hyde+m(200),-1,1.2],[Z.i80+m(1300),-1,1.6],[Z.tu1+m(1010),-1,1.4]]){const mm=new THREE.MeshStandardMaterial({map:ET[0],emissiveMap:ET[0],emissive:0xffffff,emissiveIntensity:.7,roughness:.6});EYES.mats.push(mm);EYES.bd.push({mm,s:i*SEG,sd,k:-1});
+    for(const[i,sd,sc]of[[Z.b1+m(400),1,1.6],[Z.hyde+m(200),-1,1.2],[Z.i80+m(1300),-1,1.6],[Z.tu1+m(1010),-1,1.4]]){const mm=new THREE.MeshStandardMaterial({map:ET[0],emissiveMap:ET[0],emissive:0xffffff,emissiveIntensity:.7,roughness:.6});EYES.mats.push(mm);EYES.bd.push({mm,s:i*SEG,sd,k:-1});
       const g=new THREE.Group(),bd=new THREE.Mesh(new THREE.PlaneGeometry(22*sc,9.9*sc),mm);bd.position.y=12+5*sc;g.add(bd);B(22*sc+.4,9.9*sc+.4,.3,steelM,0,12+5*sc,-.2,0,g);const leg=12+(H[i]>2?H[i]:0);for(const x of[-7*sc,7*sc])B(.6,leg,.6,steelM,x,12-leg/2,-.4,0,g);
       g.traverse(o=>{o.castShadow=true;});off(i,sd*(wallAt[i]+14),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.3;scene.add(g);}}
 
@@ -5240,12 +5245,15 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),D2=THREE.DoubleSide;
 // the collapse cones: hit one and it tips over, skids ahead a little and lies on its side (put upright again when the quake re-arms)
 function conesTick(rdt){const C=CONES;if(!C||!C.CP||!C.cone.visible)return;const sp=Math.hypot(PL.vx,PL.vz);let ch=false;const m=new THREE.Matrix4(),p=new THREE.Vector3(),qq=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),ax=new THREE.Vector3(),o=new THREE.Vector3();
   for(let k=0;k<C.n;k++){const c=C.CP[k];
-    if(c.t<0){const dx=c.x-PL.x,dz=c.z-PL.z;if(sp>2&&dx*dx+dz*dz<2.1&&Math.abs(PL.gy-c.y)<3){c.t=0;c.vx=PL.vx*.55+dx*2;c.vz=PL.vz*.55+dz*2;c.a=0;sfxThump(.3);}else continue;}
+    if(c.t<0){const dx=c.x-PL.x,dz=c.z-PL.z;if(sp>2&&dx*dx+dz*dz<4&&Math.abs(PL.gy-c.y)<3){c.t=0;c.vx=PL.vx*.55+dx*2;c.vz=PL.vz*.55+dz*2;c.a=0;sfxThump(.3);}else continue;}
     if(c.t>=1.6)continue;c.t+=rdt;c.a=Math.min(1.45,c.a+rdt*5);c.vx*=1-rdt*1.8;c.vz*=1-rdt*1.8;c.x+=c.vx*rdt;c.z+=c.vz*rdt;
     const vl=Math.hypot(c.vx,c.vz)||1;ax.set(c.vz/vl,0,-c.vx/vl);qq.setFromAxisAngle(ax,c.a);p.set(c.x,c.y-.15*Math.sin(c.a),c.z);m.compose(p,qq,sc);C.cone.setMatrixAt(k,m);
     o.set(0,.12,0).applyQuaternion(qq);p.add(o);m.compose(p,qq,sc);C.band.setMatrixAt(k,m);ch=true;}
+  for(const b of C.list.slice(2)){const u=b.userData;if(!u.home)u.home=[b.position.clone(),b.rotation.clone()];
+    if(!u.fly){const dx=b.position.x-PL.x,dz=b.position.z-PL.z;if(sp>2&&dx*dx+dz*dz<5.5&&Math.abs(PL.gy-b.position.y)<3){u.fly={vx:PL.vx*.85+dx*2+R(-3,3),vz:PL.vz*.85+dz*2+R(-3,3),vy:R(5,8)+sp*.06,w:R(6,11),y:b.position.y,live:1};sfxCrunch(.5);sfxThump(.4);G.shake=Math.max(G.shake,.2);}continue;}
+    const F=u.fly;if(!F.live)continue;F.vy-=18*rdt;b.position.x+=F.vx*rdt;b.position.z+=F.vz*rdt;b.position.y+=F.vy*rdt;b.rotation.x+=F.w*rdt;b.rotation.z+=F.w*.4*rdt;if(b.position.y<=F.y+.15){b.position.y=F.y+.15;if(F.vy<-4){F.vy*=-.4;F.vx*=.65;F.vz*=.65;F.w*=.6;}else{F.live=0;b.rotation.x=-Math.PI/2+.1;b.rotation.z=R(-.5,.5);}}}   // it flies, bounces and ends up flat on the deck
   if(ch){C.cone.instanceMatrix.needsUpdate=true;C.band.instanceMatrix.needsUpdate=true;}}
-function conesReset(){const C=CONES;if(!C||!C.CP)return;const m=new THREE.Matrix4(),p=new THREE.Vector3(),qq=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1);let ch=false;
+function conesReset(){const C=CONES;if(!C||!C.CP)return;for(const b of C.list.slice(2)){const u=b.userData;if(u.home){b.position.copy(u.home[0]);b.rotation.copy(u.home[1]);u.fly=null;}}const m=new THREE.Matrix4(),p=new THREE.Vector3(),qq=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1);let ch=false;
   for(let k=0;k<C.n;k++){const c=C.CP[k];if(c.t<0)continue;c.t=-1;c.a=0;c.vx=c.vz=0;c.x=c.ox;c.z=c.oz;p.set(c.x,c.y,c.z);m.compose(p,qq,sc);C.cone.setMatrixAt(k,m);p.y+=.12;m.compose(p,qq,sc);C.band.setMatrixAt(k,m);ch=true;}
   if(ch){C.cone.instanceMatrix.needsUpdate=true;C.band.instanceMatrix.needsUpdate=true;}}
 // bears in the redwoods near the Marin entrance: peeping round trunks at the car, and climbing up trunks
@@ -5464,7 +5472,7 @@ function wheelsOff(t){const W=WHL;if(!W.l){const gm=new THREE.CylinderGeometry(.
   t.dead=1;sfxCrunch(.6);sfxScrape(1);G.shake=Math.max(G.shake,.2);}
 function wheelsTick(dt){const W=WHL;if(!W.l)return;for(const o of W.l){if(o.t<=0)continue;o.t-=dt;if(o.t<=0){o.m.visible=false;continue;}o.vy-=20*dt;const p=o.m.position;p.x+=o.vx*dt;p.z+=o.vz*dt;p.y+=o.vy*dt;if(p.y<o.gy&&o.vy<0){p.y=o.gy;o.vy*=-.4;if(o.vy<1)o.vy=0;const k=Math.exp(-.5*dt*6);o.vx*=k;o.vz*=k;}o.m.rotation.x+=o.w*dt;}}
 function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF.pol){const f=(tmNow()*7|0)%2;TRAF.pol[0].emissiveIntensity=f?4:.15;TRAF.pol[1].emissiveIntensity=f?.15:4;}const i0=PL.idx,zn=zoneArr[i0],mrn=i=>DRIVE&&Z.sq&&i>Z.gg1+20&&i<Z.sq-40,road=(i,t)=>{const c=zoneArr[i];return(c===3&&i>Z.tu1+40&&!(i>Z.detour-60&&i<Z.detour+90))||c===4||(t&&t.kind==='moto'&&mrn(i));},on=road(i0),mar=mrn(i0),bay=i0>=Z.b0-250&&i0<=Z.b1,
-    rsr=i0>=Z.rb0-250&&i0<=Z.rb1,i880=i0>Z.tu1&&i0<Z.b0-250,emy=DRIVE&&i0>=Z.emeryville-Math.round(200/SEG)&&i0<=Z.emeryville+Math.round(900/SEG),gap=bay?48:rsr?90:emy?34:i880?42:70,spd=bay?1:emy?.7:1.2;   // I-880 and the San Rafael bridge: fewer vehicles, further apart and a bit quicker; the Bay Bridge stays busy for the earthquake; Emeryville is bumper-to-bumper, closer together and slower
+    rsr=i0>=Z.rb0-250&&i0<=Z.rb1,i880=i0>Z.tu1&&i0<Z.b0-250,emy=DRIVE&&i0>=Z.emeryville-Math.round(200/SEG)&&i0<=Z.emeryville+Math.round(900/SEG),gap=bay?26:rsr?90:emy?34:i880?42:70,spd=bay?1:emy?.7:1.2;   // I-880 and the San Rafael bridge: fewer vehicles, further apart and a bit quicker; the Bay Bridge stays busy for the earthquake; Emeryville is bumper-to-bumper, closer together and slower
   {const gt=TRAF.find(o=>o.n===99);if(gt){if(i0<Z.gg0-200||i0>Z.gg1+200){TRAF.ggDone=0;if(gt.act&&i0>Z.gg1+100)gt.qf=false;}   // the Golden Gate tanker: one sure fuel tanker trundling along in your lane on the bridge, every time you cross
     if(!TRAF.ggDone&&!gt.act&&!gt.fall&&i0>=Z.gg0&&i0<Z.gg0+40&&G.state==="race"){TRAF.ggDone=1;const s=wrapS(pe.s+170),i=wrapI(Math.floor(s/SEG)),w=RW+XW[i],ln=[-.75,-.25,.25,.75].map(k=>k*w).reduce((a,b)=>Math.abs(b-pe.lat)<Math.abs(a-pe.lat)?b:a);
       Object.assign(gt,{act:true,s,lt:ln,lat:ln,vb:9,v:9,dead:0,stop:0,sk:0,lw:0,qf:true,hit:0});gt.g.visible=true;gt.g.rotation.z=0;for(const wh of gt.g.wh)wh.visible=true;}}}
@@ -5476,9 +5484,9 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
       t.g.position.x+=F.vx*dt;t.g.position.z+=F.vz*dt;t.g.position.y+=F.vy*dt;t.g.rotation.x+=F.w*dt;t.g.rotation.z+=F.w*.3*dt;t.ob.x=1e9;
       if(t.g.position.y<-44&&!F.sp){F.sp=1;sfxSplash();NOGY=1;for(let k=0;k<26;k++){const a=R(0,6.283),sp=R(2,8);puff(V.set(t.g.position.x,-44.6,t.g.position.z),Math.cos(a)*sp,R(5,16),Math.sin(a)*sp,R(.8,1.6),R(4,7),R(1.2,2.4),.8,0xeef2f4);}NOGY=0;}
       if(t.g.position.y<-60){t.hit=0;t.fall=null;t.act=false;t.qf=false;t.g.visible=false;}continue;}
-    const want=mar?t.kind==="moto"&&t.n<9:on&&t.n<(bay?11:rsr?4:i880?14:emy?15:9);   /* owner 2026-12-03: I-880 busier, with motorbikes among the cars */
+    const want=mar?t.kind==="moto"&&t.n<9:on&&t.n<(bay?19:rsr?4:i880?14:emy?15:9);   /* owner 2026-12-03: I-880 busier, with motorbikes among the cars */
     if(t.act){const ds=wdiff(t.s-pe.s),i=wrapI(Math.floor(t.s/SEG));if(!t.qf&&(ds<-160||ds>1000||(!want&&ds>-40)||!road(i,t))){t.act=false;t.g.visible=false;t.ob.x=1e9;}}
-    if(!t.act){if(want&&Math.random()<dt*1.5){const s=wrapS(pe.s+R(300,850)),i=wrapI(Math.floor(s/SEG));if(road(i,t)&&!(QK.st&&i>QK.a-200&&i<QK.b+10)&&!FQ.list.some(q=>(q.Fs||[]).some(F=>Math.abs(wdiff(F.s-s))<160))){const w=RW+XW[i],ln=[-.75,-.25,.25,.75][Math.random()*4|0]*w;
+    if(!t.act){if(want&&Math.random()<dt*(bay?4:1.5)){const s=wrapS(pe.s+R(bay?160:300,850)),i=wrapI(Math.floor(s/SEG));if(road(i,t)&&!(QK.st&&i>QK.a-200&&i<QK.b+10)&&!FQ.list.some(q=>(q.Fs||[]).some(F=>Math.abs(wdiff(F.s-s))<160))){const w=RW+XW[i],ln=[-.75,-.25,.25,.75][Math.random()*4|0]*w;
         if(TRAF.every(o=>!o.act||Math.abs(wdiff(o.s-s))>gap||Math.abs(o.lt-ln)>1.5)){t.act=true;t.s=s;t.lt=t.lat=ln;t.v=t.vb*spd;t.g.visible=true;t.dead=0;t.stop=0;t.sk=0;t.g.rotation.z=0;for(const wh of t.g.wh)wh.visible=true;t.lw=t.kind!=='moto'&&t.kind!=='bike'&&t.kind!=='buggy'&&!t.g.legs&&!t.extra&&Math.random()<.12?R(3,9):0;t.err=(t.kind==='car'||t.kind==='pickup'||t.kind==='moto')&&Math.random()<.3;t.em=t.emc=1;t.emT=R(1,4);t.et=R(2,5);t.ep=R(0,6.3);t.wo=0;}}}continue;}
     const er=t.err&&!t.dead&&!t.sk&&!t.sw&&!t.kv&&!t.spr&&!t.cr&&!t.jp,eds=wdiff(t.s-pe.s);   // an erratic driver (about 3 in 10 cars, pickups and motorbikes): surges and slows, weaves in the lane, darts across lanes and cuts in, but never slows in front of you or cuts in close ahead
     if(er){t.emT-=dt;if(t.emT<=0){t.emT=R(2,5);t.em=Math.random()<.3?R(.55,.7):R(.9,1.3);}const pb=eds>0&&eds<50+pe.v*1.5&&Math.abs(pe.lat-t.lat)<2.8;t.emc+=((pb?Math.max(1,t.em):t.em)-t.emc)*Math.min(1,dt*.5);   // no slowing down with you close behind in its lane
@@ -5497,7 +5505,8 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
       t.dd=(t.dd??R(4,9))-dt;const dsp=wdiff(t.s-pe.s);if(t.dd<=0){t.dd=R(7,14);if(dsp>15&&dsp<220&&G.state==='race')tdrDrop(t);}}
     if(t.sk)t.v=Math.max(0,t.v-(t.v*.9+2)*dt);else t.v+=clamp(v-t.v,-9*dt,3*dt);t.s=wrapS(t.s+t.v*dt);const w=RW+XW[i];t.lt=clamp(t.lt,-.75*w,.75*w);t.lat+=clamp(t.lt-t.lat,-(t.sw?3:tx?2.6:er?2.2:1.5)*dt,(t.sw?3:tx?2.6:er?2.2:1.5)*dt);t.wo=0;if(er){t.ep+=dt*1.6;t.wo=Math.sin(t.ep)*.6*clamp((Math.abs(eds)-6)/20,0,1);}if(tx){t.lat=clamp(t.lat+Math.cos(t.wp)*.9*dt,-.82*w,.82*w);}
     if(t.kv){t.lat+=t.kv*dt;t.kv*=Math.exp(-2.2*dt);if(Math.abs(t.kv)<.2)t.kv=0;t.lt=clamp(t.lat,-.75*w,.75*w);const wl=wallAt[i]-.5;   // knocked sideways by the player
-      if(Math.abs(t.lat)>wl){if(zoneArr[i]===4){const n=Nn[i],tg=T[i],sd=Math.sign(t.lat),out=Math.max(3,Math.abs(t.kv));t.fall={vx:tg.x*t.v+n.x*sd*out,vz:tg.z*t.v+n.z*sd*out,vy:2.5,w:R(1,1.8)*sd};t.kv=0;sfxCrunch(.8);sfxScrape(1);G.shake=Math.max(G.shake,.4);placeVehicle(t);continue;}   // over the bridge rail and down into the bay, tipping as it goes
+      if(Math.abs(t.lat)>wl){if(zoneArr[i]===4&&Math.abs(t.kv)<15){t.lat=Math.sign(t.lat)*wl;t.kv*=-.75;t.hvy=Math.max(t.hvy||0,2.5);t.hy=t.hy||.01;t.rt=0;t.rk=Math.max(t.rk||0,.1);sfxBoing(.5);}   // on a bridge an ordinary knock springs it back off the rail
+        else if(zoneArr[i]===4){const n=Nn[i],tg=T[i],sd=Math.sign(t.lat),out=Math.max(3,Math.abs(t.kv));t.fall={vx:tg.x*t.v+n.x*sd*out,vz:tg.z*t.v+n.z*sd*out,vy:2.5,w:R(1,1.8)*sd};t.kv=0;sfxCrunch(.8);sfxScrape(1);G.shake=Math.max(G.shake,.4);placeVehicle(t);continue;}   // over the bridge rail and down into the bay, tipping as it goes
         t.lat=Math.sign(t.lat)*wl;t.kv=0;}}
     t.lat+=t.wo||0;placeVehicle(t);t.lat-=t.wo||0;if(t.wo)t.g.rotation.y+=Math.cos(t.ep)*.06;if(tx){t.g.rotation.y+=Math.sin(t.wp*1.7)*.035+(t.lt-t.lat)*.015;t.g.rotation.z=Math.sin(t.wp*1.3)*.035;if(t.bk>0)t.g.rotation.x+=.03;}if(t.jp)beetleJump(t,dt);
     if(t.spr||t.spa){t.spa=(t.spa||0)+(t.spr||0)*dt;t.spr=(t.spr||0)*Math.exp(-1.1*dt);   // careening after a hit by the Sherp: spins round, tyre smoke, then straightens up and drives on
@@ -5510,13 +5519,15 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
     for(const wh of t.g.wh)wh.rotation.x+=t.v*dt/.4;if(t.g.legs){const q=tmNow()*9;t.g.legs.forEach((l,k)=>{l.rotation.x=Math.sin(q+(k%2?0:Math.PI)+(k>1?.6:0))*.5;});}
     if(t.bt>0)t.bt-=dt;
     if(t.wob>0){t.wob=Math.max(0,t.wob-dt*1.6);const q=Math.sin(t.wob*34)*t.wob*.22;t.g.scale.set(1+q,1-q,1+q*.6);if(!t.wob)t.g.scale.set(1,1,1);}   // rubbery: it squashes and springs back a few times after a bump
+    if(t.hy>0){t.hvy-=22*dt;t.hy+=t.hvy*dt;if(t.hy<=0){if(t.hvy<-2.5){t.hvy*=-.45;t.hy=.001;}else{t.hy=0;t.hvy=0;}}t.g.position.y+=t.hy;}   // knocked: it hops and bounces on its springs
+    if(t.rk>.004){t.rt+=dt;t.g.rotation.z+=Math.sin(t.rt*17)*t.rk;t.rk*=Math.exp(-2.4*dt);}
     let dx=t.g.position.x-PL.x,dz=t.g.position.z-PL.z;const rel=Math.abs(pe.v-t.v),lng=t.len>7;if(lng){const ux=t.ob.ux,uz=t.ob.uz,k=clamp(-(dx*ux+dz*uz),-t.ob.hl,t.ob.hl);dx+=k*ux;dz+=k*uz;}   // long vehicles: measure to the nearest point of their length, not their middle
     if(dx*dx+dz*dz<(lng?2.65:t.r+1)**2&&!PL.crash&&!t.stop&&G.state==='race'){const two=t.kind==='moto'||t.kind==='bike',n=Nn[i],sd=(dx*n.x+dz*n.z)>=0?1:-1;
       if(t.kind==='tanker'){tankerBoom(t);continue;}   // a fuel tanker: hit it and it goes up in a fireball; the car drives on through untouched
       if(two){if(!(t.bt>0)){t.bt=.6;t.wob=1;if(t.kind==='moto'&&zoneArr[i]===4&&i>=Z.b0&&i<=Z.b1&&(t.hit=(t.hit||0)+1)>=2){const tg=T[i],s2=Math.sign(t.lat)||sd;t.fall={vx:tg.x*Math.max(t.v,8)+n.x*s2*9,vz:tg.z*Math.max(t.v,8)+n.z*s2*9,vy:2,w:R(2,4)*s2};sfxCrunch(.6);sfxScrape(1);bubble(t.g,"HEY DUDE, WATCH IT!");}
         t.s+=2.5;t.v=Math.max(t.v,pe.v+R(5,9));t.kv=sd*R(3.5,6.5);PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.15);sfxBoing(.6);if(t.kind==='moto'&&!t.fall){t.sk=1;t.skd=sd;t.v=Math.max(pe.v*.95,16);t.kv=sd*R(1,2.5);sfxScrape(1);}}}   // motorcycles and bicycles: never a crash, at any speed, just bounced on ahead
-      else if(pe.v>78.2&&PL.safe<=0)crashPlayer(Math.max(rel,20)*.4,false);   // over 175 mph, a crash
-      else if(!(t.bt>0)){t.bt=.7;t.wob=1;if(t.g.drums&&dropDrums(t,sd,n)){PL.vx*=.85;PL.vz*=.85;sfxCrunch(.5);say('THE DRUMS FALL OFF','TOXIC WASTE',1.8);}if((t.kind==='truck'||t.kind==='truck2')&&zoneArr[i]===4&&(t.hit=(t.hit||0)+1)>=2){const tg=T[i],s2=Math.sign(t.lat)||sd;t.fall={vx:tg.x*t.v+n.x*s2*8,vz:tg.z*t.v+n.z*s2*8,vy:3,w:R(.5,1)*s2,boom:.7};sfxScrape(1);}
+      else if(pe.v>78.2&&PL.safe<=0&&zoneArr[i]!==4)crashPlayer(Math.max(rel,20)*.4,false);   // over 175 mph, a crash
+      else if(!(t.bt>0)){t.bt=.7;t.wob=1;t.hvy=clamp(rel*.16+3,3,7);t.hy=t.hy||.01;t.rt=0;t.rk=.16;if(t.g.drums&&dropDrums(t,sd,n)){PL.vx*=.85;PL.vz*=.85;sfxCrunch(.5);say('THE DRUMS FALL OFF','TOXIC WASTE',1.8);}if((t.kind==='truck'||t.kind==='truck2')&&zoneArr[i]===4&&(t.hit=(t.hit||0)+1)>=2){const tg=T[i],s2=Math.sign(t.lat)||sd;t.fall={vx:tg.x*t.v+n.x*s2*8,vz:tg.z*t.v+n.z*s2*8,vy:3,w:R(.5,1)*s2,boom:.7};sfxScrape(1);}
         t.kv=sd*clamp(rel*.55+6,6,18);t.v=Math.max(t.v*.85,t.v+(pe.v>t.v?rel*.3:0));PL.vx*=.93;PL.vz*=.93;PL.x-=n.x*sd*.6;PL.z-=n.z*sd*.6;G.shake=Math.max(G.shake,.25);sfxBoing(clamp(rel/20+.45,.45,1));
         if(hero.M.tough){PL.vx/=.96;PL.vz/=.96;PL.x+=n.x*sd*.45;PL.z+=n.z*sd*.45;t.kv*=1.3;G.shake*=.6;}   // the pickup barely notices: hardly slowed or pushed aside, the other car bounces off harder
         if(hero.sherpTyres){t.kv=sd*clamp(rel*.7+12,12,26);t.spr=(Math.random()<.5?-1:1)*R(6,10);t.v=Math.max(3,t.v*.7);PL.vx/=.95;PL.vz/=.95;PL.bump=Math.max(PL.bump||0,.35);sfxScrape(.7);}}}}}   // the Sherp barely notices: whatever it hits careens away, spinning out of control   // below that a soft, rubbery bump: both bounce apart, hardly slowed, and the other one wobbles like jelly
@@ -5883,7 +5894,7 @@ function extrasTick(rdt){const pe=ents.find(e=>e.player);if(!pe)return;const m_=
 // Sunny weather is a heatwave: the tyres slowly melt (a little less grip, black smoke off the wheels) and there are wildfires burning in the country round about, more of them in the city.
 const FIRES=[];
 {const n=DRIVE?52:22;for(let k=0;k<n;k++){const i=Math.floor(NS*(k+.5)/n),sd=k%2?1:-1,city=DRIVE&&zoneArr[i]===5;if(DRIVE&&(zoneArr[i]===4||zoneArr[i]===2))continue;const p=off(i,sd*(city?R(26,60):R(70,170)),0);FIRES.push({x:p.x,y:p.y,z:p.z,s:city?1:R(1.5,3)});}
-  if(DRIVE)for(let k=0;k<10;k++){const i=Z.b1+30+k*46,p=off(i,(k%2?1:-1)*R(24,48),0);FIRES.push({x:p.x,y:p.y,z:p.z,s:1.2});}}
+  if(DRIVE)for(let k=0;k<10;k++){const i=Z.b1+165+k*40,p=off(i,(k%2?1:-1)*R(24,48),0);FIRES.push({x:p.x,y:p.y,z:p.z,s:1.2});}}
 function heatTick(dt,pe){const hot=G.weather==='sun';
   PL.melt=clamp((PL.melt||0)+(hot?dt*(.002+Math.abs(pe.v)*.00013+PL.slip*.002):-dt*.05),0,1);
   if(!hot){PL.meltSaid=0;return;}
@@ -5903,7 +5914,7 @@ function crackRoad(s,lat){if(!crackM)crackM=new THREE.MeshBasicMaterial({map:can
     br(10,128,0,240,5);br(128,128,1.4,110,3);}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6});
   const m=new THREE.Mesh(new THREE.PlaneGeometry(R(5,9),R(5,9)).rotateX(-Math.PI/2),crackM);at(s,lat,.05,m.position);m.rotation.y=R(0,6.3);scene.add(m);CRACKS.push(m);}
 function clearCracks(){for(const m of CRACKS){scene.remove(m);m.geometry.dispose();}CRACKS.length=0;}
-function cityQuakeTick(rdt){const i=PL.idx,a=Z.b1+70;
+function cityQuakeTick(rdt){const i=PL.idx,a=Z.b1+140;
   // San Francisco: the quake hits as you come off the bridge. The road cracks open, and for twenty seconds bits of the buildings either side come down:
   // mostly small stuff (bricks, glass, lumps of concrete) that lands at the kerbs and in the lanes, now and then a bigger piece; there is always a way through
   const pe=ents.find(e=>e.player),drop=(ahead,n)=>{for(let k=0;k<n;k++){const s=pe.s+ahead+R(-20,20),sd=Math.random()<.5?-1:1,j=wrapI(Math.floor(s/SEG)),w=RW+XW[j],from=sd*(w+R(6,14)),r=Math.random(),
@@ -5913,7 +5924,7 @@ function cityQuakeTick(rdt){const i=PL.idx,a=Z.b1+70;
   if(CQ.st===0){if(i>a&&i<a+40&&!PL.crash){CQ.st=1;CQ.t=0;CQ.nx=0;G.qd=1;say('EARTHQUAKE !','THE STREET IS CRACKING UP - WATCH FOR FALLING DEBRIS',5);sfxQuake();
       for(let k=0;k<7;k++)crackRoad(pe.s+30+k*R(36,60),R(-RW,RW));for(let k=0;k<6;k++)drop(70+k*45,1);}return;}
   CQ.t+=rdt;if(CQ.t<7)G.shake=Math.max(G.shake,.6*(1-CQ.t/7)+.12);
-  if(CQ.t<20&&!PL.crash){CQ.nx-=rdt;if(CQ.nx<=0){CQ.nx=R(1.1,2.4);drop(Math.max(50,pe.v*2.4)+R(0,80),1);if(Math.random()<.18)crackRoad(pe.s+R(60,140),R(-RW,RW));}}
+  if(CQ.t<20&&!PL.crash){CQ.nx-=rdt;if(CQ.nx<=0){CQ.nx=R(.4,.95);drop(Math.max(50,pe.v*2.4)+R(0,80),1);{NOGY=1;for(let q=0;q<6;q++){const s=pe.s+R(30,170),sd=Math.random()<.65?-1:1,j=wrapI(Math.floor(s/SEG)),p=at(s,sd*(RW+XW[j]+R(1,9)),R(.5,6),new THREE.Vector3());puff(p,R(-3,3),R(1,5),R(-3,3),R(4,7),R(9,18),R(3,5),.5,q%2?0xa8a094:0x8f8a80);}NOGY=0;}   /* clouds of dust rolling off both pavements */ if(Math.random()<.18)crackRoad(pe.s+R(60,140),R(-RW,RW));}}
   if(CQ.t>12&&CQ.t<12.2&&!CQ.af){CQ.af=1;say('AFTERSHOCK !','',2);sfxQuake();G.shake=.7;}
   if(zoneOf(i)!=='city'&&!PL.crash){clearDeb();clearCracks();CQ.st=0;CQ.af=0;}}
 // ---- Marin extras (free drive): deer and rabbits crossing, the gentle rolling quake's falling branches and toppling trees, the San Quentin prisoners, gulls over the bay
@@ -6726,19 +6737,20 @@ function seaMonTick(rdt){const M=BAYM;if(!DRIVE||!MAR.a)return;const i=PL.idx,m_
 // always falling back away from the street (visual only: nothing reaches the road) (SFB, sfBldTick).
 const SFB={l:null};
 function sfBldTick(rdt){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
-  if(!SFB.l){SFB.l=[];let n=0;for(let i=Z.b1+m_(45);i<Z.downtown-m_(25);i+=m_(R(34,46))){if(SFX.some(c=>Math.abs(i-c)<m_(16)))continue;
+  if(!SFB.l){SFB.l=[];let n=0;for(const side of[1,-1])for(let i=Z.b1+m_(side>0?320:318);i<Z.downtown-m_(25);i+=m_(side>0?R(34,46):R(27,36))){if(side>0&&SFX.some(c=>Math.abs(i-c)<m_(16)))continue;if((side>0?[400,470]:[340,560,590,620,731]).some(d=>Math.abs(i-Z.b1-m_(d))<m_(side<0&&d>=560&&d<=590?30:16)))continue;
       const w=R(13,19),d=R(12,16),h=R(26,58),g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cityMats[n++%4]);b.position.set(0,h/2,-d/2);b.castShadow=true;g.add(b);
       const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.6,.8,d+.6),std({color:0x8a8478,roughness:.9}));cap.position.set(0,h+.4,-d/2);g.add(cap);
-      off(i,XW[i]+15.5+R(0,4),0,g.position);g.rotation.order='YXZ';g.rotation.y=Math.atan2(-Nn[i].x,-Nn[i].z);scene.add(g);   // local +z faces the street; it pivots on its front foot and falls backwards
-      SFB.l.push({g,i,h,d,st:0,t:0,dl:0,y0:g.position.y,ta:R(.35,.75),sk:R(.35,.6),rz:R(-.12,.12)});}}
+      off(i,side*(XW[i]+15.5+R(0,4)),0,g.position);g.rotation.order='YXZ';g.rotation.y=Math.atan2(-side*Nn[i].x,-side*Nn[i].z);scene.add(g);   // local +z faces the street; it pivots on its front foot and falls backwards
+      SFB.l.push({g,i,h,d,side,st:0,t:0,dl:0,y0:g.position.y,ta:side<0?R(.6,1.05):R(.35,.75),sk:side<0?R(.55,.78):R(.35,.6),rz:side<0?R(-.26,.26):R(-.12,.12)});}}
   const pe=ents.find(e=>e.player);if(!pe)return;
   if(CQ.st===0){for(const o of SFB.l)if(o.st){o.st=0;o.g.rotation.x=o.g.rotation.z=0;o.g.scale.y=1;o.g.position.y=o.y0;}return;}   // put back up for the next pass
   for(const o of SFB.l){const ds=o.i*SEG-pe.s;
     if(!o.st){if(ds<320&&ds>-200){o.st=1;o.t=0;o.dl=R(0,2.5);}continue;}
     if(o.st===2)continue;o.t+=rdt;const t=o.t-o.dl;if(t<0)continue;const k=sst(t,0,4.5);
     o.g.rotation.x=-o.ta*k*k;o.g.rotation.z=o.rz*k;o.g.scale.y=1-o.sk*k;o.g.position.y=o.y0-o.h*.12*k;   // tilts back, sags and sinks into its own rubble
-    if(t<4.5){if(!o.snd&&Math.abs(ds)<400){o.snd=1;sfxCrunch(.9);setTimeout(()=>sfxCrunch(.6),350);G.shake=Math.max(G.shake,.3);}
-      if(Math.random()<rdt*12){NOGY=1;const p=o.g.localToWorld(V.set(R(-8,8),R(0,o.h*(1-o.sk*k)),-o.d*R(.2,.8)));puff(p,R(-3,3),R(-2,2),R(-3,3),R(3,6),R(10,18),R(2,3.5),.6,0x9a948a);
+    if(t<4.5){if(Math.abs(ds)<260&&Math.random()<rdt*(o.side<0?5:2.5)){const j=wrapI(o.i),w=RW+XW[j],s=o.i*SEG+R(-9,9),from=o.side*(w+R(6,11)),h=R(8,o.h*.8),tF=Math.sqrt(2*h/18),to=o.side*R(w*.6,w+4),kd=Math.random()<.3?'chunk':Math.random()<.7?'brick':'glass';spawnDeb(s,from,h,kd,0,false,(from-to)/tF,kd==='chunk'?R(.35,.65):1);}   // lumps, bricks and glass break off as it goes
+      if(!o.snd&&Math.abs(ds)<400){o.snd=1;sfxCrunch(.9);setTimeout(()=>sfxCrunch(.6),350);G.shake=Math.max(G.shake,.3);}
+      if(Math.random()<rdt*24){NOGY=1;const p=o.g.localToWorld(V.set(R(-8,8),R(0,o.h*(1-o.sk*k)),-o.d*R(.2,.8)));puff(p,R(-3,3),R(-2,2),R(-3,3),R(3,6),R(10,18),R(2,3.5),.6,0x9a948a);
         puff(o.g.localToWorld(V.set(R(-10,10),1,-o.d*R(0,1.2))),R(-6,6),R(2,6),R(-6,0),R(6,10),R(16,26),R(2.5,4),.65,0xa8a094);NOGY=0;}}   // dust pouring off it and rolling out at the base
     else{o.st=2;o.snd=0;}}}
 // San Francisco: the Transamerica-style pyramid towers fall in the city quake. One after another each shudders, its tip snaps and drops, then it leans away from the road
@@ -6791,9 +6803,9 @@ function clayBuild(){const C=CLAY,m_=x=>Math.round(x/SEG),i=Z.b1+m_(560),g=new T
   const part=(ms,pv,fl)=>{const sg=new THREE.Group();sg.position.set(...pv).multiplyScalar(S);for(const o of ms){o.position.sub(sg.position);sg.add(o);}g.add(sg);return{g:sg,p0:sg.position.clone(),fl:fl*S};};
   C.parts=[part(horn,M0,4),part(arm,[22,72,0],7)];   // the horn and his left arm can snap off in the quake
   limb([-22,72,0],[-27,75,13],6.5,5.6);limb([-27,75,13],H2,5.6,4.6);P_(SPH,clay,...H2,5,4.6,5);
-  const p=off(i,-(RW+XW[i]+72),0);p.y=groundAt(p.x,p.z)-1;g.position.copy(p);const tg=off(i-m_(260),0,0);tg.y=p.y;g.lookAt(tg);scene.add(g);C.g=g;C.y0=p.y+1;   // facing the traffic coming off the bridge
-  const DG=new THREE.DodecahedronGeometry(1,0);for(let k=0;k<44;k++){const c=new THREE.Mesh(DG,clay);c.visible=false;c.castShadow=true;scene.add(c);C.ch.push({m:c});}   // chunks that break away and fall
-  C.fr=[];for(let k=0;k<90;k++){const c=new THREE.Mesh(DG,clay);c.visible=false;scene.add(c);C.fr.push({m:c,t:0});}   // and the fragments they smash into on the ground
+  const p=off(i,-(RW+XW[i]+36),0);p.y=groundAt(p.x,p.z)-1;g.position.copy(p);const tg=off(i-m_(260),0,0);tg.y=p.y;g.lookAt(tg);scene.add(g);C.g=g;C.y0=p.y+1;   // facing the traffic coming off the bridge
+  const DG=new THREE.DodecahedronGeometry(1,0);for(let k=0;k<110;k++){const c=new THREE.Mesh(DG,clay);c.visible=false;c.castShadow=true;scene.add(c);C.ch.push({m:c});}   // chunks that break away and fall
+  C.fr=[];for(let k=0;k<220;k++){const c=new THREE.Mesh(DG,clay);c.visible=false;scene.add(c);C.fr.push({m:c,t:0});}   // and the fragments they smash into on the ground
   C.bits=g.children.filter(o=>o.isMesh).sort((a,b)=>b.position.y-a.position.y);   // the pieces of him, top first: they crumble away in this order
   const c0=off(i,0,0),dx=p.x-c0.x,dz=p.z-c0.z,l=Math.hypot(dx,dz)||1;C.out=[dx/l,dz/l];C.ax=new THREE.Vector3(dz/l,0,-dx/l);C.q0=g.quaternion.clone();C.p0=g.position.clone();   // which way is away from the road
   C.rub=[];for(let k=0;k<11;k++){const a=R(-1.3,1.3),q=R(0,30),m=new THREE.Mesh(new THREE.DodecahedronGeometry(1),clay);m.position.set(p.x+(C.out[0]*Math.cos(a)-C.out[1]*Math.sin(a))*q,C.y0,p.z+(C.out[0]*Math.sin(a)+C.out[1]*Math.cos(a))*q);
@@ -6815,9 +6827,9 @@ function clayTick(rdt){if(!DRIVE)return;const C=CLAY;if(!C.g)clayBuild();const p
     if(o.g.position.y<=fl){o.sm=1;o.g.visible=false;if(near){sfxCrunch(.8);clayCrack(1);}const w=o.g.getWorldPosition(V2);w.y=C.y0+1;   // it hits the ground and shatters
       for(let q=0;q<5;q++){const a=R(0,6.283),s=R(3,7);clayChunk(V.set(w.x+Math.cos(a)*6,C.y0+R(2,8),w.z+Math.sin(a)*6),R(1.6,3),Math.cos(a)*s,Math.sin(a)*s);}claySmash(w,4.5,0);}}
   const want=Math.floor(clamp((t-2.6)/7.4,0,1)*C.bits.length);   // crumbling from the top down: piece after piece breaks away
-  while(C.nb<want){const b=C.bits[C.nb++];b.visible=false;const w=b.getWorldPosition(V2),sz=clamp((b.scale.x+b.scale.y+b.scale.z)/3*.42,1.4,5.5),n=sz>4?4:sz>2.5?3:2;
+  while(C.nb<want){const b=C.bits[C.nb++];b.visible=false;const w=b.getWorldPosition(V2),sz=clamp((b.scale.x+b.scale.y+b.scale.z)/3*.42,1.4,5.5),n=sz>4?8:sz>2.5?6:4;
     for(let q=0;q<n;q++)clayChunk(V.set(w.x+R(-1,1)*sz*1.4,w.y+R(-1,1)*sz,w.z+R(-1,1)*sz*1.4),sz*R(.65,1),C.out[0]*R(0,4)+R(-3,3),C.out[1]*R(0,4)+R(-3,3));
-    NOGY=1;for(let q=0;q<4;q++)puff(V.set(w.x+R(-2,2)*sz,w.y,w.z+R(-2,2)*sz),R(-3,3),R(-2,2),R(-3,3),R(3,6),R(8,16)*Math.min(1.6,sz/2.5),R(2.2,3.4),.6,0xaeaca8);NOGY=0;
+    NOGY=1;for(let q=0;q<3;q++)puff(V.set(w.x-C.out[0]*R(8,34)+R(-9,9),C.y0+R(1,5),w.z-C.out[1]*R(8,34)+R(-9,9)),-C.out[0]*R(3,9),R(1,4),-C.out[1]*R(3,9),R(5,8),R(14,26),R(3,5),.55,0xb0a998);for(let q=0;q<7;q++)puff(V.set(w.x+R(-2,2)*sz,w.y,w.z+R(-2,2)*sz),R(-3,3),R(-2,2),R(-3,3),R(3,6),R(8,16)*Math.min(1.6,sz/2.5),R(2.2,3.4),.6,0xaeaca8);NOGY=0;
     if(near&&(C.sn||0)<=0){C.sn=R(.15,.35);clayCrack(.9);}}
   for(const r of C.rub){const s=r.s*1.35*sst(t,3+r.d,10+r.d);r.m.visible=s>.05;r.m.scale.set(s,s*.6,s);}   // the heap of broken clay builds up at his feet
   if(near&&!C.snd&&t>.4){C.snd=1;clayCrack(1);if(AC){const a=AC.currentTime+1.8;hit(a,4,1,85,'lowpass',master);tone('sine',34,a,4,.6,master,{to:22,a:.2,h:.6});}
