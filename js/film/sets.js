@@ -69,7 +69,7 @@ export function buildBigClock(env) {
     g.fillStyle = '#101014'; for (let i = 0; i < 60; i++) { const a = i / 60 * 6.2832, s = i % 5 ? 25 : 48; g.save(); g.rotate(a); g.fillRect(-s / 2, -D * .945, s, s); g.restore(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 188px Futura,"Century Gothic","Arial Black",Arial'; g.lineWidth = 6; g.strokeStyle = '#101014';
     for (let n = 1; n <= 12; n++) { const a = n / 12 * 6.2832, x = Math.sin(a) * D * .735, y = -Math.cos(a) * D * .735; g.fillText(n, x, y + 8); g.strokeText(n, x, y + 8); }
-    g.font = '700 142px Futura,"Century Gothic",Arial'; g.letterSpacing = '8px'; g.fillText('VAUCLAIR', 0, -D * .36); g.font = '700 112px Futura,"Century Gothic",Arial'; g.fillText('LE MANS', 0, D * .37);
+    g.font = '700 64px Futura,"Century Gothic",Arial'; g.letterSpacing = '3px'; g.fillText('GOLDBERG WATCHWORKS', 0, -D * .39); g.fillText('BROOKLYN', 0, -D * .305); g.letterSpacing = '8px'; g.font = '700 112px Futura,"Century Gothic",Arial'; g.fillText('LE MANS', 0, D * .37);
     const q = g.createRadialGradient(0, 0, D * .6, 0, 0, D); q.addColorStop(0, 'rgba(40,40,60,0)'); q.addColorStop(1, 'rgba(40,40,60,.2)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, D, 0, 7); g.fill(); });
   add(new THREE.CircleGeometry(1.03, 128), new THREE.MeshStandardMaterial({ map: dial, roughness: .55, envMapIntensity: .5 }), 0, 0, .1);
   const hand = (len, wd, tail, z) => { const s = new THREE.Shape(); s.moveTo(-wd / 2, -tail); s.lineTo(wd / 2, -tail); s.lineTo(wd * .3, len); s.lineTo(-wd * .3, len); s.closePath(); const g = new THREE.Group(); g.position.z = z; scene.add(g); add(new THREE.ExtrudeGeometry(s, { depth: .014, bevelEnabled: false }), black, 0, 0, 0, g); return g; };

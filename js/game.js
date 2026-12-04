@@ -8738,7 +8738,7 @@ function dshDial(g,R,mx,step,label,unit,red){dshCase(g,R);const D=R*.855,q=g.cre
   if(red){g.strokeStyle='#b8321e';g.lineWidth=D*.09;g.beginPath();g.arc(0,0,D*.91,A(red)-Math.PI/2,A(mx)-Math.PI/2);g.stroke();}
   g.strokeStyle='#eadfc0';for(let k=0;k<=mx/step*5;k++){const a=A(k*step/5),mj=k%5===0,r=D*(mj?.8:.89);g.lineWidth=D*(mj?.028:.012);g.beginPath();g.moveTo(Math.sin(a)*D*.96,-Math.cos(a)*D*.96);g.lineTo(Math.sin(a)*r,-Math.cos(a)*r);g.stroke();}
   g.fillStyle='#f1e6c6';g.textAlign='center';g.textBaseline='middle';const fine=mx>100;g.font='700 '+(D*(fine?.122:.165)).toFixed(1)+'px "Arial Narrow",Arial';for(let n=0;n<=mx;n+=step){const a=A(n),k=fine?.66:.62;g.fillStyle=red&&n>red?'#ff7a5c':'#f1e6c6';g.fillText(n,Math.sin(a)*D*k,-Math.cos(a)*D*k);}g.fillStyle='#f1e6c6';
-  g.font='700 '+(D*.11).toFixed(1)+'px Georgia,serif';g.fillText('VAUCLAIR',0,-D*.26);g.font='700 '+(D*.14).toFixed(1)+'px Arial';g.fillText(label,0,D*.5);g.fillStyle='#c9b98e';g.font='600 '+(D*.085).toFixed(1)+'px Arial';g.fillText(unit,0,D*.68);}
+  swMaker(g,D,-D*.35);g.font='700 '+(D*.14).toFixed(1)+'px Arial';g.fillText(label,0,D*.5);g.fillStyle='#c9b98e';g.font='600 '+(D*.085).toFixed(1)+'px Arial';g.fillText(unit,0,D*.68);}
 const DSH_P={'-1':[-1,-1],0:[0,0],1:[-1,1],2:[0,-1],3:[0,1],4:[1,-1],5:[1,1]};
 function dshPlate(g,w,h){g.fillStyle=swMetal(g,0,0,w*.9,h*1.2);g.beginPath();g.roundRect(-w/2,-h/2,w,h,13);g.fill();g.save();g.clip();for(let y=-h/2;y<h/2;y+=1.4){g.fillStyle=((y+h)*7|0)%3?'rgba(255,255,255,.13)':'rgba(30,30,36,.14)';g.fillRect(-w/2,y,w,.6);}g.restore();g.strokeStyle='rgba(20,20,24,.8)';g.lineWidth=1.2;g.beginPath();g.roundRect(-w/2,-h/2,w,h,13);g.stroke();
   for(const sx of[-1,1])for(const sy of[-1,1]){g.save();g.translate(sx*(w/2-9),sy*(h/2-9));swRing(g,3.6,'#55585d');swRing(g,2.8,swMetal(g,-3,-3,3,3));g.strokeStyle='#26282c';g.lineWidth=1;g.beginPath();g.moveTo(-2,-1.5);g.lineTo(2,1.5);g.stroke();g.restore();}
@@ -8770,8 +8770,10 @@ function drawClk(s,col){const key=s+col;if(key===ckS)return;ckS=key;const d=Math
 const ODO=$('odo');ODO.innerHTML=('<span><i>'+'01234567890'.split('').join('<br>')+'</i></span>').repeat(6);const ODI=[...ODO.querySelectorAll('i')];let odV=-1;
 function drawOdo(mi){const v=Math.max(0,mi*10)%1e6;if(Math.abs(v-odV)<.002)return;odV=v;let lo=0;   // tenths of a mile; each drum clicks over as the one below passes 9
   for(let i=0;i<6;i++){let p;if(i===0){const s=clamp((v%1-.75)/.25,0,1);p=Math.floor(v)%10+s*s*(3-2*s);}else p=Math.floor(v/10**i)%10+Math.max(0,lo-9);lo=p;ODI[5-i].style.transform='translateY('+(-p*18).toFixed(2)+'px)';}}
-/* owner 2026-12: a 1960s rally stopwatch and an 8-day dash clock, both by the invented maker "Vauclair". swCase draws the polished case, crown and
+/* owner 2026-12: a 1960s rally stopwatch and an 8-day dash clock, both by the invented maker "Goldberg Watchworks, Brooklyn". swCase draws the polished case, crown and
    pushers round a dial of radius R at the origin; swFace the black rally dial with cream figures; swHand a tapered hand with a counterweight. */
+// the maker's name in small letters on three lines, for the little dials
+function swMaker(g,D,y){['GOLDBERG','WATCHWORKS','BROOKLYN'].forEach((t,i)=>{g.font='700 '+(D*.082).toFixed(1)+'px "Arial Narrow",Arial';g.fillText(t,0,y+i*D*.093);});}
 function swMetal(g,x0,y0,x1,y1){const q=g.createLinearGradient(x0,y0,x1,y1);for(const[p,c]of[[0,'#fdfdfb'],[.18,'#a6a8ac'],[.34,'#eceeee'],[.52,'#6e7176'],[.68,'#d9dad8'],[.84,'#4c4f54'],[1,'#c4c5c4']])q.addColorStop(p,c);return q;}
 function swRing(g,r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}
 function swKnob(g,R,a,w,h){g.save();g.rotate(a);g.fillStyle=swMetal(g,-w,0,w,0);g.fillRect(-w*.42,-R-h*.55,w*.84,h*.7);g.beginPath();g.roundRect(-w,-R-h*1.35,w*2,h*.85,w*.35);g.fill();g.strokeStyle='rgba(20,20,22,.55)';g.lineWidth=Math.max(.5,R*.006);for(let x=-w*.8;x<=w*.81;x+=w*.2){g.beginPath();g.moveTo(x,-R-h*1.3);g.lineTo(x,-R-h*.55);g.stroke();}g.restore();}
@@ -8784,7 +8786,7 @@ function swFace(g,R){const D=R*.855,q=g.createRadialGradient(0,-D*.35,D*.1,0,0,D
   const sy=-D*.32,sr=D*.23;g.fillStyle='#101012';g.beginPath();g.arc(0,sy,sr,0,7);g.fill();g.strokeStyle='rgba(234,223,192,.55)';g.lineWidth=D*.006;for(let k=1;k<5;k++){g.beginPath();g.arc(0,sy,sr*k/4.4,0,7);if(D>=60)g.stroke();}
   g.strokeStyle='#eadfc0';for(let k=0;k<30;k++){const a=k/30*6.2832;g.lineWidth=D*(k%5?.006:.012);g.beginPath();g.moveTo(Math.sin(a)*sr*.98,sy-Math.cos(a)*sr*.98);g.lineTo(Math.sin(a)*sr*(k%5?.84:.76),sy-Math.cos(a)*sr*(k%5?.84:.76));g.stroke();}
   if(D>=60){g.fillStyle='#f1e6c6';g.font='700 '+(D*.058).toFixed(1)+'px Arial';for(let n=5;n<=30;n+=5){const a=n/30*6.2832;g.fillText(n,Math.sin(a)*sr*.57,sy-Math.cos(a)*sr*.57);}}
-  g.fillStyle='#f1e6c6';g.font='700 '+(D*.125).toFixed(1)+'px Georgia,serif';g.fillText('VAUCLAIR',0,D*.34);if(D>=60){g.font='600 '+(D*.054).toFixed(1)+'px Arial';g.fillText('R A L L Y E  -  M A S T E R',0,D*.44);g.fillText('1/5 SEC  ·  7 RUBIS',0,D*.52);}
+  g.fillStyle='#f1e6c6';g.font='700 '+(D*.062).toFixed(1)+'px Georgia,serif';g.fillText('GOLDBERG WATCHWORKS',0,D*.32);g.fillText('BROOKLYN',0,D*.4);if(D>=60){g.font='600 '+(D*.046).toFixed(1)+'px Arial';g.fillText('R A L L Y E  -  M A S T E R',0,D*.48);g.fillText('1/5 SEC  ·  7 RUBIS',0,D*.545);}
   return{D,sy,sr};}
 function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=wd*1.2;g.shadowOffsetX=wd*.7;g.shadowOffsetY=wd*.9;g.fillStyle=c;g.beginPath();g.moveTo(-wd/2,0);g.lineTo(-wd*.12,-len);g.lineTo(wd*.12,-len);g.lineTo(wd/2,0);g.lineTo(wd*.3,tail);g.lineTo(-wd*.3,tail);g.closePath();g.fill();if(tail>wd*3){g.beginPath();g.arc(0,tail,wd*.95,0,7);g.fill();}g.restore();}
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
@@ -8794,7 +8796,7 @@ function swWatch(g,R,sec,mins,pushers){swCase(g,R,pushers);const F=swFace(g,R),D
 function swClock8(g,R,hour){swCase(g,R,false);const D=R*.855,q=g.createRadialGradient(0,-D*.35,D*.1,0,0,D);q.addColorStop(0,'#222224');q.addColorStop(1,'#070708');swRing(g,D,q);g.strokeStyle='#eadfc0';g.fillStyle='#f1e6c6';g.textAlign='center';g.textBaseline='middle';
   for(let i=0;i<60;i++){const a=i/60*6.2832;g.lineWidth=D*(i%5?.012:.032);g.beginPath();g.moveTo(Math.sin(a)*D*.96,-Math.cos(a)*D*.96);const r=D*(i%5?.89:.84);g.lineTo(Math.sin(a)*r,-Math.cos(a)*r);g.stroke();}
   g.font='700 '+(D*.21).toFixed(1)+'px "Arial Narrow",Arial';for(let n=1;n<=12;n++){const a=n/12*6.2832;g.fillText(n,Math.sin(a)*D*.66,-Math.cos(a)*D*.66);}
-  g.font='700 '+(D*.12).toFixed(1)+'px Georgia,serif';g.fillText('VAUCLAIR',0,-D*.24);g.fillStyle='#d8573c';g.fillText('8 JOURS',0,D*.3);
+  swMaker(g,D,-D*.36);g.fillStyle='#d8573c';g.fillText('8 JOURS',0,D*.3);
   const m=(hour%1)*60;swHand(g,(hour%12)/12*6.2832,D*.52,D*.1,D*.14,'#f1e6c6');swHand(g,m/60*6.2832,D*.84,D*.075,D*.16,'#f1e6c6');swRing(g,D*.08,swMetal(g,-D*.08,-D*.08,D*.08,D*.08));swGlass(g,R);}
 // Le Mans only: the two on a small chrome plate, top left, in place of the LED digits (the odometer stays below)
 function drawPlate(hour,lap){let P_=drawPlate.p;if(!P_){const el=document.createElement('canvas');el.id='plate';el.style.cssText='display:block;width:176px;height:96px;margin-bottom:4px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))';$('tl').insertBefore(el,$('dash'));CK.style.display='none';P_=drawPlate.p={el,key:''};}
