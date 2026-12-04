@@ -50,7 +50,7 @@ const VANS=[];   // the ice-cream truck and the taco truck, driving up and down 
 const BEARS=[],BUFF=[];let DRUMG=null,DRUMM=null,TREFM=null,TREFG=null;
 const MILLC={tw:[],i:-1,t:0,x:0,z:0,ry:0,y:0,w:null};   // the steel mill: its track index, and a timer for the falling pieces during the quake
 const SHOP={ic:0,F:0,list:null,t:0};   // the supermarket shoppers (see shopTick)
-const DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
+const BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
 const DETR={a:-1};   // the detour ramp: starts at index a, 240 segments long, drops to the ground by 60% of the way
 // hyperspace jump into the portal: streaking stars stretch out from the centre (w 0..1 building), then on arrival they shrink away again (w 0..-1)
 const WARP={c:null,s:null};
@@ -1630,7 +1630,8 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
 if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyptus and bushes and a plough team on Wilma Chan Way, turn arrows, wind-blown wildflowers, wildlife
   const tv=new THREE.Vector3(),tq=new THREE.Quaternion(),tm=new THREE.Matrix4(),ts=new THREE.Vector3(),tc=new THREE.Color(),w0=Z.wilma,wE=Z.tu0-m(160),cB=Z.wilma+m(45),inLot=i=>Math.abs(i-cB)<m(40);
   const hill=new THREE.Mesh(new THREE.CylinderGeometry(16,46,12,24),std({color:0x6a7f3f,roughness:1}));off(cB,78,6,hill.position);scene.add(hill);
-  {const N=20,pos=[],idx=[],A=new THREE.Vector3();for(let s=0;s<=N;s++){const lat=11+60*s/N,t=Math.min(1,Math.max(0,(lat-32)/30)),y=12*t*t*(3-2*t)+.09;for(const sg of[-1,1]){off(cB,lat,0,A);pos.push(A.x+T[cB].x*3.5*sg,A.y+y,A.z+T[cB].z*3.5*sg);}}
+  {Object.assign(BHILL,{on:1,x:hill.position.x,y:hill.position.y-6,z:hill.position.z});const base=m(40),far=m(72);for(let i=Math.max(Z.wilma+2,cB-far);i<=cB+far;i++){const k=clamp((far-Math.abs(i-cB))/(far-base),0,1),w=wallAt[i]+(Math.max(wallAt[i],96)-wallAt[i])*k;if(!wallR[i])wallR[i]=wallAt[i];wallAt[i]=w;edgeAt[i]=Math.max(edgeAt[i],w);}}   /* owner 2026-12-04: you can drive off the road and up the hill */
+  {const N=20,pos=[],idx=[],A=new THREE.Vector3();for(let s=0;s<=N;s++){const lat=11+60*s/N,t=Math.min(1,Math.max(0,(lat-32)/30)),y=12*t+.14;for(const sg of[-1,1]){off(cB,lat,0,A);pos.push(A.x+T[cB].x*3.5*sg,A.y+y,A.z+T[cB].z*3.5*sg);}}
     for(let s=0;s<N;s++){const a=s*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setIndex(idx);gg.computeVertexNormals();
     scene.add(new THREE.Mesh(gg,std({color:0x47484b,roughness:.92,side:D2})));}
   // eucalyptus (tall, pale trunks, grey-green crowns) and bushes on the left of Wilma Chan Way
@@ -3939,7 +3940,9 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
   {const k=clamp((dx*T[bi].x+dz*T[bi].z)/SEG,-1,1),j=wrapI(bi+(k>=0?1:-1));PL.gy=H[bi]+(H[j]-H[bi])*Math.abs(k)+bkY(bi,lat);
     if(DETR.a>=0&&bi>=DETR.a&&bi<=DETR.a+240&&lat<-(RW+XW[bi])-1.2){const u=(bi-DETR.a)/240;PL.gy=H[bi]*(1-sst(u,.08,.6));}   // on the detour ramp the ground goes down with the lane
     if(DRIVE){const e=RW+XW[bi],al=Math.abs(lat);if((KB[bi]&(lat>0?1:2))&&al>e+.25&&al<e+3.1)PL.gy+=.13;}   // up the kerb onto the pavement (KB: which sides have pavement here)
-    PL.slope=(H[wrapI(bi+1)]-H[wrapI(bi-1)])/(2*SEG)*(fx*T[bi].x+fz*T[bi].z);GY=PL.gy;
+    PL.slope=(H[wrapI(bi+1)]-H[wrapI(bi-1)])/(2*SEG)*(fx*T[bi].x+fz*T[bi].z);
+    if(BHILL.on){const hx=PL.x-BHILL.x,hz=PL.z-BHILL.z,r=Math.hypot(hx,hz);if(r<46){const y=BHILL.y+Math.min(12,(46-r)*.4);if(y>PL.gy){PL.gy=y;PL.slope=r>16?-.4*(hx*fx+hz*fz)/r:0;}}}   // the burger hill is solid ground: the car climbs it
+    GY=PL.gy;
     if(PL.cy===undefined||dt<=0){PL.cy=PL.gy;PL.vy=0;PL.air=0;}
     else if(PL.air){PL.vy-=24*dt;PL.cy+=PL.vy*dt;const cap=PL.hiJ?9.6:3.2;if(PL.cy>PL.gy+cap){PL.cy=PL.gy+cap;PL.vy=Math.min(PL.vy,0);}if(PL.cy<=PL.gy){const dn=(PL.slope||0)*f-PL.vy;/* how hard it meets the road, not how fast it falls */PL.cy=PL.gy;PL.air=0;PL.hiJ=0;PL.vy=(PL.slope||0)*f;/* land moving with the road, so it does not hop straight off again */if(dn>3){const k=clamp(dn/9,.3,1.6);PL.land=.12*k;G.shake=Math.max(G.shake,.7*k);sfxThump(k);for(let q=0;q<10;q++)spark(V.set(PL.x+R(-.8,.8),PL.gy+.1,PL.z+R(-.8,.8)),PL.vx*.6+R(-3,3),R(.5,3),PL.vz*.6+R(-3,3));}}}
     else{const vg=(PL.gy-PL.cy)/dt;if(vg<PL.vy-24*dt-.05&&v>12){PL.air=1;PL.vy-=24*dt;PL.cy+=PL.vy*dt;}else{PL.vy=vg;PL.cy=PL.gy;}}}   // where the road drops away faster than the car can fall, it flies   // height of the road here, and how steeply it climbs the way the car is pointing
@@ -8158,6 +8161,7 @@ function frame(manual){
   else if(G.cam===2){camera.position.set(PL.x+Math.sin(tm*.07)*34,52+(PL.gy||0),PL.z+Math.cos(tm*.07)*34);camera.fov=30;look.set(PL.x+fx*6,PL.gy||0,PL.z+fz*6);}
   else{if(G.tvS===null||wdiff(G.tvS-pe.s)<-22||wdiff(G.tvS-pe.s)>240){G.tvS=wrapS(pe.s+150+Math.random()*40);G.tvSide=Math.random()<.5?-1:1;}
     at(G.tvS,G.tvSide*8.4,1.4+((G.tvS*7)%3),camera.position);const dd=camera.position.distanceTo(hero.position);camera.fov=clamp(2*Math.atan(5.5/dd)*57.3,7,42);look.copy(hero.position).setY(hero.position.y+.6);look.x+=jx;}
+  if(BHILL.on){const c=camera.position,r=Math.hypot(c.x-BHILL.x,c.z-BHILL.z);if(r<47){const y=BHILL.y+clamp((46-r)*.4,0,12)+1.7;if(c.y<y)c.y=y;}}   // never let the camera sink into the burger hill
   camera.updateProjectionMatrix();if(G.heave)camera.position.y+=G.heave;camera.lookAt(look);if(G.roll)camera.rotateZ(G.roll);first=false;
   if(rdt>0){camVel.copy(camera.position).sub(camPrev).divideScalar(rdt);if(camVel.length()>200)camVel.set(0,0,0);camPrev.copy(camera.position);}
   setTime(hour,tm);if(DRIVE){if(G.uw>0)underwater(G.uw);else if(SEA.dome.visible){SEA.dome.visible=false;SEA.light.intensity=0;}
