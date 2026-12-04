@@ -3405,6 +3405,13 @@ if(!DRIVE){flagman=new THREE.Group();const dk=std({color:0x1c1c1e,roughness:.8})
 function sfxLapBell(){if(!AC)return;const t=AC.currentTime;for(let k=0;k<3;k++)for(const[f,v,d]of[[660,.34,1.5],[1320,.17,1.1],[1815,.12,.7],[2640,.07,.45],[330,.12,1.8]])tone('sine',f,t+k*.46,d,v,master,{a:.003});}
 function sfxBaa(){if(!AC)return;const t=AC.currentTime,f=R(300,360);for(let k=0;k<6;k++)tone('sawtooth',f*(k%2?1.07:.95),t+k*.075,.1,.13,master,{to:f*(k%2?.95:1.05),a:.012});}
 function speakFr(txt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),v=speechSynthesis.getVoices().find(q=>/^fr/i.test(q.lang));u.lang='fr-FR';if(v)u.voice=v;u.pitch=.7;u.rate=1.1;speechSynthesis.speak(u);}catch(e){}}
+/* owner 2026-12-04: smoke and dust kicked up behind the car; on Le Mans the rivals smoke from their exhausts too, some white, some black */
+const TRL={V:new THREE.Vector3()};
+function trailTick(rdt,pe){if(!rdt||G.state!=='race'||PL.crash||!pe)return;const V0=TRL.V,v=Math.hypot(PL.vx,PL.vz),fx=Math.sin(PL.h),fz=Math.cos(PL.h);NOGY=1;
+  if(v>9){const k=clamp(v/55,.2,1);for(const sd of[-1,1])if(Math.random()<rdt*38*k){V0.set(sd*1.05+R(-.15,.15),.2,-1.9);hero.localToWorld(V0);const ow=sd*R(1.5,4.5);puff(V0,fx*v*.86+fz*ow,R(.6,2.4),fz*v*.86-fx*ow,R(.4,.7),R(2.2,4.2)*(.6+k),R(.5,1.1),.44,Math.random()<.6?0xb2a182:0xcfccc4);}
+    if(PL.thr>.5&&Math.random()<rdt*12){V0.set(R(-.3,.3),.45,-2.45);hero.localToWorld(V0);puff(V0,fx*v*.45,R(.2,.7),fz*v*.45,.18,R(.9,1.7),R(.35,.7),.4,0x4a4642);}}
+  if(!DRIVE){let n=0;for(const e of ents){if(e.player||e.out>0||!e.car.visible||e.car.wreck)continue;n++;const p=e.car.position;if((p.x-PL.x)**2+(p.z-PL.z)**2>140*140||Math.random()>rdt*14)continue;V0.set((n%2?.35:-.35),.42,-2.35);e.car.localToWorld(V0);const h=e.car.rotation.y,ev=e.v||0,black=n%3===0;puff(V0,Math.sin(h)*ev*.5+R(-.4,.4),R(.3,1),Math.cos(h)*ev*.5+R(-.4,.4),.22,R(1.3,2.8),R(.5,1.2),black?.55:.42,black?0x1a1816:0xdedcd6);}}
+  NOGY=0;}
 const SHP={g:null,st:0,done:0,sheep:[],men:[],V:new THREE.Vector3(),W:new THREE.Vector3(),F:{t:0}};
 function lmWool(){const g=new THREE.IcosahedronGeometry(1,3),p=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=1+.1*Math.sin(v.x*11+v.y*5)*Math.sin(v.y*13+v.z*7)+.05*Math.sin(v.z*23+v.x*19);v.multiplyScalar(k);p.setXYZ(i,v.x,v.y,v.z);}g.computeVertexNormals();return g;}
 function lmSheep(M){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const e=(geo,m,sx,sy,sz,x,y,z,par=b)=>{const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;par.add(o);return o;};
@@ -8377,6 +8384,7 @@ function frame(manual){
   const hour=QS.has('t')?+QS.get('t'):DRIVE?(15.5+G.raceT/4200*24)%24:(()=>{const p=clamp(pe.dist/(LAPS*LEN),0,1);return (p<.5?16+p/.5*4.6:p<.74?20.6+(p-.5)/.24*8.6:29.2+(p-.74)/.26*10.8)%24;})();   // the two laps span the full 24 hours of light
   if(G.state==='finish')G.finT+=rdt;
   if(!DRIVE)lmTick(rdt,pe);
+  trailTick(rdt,pe);
   if(flagman){const near=wdiff(S0-pe.s),wave=G.state==='finish'||tm<(G.waveT||0)||G.state==='count'||(PL.lapN>=LAPS-1&&near<320&&near>-30);flagman.arm.rotation.z=wave?Math.sin(tm*9)*.75:lerp(flagman.arm.rotation.z,2.5,.1);flagman.flag.rotation.y=wave?Math.sin(tm*13)*.5:0;}
   // McQueen is out of the car, smoking, whenever he is not driving
   const w=hero.wreck,idle=G.state==='title'||(G.paused&&!w)||(G.state==='finish'&&G.stopT>.6&&!w),after=!!(PL.crash&&w&&PL.crash.t>2.4&&Math.hypot(w.vx,w.vz)<1.5&&w.y<=0);
@@ -8425,7 +8433,7 @@ function frame(manual){
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
     for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.03+k*.44;
       s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.2;}}
-  else if(G.cam===5){V.set(0,1.12,-4.3);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy*.5+Math.sin(tm*29)*.006*f/60;camera.fov=lerp(60,78,clamp(f/105,0,1));look.set(-PL.steer*2.5,2.15,30);hero.localToWorld(look);}   // bumper camera: low, just behind the tail, looking forward over and past the car
+  else if(G.cam===5){V.set(0,1.36,-4.3);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy*.5+Math.sin(tm*29)*.006*f/60;camera.fov=lerp(60,78,clamp(f/105,0,1));look.set(-PL.steer*2.5,2.15,30);hero.localToWorld(look);}   // bumper camera: low, just behind the tail, looking forward over and past the car
   else if(G.cam===2){camera.position.set(PL.x+Math.sin(tm*.07)*34,52+(PL.gy||0),PL.z+Math.cos(tm*.07)*34);camera.fov=30;look.set(PL.x+fx*6,PL.gy||0,PL.z+fz*6);}
   else{if(G.tvS===null||wdiff(G.tvS-pe.s)<-22||wdiff(G.tvS-pe.s)>240){G.tvS=wrapS(pe.s+150+Math.random()*40);G.tvSide=Math.random()<.5?-1:1;}
     at(G.tvS,G.tvSide*8.4,1.4+((G.tvS*7)%3),camera.position);const dd=camera.position.distanceTo(hero.position);camera.fov=clamp(2*Math.atan(5.5/dd)*57.3,7,42);look.copy(hero.position).setY(hero.position.y+.6);look.x+=jx;}
