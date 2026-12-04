@@ -2858,7 +2858,7 @@ function liveryLines(g,w,h,col,lw){g.strokeStyle=col;g.lineWidth=lw;g.lineCap='r
 // Le Mans only: race wear painted over a livery once at build (no runtime cost). Drawn in a unit frame t = nose(0)..tail(1), a = across the body with both
 // lower sills at a=0 and a=1 and the roof at .5; lo = how far up the side the low band reaches. Grime and brake dust behind the wheels, road dirt along the sills,
 // soot over the tail, a dulling film, flies on the nose, a few scratches and scuffs; kept light enough that the livery and numbers still read.
-function raceWear(g,lo,seed,tf=.2,tr=.78){let sd=seed*7919+13;const q=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+function raceWear(g,lo,seed,tf=.2,tr=.78,soot=0){let sd=seed*7919+13;const q=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
   g.fillStyle='rgba(96,86,70,.1)';g.fillRect(0,0,1,1);   // dulled paint
   for(const sg of[0,1]){const A=a=>sg?1-a:a;
     const gr=g.createLinearGradient(0,A(0),0,A(lo*1.15));gr.addColorStop(0,'rgba(30,25,20,.62)');gr.addColorStop(.55,'rgba(48,40,30,.26)');gr.addColorStop(1,'rgba(48,40,30,0)');g.fillStyle=gr;g.fillRect(0,Math.min(A(0),A(lo*1.15)),1,lo*1.15);   // road dirt up the sides
@@ -2866,6 +2866,12 @@ function raceWear(g,lo,seed,tf=.2,tr=.78){let sd=seed*7919+13;const q=()=>{sd=(s
       for(let i=0;i<46;i++){const x0=t+.02+q()*.16,a0=lo*q()*.3,len=.02+q()*.06;g.fillStyle=`rgba(${q()<.5?'34,28,22':'72,60,44'},${.06+q()*.14})`;g.beginPath();g.moveTo(x0,A(a0));g.lineTo(x0+len,A(a0+lo*(.25+q()*.5)));g.lineTo(x0+len+.004,A(a0+lo*(.25+q()*.5)));g.lineTo(x0+.006,A(a0));g.fill();}}}   // dirt spray flung back and up
   const tg=g.createLinearGradient(.84,0,1,0);tg.addColorStop(0,'rgba(14,12,10,0)');tg.addColorStop(1,'rgba(14,12,10,.6)');g.fillStyle=tg;g.fillRect(.84,0,.16,1);   // oil and exhaust soot over the tail
   for(let i=0;i<26;i++){const x=.9+q()*.1,a=.32+q()*.36;g.fillStyle=`rgba(10,9,8,${.1+q()*.2})`;g.beginPath();g.ellipse(x,a,.01+q()*.03,.01+q()*.03,0,0,7);g.fill();}
+  if(soot){const side=q()<.5;   // owner 2026-12-04: the rivals run sooty: the deck and tail blackened round the exhausts, streaks blown back along the paint, a thin film over part of one flank
+    const blob=(x,a,rx,ra,c,al)=>{g.save();g.translate(x,a);g.scale(rx,ra);const rg=g.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(0,`rgba(${c},${al*soot})`);rg.addColorStop(.55,`rgba(${c},${al*soot*.6})`);rg.addColorStop(1,`rgba(${c},0)`);g.fillStyle=rg;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore();};
+    blob(1,.5,.2,.34,'14,12,10',.95);for(const s of[-1,1])blob(.985,.5+s*.085,.085,.075,'4,3,3',1);
+    for(let i=0;i<34;i++)blob(.8+q()*.18,.5+(q()-.5)*.44,.03+q()*.09,.004+q()*.012,'12,10,9',.3+q()*.4);
+    for(let i=0;i<7;i++)blob(.62+q()*.3,side?q()*.3:1-q()*.3,.07+q()*.12,.05+q()*.1,'36,31,26',.2+q()*.25);
+    blob(.45+q()*.3,.5+(q()-.5)*.3,.16,.13,'40,35,30',.2);for(let i=0;i<260;i++){g.fillStyle=`rgba(12,10,8,${(.15+q()*.35)*soot})`;const x=1-q()*q()*.42;g.fillRect(x,.5+(q()-.5)*(.4+(1-x)),.0015+q()*.004,.002+q()*.003);}}
   for(let i=0;i<120;i++){g.fillStyle=`rgba(${q()<.6?'40,34,24':'150,140,90'},${.25+q()*.4})`;g.fillRect(q()*.07,.25+q()*.5,.0018,.0032);}   // flies on the nose
   for(let i=0;i<34;i++){const x=q()<.5?q()*.15:q(),a=q()<.7?(q()<.5?q()*lo*1.6:1-q()*lo*1.6):q(),dx=(q()-.5)*.03,da=(q()-.5)*.02,lt=q()<.6;
     g.strokeStyle=lt?`rgba(225,220,205,${.18+q()*.25})`:`rgba(20,18,16,${.2+q()*.25})`;g.lineWidth=.0016;g.beginPath();g.moveTo(x,a);g.lineTo(x+dx,a+da);g.stroke();}}   // scratches and scuffs
@@ -2916,7 +2922,7 @@ function livery(o,M,res){const ky=4.4/M.CL;
     for(const x of[0,1]){const gr=g.createLinearGradient(x?w:0,0,x?w-50:50,0);gr.addColorStop(0,'rgba(60,52,40,.55)');gr.addColorStop(1,'rgba(60,52,40,0)');g.fillStyle=gr;g.fillRect(x?w-50:0,0,50,h);}
     const tg=g.createLinearGradient(0,h,0,h-140);tg.addColorStop(0,'rgba(20,18,16,.6)');tg.addColorStop(1,'rgba(20,18,16,0)');g.fillStyle=tg;g.fillRect(0,h-140,w,140);
     for(let i=0;i<5200;i++){g.fillStyle=`rgba(64,54,40,${Math.random()*.11})`;g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*4,2+Math.random()*16);}
-    if(!DRIVE&&!o.patina){g.save();g.transform(0,h,w,0,0,0);raceWear(g,.12,+o.num||3);g.restore();}   // Le Mans: race-worn
+    if(!DRIVE&&!o.patina){g.save();g.transform(0,h,w,0,0,0);raceWear(g,.12,+o.num||3,.2,.78,o.soot);g.restore();}   // Le Mans: race-worn
   });
   const bump=canvas(512,1024,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);if(M.plain)return;g.scale(1,ky);liveryLines(g,w,h,'#101010',3);g.fillStyle='#202020';g.beginPath();g.ellipse(256,34,92,10,0,0,7);g.fill();
     if(!M.road)for(let y=792;y<980;y+=11){g.fillRect(168,y,74,5);g.fillRect(270,y,74,5);}g.fillStyle='#c8c8c8';for(const x of[92,420]){g.beginPath();g.ellipse(x,150,34,58,0,0,7);g.fill();}},false);
@@ -3110,7 +3116,7 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
     if(o.logos)put(g,X(m.zR+.2),YT(0),-PI/2,()=>disc(g,12,o.num,16));   // the number again on the tail
     sides((sd)=>{const y0=YS(sd,-.15),y1=sd>0?H:0,gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'rgba(60,52,40,0)');gr.addColorStop(1,'rgba(60,52,40,.5)');g.fillStyle=gr;g.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0));});   // road grime low down
     for(let i=0;i<1800;i++){g.fillStyle=`rgba(64,54,40,${Math.random()*.09})`;g.fillRect(Math.random()*W,Math.random()*H,(2+Math.random()*14)*res,(1+Math.random()*2)*res);}
-    if(!DRIVE){g.save();g.scale(W,H);raceWear(g,1-YS(1,0)/H,+o.num||3,.2,.76);g.restore();}});   // Le Mans: race-worn
+    if(!DRIVE){g.save();g.scale(W,H);raceWear(g,1-YS(1,0)/H,+o.num||3,.2,.76,o.soot);g.restore();}});   // Le Mans: race-worn
   const emis=canvas(256,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.scale(w/W,h/H);g.fillStyle='#fff';for(const[la,z]of lamps){g.beginPath();g.ellipse(X(z),YT(la),.06*kx,.06*ky,0,0,7);g.fill();}});
   return new THREE.MeshPhysicalMaterial({map,emissiveMap:emis,emissive:o.bare?0xffcf78:0xffe6b0,emissiveIntensity:5,vertexColors:true,roughness:o.bare?.28:DRIVE?.3:.44,metalness:o.bare?.35:.04,clearcoat:DRIVE?1:.5,clearcoatRoughness:DRIVE?.07:.38,side:THREE.DoubleSide});}
 function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px=0;px<W;px++)cols.push(can917col(m,canZ(m,px/W)));const zc=((m.sh||{}).cc??.02)+.05,hy=(m.sh||{}).hy||.79;
@@ -3300,7 +3306,8 @@ function makeCar(o){
     else if(o.logos==='gulf'){const d=decal(LOGO.gulf,.16,.16);add(d,sd*.99,.36,-.42,false);d.rotation.order='YXZ';d.rotation.set(-.12,sd*Math.PI/2,0);}
     else if(!M.road&&!o.bare)[[.5,.3,0],[.5,.2,1],[-.62,.3,2]].forEach(([z,y,k])=>{const d=decal(DEC[k],.24,.08);add(d,sd*.99,y,z,false);d.rotation.order='YXZ';d.rotation.set(-.1,sd*Math.PI/2,0);});}
     const tl=add(new THREE.Mesh(cyl(.055,.055,.03,14),tailM),sd*tw*(M.tlx||.42),.14+M.B[0]*.62,zR-.005,false);tl.rotation.x=Math.PI/2;
-    const ex=add(new THREE.Mesh(new THREE.CylinderGeometry(.075,.04,.42,14,1,true),std({color:0x6a665c,metalness:.85,roughness:.35,side:THREE.DoubleSide})),sd*.2,.24,zR-.1);ex.rotation.x=-Math.PI/2+.12;}
+    const ex=add(new THREE.Mesh(new THREE.CylinderGeometry(.075,.04,.42,14,1,true),std(o.soot?{color:0x141210,metalness:.25,roughness:.95,side:THREE.DoubleSide}:{color:0x6a665c,metalness:.85,roughness:.35,side:THREE.DoubleSide})),sd*.2,.24,zR-.1);ex.rotation.x=-Math.PI/2+.12;
+      if(o.soot){const sm=add(new THREE.Mesh(new THREE.PlaneGeometry(.46,.34),new THREE.MeshBasicMaterial({map:glowTex,color:0x050403,transparent:true,opacity:.92*o.soot,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3})),sd*.22,.31,zR-.012,false);sm.rotation.y=Math.PI;}}
   if(o.model==='k')add(new THREE.Mesh(new THREE.BoxGeometry(1.5,.02,.2),paint),0,tailY+.045,zR+.1).rotation.x=.25;
   if(o.model==='f512')add(new THREE.Mesh(new THREE.BoxGeometry(tw*2-.12,.11,.025),paint),0,tailY+.03,zR+.03).rotation.x=-.3;
   if(o.model==='lh')add(new THREE.Mesh(new THREE.BoxGeometry(tw*2-.2,.025,.26),paint),0,tailY+.27,zR+.2).rotation.x=.06;
@@ -3381,13 +3388,13 @@ const LIVS={   // each car has its own set of colours
   sherp:[{name:'YELLOW',d:'Expedition yellow with black stripes.',base:'#e8b52a',num:'1',helmet:'#e6e1d0'},{name:'OLIVE',d:'Military olive drab.',base:'#5e6438',num:'2',helmet:'#e6e1d0'},{name:'ORANGE',d:'Rescue orange.',base:'#e0602a',num:'3',helmet:'#e6e1d0'}]};
 const LIV=()=>{const a=LIVS[G.model];return a[G.liv%a.length];};
 const RIV=[
-  {base:'#a8231b',band:'#f3efe2',num:'6',helmet:'#d8d2c0',rim:'gold',model:'f512',name:'J. AUBERT'},
-  {base:'#eeeae0',nose:'#c4281c',edge:'#c4281c',stripe:'#c4281c',num:'25',helmet:'#b3241c',model:'lh',name:'E. BRANDT'},
+  {base:'#a8231b',band:'#f3efe2',num:'6',soot:.9,helmet:'#d8d2c0',rim:'gold',model:'f512',name:'J. AUBERT'},
+  {base:'#eeeae0',nose:'#c4281c',edge:'#c4281c',stripe:'#c4281c',num:'25',soot:.6,helmet:'#b3241c',model:'lh',name:'E. BRANDT'},
   {...GULF,num:'21',logos:'gulf',rim:'black',model:'k',name:'P. LACROIX'},
-  {base:'#b3241c',nose:'#f3efe2',edge:'#f3efe2',num:'8',helmet:'#1a1a1a',model:'f512',name:'T. RICCI'},
-  {base:'#1f3358',stripe:'#e6e1d0',pin:'#0e1830',num:'3',helmet:'#e3c94a',model:'lh',name:'H. VOGEL'},
+  {base:'#b3241c',nose:'#f3efe2',edge:'#f3efe2',num:'8',soot:1,helmet:'#1a1a1a',model:'f512',name:'T. RICCI'},
+  {base:'#1f3358',stripe:'#e6e1d0',pin:'#0e1830',num:'3',soot:.45,helmet:'#e3c94a',model:'lh',name:'H. VOGEL'},
   {...GULF,num:'22',logos:'gulf',rim:'black',model:'k',name:'D. MARSH'},
-  {base:'#23492f',stripe:'#e3c94a',pin:'#102216',num:'44',helmet:'#e6e1d0',model:'gt40',name:'L. FERRAND'}];
+  {base:'#23492f',stripe:'#e3c94a',pin:'#102216',num:'44',soot:.8,helmet:'#e6e1d0',model:'gt40',name:'L. FERRAND'}];
 const mk=o=>makeCar({...o,rt:roundel(o.num)});
 let hero=null,interior=null,spot=null;
 const ents=[];
@@ -4024,9 +4031,9 @@ function say(t,sub='',dur=2.2){if(sub&&sub.length>40)sub='';$('msg').innerHTML=t
 const GRID_A=.55;   // angle the cars sit at on the echelon grid
 const gripAt=(v,g)=>(18+.26*Math.min(Math.abs(v),90))*g;
 const RIVC=[   // the field when you race the classics
-  {base:'#c4231a',num:'34',helmet:'#d8d2c0',model:'p904',name:'J. AUBERT'},{base:'#17181a',pin:'#b9bcc0',num:'43',helmet:'#b9bcc0',model:'m1',name:'K. BRANDT'},{base:'#141c36',num:'54',helmet:'#e6e1d0',model:'ghibli',name:'L. FERRO'},
+  {base:'#c4231a',num:'34',soot:.8,helmet:'#d8d2c0',model:'p904',name:'J. AUBERT'},{base:'#17181a',pin:'#b9bcc0',num:'43',helmet:'#b9bcc0',model:'m1',name:'K. BRANDT'},{base:'#141c36',num:'54',soot:.55,helmet:'#e6e1d0',model:'ghibli',name:'L. FERRO'},
   {base:'#e3b92e',edge:'#141414',num:'64',helmet:'#141414',model:'bb',name:'R. CONTI'},{base:'#d8401c',num:'71',helmet:'#e6e1d0',model:'lp400',name:'H. WEISS'},{base:'#c9cbc8',nose:'#b3241c',num:'35',helmet:'#b3241c',model:'p904',name:'P. LANG'},
-  {base:'#5e1418',num:'82',helmet:'#1a1a1a',model:'f400',name:'M. ROSSI'},{base:'#b8402e',patina:1,num:'65',helmet:'#e6e1d0',model:'bz',name:'D. MARTIN'}];
+  {base:'#5e1418',num:'82',soot:.7,helmet:'#1a1a1a',model:'f400',name:'M. ROSSI'},{base:'#b8402e',patina:1,num:'65',helmet:'#e6e1d0',model:'bz',name:'D. MARTIN'}];
 // Le Mans title: one car of each model in the class stands on the echelon, the player's in its own slot (titleGrid); hidden again by setupGrid
 const SHOWC={};
 function setupGrid(){for(const k in SHOWC)SHOWC[k].visible=false;for(const r of[...RIV,...RIVC])if(r.car)r.car.visible=false;for(const w of [...wrecks])endWreck(w);fires.length=0;ents.length=0;const order=DRIVE?['p']:[0,1,2,3,4,'p',5,6];
@@ -8695,7 +8702,7 @@ function autopilot(n){let crashes=0,was=false,off=0,vmax=0;const pe=ents.find(e=
 signFlush();
 // batches of instanced pieces that are only placed when first needed (waves and the like) sat as one dark box at the world origin, in the road by the house: hide them until then
 scene.traverse(o=>{if(!o.isInstancedMesh||o.count<2)return;const e=o.instanceMatrix.array;for(let k=0;k<o.count*16;k++)if(e[k]!==(k%16%5?0:1))return;e.fill(0);for(let k=15;k<e.length;k+=16)e[k]=1;o.instanceMatrix.needsUpdate=true;});
-window.__test={LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
+window.__test={RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
   jumpTo:k=>jumpTo(JUMPS[k]?JUMPS[k][0]:k),JUMPS,
   goto:i=>{i=wrapI(i);PL.idx=i;PL.x=P[i].x-Nn[i].x*3;PL.z=P[i].z-Nn[i].z*3;PL.h=G.camH=yaw(i);PL.vx=Math.sin(PL.h)*30;PL.vz=Math.cos(PL.h)*30;resetVehicle(VS,hero.M.dyn,30);ents.find(e=>e.player).s=i*SEG;first=true;},
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
