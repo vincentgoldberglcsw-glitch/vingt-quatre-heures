@@ -2871,7 +2871,8 @@ const MODELS={
   ghibli:{cls:1,name:'Maserati Ghibli',year:'1967',desc:'Front-engined grand tourer: a very long bonnet and a fastback tail. Fast, heavy, likes a straight.',CL:4.59,B:[.40,.48,.53,.55,.53,.48,.45,.43,.41,.37,.20],W:[.84,.90,.93,.94,.94,.93,.93,.93,.92,.88,.72],rb:.09,fb:.07,top:75,grip:.86,acc:.76,twitch:0,cy:1,cw:1,cz:-.55,lamp:'rect',int:{dash:0x1c1c1e,panel:0x3a3a3c,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
   bb:{cls:1,name:'Ferrari 512 BB',year:'1976',desc:'Flat-twelve berlinetta: low wedge, black below the waist. The fastest of the classics.',CL:4.4,B:[.47,.51,.52,.51,.47,.42,.37,.32,.28,.22,.09],W:[.92,.95,.96,.96,.95,.94,.95,.96,.95,.91,.78],rb:.1,fb:.1,top:81,grip:.92,acc:.86,twitch:0,cy:1,cw:1.03,cz:.05,lamp:'rect',int:{dash:0x121212,panel:0x1a1a1a,rim:0x101010,spoke:0xc9cbc8,hub:0x141414}},
   lp400:{cls:1,name:'Lamborghini Countach LP400',year:'1974',desc:'Periscopio. A flat, sharp wedge with a periscope in the roof. The fastest of the classics, and twitchy with it.',CL:4.14,B:[.42,.46,.46,.43,.39,.35,.32,.28,.23,.17,.1],W:[.95,.98,.99,.99,.98,.96,.95,.95,.93,.88,.76],rb:.12,fb:.06,top:84,grip:.9,acc:.9,twitch:1,lamp:'rect',wh:'dial',road:.85,int:{dash:0x121212,panel:0x1a1a1a,rim:0x101010,spoke:0x2a2a2a,hub:0x141414}},
-  f400:{cls:1,name:'Ferrari 400 Superamerica',year:'1962',desc:'Coupé aerodinamico: a long nose with covered lamps and a fastback tail. Smooth, stable and quick.',CL:4.7,B:[.2,.46,.56,.60,.60,.58,.57,.56,.54,.48,.30],W:[.66,.84,.91,.93,.93,.92,.92,.92,.91,.86,.64],rb:.07,fb:.12,top:77,grip:.88,acc:.78,twitch:0,cy:1.45,cw:.9,cz:-.55,cs:1.3,wh:'wire',road:.62,int:{dash:0x2a1a12,panel:0x3a3a3c,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
+  f400:{cls:1,name:'Ferrari 400 Superamerica',year:'1962',desc:'Coupé aerodinamico: a long nose with covered lamps and a fastback tail. Smooth, stable and quick.',CL:4.7,B:[.4,.5,
+.56,.60,.60,.58,.57,.56,.54,.48,.30],W:[.66,.84,.91,.93,.93,.92,.92,.92,.91,.86,.64],rb:.07,fb:.12,top:77,grip:.88,acc:.78,twitch:0,cy:1.45,cw:.9,cz:-.55,cs:1.3,wh:'wire',road:.62,int:{dash:0x2a1a12,panel:0x3a3a3c,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
   sherp:{cls:1,name:'Sherp N 1200',year:'2015',desc:'A box cab on four huge low-pressure balloon tyres, steered by braking one side like a tank. Slow, but it grips and goes where it is pointed.',CL:3.4,B:[1.7,1.75,1.76,1.76,1.76,1.76,1.76,1.76,1.75,1.73,1.68],W:[.9,.93,.94,.94,.94,.94,.94,.94,.94,.93,.91],rb:.001,fb:.001,top:36,grip:1.08,acc:.55,twitch:0,cy:1,lamp:'none',plain:1,hs:.8,camY:2.6,road:.9,int:{dash:0x2a2a2a,panel:0x1a1a1a,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // sherp: everything visible is built in makeCar's sherp branch; the body profile above is hidden
   lr:{cls:1,name:'Land Rover Series II pickup',year:'1958',desc:'A boxy red pickup with a white cab roof, a flat upright windscreen and a spare wheel on the bonnet. Slow, but tough and sure-footed: bumps, knocks and other cars hardly bother it.',CL:4.1,B:[1.7,1.75,1.76,1.76,1.76,1.76,1.76,1.76,1.75,1.73,1.68],W:[.9,.93,.94,.94,.94,.94,.94,.94,.94,.93,.91],rb:.001,fb:.001,top:33,grip:1.05,acc:.5,twitch:0,cy:1,lamp:'none',plain:1,camY:2.15,road:.9,tough:1,int:{dash:0x8a1c16,panel:0x1a1a1a,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // Bay drive only; everything visible is built in makeCar's lr branch
   p911:{cls:1,name:'Porsche 911 Carrera',year:'1973',desc:'The early-seventies rear-engined coupé: round lamps up on the wings, a ducktail on the engine lid. Light, nimble and quick, and a bit twitchy at the back: lift off or turn in hard and the tail steps out, but it can be caught.',CL:4.15,B:[.56,.62,.66,.68,.66,.62,.6,.6,.58,.53,.42],W:[.82,.88,.9,.9,.88,.86,.86,.87,.86,.82,.7],rb:.22,fb:.24,top:74,grip:.95,acc:.85,twitch:1,cy:1.42,cw:.9,cz:-.2,cs:1.12,lamp:'none',road:.75,int:{dash:0x141414,panel:0x1c1c1c,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // Bay drive only, like the Sherp
@@ -2899,19 +2900,22 @@ const canPt=(u,s)=>{const t=Math.PI*u,c=Math.cos(t),f=Math.pow(Math.sin(t),.7),x
 const CANOPY=(()=>{const NV=64,NU=72,pos=[],uv=[],idx=[];
   for(let i=0;i<=NV;i++){const s=i/NV;for(let j=0;j<=NU;j++){const u=j/NU,[x,y]=canPt(u,s);pos.push(x,y,lerp(CZ0,CZ1,s));uv.push(u,s);if(i<NV&&j<NU){const a=i*(NU+1)+j;idx.push(a,a+NU+1,a+1,a+1,a+NU+1,a+NU+2);}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;})();
+function canopyRoad(){if(canopyRoad.g)return canopyRoad.g;const g=CANOPY.clone(),p=g.attributes.position;for(let i=0;i<p.count;i++){const t=clamp((p.getZ(i)+1.15)/.5,0,1),k=.12+.88*t*t*(3-2*t);p.setY(i,CYB+(p.getY(i)-CYB)*k);}g.computeVertexNormals();return canopyRoad.g=g;}   // the two coupés' roofs run down into the tail deck instead of ending in a raised lip
 function canopyTex(o,res){const W=512*res,H=256*res;return canvas(W,H,(g)=>{const im=g.createImageData(W,H),d=im.data;
   const toS=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b].map(v=>Math.pow(v,1/2.2)*255);},B=toS(o.base),St=toS(o.stripe||o.base),Hc=toS(o.helmet);
   for(let py=0;py<H;py++){const s=1-py/H;for(let px=0;px<W;px++){const u=px/W,[x,y,f]=canPt(u,s),k=(py*W+px)*4;let r,gg,b;
     const ws=s>.7&&s<.985&&f>.2, wsI=s>.715&&s<.97&&f>.25;
     const sw=s>.43&&s<=.69&&f>.3&&f<.84&&Math.abs(x)>.3, swI=s>.445&&s<.675&&f>.34&&f<.8&&Math.abs(x)>.34;
     const rw=s>.1&&s<.37&&Math.abs(x)<.3&&f>.6, rwI=s>.115&&s<.355&&Math.abs(x)<.28;
-    if(wsI||swI||(rw&&rwI)){const sk=clamp((y-.5)/.45,0,1);r=14+sk*74;gg=22+sk*94;b=28+sk*110;const hl=Math.exp(-((u-.28-s*.25)**2)/.0012)*85;r+=hl;gg+=hl;b+=hl;
+    const road=o.model==='f400'||o.model==='b507';
+    if(wsI||swI||(rw&&rwI)){const sk=clamp((y-.5)/.45,0,1);r=14+sk*74;gg=22+sk*94;b=28+sk*110;let hl=Math.exp(-((u-.28-s*.25)**2)/.0012)*85;if(road){r+=16;gg+=22;b+=26;hl+=Math.exp(-((u-.72+s*.2)**2)/.0004)*60+Math.exp(-((u-.34-s*.25)**2)/.00012)*45;}r+=hl;gg+=hl;b+=hl;
       if(wsI){const dx=x+.26,dy=y-.74;if(dx*dx+dy*dy*1.2<.0125){r=Hc[0]*.85;gg=Hc[1]*.85;b=Hc[2]*.85;   // helmet, with the white fireproof balaclava and just the eyes showing
           if(Math.abs(dx)<.07&&dy<.015&&dy>-.1){r=232;gg=228;b=216;if(dy<-.005&&dy>-.032&&Math.abs(dx)<.055){r=196;gg=150;b=124;if(Math.abs(Math.abs(dx)-.026)<.011&&dy<-.012&&dy>-.026){r=60;gg=110;b=170;}}}}
         else if(y<.66&&Math.abs(x+.26)<.2){r=206;gg=201;b=188;}
         else if(y<.62&&x>-.02&&x<.5){r=24;gg=24;b=24;}}
       if(rw&&rwI&&((s*60|0)%2)){r*=.5;gg*=.5;b*=.5;}}
-    else if(ws||sw||rw){r=16;gg=17;b=18;}
+    else if(ws||sw||rw){r=16;gg=17;b=18;if(road){r=198;gg=200;b=196;}}   // bright window frames on the two front-engined coupés
+
     else if(Math.abs(x)<.082&&o.stripe){[r,gg,b]=St;}
     else{[r,gg,b]=B;if(Math.abs(s-.4)<.004||Math.abs(s-.7)<.003){r*=.6;gg*=.6;b*=.6;}}
     d[k]=r;d[k+1]=gg;d[k+2]=b;d[k+3]=255;}}
@@ -3006,8 +3010,23 @@ const P2=(r,y)=>new THREE.Vector2(r,y);
 const WHEELG=[.32,.42].map(wd=>{const h=wd/2;return{tyre:new THREE.LatheGeometry([P2(.2,-h),P2(.285,-h),P2(.318,-h+.025),P2(.33,-h+.07),P2(.33,h-.07),P2(.318,h-.025),P2(.285,h),P2(.2,h)],32),
   rim:new THREE.LatheGeometry([P2(.001,h-.11),P2(.07,h-.11),P2(.15,h-.075),P2(.195,h-.02),P2(.205,h+.004),P2(.2,h-.03)],32),h};});
 const spokeG=new THREE.BoxGeometry(.045,.03,.15),wireG=new THREE.BoxGeometry(.007,.007,.19),earG=new THREE.BoxGeometry(.03,.025,.15),nutG=cyl(.035,.045,.07,6),ringG=new THREE.RingGeometry(.2,.33,36),nutMat=std({color:0xc9b060,metalness:.9,roughness:.3});
-function wheel(k,rimMat=rimSilver,st){const g=new THREE.Group(),W=WHEELG[k],h=W.h;
-  const tyre=new THREE.Mesh(W.tyre,tyreMat);tyre.castShadow=true;g.add(tyre);g.add(new THREE.Mesh(W.rim,rimMat));
+// the four show classics (Countach, M1, Superamerica, 507) get paint, glass and wheels that mirror their surroundings
+const SHOW={lp400:1,m1:1,f400:1,b507:1},SHM={};
+function shine(mt){mt.envMap=reflEnv();mt.envMapIntensity=REFK*scene.environmentIntensity;REFL.add(mt);return mt;}
+const showMat=(k,o)=>SHM[k]||(SHM[k]=shine(std(o)));
+function wheelShow(g,h,st,rimMat){const bright=showMat('chr',{color:0xf0f0ea,metalness:1,roughness:.12}),
+  put=(geo,m,y,x=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o;},ring=(r,t,m,y,x=0,z=0)=>{const o=put(new THREE.TorusGeometry(r,t,8,36),m,y,x,z);o.rotation.x=Math.PI/2;return o;},slot=(a,r,w,d,y)=>{const o=put(new THREE.BoxGeometry(w,.008,d),dark,y,Math.sin(a)*r,Math.cos(a)*r);o.rotation.y=a;};
+  if(st==='dial'){const al=rimMat===rimSilver?showMat('alloy',{color:0xd4d2c8,metalness:.85,roughness:.3}):rimMat;put(cyl(.228,.228,.02,36),al,h-.006);ring(.222,.011,al,h+.006);   // deep cast alloy: a rolled lip, five big round holes with raised collars, a domed centre
+    for(let i=0;i<5;i++){const a=i/5*6.283,x=Math.sin(a)*.128,z=Math.cos(a)*.128;put(cyl(.054,.054,.006,20),dark,h+.006,x,z);ring(.056,.007,al,h+.009,x,z);const b=a+.628;put(cyl(.011,.011,.014,8),dark,h+.008,Math.sin(b)*.082,Math.cos(b)*.082);}
+    put(cyl(.04,.062,.03,20),al,h+.016);}
+  else if(st==='cap'){put(cyl(.226,.226,.016,36),rimMat,h-.008);ring(.22,.009,bright,h+.004);for(let i=0;i<18;i++)slot(i/18*6.283,.176,.02,.042,h+.002);   // painted rim with a bright trim ring, cooling slots, and a broad domed chrome cover with the blue and white badge
+    put(cyl(.1,.148,.04,32),bright,h+.016);ring(.118,.006,dark,h+.026);put(cyl(.05,.1,.016,32),bright,h+.044);for(let q=0;q<4;q++)put(new THREE.CylinderGeometry(.032,.032,.004,8,1,false,q*Math.PI/2,Math.PI/2),std({color:q%2?0xf0f0ec:0x2a6ec4,roughness:.3}),h+.054);}
+  else{ring(.221,.015,bright,h-.002);ring(.19,.006,bright,h-.012);put(cyl(.2,.2,.012,36),showMat('drum',{color:0x4a4c4e,metalness:.8,roughness:.45}),h-.092);   // Borrani wire wheel: polished rim, two crossed rows of fine spokes over a finned drum, a three-eared knock-off
+    for(let i=0;i<64;i++){const s=put(wireG,bright,h-.03-(i%2)*.04),a=i/64*6.283;s.scale.set(.75,.75,.92);s.position.x=Math.sin(a)*.112;s.position.z=Math.cos(a)*.112;s.rotation.y=a+(i%2?.34:-.34);}
+    put(cyl(.035,.062,.05,20),bright,h-.025);for(let i=0;i<3;i++){const e=put(earG,bright,h+.004);e.rotation.y=i*2.094;}}
+  const wall=new THREE.Mesh(new THREE.RingGeometry(.236,.33,36),wallMat);wall.rotation.x=-Math.PI/2;wall.position.y=h+.002;g.add(wall);return g;}
+function wheel(k,rimMat=rimSilver,st,show){const g=new THREE.Group(),W=WHEELG[k],h=W.h;
+  const tyre=new THREE.Mesh(W.tyre,tyreMat);tyre.castShadow=true;g.add(tyre);g.add(new THREE.Mesh(W.rim,rimMat));if(show)return wheelShow(g,h,st,rimMat);
   if(st==='dial'){const d=new THREE.Mesh(cyl(.19,.19,.02,28),rimMat);d.position.y=h-.07;g.add(d);for(let i=0;i<5;i++){const a=i/5*6.283,ho=new THREE.Mesh(cyl(.045,.045,.024,14),dark);ho.position.set(Math.sin(a)*.118,h-.064,Math.cos(a)*.118);g.add(ho);}}   // telephone-dial wheel: a flat disc with five round holes
   else if(st==='cap'){const d=new THREE.Mesh(cyl(.19,.19,.02,28),rimMat);d.position.y=h-.07;g.add(d);const c=new THREE.Mesh(cyl(.105,.125,.06,24),chrome);c.position.y=h-.035;g.add(c);}   // painted steel wheel with a chrome hubcap
   else if(st==='tatra')wheelT87(g,h,rimMat,{THREE,chrome,dark});
@@ -3204,24 +3223,27 @@ function makeCar(o){
       if(M.refl){mt.envMap=reflEnv();mt.roughness=r*.4;mt.clearcoat=1;mt.clearcoatRoughness=.03;mt.envMapIntensity=REFK*scene.environmentIntensity;REFL.add(mt);}if(T87){mt.metalness=.38;}return mt;},   // the reflective M1: a studio reflection map on its paint and glass, glossier clearcoat
     bodyMat=is917?livery917(o,M,o.res||1):CNT?cntM(.32,.9):livery(o,M,o.res||1);car.rotation.order='YXZ';   // Countach: paint from a one-colour map, the dark panels from the vertex colours
   const add=(m,x,y,z,sh=true)=>{m.position.set(x,y,z);m.castShadow=sh;car.add(m);return m;};
-  const body=add(new THREE.Mesh(M.geo,bodyMat),0,0,0);body.receiveShadow=true;car.body=body;
-  const paint=new THREE.MeshPhysicalMaterial({color:o.base,roughness:o.bare?.3:.34,metalness:o.bare?.3:0,clearcoat:.8,clearcoatRoughness:.2}),acc=new THREE.MeshPhysicalMaterial({color:o.stripe||o.edge||o.base,roughness:.34,clearcoat:.8});
+  const body=add(new THREE.Mesh(M.geo,SHOW[o.model]&&!M.refl?shine(bodyMat):bodyMat),0,0,0);body.receiveShadow=true;car.body=body;
+  const paint=new THREE.MeshPhysicalMaterial({color:o.base,roughness:o.bare?.3:.34,metalness:o.bare?.3:0,clearcoat:.8,clearcoatRoughness:.2}),acc=new THREE.MeshPhysicalMaterial({color:o.stripe||o.edge||o.base,roughness:.34,clearcoat:.8});if(SHOW[o.model]){shine(paint);paint.clearcoat=1;paint.clearcoatRoughness=.05;}
   if(is917){add(new THREE.Mesh(M.tail917,dark),0,0,zR-.003,false);   // smooth-shell cars: the cut-off tail panel, clear covers over the headlamps
     const cov=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0,metalness:0,clearcoat:1,transparent:true,opacity:.28,depthWrite:false}),P=new THREE.Vector3(),LC=o.model==='f512'?[.6,150,.17,.05,.34]:o.model==='gt40'?[.66,140,.1,.06,.18]:[.64,150,.15,.06,.28];
     for(const s of[-1,1]){const la=s*LC[0];pt917(M,ZF-LC[1]*4.4/1024,la,Math.pow(1-Math.abs(la)**N917,1/N917),P);const c=add(new THREE.Mesh(new THREE.SphereGeometry(1,24,14),cov),P.x,P.y-.012,P.z,false);c.scale.set(LC[2],LC[3],LC[4]);}}
   else add(new THREE.Mesh(M.cap,dark),0,0,0,false);
   add(new THREE.Mesh(new THREE.BoxGeometry(1.2,.26,M.CL-1.3),dark),0,.22,(ZF+zR)/2-.1);
-  if(!is917)add(new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.5),dark),0,.105,ZF-.2);
-  const can=add(new THREE.Mesh(is917?M.can917:CNT?M.facGlass:CANOPY,CNT?cntM(.12,1):new THREE.MeshPhysicalMaterial({map:is917?canopy917(o,M,o.res||1):canopyTex(o,o.res||1),roughness:.14,metalness:.1,clearcoat:1,clearcoatRoughness:.05})),0,0,0);
+  if(!is917&&o.model!=='f400'&&o.model!=='b507')add(new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.5),dark),0,.105,ZF-.2);
+  const can=add(new THREE.Mesh(is917?M.can917:CNT?M.facGlass:o.model==='f400'||o.model==='b507'?canopyRoad():CANOPY,CNT?cntM(.12,1):new THREE.MeshPhysicalMaterial({map:is917?canopy917(o,M,o.res||1):canopyTex(o,o.res||1),roughness:.14,metalness:.1,clearcoat:1,clearcoatRoughness:.05})),0,0,0);
+  if(SHOW[o.model]&&!M.refl){shine(can.material);can.material.roughness=.07;}
   if(M.cy){can.scale.y=M.cy;can.position.y=CYB*(1-M.cy);}if(M.cw)can.scale.x=M.cw;if(M.cz)can.position.z=M.cz;if(M.cs)can.scale.z=M.cs;
   if(o.model==='f400'){   // Superamerica: bonnet scoop, oval egg-crate grille with fog lamps, chrome bumpers, vents behind the front wheels, twin round tail lamps
+    {add(new THREE.Mesh(M.cap,paint),0,0,-.004,false);const p=M.geo.attributes.position.array,NU=80,b=(p.length/3-NU-1)*3,cp=[0,.3,ZF],ci=[];for(let j=0;j<=NU;j++){cp.push(p[b+j*3],p[b+j*3+1],p[b+j*3+2]);if(j<NU)ci.push(0,j+1,j+2);}   // a closed, painted nose
+      const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));cg.setIndex(ci);cg.computeVertexNormals();add(new THREE.Mesh(cg,shine(new THREE.MeshPhysicalMaterial({color:o.base,roughness:.34,clearcoat:1,side:THREE.DoubleSide}))),0,0,.002,false);}
     add(new THREE.Mesh(new THREE.BoxGeometry(.34,.06,.5),paint),0,.71,1.42).rotation.x=.15;add(new THREE.Mesh(new THREE.BoxGeometry(.28,.035,.02),dark),0,.71,1.67,false);
-    const gr=add(new THREE.Mesh(cyl(.25,.25,.05,28),dark),0,.255,ZF-.01,false);gr.rotation.x=Math.PI/2;gr.scale.z=.42;
-    const rg=add(new THREE.Mesh(new THREE.TorusGeometry(.25,.013,6,32),chrome),0,.255,ZF+.016,false);rg.scale.y=.42;
-    for(const y of[-.04,0,.04])add(new THREE.Mesh(new THREE.BoxGeometry(.44,.006,.01),chrome),0,.255+y,ZF+.016,false);
-    for(const x of[-.1,0,.1])add(new THREE.Mesh(new THREE.BoxGeometry(.006,.09,.01),chrome),x,.255,ZF+.016,false);
+    const gr=add(new THREE.Mesh(cyl(.25,.25,.05,28),dark),0,.31,ZF-.01,false);gr.rotation.x=Math.PI/2;gr.scale.z=.42;
+    const rg=add(new THREE.Mesh(new THREE.TorusGeometry(.25,.013,6,32),chrome),0,.31,ZF+.016,false);rg.scale.y=.42;
+    for(const y of[-.04,0,.04])add(new THREE.Mesh(new THREE.BoxGeometry(.44,.006,.01),chrome),0,.31+y,ZF+.016,false);
+    for(const x of[-.1,0,.1])add(new THREE.Mesh(new THREE.BoxGeometry(.006,.09,.01),chrome),x,.31,ZF+.016,false);
     const fogM=std({color:0xeeeadc,emissive:0xffe6b0,emissiveIntensity:.4,roughness:.2});
-    for(const sd of[-1,1]){add(new THREE.Mesh(new THREE.SphereGeometry(.04,12,8),fogM),sd*.16,.25,ZF+.025,false);
+    for(const sd of[-1,1]){add(new THREE.Mesh(new THREE.SphereGeometry(.04,12,8),fogM),sd*.16,.305,ZF+.025,false);
       add(new THREE.Mesh(new THREE.BoxGeometry(.42,.035,.06),chrome),sd*.47,.19,ZF-.07,false).rotation.y=sd*.3;
       add(new THREE.Mesh(new THREE.BoxGeometry(.6,.035,.06),chrome),sd*.32,.22,zR+.03,false).rotation.y=-sd*.22;
       add(new THREE.Mesh(new THREE.BoxGeometry(.06,.09,.24),dark),sd*.9,.46,.72,false);for(const y of[-.025,0,.025])add(new THREE.Mesh(new THREE.BoxGeometry(.065,.008,.24),chrome),sd*.9,.46+y,.72,false);
@@ -3362,7 +3384,7 @@ function makeCar(o){
     const hoop=add(new THREE.Mesh(new THREE.TorusGeometry(.3,.022,6,18,Math.PI),chrome),-.02,.66,-.32);hoop.scale.set(1.5,1,1);}
   const tailY=.14+M.B[0],tw=M.W[0],tailM=std({color:0x5a0d08,emissive:0xff2a12,emissiveIntensity:1.8});
   for(const sd of[-1,1]){add(new THREE.Mesh(cyl(.012,.012,.14,6),chrome),sd*.72,.69,.95);const mh=add(new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),paint),sd*.72,.78,.94);mh.scale.set(1,.72,.55);
-    if(!is917)add(new THREE.Mesh(new THREE.BoxGeometry(.035,.09,1.5),acc),sd*.955,.2,-.03);
+    if(!is917){const rd=o.model==='f400'||o.model==='b507';add(new THREE.Mesh(new THREE.BoxGeometry(rd?.018:.035,rd?.028:.09,rd?1.55:1.5),rd?showMat('chr',{color:0xf0f0ea,metalness:1,roughness:.12}):acc),sd*(rd?.93:.955),.2,-.03);}
     if(o.model==='k'){const f=add(new THREE.Mesh(FING,paint),sd*.8-.012,tailY+.1,zR+.62);f.rotation.y=Math.PI/2;f.scale.set(.6,.5,1);}
     if(o.model==='lh'){const f=add(new THREE.Mesh(FING,paint),sd*(tw-.1)-.012,tailY-.04,zR+1.05);f.rotation.y=Math.PI/2;f.scale.set(1.05,1.05,1);}
     if(o.model==='lhs'){const f=add(new THREE.Mesh(FING,paint),sd*(tw-.08)-.012,tailY-.05,zR+1.2);f.rotation.y=Math.PI/2;f.scale.set(1.2,1.15,1);}   // the long tail's two upswept fins
@@ -3386,7 +3408,7 @@ function makeCar(o){
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(9,22),new THREE.MeshBasicMaterial({map:glowTex,color:0xffe2a8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.06,ZF+9);car.add(pool);car.pool=pool.material;
   car.wheels=[];car.knuckles=[];car.corners=[];car.tail=tailM;
   WZ.forEach((z,k)=>{for(const sd of[-1,1]){const wd=k?.42:.32,kn=new THREE.Group(),holder=new THREE.Group();kn.position.set(sd*(M.trk?M.trk[k]:.965-wd/2),.33,z);holder.rotation.z=-sd*Math.PI/2;
-    const w=wheel(k,M.wh==='cap'||T87?paintOf(o.base):o.rim==='gold'?rimGold:o.rim==='black'?rimDark:rimSilver,M.wh);if(M.road){w.children.pop();w.scale.y=M.road;}holder.add(w);kn.add(holder);car.add(kn);w.userData.dir=sd;car.wheels.push(w);car.corners.push(kn);if(!k)car.knuckles.push(kn);}});
+    const w=wheel(k,M.wh==='cap'||T87?paintOf(o.base):o.rim==='gold'?rimGold:o.rim==='black'?rimDark:rimSilver,M.wh,SHOW[o.model]);if(M.road){if(!SHOW[o.model])w.children.pop();w.scale.y=M.road;}holder.add(w);kn.add(holder);car.add(kn);w.userData.dir=sd;car.wheels.push(w);car.corners.push(kn);if(!k)car.knuckles.push(kn);}});
   if(o.model==='lp400'){const C=M.cnt,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;FL.seams(M,add,sh);   // Countach details on the smooth body
     const lens=std({color:0xf2ead2,emissive:0xffe6b0,emissiveIntensity:.35,roughness:.15}),amb=std({color:0xd87a18,emissive:0xff8a20,emissiveIntensity:.5,roughness:.2}),grl=std({color:0x0a0a0b,roughness:.7}),
       top=(x,z)=>C.yt(z)+(C.ye(z)-C.yt(z))*Math.min(1,Math.abs(x)/(C.w(z)-.12)),slope=z=>Math.atan((C.yt(z-.1)-C.yt(z+.1))/.2);
