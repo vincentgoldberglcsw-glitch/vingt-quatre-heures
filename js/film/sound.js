@@ -41,7 +41,8 @@ export function makeSound(T) {   // T: the film's cue times
   // under the eyes: one high unresolved chord, thinning
   pad(T.eyes, T.silence - T.eyes, [69, 76, 83], .0055); osc(T.eyes, T.silence - T.eyes, .028, 'sine', hz(33), { a: 2, r: .05 });
   // the heart, quickening, then stopping dead
-  for (let t = T.eyes + .25; t < T.silence - .15;) { osc(t, .17, .55, 'sine', 64, { to: 34, a: .006, r: .12, dest: comp }); osc(t + .19, .14, .36, 'sine', 54, { to: 33, a: .006, r: .1, dest: comp }); t += 1.08 - .72 * ((t - T.eyes) / (T.silence - T.eyes)); }
+  T.beats.forEach((t, i) => { const gap = (T.beats[i + 1] ?? t + .4) - t, d = Math.min(.19, gap * .44); osc(t, .17, .55, 'sine', 64, { to: 34, a: .006, r: .12, dest: comp }); osc(t + d, .14, .36, 'sine', 54, { to: 33, a: .006, r: .1, dest: comp }); });   // on the film's own beats, so each push-in lands with one
+  for (const t of T.flashes) { noise(t, .022, .2, 'highpass', 3800, { a: .001, r: .016 }); noise(t + .045, .03, .09, 'bandpass', 1900, { q: 3, a: .001, r: .022 }); }   // shutters
   // the watch: five beats a second, loud when it fills the screen
   for (const [a, b, v] of T.ticks) for (let t = a; t < b; t += .2) { noise(t, .016, v, 'bandpass', 5200, { q: 5, a: .001, r: .012 }); osc(t, .012, v * .18, 'square', 2900, { a: .001, r: .008, dest: comp }); }
   noise(T.press, .05, .5, 'bandpass', 2400, { q: 3, a: .001, r: .04 }); osc(T.press, .09, .2, 'square', 190, { to: 90, a: .001, r: .06, dest: comp }); noise(T.press + .12, .04, .28, 'bandpass', 3600, { q: 4, a: .001, r: .03 });

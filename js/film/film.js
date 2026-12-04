@@ -15,7 +15,10 @@ export function makeFilm(c) {
   const look = new THREE.Vector3(), V = new THREE.Vector3(), W = new THREE.Vector3(), right = new THREE.Vector3();
   const pass = new ShaderPass(filmShader()); pass.enabled = false; composer.addPass(pass);
   const studioGrade = new THREE.ShaderMaterial({ ...filmShader(), depthTest: false, depthWrite: false });
-  const studio = makeStudio(renderer, c.swFace);
+  const studio = makeStudio(renderer, c.swFace, () => [
+    c.mk({ base: '#eeeae0', nose: '#c4281c', edge: '#c4281c', stripe: '#c4281c', num: '25', soot: .2, empty: 1, helmet: '#b3241c', model: 'lh' }),
+    c.mk({ base: '#b3201a', band: '#f3efe2', num: '6', soot: .25, empty: 1, helmet: '#d8d2c0', rim: 'gold', model: 'f512' }),
+    c.mk({ ...c.GULF20, model: 'k', empty: 1 })]);   // its own three cars for the close shot of the noses
   let run = null, cars = null, extras = null;
 
   // ---------------------------------------------------------------- the cast
@@ -100,17 +103,25 @@ export function makeFilm(c) {
       const b = cars.c25, sb = s - 55 + t * 21; place(b, sb, 1.2, 21, dt); spray(b, dt, 21);
       for (let k = 0; k < 3; k++) if (Math.random() < 22 * dt) { at(s + R(-6, 9), R(-8, -1), .03, V); c.puff(V, 0, R(.1, .4), 0, .05, .3, R(.15, .35), .28, 0xdfe5ea); }
       cam(s + 9.6 - u * 3, -2.5 - u * 1.2, .62 + u * .35, s - .2, -7.6, .95, 33); pour(dt); return { focus: a, eng: [[b, 92, .3]] }; } },
-    // the eyes and the watch: slow at first, each cut shorter, until the last count
-    { id: 'eyes', n: 0, d: 4.2, studio: 'eyes', v: 0 },
-    { id: 'watch', n: 0, d: 3.0, studio: 'watch', v: 1, sec: [43.6, 46.6] },
-    { id: 'eyes', n: 1, d: 2.5, studio: 'eyes', v: 1 },
-    { id: 'watch', n: 1, d: 2.3, studio: 'watch', v: 0, sec: [49.8, 52.1] },
-    { id: 'eyes', n: 2, d: 1.8, studio: 'eyes', v: 2 },
-    { id: 'watch', n: 2, d: 1.7, studio: 'watch', v: 2, sec: [53, 54.7], press: .55 },
-    { id: 'eyes', n: 3, d: 1.35, studio: 'eyes', v: 3 },
-    { id: 'watch', n: 3, d: 1.3, studio: 'watch', v: 3, sec: [55.2, 56.5] },
-    { id: 'eyes', n: 4, d: 1.1, studio: 'eyes', v: 0 },
-    { id: 'watch', n: 4, d: 3.1, studio: 'watch', v: 4, sec: [57.2, 60], hold: .3 },
+    // the heart of it: eyes, clocks, silk and noses, a push-in on every beat, camera flashes, each cut shorter until the last count
+    // b: heartbeats in the shot; fl: camera flashes, seconds into the shot
+    { id: 'eyes', n: 0, d: 3.0, b: 3, studio: 'eyes', v: 0 },
+    { id: 'clock', n: 0, d: 1.92, b: 2, studio: 'clock', v: 0, min: [57, 57.5] },
+    { id: 'noses', n: 0, d: 1.84, b: 2, studio: 'noses', v: 0, fl: [0, 1.27] },
+    { id: 'watch', n: 0, d: 1.76, b: 2, studio: 'watch', v: 1, sec: [49.8, 51.6] },
+    { id: 'flag', n: 0, d: 1.68, b: 2, studio: 'flag', v: 0, fl: [.84] },
+    { id: 'eyes', n: 1, d: 1.6, b: 2, studio: 'eyes', v: 1 },
+    { id: 'clock', n: 1, d: 1.48, b: 2, studio: 'clock', v: 1, min: [58.2, 58.6], fl: [0] },
+    { id: 'watch', n: 1, d: 1.36, b: 2, studio: 'watch', v: 2, sec: [53.2, 54.6], press: .55 },
+    { id: 'noses', n: 1, d: 1.24, b: 2, studio: 'noses', v: 1, fl: [0] },
+    { id: 'eyes', n: 2, d: 1.14, b: 2, studio: 'eyes', v: 2 },
+    { id: 'flag', n: 1, d: 1.04, b: 2, studio: 'flag', v: 1, fl: [.52] },
+    { id: 'noses', n: 2, d: .76, b: 1, studio: 'noses', v: 2, fl: [0] },
+    { id: 'clock', n: 2, d: .66, b: 1, studio: 'clock', v: 2, min: [59.1, 59.3] },
+    { id: 'eyes', n: 3, d: .56, b: 1, studio: 'eyes', v: 3 },
+    { id: 'noses', n: 3, d: .48, b: 1, studio: 'noses', v: 0, fl: [0] },
+    { id: 'eyes', n: 4, d: .5, b: 1, studio: 'eyes', v: 0 },
+    { id: 'watch', n: 2, d: 2.8, b: 7, studio: 'watch', v: 4, sec: [57.2, 60], hold: .3 },
     { id: 'run', d: 3.4, wx: 'overcast', hour: 16, grid: true, tick(u, t, dt) {
       c.runStart(lerp(.02, .52, u), dt); const q = c.ents[3]; cam(q.s - 11.5 + u * 3.5, q.lat - 5.2, 1.35 - u * .3, q.s + 1, q.lat - .9, .85, 40); c.flag(sm(u, 0, .12)); shake(.012); return { focus: c.hero, eng: [] }; } },
     { id: 'doors', d: 3.2, wx: 'overcast', hour: 16, grid: true, tick(u, t, dt) {
@@ -136,7 +147,11 @@ export function makeFilm(c) {
   let TOTAL = 0; for (const s of SHOTS) { s.t0 = TOTAL; TOTAL += s.d; }
   const first = id => SHOTS.find(s => s.id === id), lastWatch = SHOTS.filter(s => s.id === 'watch').pop(), press = SHOTS.find(s => s.press);
   const CUE = { arrive: first('arrive').t0, roofs: first('roofs').t0, rain: first('rain').t0, eyes: first('eyes').t0, run: first('run').t0, silence: first('run').t0 - .55, fire: first('doors').t0 + 2, field: first('field').t0, title: first('away').t0 + 1.9, end: TOTAL,
-    press: press.t0 + press.d * press.press, ticks: SHOTS.filter(s => s.studio).map(s => [s.t0, Math.min(s.t0 + s.d, first('run').t0 - .55), s.studio === 'watch' ? .34 : .05]) };
+    press: press.t0 + press.d * press.press, ticks: SHOTS.filter(s => s.studio).map(s => [s.t0, Math.min(s.t0 + s.d, first('run').t0 - .55), s.studio === 'watch' ? .34 : .05]),
+    beats: [], flashes: [] };
+  for (const s of SHOTS) { for (let k = 0; k < (s.b || 0); k++) { const t = s.t0 + (s === SHOTS.find(q => q.studio) && !k ? .25 : k * s.d / s.b); if (t < CUE.silence - .12) CUE.beats.push(t); } for (const f of s.fl || []) CUE.flashes.push(s.t0 + f); }
+  // the jolt on a heartbeat: in fast, easing back out
+  const jolt = t => { let a = 9; for (const b of CUE.beats) if (b <= t) a = t - b; return a < .05 ? a / .05 : Math.exp(-(a - .05) * 6.5); };
 
   // ---------------------------------------------------------------- running it
   const hideAll = () => { rain.visible = false; c.flagman(false); for (const k in cars) cars[k].visible = false; for (const e of extras) e.r.visible = false; for (const e of c.ents) e.car.visible = false; for (const r of c.runners) r.visible = false; c.hero.visible = false; };
@@ -175,11 +190,16 @@ export function makeFilm(c) {
     if (s.id === 'rain') fade *= 1 - sm(t, s.d - .35, s.d);
     if (s === lastWatch) fade *= 1 - sm(t, s.d - .12, s.d - .02);
     if (s.id === 'run') fade *= sm(t, .08, .3);
-    const flash = s.id === 'field' ? .5 * (1 - sm(t, 0, .16)) : 0;
+    let flash = s.id === 'field' ? .5 * (1 - sm(t, 0, .16)) : 0;
+    for (const f of CUE.flashes) if (Q.t >= f) flash = Math.max(flash, .72 * (1 - sm(Q.t, f, f + .15)));
     for (const m of [pass.material, studioGrade]) { m.uniforms.time.value = Q.t; m.uniforms.fade.value = fade; m.uniforms.flash.value = flash; }
     let eng = [];
-    if (s.studio === 'eyes') studio.eyes(studioGrade, s.v, u, Q.t);
-    else if (s.studio) { const k = clamp(u / (1 - (s.hold || 0)), 0, 1), sec = lerp(s.sec[0], s.sec[1], s.hold ? k : u), p = s.press ? sm(u, s.press - .08, s.press) * (1 - sm(u, s.press + .08, s.press + .2)) : 0; studio.watch(studioGrade, s.v, u, sec, Q.t, p); }
+    const push = s.studio ? .085 * jolt(Q.t) + .045 * u : 0;
+    if (s.studio === 'eyes') studio.eyes(studioGrade, s.v, u, Q.t, push);
+    else if (s.studio === 'clock') studio.clock(studioGrade, s.v, u, lerp(s.min[0], s.min[1], u), Q.t, push);
+    else if (s.studio === 'flag') studio.flag(studioGrade, s.v, u, Q.t, push);
+    else if (s.studio === 'noses') studio.noses(studioGrade, s.v, u, Q.t, push);
+    else if (s.studio) { const k = clamp(u / (1 - (s.hold || 0)), 0, 1), sec = lerp(s.sec[0], s.sec[1], s.hold ? k : u), p = s.press ? sm(u, s.press - .08, s.press) * (1 - sm(u, s.press + .08, s.press + .2)) : 0; studio.watch(studioGrade, s.v, u, sec, Q.t, p, push); }
     else {
       const info = s.tick(u, t, dt) || {};
       if (!s.grid) c.hero.position.copy((info.focus || c.hero).position);   // the sun's shadows follow the hero's place

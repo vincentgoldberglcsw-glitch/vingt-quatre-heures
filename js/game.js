@@ -2910,7 +2910,7 @@ function canopyTex(o,res){const W=512*res,H=256*res;return canvas(W,H,(g)=>{cons
     const rw=s>.1&&s<.37&&Math.abs(x)<.3&&f>.6, rwI=s>.115&&s<.355&&Math.abs(x)<.28;
     const road=o.model==='f400'||o.model==='b507';
     if(wsI||swI||(rw&&rwI)){const sk=clamp((y-.5)/.45,0,1);r=14+sk*74;gg=22+sk*94;b=28+sk*110;let hl=Math.exp(-((u-.28-s*.25)**2)/.0012)*85;if(road){r+=16;gg+=22;b+=26;hl+=Math.exp(-((u-.72+s*.2)**2)/.0004)*60+Math.exp(-((u-.34-s*.25)**2)/.00012)*45;}r+=hl;gg+=hl;b+=hl;
-      if(wsI){const dx=x+.26,dy=y-.74;if(dx*dx+dy*dy*1.2<.0125){r=Hc[0]*.85;gg=Hc[1]*.85;b=Hc[2]*.85;   // helmet, with the white fireproof balaclava and just the eyes showing
+      if(wsI&&!o.empty){const dx=x+.26,dy=y-.74;if(dx*dx+dy*dy*1.2<.0125){r=Hc[0]*.85;gg=Hc[1]*.85;b=Hc[2]*.85;   // helmet, with the white fireproof balaclava and just the eyes showing
           if(Math.abs(dx)<.07&&dy<.015&&dy>-.1){r=232;gg=228;b=216;if(dy<-.005&&dy>-.032&&Math.abs(dx)<.055){r=196;gg=150;b=124;if(Math.abs(Math.abs(dx)-.026)<.011&&dy<-.012&&dy>-.026){r=60;gg=110;b=170;}}}}
         else if(y<.66&&Math.abs(x+.26)<.2){r=206;gg=201;b=188;}
         else if(y<.62&&x>-.02&&x<.5){r=24;gg=24;b=24;}}
@@ -3213,7 +3213,7 @@ function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px
       for(let px=0;px<W;px++){const z=canZ(m,px/W)-zc,[b,tp,w]=cols[px],x=la*w,y=b+f*(tp-b),k=(py*W+px)*4;let r,gg,bb;
         const ws=z>.3&&f>.22,side=z>-.35&&z<=.3&&f>.3&&f<.8&&Math.abs(la)>.55,rear=z<-.62&&f>.55&&Math.abs(la)<.45;
         if(ws||side||rear){const sk=clamp((y-.5)/.45,0,1);r=14+sk*70;gg=22+sk*90;bb=28+sk*105;const hl=Math.exp(-((px/W-.12-v*.2)**2)/.002)*70;r+=hl;gg+=hl;bb+=hl;   // dark glass with a sky sheen
-          if(ws){const dx=x+.26,dy=y-hy;if(dx*dx+dy*dy*1.3<.012){r=Hc[0]*.85;gg=Hc[1]*.85;bb=Hc[2]*.85;if(Math.abs(dx)<.06&&dy<.01&&dy>-.08){r=232;gg=228;bb=216;if(Math.abs(Math.abs(dx)-.024)<.01&&dy<-.02&&dy>-.034){r=60;gg=110;bb=170;}}}}   // the driver's helmet through the screen
+          if(ws&&!o.empty){const dx=x+.26,dy=y-hy;if(dx*dx+dy*dy*1.3<.012){r=Hc[0]*.85;gg=Hc[1]*.85;bb=Hc[2]*.85;if(Math.abs(dx)<.06&&dy<.01&&dy>-.08){r=232;gg=228;bb=216;if(Math.abs(Math.abs(dx)-.024)<.01&&dy<-.02&&dy>-.034){r=60;gg=110;bb=170;}}}}   // the driver's helmet through the screen
           if(rear&&((px/W*90|0)%2)){r*=.55;gg*=.55;bb*=.55;}}
         else if(o.stripe&&Math.abs(x)<.13){[r,gg,bb]=Math.abs(x)>.115?Pn:St;}
         else{[r,gg,bb]=B;if((side||ws||rear)===false&&(Math.abs(z-.3)<.008||Math.abs(z+.35)<.008)&&f>.3){r*=.6;gg*=.6;bb*=.6;}}
@@ -8921,21 +8921,23 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
 let INTRO=null;
 function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startIntro(true)))return;   // every race: the opening film from the storyboard (Space skips), then on to the grid
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();hero.visible=true;
-  const order=['clock','eyes','car','eyes','wheel','crowd','eyes','tach','clock','car2','eyes','exh','flag','eyes','clock','wheel','eyes','car','tach','eyes','clock','car2','eyes','exh','eyes','clock','eyes','car','eyes','tach','eyes','clock','eyes','car2','eyes','clock'];
+  const order=['vclock','eyes','noses','tricolor','clock','eyes','noses','vclock','wheel','eyes','tricolor','clock','noses','eyes','vclock','tach','eyes','noses','clock','tricolor','eyes','vclock','noses','eyes','clock','car','eyes','vclock','noses','eyes','clock','tricolor','eyes','noses','eyes','clock'],seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
-  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));shots.push({type:order[n%order.length],t0:t,d,v:n});t+=d;n++;}
+  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.4,v:0});t+=3.4;shots.push({type:'clock',t0:t,d:1.15,v:99});t+=1.15;
   INTRO={shots,T:t,i:-1,sw:5.5};G.state='intro';G.t=0;}
 function beginRace(){INTRO=null;ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
   if(G.smkA==null)G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
 function introTick(rdt){const I=INTRO;if(!I.hold)G.t+=rdt;if(G.t>=I.T){beginRace();return null;}
   let i=Math.max(I.i,0);while(i+1<I.shots.length&&I.shots[i+1].t0<=G.t)i++;const s=I.shots[i];
-  if(i!==I.i){I.i=i;if(s.type==='clock'&&s.v!==99)sfxTick();}
-  const quiet=I.T-1.15,sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.nb=G.t+lerp(.9,.27,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead: a second of silence before the engines
+  if(i!==I.i){I.i=i;if((s.type==='clock'||s.type==='vclock')&&s.v!==99)sfxTick();}
+  const quiet=I.T-1.15,sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.lb=G.t;I.nb=G.t+lerp(.9,.27,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead: a second of silence before the engines
   if(s.type==='run')runStart(clamp((G.t-s.t0)/(s.d-.15),0,1),rdt);else if(s.type==='sweep')runStart(0,rdt,true);else if(runners[0].visible)runners.forEach(r=>{r.visible=false;});
   return s;}
-function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms;g.time.value=tm;g.fade.value=1;g.flash.value=0;
-  if(s.type==='eyes')FILM.studio.eyes(FILM.studioGrade,s.v,.25+u*.2+(s.v%3)*.2,G.t);else{const last=s.v===99;FILM.studio.watch(FILM.studioGrade,last?4:[0,3,1,2][s.v%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0);}}
+const MACRO={eyes:1,clock:1,vclock:1,tricolor:1,noses:1};
+function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms,S=FILM.studio,M=FILM.studioGrade,a=G.t-(INTRO.lb??-9),push=.085*(a<.05?a/.05:Math.exp(-(a-.05)*6.5))+.045*u,k=s.k||0;   // a jolt in on every heartbeat
+  g.time.value=tm;g.fade.value=1;g.flash.value=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
+  if(s.type==='eyes')S.eyes(M,k,.25+u*.2+(k%3)*.2,G.t,push);else if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else if(s.type==='tricolor')S.flag(M,k%2,u,G.t,push);else if(s.type==='noses')S.noses(M,k%3,u,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
     case'sweep':{const e=sst(u,0,1);at(S0+16-e*46,1.55,lerp(1.2,3.4,e),camera.position);at(S0-24-e*40,RW+2.5,1.4,look);camera.fov=42;break;}   // a slow track along the grid at eye height
@@ -9076,7 +9078,7 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(shot&&G.state==='intro'&&(shot.type==='eyes'||shot.type==='clock'))introMacro(shot);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
+  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
