@@ -4566,9 +4566,9 @@ function cargoGrTick(rdt){const L=CARGO.gr;for(let q=L.length-1;q>=0;q--){const 
 function cargoSay(t,s){const C=CARGO;if(C.vc>0)return;C.vc=6;speakF(t);say(s,'',1.6);}   // her voice lines, never more than one every few seconds
 function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,inW=i=>Z.wilma>0&&Z.tu0>Z.wilma&&i>=Z.wilma&&i<Z.tu0,i8=i=>Z.tu1>0&&i>Z.tu1+Math.round(150/SEG)&&i<Z.b0-Math.round(250/SEG),town=G.state==="race"&&(zoneArr[PL.idx]===1||inW(PL.idx)||i8(PL.idx));   /* owner 2026-12-03: she rides I-880 north too */
   if(C.vc>0)C.vc-=rdt;cargoGrTick(rdt);
-  if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const fm=C.fm;C.fm=0;const wh=fm==='wh'||(!fm&&Math.random()<.18),s=wrapS(pe.s+(wh?Math.max(90,Math.abs(pe.v)*4):Math.max(fm==='hop'?30:45,Math.abs(pe.v)*3)+(fm?0:R(0,30)))),w=RW+XW[wrapI(Math.floor(s/SEG))];
+  if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const fm=C.fm;C.fm=0;const wh=fm==='wh'||(!fm&&Math.random()<.85),s=wrapS(pe.s+(wh?Math.max(90,Math.abs(pe.v)*4):Math.max(fm==='hop'?30:45,Math.abs(pe.v)*3)+(fm?0:R(0,30)))),w=RW+XW[wrapI(Math.floor(s/SEG))];
     Object.assign(k,{st:1,s,dir:wh?-1:1,md:wh?'on':0,lat:wh||fm==='hop'?clamp(pe.lat,-(w-1.2),w-1.2):R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,hopOK:fm==='hop'||(!fm&&Math.random()<.4)});
-    k.tg=k.lat;k.fw[0].rotation.z=0;k.fw[0].scale.set(1,1,1);k.g.visible=true;}   // sometimes she comes the other way, in your lane, ready for the wheelie stunt
+    k.tg=k.lat;k.fw[0].rotation.z=0;k.fw[0].scale.set(1,1,1);k.g.visible=true;}   // nearly always she comes at you head-on, in your lane, and wheelies over the car (owner 2026-12-04)
   k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=R(2.5,6);return;}
   const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],lim=Math.max(1,w-1.2),hy=k.dir>0&&(inW(j)||i8(j))&&!k.md;
   if(hy&&!k.hyp){k.hyp=1;k.cy=null;}else if(!hy&&k.hyp&&!k.air){k.hyp=0;k.vt=R(9,13);}   // Wilma Chan Way: hyper speed
@@ -5476,7 +5476,7 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
       t.g.position.x+=F.vx*dt;t.g.position.z+=F.vz*dt;t.g.position.y+=F.vy*dt;t.g.rotation.x+=F.w*dt;t.g.rotation.z+=F.w*.3*dt;t.ob.x=1e9;
       if(t.g.position.y<-44&&!F.sp){F.sp=1;sfxSplash();NOGY=1;for(let k=0;k<26;k++){const a=R(0,6.283),sp=R(2,8);puff(V.set(t.g.position.x,-44.6,t.g.position.z),Math.cos(a)*sp,R(5,16),Math.sin(a)*sp,R(.8,1.6),R(4,7),R(1.2,2.4),.8,0xeef2f4);}NOGY=0;}
       if(t.g.position.y<-60){t.hit=0;t.fall=null;t.act=false;t.qf=false;t.g.visible=false;}continue;}
-    const want=t.kind==="ox"?false:mar?t.kind==="moto"&&t.n<9:on&&t.n<(bay?11:rsr?4:i880?14:emy?15:9);   /* owner 2026-12-03: I-880 busier, with motorbikes among the cars */
+    const want=mar?t.kind==="moto"&&t.n<9:on&&t.n<(bay?11:rsr?4:i880?14:emy?15:9);   /* owner 2026-12-03: I-880 busier, with motorbikes among the cars */
     if(t.act){const ds=wdiff(t.s-pe.s),i=wrapI(Math.floor(t.s/SEG));if(!t.qf&&(ds<-160||ds>1000||(!want&&ds>-40)||!road(i,t))){t.act=false;t.g.visible=false;t.ob.x=1e9;}}
     if(!t.act){if(want&&Math.random()<dt*1.5){const s=wrapS(pe.s+R(300,850)),i=wrapI(Math.floor(s/SEG));if(road(i,t)&&!(QK.st&&i>QK.a-200&&i<QK.b+10)&&!FQ.list.some(q=>(q.Fs||[]).some(F=>Math.abs(wdiff(F.s-s))<160))){const w=RW+XW[i],ln=[-.75,-.25,.25,.75][Math.random()*4|0]*w;
         if(TRAF.every(o=>!o.act||Math.abs(wdiff(o.s-s))>gap||Math.abs(o.lt-ln)>1.5)){t.act=true;t.s=s;t.lt=t.lat=ln;t.v=t.vb*spd;t.g.visible=true;t.dead=0;t.stop=0;t.sk=0;t.g.rotation.z=0;for(const wh of t.g.wh)wh.visible=true;t.lw=t.kind!=='moto'&&t.kind!=='bike'&&t.kind!=='buggy'&&!t.g.legs&&!t.extra&&Math.random()<.12?R(3,9):0;t.err=(t.kind==='car'||t.kind==='pickup'||t.kind==='moto')&&Math.random()<.3;t.em=t.emc=1;t.emT=R(1,4);t.et=R(2,5);t.ep=R(0,6.3);t.wo=0;}}}continue;}
