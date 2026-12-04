@@ -1,5 +1,5 @@
-// owner 2026-12-04: the new opening screen: two painted, strange, slowly moving worlds to choose between, with the keys along the bottom. Preview with ?newmenu=1 until approved.
-(()=>{const q=new URLSearchParams(location.search);if(!q.has('newmenu'))return;
+// owner 2026-12-04: the opening screen: two painted, strange, slowly moving worlds to choose between, with the keys along the bottom (?oldmenu for the previous one)
+(()=>{const q=new URLSearchParams(location.search);if(q.has('go')||q.has('auto')||q.has('oldmenu'))return;
 const start=()=>{const box=document.createElement('div');box.id='nm';box.style.cssText='position:fixed;inset:0;z-index:30;background:#070506;cursor:pointer';const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';box.appendChild(cv);document.body.appendChild(box);
 const g=cv.getContext('2d');let W=0,H=0,sel=0,alive=1,tall=false;const ease=[1,0];
 let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
