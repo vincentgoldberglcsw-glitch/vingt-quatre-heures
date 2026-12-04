@@ -1,6 +1,6 @@
-// The one-minute film before the first Le Mans race, made from the owner's storyboard panels (assets/teaser/).
-// Slow pans and cross-fades, drifting smoke, a hunting radio and an original tune, then the engines. Any key or a tap skips it.
-// It plays once, the first time the race is started; the button on the Le Mans title card plays it again.
+// The one-minute film before each Le Mans race, made from the owner's storyboard panels (assets/teaser/).
+// Slow pans and cross-fades, drifting smoke, a hunting radio and an original tune, then the engines. Space skips it (so does any other key, or a tap).
+// It plays every time a race is started; the button on the Le Mans title card plays it again.
 // It has its own canvas and its own audio, so nothing in the game itself is touched.
 (() => {
   // [picture, seconds, caption, zoom from, zoom to, pan x from, pan x to, extra]
@@ -26,7 +26,7 @@
     ['c9', 5.4, '', 1.00, 1.08, 0, 0, 'roar'],
   ];
   const T0 = []; let TOTAL = 0; for (const s of S) { T0.push(TOTAL); TOTAL += s[1]; }
-  const FADE = .55, KEY = 'vqh-teaser';
+  const FADE = .55;
   const at = n => T0[S.findIndex(s => s[0] === n)];
   const img = {};
   const load = () => { for (const s of S) if (s[0] && !img[s[0]]) { const i = new Image(); i.src = 'assets/teaser/' + s[0] + '.jpg'; img[s[0]] = i; } };
@@ -119,7 +119,7 @@
       x.fillStyle = `rgba(0,0,0,${Math.random() * .035})`; x.fillRect(0, 0, W, H);
       x.textAlign = 'center'; x.textBaseline = 'middle';
       if (S[k][2]) { x.globalAlpha = Math.max(0, Math.min(1, lt - .3, d - lt)); x.font = `700 ${Math.round(Math.min(W / 30, H / 26))}px "Helvetica Neue",Arial,sans-serif`; x.fillStyle = '#000'; x.fillText(S[k][2], W / 2 + 2, H * .96 + 2); x.fillStyle = '#efe0b8'; x.fillText(S[k][2], W / 2, H * .96); }
-      x.globalAlpha = .55; x.textAlign = 'right'; x.font = `600 ${Math.round(Math.max(11, H / 55))}px Arial`; x.fillStyle = '#efe9d6'; x.fillText('ANY KEY OR TAP TO SKIP', W - 16, Math.max(14, H * .035)); x.globalAlpha = 1;
+      x.globalAlpha = .8; x.textAlign = 'right'; x.font = `600 ${Math.round(Math.max(11, H / 55))}px Arial`; x.fillStyle = '#efe9d6'; x.fillText(matchMedia('(pointer:coarse)').matches ? 'TAP TO SKIP' : 'PRESS SPACE TO SKIP', W - 16, Math.max(14, H * .035)); x.globalAlpha = 1;
       const out = TOTAL - R.t; if (out < .9) { x.fillStyle = `rgba(0,0,0,${Math.min(1, 1 - out / .9)})`; x.fillRect(0, 0, W, H); }
       if (R.t >= TOTAL) return stop();
       R.raf = requestAnimationFrame(frame);
@@ -137,8 +137,8 @@
     total: TOTAL, play, stop,
     // called as the race is started: true if the film is going to play first (it calls go() when it ends or is skipped)
     first(go) {
-      const q = new URLSearchParams(location.search); if (run) return true; if (q.has('go') || q.has('auto') || q.has('render')) return false;
-      try { if (localStorage.getItem(KEY)) return false; localStorage.setItem(KEY, '1'); } catch (e) { return false; }
+      const q = new URLSearchParams(location.search); if (run) return true;
+      if ((q.has('go') && !q.has('film')) || q.has('auto') || q.has('render')) return false;   // film=1: a go link made by the game's own track choice
       play(go); return true;
     },
     seek(t) { if (run) { run.t = t; run.draw(performance.now()); } },
