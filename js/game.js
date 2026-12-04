@@ -5587,13 +5587,14 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
     if(t.lw>0){t.lw-=dt;if(t.lw<=0){if(wdiff(t.s-pe.s)>12&&t.g.visible)wheelsOff(t);else t.lw=.5;}}   // somewhere ahead of the player, the wheels come off
     if(t.dead&&t.v<.3){t.stop=1;t.ob.x=1e9;}   // stopped for good: you can drive through it
     for(const wh of t.g.wh)wh.rotation.x+=t.v*dt/.4;if(t.g.legs){const q=tmNow()*9;t.g.legs.forEach((l,k)=>{l.rotation.x=Math.sin(q+(k%2?0:Math.PI)+(k>1?.6:0))*.5;});}
+    if(t.fz>0&&(t.fz-=dt)<=0){t.fz=0;oilBoom(t);continue;}
     if(t.bt>0)t.bt-=dt;
     if(t.wob>0){t.wob=Math.max(0,t.wob-dt*1.6);const q=Math.sin(t.wob*34)*t.wob*.22;t.g.scale.set(1+q,1-q,1+q*.6);if(!t.wob)t.g.scale.set(1,1,1);}   // rubbery: it squashes and springs back a few times after a bump
     if(t.hy>0){t.hvy-=22*dt;t.hy+=t.hvy*dt;if(t.hy<=0){if(t.hvy<-2.5){t.hvy*=-.45;t.hy=.001;}else{t.hy=0;t.hvy=0;}}t.g.position.y+=t.hy;}   // knocked: it hops and bounces on its springs
     if(t.rk>.004){t.rt+=dt;t.g.rotation.z+=Math.sin(t.rt*17)*t.rk;t.rk*=Math.exp(-2.4*dt);}
     let dx=t.g.position.x-PL.x,dz=t.g.position.z-PL.z;const rel=Math.abs(pe.v-t.v),lng=t.len>7;if(lng){const ux=t.ob.ux,uz=t.ob.uz,k=clamp(-(dx*ux+dz*uz),-t.ob.hl,t.ob.hl);dx+=k*ux;dz+=k*uz;}   // long vehicles: measure to the nearest point of their length, not their middle
     if(dx*dx+dz*dz<(lng?2.65:t.r+1)**2&&!PL.crash&&!t.stop&&G.state==='race'){const two=t.kind==='moto'||t.kind==='bike',n=Nn[i],sd=(dx*n.x+dz*n.z)>=0?1:-1;
-      if(t.kind==='tanker'){tankerBoom(t);continue;}   // a fuel tanker: hit it and it goes up in a fireball; the car drives on through untouched
+      if(t.kind==='tanker'){tankerBump(t,dx,dz,lng?2.65:t.r+1);continue;}
       if(two){if(!(t.bt>0)){t.bt=.6;t.wob=1;if(t.kind==='moto'&&zoneArr[i]===4&&i>=Z.b0&&i<=Z.b1&&(t.hit=(t.hit||0)+1)>=2){const tg=T[i],s2=Math.sign(t.lat)||sd;t.fall={vx:tg.x*Math.max(t.v,8)+n.x*s2*9,vz:tg.z*Math.max(t.v,8)+n.z*s2*9,vy:2,w:R(2,4)*s2};bridgeBreak(t.s,i,s2);bubble(t.g,"HEY DUDE, WATCH IT!");}
         t.s+=2.5;t.v=Math.max(t.v,pe.v+R(5,9));t.kv=sd*R(3.5,6.5);PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.15);sfxBoing(.6);if(t.kind==='moto'&&!t.fall){t.sk=1;t.skd=sd;t.v=Math.max(pe.v*.95,16);t.kv=sd*R(1,2.5);sfxScrape(1);}}}   // motorcycles and bicycles: never a crash, at any speed, just bounced on ahead
       else if(pe.v>78.2&&PL.safe<=0&&zoneArr[i]!==4)crashPlayer(Math.max(rel,20)*.4,false);   // over 175 mph, a crash
@@ -5601,6 +5602,19 @@ function trafficTick(dt,pe){bubbleTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF
         t.kv=sd*clamp(rel*.55+6,6,18);t.v=Math.max(t.v*.85,t.v+(pe.v>t.v?rel*.3:0));PL.vx*=.93;PL.vz*=.93;PL.x-=n.x*sd*.6;PL.z-=n.z*sd*.6;G.shake=Math.max(G.shake,.25);sfxBoing(clamp(rel/20+.45,.45,1));
         if(hero.M.tough){PL.vx/=.96;PL.vz/=.96;PL.x+=n.x*sd*.45;PL.z+=n.z*sd*.45;t.kv*=1.3;G.shake*=.6;}   // the pickup barely notices: hardly slowed or pushed aside, the other car bounces off harder
         if(hero.sherpTyres){t.kv=sd*clamp(rel*.7+12,12,26);t.spr=(Math.random()<.5?-1:1)*R(6,10);t.v=Math.max(3,t.v*.7);PL.vx/=.95;PL.vz/=.95;PL.bump=Math.max(PL.bump||0,.35);sfxScrape(.7);}}}}}   // the Sherp barely notices: whatever it hits careens away, spinning out of control   // below that a soft, rubbery bump: both bounce apart, hardly slowed, and the other one wobbles like jelly
+// owner 2026-12-04: the oil truck is solid: you bump off it, it rocks for a moment, then blows apart, flinging its pieces and whatever is around it
+function tankerBump(t,dx,dz,R0){const d=Math.hypot(dx,dz)||.01,ux=-dx/d,uz=-dz/d,vn=PL.vx*ux+PL.vz*uz;PL.x+=ux*Math.max(0,R0-d+.05);PL.z+=uz*Math.max(0,R0-d+.05);
+  if(vn<0){PL.vx-=ux*vn*1.45;PL.vz-=uz*vn*1.45;}
+  if(!t.fz){t.fz=.55;t.wob=1;t.hvy=3.5;t.hy=t.hy||.01;t.rt=0;t.rk=.14;t.v*=.8;PL.vx*=.85;PL.vz*=.85;G.shake=Math.max(G.shake,.35);sfxBang(.9);sfxCrunch(.8);}}
+function oilBoom(t){const p=t.g.position.clone(),x=p.x,y=p.y,z=p.z,i=wrapI(Math.floor(wrapS(t.s)/SEG)),fx=Math.sin(t.g.rotation.y),fz=Math.cos(t.g.rotation.y);smInit();const S=SMSH;
+  if(!S.red){S.red=std({color:0xc4161c,roughness:.45,metalness:.35});S.grn=std({color:0x175c3c,roughness:.45,metalness:.35});}
+  for(let k=0;k<54;k++){const a=R(0,6.283),sp=R(5,19),q=R(-5,5),big=k<8,m=k%5<2?S.grn:k%5<4?S.red:S.steel;smPiece(x+fx*q+R(-1,1),y+R(.8,3),z+fz*q+R(-1,1),m,big?R(1,2.1):R(.2,.9),big?R(.15,.4):R(.08,.4),big?R(.9,1.8):R(.2,.8),Math.cos(a)*sp,R(5,17),Math.sin(a)*sp,i,y+.1);}
+  for(let k=0;k<7;k++){const a=R(0,6.283),sp=R(6,16);smPiece(x+R(-2,2),y+1,z+R(-2,2),S.tyre,1.6,1.6,1.6,Math.cos(a)*sp,R(6,14),Math.sin(a)*sp,i,y+.4,1);}
+  tankerBoom(t);
+  for(const o of TRAF){if(o===t||!o.act||o.fall||o.cr||!o.g.visible)continue;const dx=o.g.position.x-x,dz=o.g.position.z-z,d=Math.hypot(dx,dz);if(d>30)continue;const k=1-d/34,j=wrapI(Math.floor(wrapS(o.s)/SEG)),sd=(dx*Nn[j].x+dz*Nn[j].z)>=0?1:-1,al=(dx*T[j].x+dz*T[j].z)>=0?1:-1;   // the blast throws the traffic about
+    if(o.kind==='tanker'){o.fz=o.fz||R(.25,.7);continue;}o.kv=sd*(7+15*k);o.v=Math.max(2,o.v+al*14*k);o.s+=al*2*k;o.hvy=5+9*k;o.hy=o.hy||.01;o.rt=0;o.rk=.2+.3*k;o.spr=(Math.random()<.5?-1:1)*(4+9*k);o.wob=1;o.bt=1;}
+  for(const o of OBST){if(!o.pc)continue;const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz);if(d>26||d<.1)continue;const k=1-d/30;o.vx+=dx/d*22*k;o.vz+=dz/d*22*k;o.w+=R(-4,4)*k;if(o.by===undefined)o.by=o.pc.position.y;o.vy=(o.vy||0)+9*k;o.rk=.2*k;o.rt=0;o.rs=R(-1,1)<0?-1:1;if(k>.35)o.rv=o.rs*R(6,10);if(PKM.indexOf(o)<0)PKM.push(o);}
+  const dx=PL.x-x,dz=PL.z-z,d=Math.hypot(dx,dz)||1;if(d<24){const k=1-d/28;PL.vx+=dx/d*13*k;PL.vz+=dz/d*13*k;VS.r+=R(-.4,.4)*k;G.shake=Math.max(G.shake,.8);}}
 // a small floating speech bubble over a vehicle (one shared sprite), and the fireball when a tanker goes up
 const BUB={sp:null,c:null,tx:null,g:null,t:0};
 function bubble(g,txt){if(!BUB.sp){const c=document.createElement('canvas');c.width=512;c.height=96;BUB.c=c;BUB.tx=new THREE.CanvasTexture(c);BUB.tx.colorSpace=THREE.SRGBColorSpace;BUB.sp=new THREE.Sprite(new THREE.SpriteMaterial({map:BUB.tx,depthTest:false,transparent:true}));BUB.sp.scale.set(7,1.31,1);BUB.sp.renderOrder=9;scene.add(BUB.sp);}
