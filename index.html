@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="24 Heures">
 <script src="js/touch.js"></script>
+<script src="js/teaser.js"></script>
+<style>#teaserBtn{display:none;margin-top:10px;font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.18em;color:#efe9d6;background:rgba(8,10,12,.55);border:1px solid rgba(239,233,214,.45);padding:8px 12px;cursor:pointer;pointer-events:auto}#teaserBtn:hover{border-color:#e9a13a;color:#e9a13a}#title.lm:not(.home) #teaserBtn{display:inline-block}</style>
 <title>Vingt-Quatre Heures</title>
 <meta name="description" content="A 3D driving film you can play: Le Mans 1970, and a 34 km drive from Alameda round San Francisco Bay.">
 <meta name="theme-color" content="#000000">
@@ -190,6 +192,7 @@ if(new URLSearchParams(location.search).get('mode')==='drive')document.getElemen
   <div class="opt">▲ ▼ &nbsp;WEATHER<b id="oWx"></b><span id="oWxD"></span></div>
   <div class="opt">[ ] &nbsp;STEERING SENSITIVITY &nbsp;<span id="oSens" style="display:inline;color:#efe9d6;font-size:14px">50%</span></div>
   <div class="go">PRESS ENTER TO START</div>
+  <button id="teaserBtn" type="button">▶ WATCH THE OPENING FILM</button>
   <div class="keys">ESC — BACK TO TRACK CHOICE<br>DRIVER: S. McQUEEN<br>Three laps through 24 hours of light. First across the line wins.</div>
 </div>
 <div id="show"><h1>VINGT-QUATRE<br>HEURES</h1><p id="showC"></p><u>PRESS ANY KEY · OR CLICK</u></div>
