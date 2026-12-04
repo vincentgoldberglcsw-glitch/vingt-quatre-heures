@@ -3816,29 +3816,47 @@ function crowsTick(rdt){if(!CROWS.length)return;cawT-=rdt;const v=Math.hypot(PL.
       const fl=Math.sin(c.t*15+c.h.z);for(let k=0;k<2;k++)c.wings[k].rotation.z=fl*.85;if(c.t>9){c.st=2;g.visible=false;}}
     else if(d2>170*170){c.st=0;g.visible=true;g.position.copy(c.h);g.rotation.set(0,c.ry,0);for(const w of c.wings)w.rotation.z=-1.35;}}}   // home again, out of sight
 // A flock of small dark birds now and then swoops down over the Alameda streets ahead, wheels low across the road and climbs away. One InstancedMesh; wings flap by flipping the V's height (scale y).
+// owner 2026-12-03: proper bats for the Posey Tube - a small furry dark-brown body with two pointed ears, and real bat wings: a thin membrane spread over four finger bones, its trailing edge scalloped between the finger tips. One InstancedMesh, one draw;
+// the flap is done in the vertex shader: the whole wing swings at the shoulder and the hand part bends at the wrist a beat behind (aJ = side, hand-or-not; aPh = each bat's flap phase).
+function batMk(n){const P=[],C=[],J=[],tri=(a,b,c,col,s,h)=>{for(const[p,hh]of[[a,h[0]],[b,h[1]],[c,h[2]]]){P.push(p[0],p[1],p[2]);C.push(...col);J.push(s,hh);}},
+  mem=[.03,.017,.012],bone=[.006,.004,.003],fur=[.05,.03,.02],fur2=[.022,.014,.01];   // linear colours: dark brown-black membrane, near-black bones, a slightly warmer brown fur
+  for(const s of[-1,1]){const v=(x,z,y=0)=>[x*s,y,z],W=v(.15,.07),S=v(.03,.05),tips=[v(.36,-.02),v(.3,-.12),v(.19,-.17)],sc=[v(.285,-.035),v(.22,-.09),v(.135,-.1)],ank=v(.07,-.13),bk=v(.02,-.08),
+      ring=[tips[0],sc[0],tips[1],sc[1],tips[2],sc[2],ank,bk,S],hand=[1,1,1,1,1,0,0,0,0];
+    for(let k=0;k<ring.length-1;k++)tri(W,ring[k],ring[k+1],mem,s,[1,hand[k],hand[k+1]]);   // the membrane, fanned out from the wrist
+    for(const y of[.004,-.004]){const rib=(a,b,ha,hb,w)=>{const d=[b[0]-a[0],b[2]-a[2]],L=Math.hypot(d[0],d[1]),o=[-d[1]/L*w,d[0]/L*w],a1=[a[0]+o[0],y,a[2]+o[1]],a2=[a[0]-o[0],y,a[2]-o[1]],b1=[b[0],y,b[2]];tri(a1,a2,b1,bone,s,[ha,ha,hb]);};
+      rib(S,W,0,1,.012);for(const t of tips)rib(W,t,1,1,.007);rib(W,v(.12,-.02),1,1,.006);}}   // arm and finger bones, on both faces
+  const nz=[0,.005,.1],tl=[0,0,-.085],L=[-.038,0,0],Rr=[.038,0,0],T=[0,.032,0],Bt=[0,-.036,0];
+  for(const[a,b,c,col]of[[nz,T,L,fur],[nz,Rr,T,fur],[nz,L,Bt,fur2],[nz,Bt,Rr,fur2],[tl,L,T,fur],[tl,T,Rr,fur],[tl,Bt,L,fur2],[tl,Rr,Bt,fur2]])tri(a,b,c,col,0,[0,0,0]);   // the furry little body
+  for(const s of[-1,1])tri([s*.012,.022,.075],[s*.032,.068,.055],[s*.026,.02,.05],fur2,0,[0,0,0]);   // pointed ears
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('aJ',new THREE.Float32BufferAttribute(J,2));
+  const ph=new THREE.InstancedBufferAttribute(new Float32Array(n),1);ph.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aPh',ph);
+  const mt=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});mt.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','attribute vec2 aJ;attribute float aPh;\n#include <common>').replace('#include <begin_vertex>',
+    `vec3 transformed=vec3(position);if(aJ.x!=0.){float s=aJ.x;if(aJ.y>.5){float a=s*(.75*sin(aPh-1.1)-.15);vec2 p=transformed.xy-vec2(.15*s,0.);transformed.xy=vec2(.15*s,0.)+vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}
+     float a=s*.8*sin(aPh);vec2 p=transformed.xy-vec2(.03*s,0.);transformed.xy=vec2(.03*s,0.)+vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));}`);};
+  const im=new THREE.InstancedMesh(g,mt,n);im.frustumCulled=false;im.count=0;return im;}
 const BIRDS={im:null,st:0,t:0,cd:20,n:0,b:[],s:0,dir:1,T:7,V:new THREE.Vector3(),Q:new THREE.Quaternion(),E:new THREE.Euler(0,0,0,'YXZ'),S:new THREE.Vector3(),M:new THREE.Matrix4()};
 function birdsTick(rdt){const B=BIRDS,pe=ents.find(e=>e.player);if(!pe)return;
   if(!B.im){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,.13, 0,0,-.12, -.38,.16,-.06, 0,0,.13, .38,.16,-.06, 0,0,-.12]),3));g.computeVertexNormals();
-    B.im=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0x17161a,side:THREE.DoubleSide}),30);B.im.frustumCulled=false;B.im.count=0;scene.add(B.im);
+    B.im=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0x17161a,side:THREE.DoubleSide}),30);B.im.frustumCulled=false;B.im.count=0;scene.add(B.im);B.bm=batMk(30);scene.add(B.bm);
     for(let k=0;k<30;k++)B.b.push({ox:0,oy:0,oz:0,ph:0,w:0,r:0});}
   if(DRIVE){if(PL.idx<Z.tu0)B.tb=0;else if(!B.tb&&(B.st===0||B.bat===2)&&G.state==='race'&&PL.idx>=Z.tu1-Math.round(40/SEG)&&PL.idx<Z.tu1+Math.round(80/SEG)){   // coming out of the Posey Tube a flock bursts up from the road ahead (once per run)
     B.tb=1;B.bat=1;B.st=1;B.t=0;B.n=26+(Math.random()*5|0);B.s=pe.s+R(40,60);B.dir=Math.random()<.5?-1:1;B.T=R(6,8);
     for(let k=0;k<B.n;k++){const b=B.b[k];b.ox=R(-7,7);b.oy=R(-2,2.5);b.oz=R(-8,8);b.ph=R(0,6.3);b.w=R(.6,1.4)*(Math.random()<.5?-1:1);b.r=R(1,3);}}}
-  if(DRIVE&&B.st===0&&G.state==='race'&&PL.idx>Z.tu0+Math.round(40/SEG)&&PL.idx<Z.tu1-Math.round(220/SEG)){B.im.count=0;B.tcd=(B.tcd==null?R(1.5,4):B.tcd)-rdt;if(B.tcd>0)return;   // inside the Posey Tube: now and then a swarm of bats flutters out of the dark ahead, under the ceiling, and streams back past the car
+  if(DRIVE&&B.st===0&&G.state==='race'&&PL.idx>Z.tu0+Math.round(40/SEG)&&PL.idx<Z.tu1-Math.round(220/SEG)){B.im.count=B.bm.count=0;B.tcd=(B.tcd==null?R(1.5,4):B.tcd)-rdt;if(B.tcd>0)return;   // inside the Posey Tube: now and then a swarm of bats flutters out of the dark ahead, under the ceiling, and streams back past the car
     B.tcd=R(3.5,8);B.bat=2;B.st=1;B.t=0;B.n=12+(Math.random()*12|0);B.s=pe.s+R(70,110);B.dir=Math.random()<.5?-1:1;B.T=R(2.6,3.4);if(Math.random()<.6)setTimeout(sfxSqueak,400);
     for(let k=0;k<B.n;k++){const b=B.b[k];b.ox=R(-3,3);b.oy=R(-.8,.8);b.oz=R(-6,6);b.ph=R(0,6.3);b.w=R(1.2,2.4)*(Math.random()<.5?-1:1);b.r=R(.5,1.5);}return;}
-  if(B.st===0){B.im.count=0;const mar=DRIVE&&PL.idx>=Z.gg1&&PL.idx<Z.sq;if((zoneArr[PL.idx]!==1&&!mar)||G.state!=='race')return;B.cd-=rdt;if(B.cd>0)return;
+  if(B.st===0){B.im.count=B.bm.count=0;const mar=DRIVE&&PL.idx>=Z.gg1&&PL.idx<Z.sq;if((zoneArr[PL.idx]!==1&&!mar)||G.state!=='race')return;B.cd-=rdt;if(B.cd>0)return;
     B.bat=0;B.st=1;B.t=0;B.cd=mar?R(5,10):R(30,60);B.n=mar?24+(Math.random()*7|0):15+(Math.random()*16|0);B.s=pe.s+R(45,80);B.dir=Math.random()<.5?-1:1;B.T=R(6,8);
     for(let k=0;k<B.n;k++){const b=B.b[k];b.ox=R(-7,7);b.oy=R(-2,2.5);b.oz=R(-8,8);b.ph=R(0,6.3);b.w=R(.6,1.4)*(Math.random()<.5?-1:1);b.r=R(1,3);}return;}
-  B.t+=rdt;const u=B.t/B.T;if(u>=1){B.st=0;B.im.count=0;return;}
+  B.t+=rdt;const u=B.t/B.T;if(u>=1){B.st=0;B.im.count=B.bm.count=0;return;}
   let lat=B.dir*lerp(-55,55,u),h=2.6+34*Math.pow(Math.abs(2*u-1),1.6),sAl=B.s+lerp(-10,10,u);const tm=B.t;
   if(B.bat===2){lat=B.dir*Math.sin(u*4)*2.5;h=4.2+Math.sin(u*9)*.5;sAl=B.s-lerp(0,150,u);}   /* the tube swarm: low under the ceiling, towards and past the car */
   else if(B.bat){lat=B.dir*Math.sin(u*5)*3.5;h=2+46*u*u;sAl=pe.s+lerp(-14,40,Math.min(1,u*1.6));}   /* bats out of the Posey Tube: they stream out with the car and climb away into the sky */
   at(sAl,lat,0,B.V);at(sAl,lat+B.dir,0,B.S);const hd=Math.atan2(B.S.x-B.V.x,B.S.z-B.V.z),pt=u<.5?.35:-.35;
   for(let k=0;k<B.n;k++){const b=B.b[k],a=tm*b.w+b.ph,cx=b.ox*Math.cos(a*.5)+Math.sin(a)*b.r,cz=b.oz+Math.cos(a)*b.r,cy=b.oy*(.5+.5*Math.abs(2*u-1))+Math.sin(a*1.3)*.6;
     at(sAl+cz,lat+cx,h+cy,B.V);B.E.set(pt,hd+Math.sin(a)*.3,Math.sin(a)*.4);B.Q.setFromEuler(B.E);
-    const fl=Math.sin(tm*(14+k%5)+b.ph);B.S.set(1.3,fl*1.3,1.3);B.M.compose(B.V,B.Q,B.S);B.im.setMatrixAt(k,B.M);}
-  B.im.count=B.n;B.im.instanceMatrix.needsUpdate=true;}
+    const fp=tm*(14+k%5)+b.ph,fl=Math.sin(fp);if(B.bat){B.S.set(1.25,1.25,1.25);B.bm.geometry.attributes.aPh.setX(k,fp);}else B.S.set(1.3,fl*1.3,1.3);B.M.compose(B.V,B.Q,B.S);(B.bat?B.bm:B.im).setMatrixAt(k,B.M);}
+  const im=B.bat?B.bm:B.im;B.im.count=B.bm.count=0;im.count=B.n;im.instanceMatrix.needsUpdate=true;if(B.bat)B.bm.geometry.attributes.aPh.needsUpdate=true;}
 // Owls: wet, ruffled and a bit grumpy. Perched on poles and snags in Alameda and the Marin redwoods, turning their heads; now and then one swoops low across the road far ahead and climbs away (also on I-80). Never solid.
 const OWL={p:[],f:null,cd:12,t:0,on:0,dir:1,T:3.4,s:0};
 function mkOwl(v){const g=new THREE.Group(),dk=v===0,hc=dk?0x5a4030:0xf2f0ea,fc=dk?0x2a1c14:0x111111,M=(c,r=.35)=>std({color:c,roughness:r,metalness:.05}),
@@ -4055,8 +4073,8 @@ function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
 const IGU={l:[],cd:3,V:new THREE.Vector3()};
 // the small land iguana (lizMk), about a third of a car long (1.45 m at scale 1): slim and smooth, a long thin tail, a low spiny crest; built as a chain of segments like
 // bigIguMk ({g,b,segs,legs}) so the same side-to-side body wave and leg swing drive it
-function lizMk(){const M=lizMk.M||(lizMk.M=[std({color:0x76a04a,roughness:.6}),std({color:0x3f5a2c,roughness:.7}),std({color:0xc8d29a,roughness:.7}),std({color:0x15110a,roughness:.2}),std({color:0xb4c2b8,roughness:.4}),std({color:0xc89a3a,roughness:.4})]),sg=lizMk.sg||(lizMk.sg=new THREE.SphereGeometry(1,10,7)),
-  g=new THREE.Group(),b=new THREE.Group();g.add(b);const segs=[],sp=(p,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(sg,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
+function lizMk(){const wet=o=>new THREE.MeshPhysicalMaterial(Object.assign({roughness:.25,metalness:.12,clearcoat:.9,clearcoatRoughness:.12},o)),M=lizMk.M||(lizMk.M=[wet({color:0x4e8a2e}),wet({color:0x2c4a1c,roughness:.3}),wet({color:0xa9bb78,roughness:.35,metalness:.05}),std({color:0x15110a,roughness:.2}),std({color:0xb4c2b8,roughness:.4}),std({color:0xc89a3a,roughness:.4})]),sg=lizMk.sg||(lizMk.sg=new THREE.SphereGeometry(1,10,7)),
+  g=new THREE.Group(),b=new THREE.Group(),sb=new THREE.Group();sb.scale.set(.75,.75,.975);sb.add(b);g.add(sb);const segs=[],sp=(p,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(sg,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
   const D=[[.6,.07,.045,.1],[.47,.06,.05,.09],[.33,.085,.065,.12],[.18,.09,.07,.12],[.03,.08,.06,.11],[-.11,.057,.046,.11],[-.25,.042,.036,.11],[-.39,.031,.028,.1],[-.53,.023,.021,.1],[-.66,.016,.015,.09],[-.78,.01,.01,.08]];   // z, half-width, half-height, half-length: head to tail tip
   D.forEach(([z,w,h,l],n)=>{const s=new THREE.Group();s.position.z=z;b.add(s);sp(s,n%2&&n>4?M[1]:M[0],w,h,l,0,.11+(n<5?0:-.02*Math.min(1,(n-4)/3)),0);if(n>=1&&n<=7)sp(s,M[1],.007,n<4?.042:.024,.012,0,.11+h+(n<4?.03:.015),0);if(n>=2&&n<=4)sp(s,M[2],w*.8,h*.4,l*.85,0,.11-h*.55,0);segs.push({g:s,z});});   // body, crest spines, pale belly
   const hd=segs[0].g;sp(hd,M[0],.045,.035,.06,0,.1,.08);for(const s of[-1,1])sp(hd,M[3],.012,.012,.012,s*.05,.13,.03);   // snout and eyes
@@ -5646,18 +5664,15 @@ function eyeMonBuild(M=EYEM){const g=new THREE.Group(),UP=new THREE.Vector3(0,1,
 function eyeMonPlace(ahead){const M=EYEM,pe=ents.find(e=>e.player);if(!pe)return;if(!M.g)eyeMonBuild();M.on=1;M.s=pe.s+ahead;M.lat=R(90,120);M.dir=Math.random()<.6?Math.PI:0;M.h=M.dir;M.t=0;M.n=-1;for(const b of EYEB)if(!b.down)b.no=0;
   const bb=EYEB.find(b=>!b.down&&b.s-pe.s>550&&b.s-pe.s<1100);if(bb&&Math.random()<.7){bb.no=0;bb.sure=1;M.s=bb.s+(M.dir?1:-1)*R(50,75);}}   // usually he turns up just beyond one of the big boards, walking towards it
 function sfxEyeStomp(k){if(!AC)return;const t=AC.currentTime;tone('sine',50,t,1,1.3*k,master,{to:22});hit(t,.8,1.1*k,150,'lowpass',master);hit(t,.15,.3*k,700,'lowpass',master);}
-// spray-painted names (owner 2026-12-03, after two photos he sent): gfPiece is a big "piece" - chunky white block letters with a thick black outline and a dark 3-D drop, on a yellow cloud outlined in black, with black drips and white bubbles along its bottom edge;
+// spray-painted names (owner 2026-12-03, after two photos he sent): gfPiece is a big "piece" - chunky white block letters with a thick black outline and a dark 3-D drop, with black drips running down from it - no background (owner: graffiti is only ever the lettering);
 // gfTag is a black marker tag - tall rounded hand-lettering, a halo over one letter, an underline swoosh and quote-mark flicks at the ends. Each returns a canvas (own little random sequence, so the seeded scenery is untouched); gfPlane makes a see-through painted decal of one.
 function gfRng(s){s=(s*16807+11)%2147483647||7;return()=>(s=(s*16807)%2147483647)/2147483647;}
 function gfPiece(txt,sd=1){const q=gfRng(sd*977+txt.length*31),c=document.createElement('canvas'),W=1024,H=420;c.width=W;c.height=H;const g=c.getContext('2d');
   const F=200,fam='"Arial Black",Impact,sans-serif';g.font=`900 ${F}px ${fam}`;const ch=[...txt],ws=ch.map(k=>g.measureText(k).width*.86),tot=ws.reduce((a,b)=>a+b,0),sc=Math.min(1,(W-230)/tot),fs=F*sc;g.font=`900 ${fs|0}px ${fam}`;
   const L=[];let x=W/2-tot*sc/2;for(let k=0;k<ch.length;k++){const w=ws[k]*sc;L.push({c:ch[k],x:x+w/2,y:H*.47+(q()-.5)*22,r:(q()-.5)*.2,w});x+=w;}
   const x0=L[0].x-L[0].w/2-46,x1=x+46,y0=H*.47-fs*.55-24,y1=H*.47+fs*.5+22;
-  const lobes=[];for(let xx=x0;xx<=x1;xx+=46)lobes.push([xx,y0+q()*16,36+q()*24],[xx+23,y1-q()*16,32+q()*22]);for(let yy=y0;yy<=y1;yy+=44)lobes.push([x0+q()*12,yy,34+q()*18],[x1-q()*12,yy,34+q()*18]);
-  for(const[col,e]of[['#111',12],['#f2d21a',0]]){g.fillStyle=col;g.fillRect(x0-e,y0-e,x1-x0+2*e,y1-y0+2*e);for(const[a,b,r]of lobes){g.beginPath();g.arc(a,b,r+e,0,7);g.fill();}}   // the yellow cloud, outlined in black
-  g.fillStyle='rgba(240,150,0,.45)';for(const[a,b,r]of lobes)if(b>H*.5){g.beginPath();g.arc(a,b+r*.15,r*.6,0,7);g.fill();}
-  g.fillStyle='#111';for(let k=0;k<14;k++){const a=x0+q()*(x1-x0),len=20+q()*60,ww=7+q()*8;g.fillRect(a-ww/2,y1+18,ww,len);g.beginPath();g.arc(a,y1+18+len,ww*.7,0,7);g.fill();}   // drips
-  for(let k=0;k<12;k++){const a=x0+30+q()*(x1-x0-60),b=y1-2+q()*26,r=6+q()*9;g.fillStyle='#111';g.beginPath();g.arc(a,b,r+4,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(a,b,r,0,7);g.fill();}   // white bubbles
+  // owner 2026-12-03: graffiti is only the letters painted straight on the surface - no cloud, panel or board behind them; the canvas stays see-through round the lettering
+  g.fillStyle='#111';for(let k=0;k<12;k++){const l=L[(q()*L.length)|0],a=l.x+(q()-.5)*l.w*.7,y=l.y+fs*.36,len=20+q()*60,ww=7+q()*8;g.fillRect(a-ww/2,y,ww,len);g.beginPath();g.arc(a,y+len,ww*.7,0,7);g.fill();}   // paint drips running down from the letters
   g.textAlign='center';g.textBaseline='middle';g.lineJoin='miter';g.miterLimit=3;
   const each=fn=>{for(const l of L){g.save();g.translate(l.x,l.y);g.rotate(l.r);g.transform(1,0,-.12,1,0,0);fn(l);g.restore();}};
   each(l=>{g.fillStyle='#111';for(let d=1;d<=16;d++)g.fillText(l.c,d*.9,d);g.lineWidth=22;g.strokeStyle='#111';g.strokeText(l.c,14.4,16);});   // the dark 3-D drop
@@ -7086,7 +7101,7 @@ function frame(manual){
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
     for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.03+k*.44;
       s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.2;}}
-  else if(G.cam===5){V.set(0,1.12,-3.7);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy*.5+Math.sin(tm*29)*.006*f/60;camera.fov=lerp(60,78,clamp(f/105,0,1));look.set(-PL.steer*2.5,.95,30);hero.localToWorld(look);}   // bumper camera: low, just behind the tail, looking forward over and past the car
+  else if(G.cam===5){V.set(0,1.12,-4.3);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy*.5+Math.sin(tm*29)*.006*f/60;camera.fov=lerp(60,78,clamp(f/105,0,1));look.set(-PL.steer*2.5,2.15,30);hero.localToWorld(look);}   // bumper camera: low, just behind the tail, looking forward over and past the car
   else if(G.cam===2){camera.position.set(PL.x+Math.sin(tm*.07)*34,52+(PL.gy||0),PL.z+Math.cos(tm*.07)*34);camera.fov=30;look.set(PL.x+fx*6,PL.gy||0,PL.z+fz*6);}
   else{if(G.tvS===null||wdiff(G.tvS-pe.s)<-22||wdiff(G.tvS-pe.s)>240){G.tvS=wrapS(pe.s+150+Math.random()*40);G.tvSide=Math.random()<.5?-1:1;}
     at(G.tvS,G.tvSide*8.4,1.4+((G.tvS*7)%3),camera.position);const dd=camera.position.distanceTo(hero.position);camera.fov=clamp(2*Math.atan(5.5/dd)*57.3,7,42);look.copy(hero.position).setY(hero.position.y+.6);look.x+=jx;}
