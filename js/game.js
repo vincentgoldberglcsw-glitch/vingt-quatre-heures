@@ -2500,7 +2500,7 @@ const MODELS={
   b507:{cls:1,name:'BMW 507',year:'1957',desc:'A V8 roadster with its hardtop on: a long low bonnet, a wide twin-kidney grille and round lamps in the wings. Smooth and balanced, a grand tourer rather than a racer.',CL:4.38,B:[.3,.5,.56,.58,.58,.57,.56,.55,.54,.5,.4],W:[.7,.83,.87,.88,.88,.87,.87,.88,.87,.84,.72],rb:.08,fb:.1,top:70,grip:.88,acc:.72,twitch:0,cy:1.4,cw:.86,cz:-.55,cs:1.0,lamp:'none',plain:1,wh:'cap',road:.62,tlx:.72,int:{dash:0xb89a72,panel:0x2a2a2c,rim:0xe8e0c8,spoke:0xc9cbc8,hub:0xc9cbc8}},
   ac:{cls:1,name:'Concept Coupe',year:'2025',desc:'A low, wide, matte mid-engined concept: a black grille face with light-strip lamps, louvres over the engine and dark wheels. Fast, grippy and a little stiff.',CL:4.42,B:[.46,.5,.51,.5,.46,.41,.36,.31,.26,.2,.09],W:[.94,.97,.98,.98,.97,.96,.96,.97,.96,.91,.78],rb:.1,fb:.08,top:88,grip:1.0,acc:.92,twitch:0,cy:.98,cw:1.04,cz:.12,lamp:'none',road:.85,int:{dash:0x1a1a1a,panel:0x262626,rim:0x101010,spoke:0x2a2a2a,hub:0x141414}}};
 buildTables();for(const k in MODELS)MODELS[k].dyn=makeDyn(k,MODELS[k]);   // tyre and engine tables, and each car's weights, gearing and aerodynamics (js/sim/vehicle.js)
-const RACERS=['o','k','lh','lhs','f512','gt40'],CLASSICS=['m1','m1r','p904','lm250','ghibli','bb','lp400','f400','bz','b507'].concat(DRIVE?['sherp','p911','lr']:[]),ZF=2.2,WZ=[1.25,-1.3];let MKEYS=RACERS;
+const RACERS=['o','k','lh','lhs','f512','gt40'],CLASSICS=['m1','p904','lm250','ghibli','bb','lp400','f400','bz','b507'].concat(DRIVE?['sherp','p911','lr']:[]),ZF=2.2,WZ=[1.25,-1.3];let MKEYS=RACERS;
 function arch(z){for(const zw of WZ){const d=z-zw;if(Math.abs(d)<.41)return .33+Math.sqrt(.41*.41-d*d);}return 0;}
 for(const k in MODELS){const m=MODELS[k];m.Bf=spl(m.B);m.Wf=spl(m.W);m.zR=ZF-m.CL;
   m.topY=(u,v,z)=>{const a=Math.abs(u),e=Math.exp(-(((a-.78)/.24)**2));return .14+m.Bf(v)*Math.sqrt(1-a**8)+e*((m.fb||.25)*Math.exp(-(((z-1.25)/.44)**2))+m.rb*Math.exp(-(((z+1.3)/.75)**2)));};
@@ -2743,8 +2743,7 @@ FL.top=(x0,z0,x1,z1,n=8)=>Array.from({length:n+1},(_,i)=>{const t=i/n;return[x0+
     [[2,3],[18,3],[4,z=>arch(z)?1:3],[16,z=>arch(z)?1:3],[6,1],[14,1],[7,z=>z<SB?2:0],[13,z=>z<SB?2:0],[8,z=>z<SB?1.5:0],[12,z=>z<SB?1.5:0]],
     [[SB,[7,8,9,10,11],1],[-.15,[8,9,10,11],1.5]],{capS:2,pick:c=>c===GL});   // side windows and screen split off as the glass; the louvred fastback dark
   m.seamL=sd=>[FL.side(sd,.33,.8,.76,.76),FL.side(sd,.33,-.6,.78,-.6),FL.top(sd*.58,1.98,0,1.98,4),FL.top(sd*.58,1.98,sd*.5,.9),FL.top(sd*.66,-.72,sd*.64,-1.98),FL.top(sd*.64,-1.98,0,-1.98,4)];   // doors, the front lid, the engine cover
-  m.m1={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YS,z),yt:z=>z>=SB?L(YS,z)+CR:L(YR,z),yr:z=>L(YR,z),wr:z=>L(X8,z)};
-  MODELS.m1r={...m,key:'m1r',name:'BMW M1 - reflective paint',desc:'A trial: the same M1 in a deep glossy paint that mirrors what is round it.',refl:1};MODELS.m1r.dyn=makeDyn('m1',MODELS.m1r);}   // temporary second M1 to compare the reflective paint
+  m.m1={w:z=>L(W,z),yc:z=>L(YC,z),ye:z=>L(YS,z),yt:z=>z>=SB?L(YS,z)+CR:L(YR,z),yr:z=>L(YR,z),wr:z=>L(X8,z)};}
 function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X=z=>(ZF-z)*kx,Yth=th=>H*(1-vOfTh917(th)),PI=Math.PI,
     thT=la=>Math.acos(Math.sign(la)*Math.abs(clamp(la,-1,1))**(N917/2)),YT=la=>Yth(thT(la)),
     YS=(sd,t)=>{const a=Math.asin(Math.sign(t)*Math.abs(clamp(t,-1,1))**(N917/2));return Yth(sd>0?a:PI-a);},
@@ -2813,7 +2812,7 @@ function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px
         d[k]=r;d[k+1]=gg;d[k+2]=bb;d[k+3]=255;}}
     g.putImageData(im,0,0);});}
 function makeCar(o){
-  const M=MODELS[o.model],zR=M.zR,car=new THREE.Group(),is917=SHELL[o.model],CNT=o.model==='lp400'||o.model==='m1'||o.model==='m1r',cntM=(r,cc)=>{const mt=new THREE.MeshPhysicalMaterial({map:canvas(4,4,(g,w,h)=>{g.fillStyle=o.base;g.fillRect(0,0,w,h);}),vertexColors:true,roughness:r,clearcoat:cc,clearcoatRoughness:.12});
+  const M=MODELS[o.model],zR=M.zR,car=new THREE.Group(),is917=SHELL[o.model],CNT=o.model==='lp400'||o.model==='m1',cntM=(r,cc)=>{const mt=new THREE.MeshPhysicalMaterial({map:canvas(4,4,(g,w,h)=>{g.fillStyle=o.base;g.fillRect(0,0,w,h);}),vertexColors:true,roughness:r,clearcoat:cc,clearcoatRoughness:.12});
       if(M.refl){mt.envMap=reflEnv();mt.roughness=r*.4;mt.clearcoat=1;mt.clearcoatRoughness=.03;mt.envMapIntensity=REFK*scene.environmentIntensity;REFL.add(mt);}return mt;},   // the reflective M1: a studio reflection map on its paint and glass, glossier clearcoat
     bodyMat=is917?livery917(o,M,o.res||1):CNT?cntM(.32,.9):livery(o,M,o.res||1);car.rotation.order='YXZ';   // Countach: paint from a one-colour map, the dark panels from the vertex colours
   const add=(m,x,y,z,sh=true)=>{m.position.set(x,y,z);m.castShadow=sh;car.add(m);return m;};
@@ -3016,7 +3015,7 @@ function makeCar(o){
     {const z=-.25;B(.34,.01,.42,grl,0,C.yr(z)+.017,z);}   // the periscope channel in the roof
     B(1.2,.2,.02,grl,0,.62,zR-.006);B(.42,.12,.012,std({color:0xeeeee6,roughness:.5}),0,.43,zR-.012);B(1.72,.05,.07,dark,0,.33,zR-.02);   // tail panel, plate, bumper
     B(.95,.012,.025,dark,-.05,C.ye(.88)+.025,.86).rotation.y=.12;}   // the single big wiper
-  if(o.model==='m1'||o.model==='m1r'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;FL.seams(M,add,sh);   // M1 details on the smooth body
+  if(o.model==='m1'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;FL.seams(M,add,sh);   // M1 details on the smooth body
     const lens=std({color:0xf2ead2,emissive:0xffe6b0,emissiveIntensity:.35,roughness:.15}),amb=std({color:0xd87a18,emissive:0xff8a20,emissiveIntensity:.5,roughness:.2}),grl=std({color:0x0a0a0b,roughness:.7}),slat=std({color:0x26272a,roughness:.55}),
       top=(x,z)=>C.yt(z)+(C.ye(z)-C.yt(z))*Math.min(1,Math.abs(x)/(C.w(z)-.12)),
       rnd=std({map:canvas(64,64,(g)=>{g.fillStyle='#141414';g.beginPath();g.arc(32,32,32,0,7);g.fill();for(let q=0;q<4;q++){g.fillStyle=q%2?'#f0f0ec':'#2a6ec4';g.beginPath();g.moveTo(32,32);g.arc(32,32,21,q*Math.PI/2,(q+1)*Math.PI/2);g.fill();}}),roughness:.3}),rg=new THREE.CircleGeometry(.045,24);
@@ -3342,7 +3341,7 @@ scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
 const boom=new THREE.PointLight(0xff8a30,0,140,1.6);scene.add(boom);
 const pmr=new THREE.PMREMGenerator(renderer);
-let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);LIVS.m1r=LIVS.m1;   // reflective-paint trial: one studio reflection map made on first use, its strength follows the daylight
+let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);   // one studio reflection map made on first use, its strength follows the daylight
 const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));
 let envT=-99;
 
