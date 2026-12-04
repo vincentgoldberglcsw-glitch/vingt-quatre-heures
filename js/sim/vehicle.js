@@ -51,6 +51,7 @@ const SPEC = {
   gt40:   { m: 1060, hp: 430, cla: 0.60, wf: 0.44, mu: 1.42, h: 0.40 },
   lm250:  { m: 920,  hp: 320, cla: 0.35, wf: 0.43, mu: 1.40, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
   m1:     { m: 1420, hp: 277, cla: 0.18, wf: 0.44, mu: 1.12, h: 0.47 },
+  t87:    { m: 1250, hp: 640, cla: 1.35, wf: 0.48, mu: 1.42, h: 0.37, aeroF: 0.40, smooth: 1 },   // Tatra T87, tuned far past the factory's 75 bhp: huge power, planted, and set up to be calm - never the tail-happy original
   p904:   { m: 760,  hp: 180, cla: 0.10, wf: 0.44, mu: 1.12, h: 0.44 },
   ghibli: { m: 1650, hp: 330, cla: 0.05, wf: 0.52, mu: 1.08, h: 0.52 },
   bb:     { m: 1580, hp: 360, cla: 0.12, wf: 0.43, mu: 1.12, h: 0.47 },
@@ -73,13 +74,16 @@ export function makeCar(key, M) {
   // drag area is whatever makes the car run out of power exactly at its listed top speed
   const cda = Math.max(0.3, (P * (0.870 / 0.882) * eff / top - crr * m * G0) / (0.5 * RHO * top * top));
   const brakeG = road ? 1.5 : 2.3, bf = 0.62;
-  return {
+  const C = {
     key, m, L, a, b, tw, R, red, eff, crr, cda, cla: s.cla, aeroF: s.aeroF || 0.42, hcg: s.h, Iz: m * 1.45, mu: s.mu, gk: s.mu / MU_REF,
     Wf: m * G0 * b / L, Wr: m * G0 * a / L, Fz0: m * G0 / 4, kDf: 0.5 * RHO * s.cla / m, ls: 0.10, rsf: 0.6, muR: road ? 1.04 : 1.08,
     Tpk, gr, idle: 1100, launch: 4300, up: red * 0.965, down: 6300, shift: road ? 0.26 : 0.17, Iw: road ? 1.1 : 1.3, Ie: 0.13, lsd: road ? 25 : 70,
     TbF: m * G0 * brakeG * bf * 0.5 * R, TbR: m * G0 * brakeG * (1 - bf) * 0.5 * R, lock: 0.56,
-    rollG: road ? 0.0042 : 0.0022, pitchG: road ? 0.0044 : 0.0026,
+    rollG: road ? 0.0042 : 0.0022, pitchG: road ? 0.0044 : 0.0026, steer: 1, sprK: 90, sprD: 11,
   };
+  // a "smooth" car: more grip at the back than the front (it can only push gently wide), a calm yaw, unhurried steering, quick shifts, strong brakes and long soft springs, well damped
+  if (s.smooth) Object.assign(C, { muR: 1.15, Iz: m * 1.6, steer: 0.68, shift: 0.15, lsd: 28, rollG: 0.0034, pitchG: 0.0032, sprK: 42, sprD: 11.5, TbF: C.TbF * 1.25, TbR: C.TbR * 1.15 });
+  return C;
 }
 // Lateral acceleration a car can hold at speed v: tyres on its own weight plus downforce. With no car given this is the
 // reference racing car, which the track uses to work out how fast each corner can be taken.
@@ -138,7 +142,7 @@ export function stepVehicle(S, C, I, E, dt) {
   const beta = spd > 6 ? Math.atan2(S.v, spd) : 0, rMax = C.mu * muAvg * (G0 + C.kDf * spd * spd) / Math.max(spd, 6);
   let st = I.st;
   if (aids) { if (st * beta < 0) st *= 1 - 0.9 * clamp((Math.abs(beta) - 0.045) / 0.1, 0, 1); if (st * S.r > 0) st *= clamp(1 - (Math.abs(S.r) / rMax - 0.92) * 4, 0, 1); }      // ...and never asked to turn faster than the grip can hold
-  const rate = (I.analog ? 5.5 : 1.3 + 3.6 * E.sens) / (1 + spd / 70) * (Math.abs(I.st * dMax) < Math.abs(S.steerIn) ? 1.7 : 1);
+  const rate = (I.analog ? 5.5 : 1.3 + 3.6 * E.sens) / (1 + spd / 70) * (Math.abs(I.st * dMax) < Math.abs(S.steerIn) ? 1.7 : 1) * C.steer;
   // the caster part follows the car at once (the tyres do that themselves); only the driver's part is limited by how fast hands move
   S.steerIn += clamp(st * dMax - S.steerIn, -rate * dt * (st === I.st ? 1 : 3), rate * dt * (st === I.st ? 1 : 3)); S.steerIn = clamp(S.steerIn, -dMax, dMax);
   S.delta = clamp(trail + S.steerIn, -lock, lock);
@@ -160,8 +164,8 @@ export function stepVehicle(S, C, I, E, dt) {
   S.lock = v2 > 3 && Math.min(S.kap[0], S.kap[1], S.kap[2], S.kap[3]) < -0.5 ? 1 : 0;
   // the body leans on its springs: roll in corners, dive under braking, squat on the throttle
   const pT = clamp(-S.axF * C.pitchG, -0.06, 0.06), rT = clamp(-S.ayF * C.rollG, -0.07, 0.07);
-  S.pitchV += (90 * (pT - S.pitch) - 11 * S.pitchV) * dt; S.pitch += S.pitchV * dt;
-  S.rollV += (90 * (rT - S.roll) - 11 * S.rollV) * dt; S.roll += S.rollV * dt;
+  S.pitchV += (C.sprK * (pT - S.pitch) - C.sprD * S.pitchV) * dt; S.pitch += S.pitchV * dt;
+  S.rollV += (C.sprK * (rT - S.roll) - C.sprD * S.rollV) * dt; S.roll += S.rollV * dt;
 }
 
 function substep(S, C, I, E, h, aids) {
