@@ -4,7 +4,7 @@ $port = if ($env:PORT) { $env:PORT } else { 8765 }
 $l.Prefixes.Add("http://localhost:$port/")
 $l.Start()
 Write-Output "Serving on http://localhost:$port/"
-$types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript'; '.css'='text/css'; '.json'='application/json'; '.png'='image/png' }
+$types = @{ '.html'='text/html; charset=utf-8'; '.js'='text/javascript'; '.css'='text/css'; '.json'='application/json'; '.png'='image/png'; '.webm'='video/webm' }
 while ($l.IsListening) {
   $c = $l.GetContext()
   try {
