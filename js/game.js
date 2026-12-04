@@ -996,8 +996,9 @@ await BOOT.step('BORING THE TUBES',.29);
   const loftU=(a,b,prof,mm,us,vs)=>{const pos=[],uv=[],idx=[],n=prof.length,cu=[0];for(let j=1;j<n;j++)cu.push(cu[j-1]+Math.hypot(prof[j][0]-prof[j-1][0],prof[j][1]-prof[j-1][1]));
     for(let i=a;i<=b;i++){const p=P[i],nn=Nn[i];prof.forEach(([o,y],j)=>{pos.push(p.x+nn.x*o,y+p.y,p.z+nn.z*o);uv.push(cu[j]/us,i*SEG/vs);});if(i<b)for(let j=0;j<n-1;j++){const q=(i-a)*n+j;idx.push(q,q+n,q+1,q+1,q+n,q+n+1);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const me=new THREE.Mesh(g,mm);me.receiveShadow=true;scene.add(me);return me;};
-  const poseyBore=(a,b)=>{loftU(a,b,[[-7.8,0],[-7.8,2.1],[-7.8,4.16],[-6.72,5.98]],pzTileM,2,8);loftU(a,b,[[7.8,0],[7.8,2.1],[7.8,4.16],[6.72,5.98]],pzTileM,2,8);loftU(a,b,[[-6.72,5.98],[-4.2,6.89],[0,7.15],[4.2,6.89],[6.72,5.98]],pzCeilM,4,8);
-    for(const sd of[-1,1]){ribbon(sd*7.6,sd*7.6,3.75,4.45,tunLampB,5,a+2,b-2).receiveShadow=false;const wk=sd>0?.95:.5;ribbon(sd*7.8,sd*6.3,wk,wk,side,3,a,b);ribbon(sd*6.3,sd*6.3,0,wk,side,3,a,b);ribbon(sd*6.36,sd*6.36,wk,wk+1.15,railT,2.5,a,b);}};   // a raised walkway on the left, a lower ledge on the right, a steel railing along both
+  const poseyBore=(a,b)=>{const arc=(t0,t1,n)=>Array.from({length:n+1},(_,k)=>{const t=t0+(t1-t0)*k/n;return[7.9*Math.cos(t),2.2+5*Math.sin(t)];}),T0=-.456,T1=.8;   /* owner 2026-12-04: a properly round bore, one smooth oval from the road over the top */
+    loftU(a,b,arc(Math.PI-T0,Math.PI-T1,14),pzTileM,2,8);loftU(a,b,arc(T0,T1,14),pzTileM,2,8);loftU(a,b,arc(Math.PI-T1,T1,22),pzCeilM,4,8);
+    for(const sd of[-1,1]){ribbon(sd*7.44,sd*6.98,3.75,4.45,tunLampB,5,a+2,b-2).receiveShadow=false;const wk=sd>0?.95:.5;ribbon(sd*7.8,sd*6.3,wk,wk,side,3,a,b);ribbon(sd*6.3,sd*6.3,0,wk,side,3,a,b);ribbon(sd*6.36,sd*6.36,wk,wk+1.15,railT,2.5,a,b);}};   // a raised walkway on the left, a lower ledge on the right, a steel railing along both
   const poseyPortal=(i,flip)=>{const g=new THREE.Group(),sh=new THREE.Shape();sh.moveTo(-17,0);sh.lineTo(17,0);sh.lineTo(17,17);sh.lineTo(-17,17);sh.lineTo(-17,0);
     const ho=new THREE.Path();ho.moveTo(-7.8,0);ho.lineTo(-7.8,4.16);ho.bezierCurveTo(-7.8,8.13,7.8,8.13,7.8,4.16);ho.lineTo(7.8,0);ho.lineTo(-7.8,0);sh.holes.push(ho);
     g.add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:10,bevelEnabled:false,curveSegments:16}),[pzLowM,stainM]));   // the lower block with the arched mouth
@@ -1023,7 +1024,7 @@ await BOOT.step('BORING THE TUBES',.29);
     if(pz){poseyPortal(a,0);poseyPortal(b,1);}else{const face=portalFace(name);for(const[i,flip]of[[a,0],[b,1]]){const g=new THREE.Group();g.add(new THREE.Mesh(pGeo,face));
       for(const x of[-7.2,7.2]){B(5.2,4.6,6,cream,x,18.3,4.2,0,g);const r=new THREE.Mesh(new THREE.ConeGeometry(4.3,2.6,4),tileR);r.position.set(x,21.9,4.2);r.rotation.y=Math.PI/4;g.add(r);}
       for(const x of[-12.3,12.3])B(5.4,1,9,tileR,x,11.9,4.5,0,g);g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.scale.set(w,h,1);g.position.copy(P[i]);g.rotation.y=yaw(i)+(flip?Math.PI:0);scene.add(g);}}};
-  tunLampB=new THREE.MeshBasicMaterial({map:lampR,color:new THREE.Color(.8,1.15,1.8),transparent:true,side:D2,depthWrite:false,fog:false});   // the Posey Tube's own lamps: cold and bluish, and they flicker
+  tunLampB=new THREE.MeshBasicMaterial({map:lampR,color:new THREE.Color(1.7,1.34,.74),transparent:true,side:D2,depthWrite:false,fog:false});   // the Posey Tube's own lamps: a soft warm yellow, and they flicker
   tube(Z.tu0,Z.tu1,'P O S E Y   T U B E',1.2,1.3,tunLampB,1);
   {// owner 2026-12-03 (the tunnel-exit-view photo): out of the Posey Tube at the Oakland end, two concrete overpasses cross high over the cut on round columns, and old brick warehouses stand along both sides
     for(const[d,sk,ht]of[[18,.22,8.4],[46,-.14,9.6]]){const i=Z.tu1+m(d),ry=yaw(i)+sk,cx=Math.cos(ry),cz=-Math.sin(ry),p=P[i],y=p.y+ht,g=new THREE.Group();
@@ -1062,7 +1063,7 @@ await BOOT.step('BORING THE TUBES',.29);
       });return std({map:tx,emissiveMap:tx,emissive:0xffffff,emissiveIntensity:.6,transparent:true,alphaTest:.1,roughness:.7,polygonOffset:true,polygonOffsetFactor:-2,side:D2});};
     gm.push(artM(0),artM(1),artM(2),artM(0),artM(1),artM(2),artM(3));const gort=gm[gm.length-1];for(const q of gm){q.opacity=.5;q.emissiveIntensity=.22;}gort.opacity=.38;   // toned down: fewer, fainter tags; the robot poster smaller and fainter still
     let n=0;for(let i=Z.tu0+m(20);i<Z.tu1-m(15);i+=m(R(18,32))){const sd=Math.random()<.5?1:-1,mt=gm[(n*7+(Math.random()*5|0))%gm.length],len=R(3,5.5)*(mt===gort?.55:1),me=new THREE.Mesh(new THREE.PlaneGeometry(len,len*(mt.userData.tag?.41:.375)),mt);
-      off(i,sd*(6.5*1.2-.05),mt===gort?3:2.6,me.position);me.rotation.y=Math.atan2(-sd*Nn[i].x,-sd*Nn[i].z);scene.add(me);n++;}}
+      const yc=mt===gort?3:2.6,wx=y=>7.9*Math.sqrt(1-Math.pow((y-2.2)/5,2)),hh=len*(mt.userData.tag?.41:.375),bg=new THREE.PlaneGeometry(len,hh,1,8),bp=bg.attributes.position;for(let q=0;q<bp.count;q++)bp.setZ(q,wx(yc)-wx(yc+bp.getY(q)));bg.computeVertexNormals();me.geometry=bg;off(i,sd*(wx(yc)-.06),yc,me.position);me.rotation.y=Math.atan2(-sd*Nn[i].x,-sd*Nn[i].z);scene.add(me);n++;}}
   tunL=new THREE.PointLight(0xffc27a,0,46,1.3);scene.add(tunL);
 
 await BOOT.step('BUILDING ALAMEDA · HOUSE BY HOUSE',.33);
@@ -4074,10 +4075,10 @@ function setTime(h,tm){
     scene.fog.near=lerp(scene.fog.near,10,b);scene.fog.far=lerp(scene.fog.far,200,b);u.cov.value=lerp(wx.cov,1,b);scene.fog.color.lerp(cT.setRGB(.6,.63,.66).multiplyScalar(lerp(.1,1,d)),b*.85);sun.intensity*=(1-b*.65)*(1-tn);
     hemi.intensity*=lerp(1,.2,tn);if(tn>.01){scene.fog.color.lerp(cT.setRGB(.07,.05,.025),tn*.95);scene.fog.near=lerp(scene.fog.near,60,tn);scene.fog.far=lerp(scene.fog.far,700,tn);}
     hills.material.opacity=1-b*.94;tunL.intensity=tn*38;tunL.position.set(hero.position.x,3.4,hero.position.z);
-    {const pz=PL.idx>Z.tu0-30&&PL.idx<Z.tu1+30,F=TFL;tunL.color.setHex(pz?0x9fc4ff:0xffc27a);   // the Posey Tube: cold blue light that flickers, now and then dies for a moment, and now and then flashes white
+    {const pz=PL.idx>Z.tu0-30&&PL.idx<Z.tu1+30,F=TFL;tunL.color.setHex(pz?0xffd78c:0xffc27a);   // the Posey Tube: cold blue light that flickers, now and then dies for a moment, and now and then flashes white
       if(pz){const t=performance.now()/1000;F.cd-=1/60;if(F.cd<=0){F.cd=R(.6,2.6);F.kind=Math.random()<.35?2:1;F.t=0;F.T=F.kind===2?R(.06,.14):R(.15,.6);}F.t+=1/60;
-        let k=.82+.12*Math.sin(t*41)*Math.sin(t*7.3)+.06*(Math.random()-.5);if(F.t<F.T){if(F.kind===1)k*=Math.random()<.5?.08:.4;else{k=2.6;tunL.color.setHex(0xe8f0ff);}}
-        tunL.intensity=tn*38*k;tunLampB.color.setRGB(.8*k,1.15*k,1.8*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;}
+        let k=.82+.12*Math.sin(t*41)*Math.sin(t*7.3)+.06*(Math.random()-.5);if(F.t<F.T){if(F.kind===1)k*=Math.random()<.5?.08:.4;else{k=2.6;tunL.color.setHex(0xfff0c8);}}
+        tunL.intensity=tn*38*k;tunLampB.color.setRGB(1.7*k,1.34*k,.74*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;}
   renderer.toneMappingExposure=lerp(.95,1.16,d)*(1-.5*Math.min(1,(G.qd||0)*2.5));shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
   if(tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
   scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85);for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity;
@@ -6252,19 +6253,24 @@ function chopTick(rdt){if(!DRIVE||!hero||!Z.tu1)return;const pe=ents.find(e=>e.p
   at(S.s,S.lat,0,S.V);k.g.position.copy(S.V);k.g.rotation.set(0,yaw(j),Math.sin(performance.now()/260)*.03+(S.wb>0?Math.sin(S.wb*25)*.2*S.wb:0)-S.kv*.04);k.wr.rotation.x+=S.v*rdt/.36;k.wf.rotation.x+=S.v*rdt/.38;
   const dx=S.V.x-PL.x,dz=S.V.z-PL.z;if(!S.said&&dx*dx+dz*dz<900){S.said=1;say('RAFE','EASY RIDING UP I-880',1.8);}
   if(dx*dx+dz*dz<5&&!PL.crash&&!(S.bt>0)){S.bt=.8;const sd=Math.sign(S.lat-pe.lat)||1;S.kv=sd*R(4,7);S.wb=1;S.v=Math.max(S.v,Math.abs(pe.v)+4);PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBoing(.6);}if(S.bt>0)S.bt-=rdt;}   // a soft bump: he wobbles away and opens the throttle
+// a millipede on the tube's rounded wall: it travels along the tunnel while winding round the oval, belly to the surface, its body bent to the curve
+function tubeCrawl(k,S,dt){const A=7.9,Bb=5,CY=2.2;k.s+=k.dir*k.v*.8*dt;k.th+=k.tv*(1+.35*Math.sin(k.t*.7+k.ph*.01))*dt;if(k.th>3.35){k.th=3.35;k.tv=-Math.abs(k.tv);}if(k.th<-.2){k.th=-.2;k.tv=Math.abs(k.tv);}
+  const j=wrapI(Math.floor(k.s/SEG)),c=Math.cos(k.th),sn=Math.sin(k.th),nx=-c/A,ny=-sn/Bb,nl=Math.hypot(nx,ny),Y=S.Y||(S.Y=new THREE.Vector3()),F=S.F||(S.F=new THREE.Vector3()),X=S.X||(S.X=new THREE.Vector3()),Mx=S.M||(S.M=new THREE.Matrix4());
+  Y.set(Nn[j].x*nx/nl,ny/nl,Nn[j].z*nx/nl);const dl=-A*sn*k.tv,dy=Bb*c*k.tv,al=k.dir*k.v*.8;F.set(T[j].x*al+Nn[j].x*dl,dy,T[j].z*al+Nn[j].z*dl).normalize();X.crossVectors(Y,F).normalize();F.crossVectors(X,Y);k.g.quaternion.setFromRotationMatrix(Mx.makeBasis(X,Y,F));
+  at(k.s,A*c,CY+Bb*sn,S.V);k.g.position.copy(S.V).addScaledVector(Y,.04);const arc=Math.hypot(dl,dy),f=arc/Math.hypot(al,arc),kap=A*Bb/Math.pow(Math.hypot(A*sn,Bb*c),3);for(const sg of k.segs)sg.g.position.y=.5*kap*f*f*Math.pow(sg.z*k.sc,2)/k.sc;}
 // owner 2026-12-03: giant millipedes in the Posey Tube - up the tiled walls, along the walkway and across the road. Run over one on the road and it squelches flat; never a crash
 function tubeMilTick(rdt){if(!DRIVE||!hero||!Z.tu0)return;const pe=ents.find(e=>e.player);if(!pe)return;const S=tubeMilTick.S||(tubeMilTick.S={l:[],on:0,V:new THREE.Vector3()}),i=PL.idx,inT=G.state==='race'&&i>Z.tu0-Math.round(80/SEG)&&i<Z.tu1;
   if(!inT){if(S.on){S.on=0;for(const k of S.l){k.st=0;k.g.visible=false;}}return;}S.on=1;
-  if(!S.l.length)for(let n=0;n<11;n++){const k=milMk();k.g.rotation.order='YXZ';S.l.push(k);}
+  if(!S.l.length)for(let n=0;n<16;n++){const k=milMk();k.g.rotation.order='YXZ';S.l.push(k);}
   const s0=Z.tu0*SEG+10,s1=Z.tu1*SEG-10,V=S.V;
   for(const k of S.l){if(k.st&&(wdiff(k.s-pe.s)<-25||k.t>40)){k.st=0;k.g.visible=false;}
-    if(!k.st){const s=pe.s+R(50,280);if(s>s1||s<s0)continue;const u=Math.random();k.fi=null;k.ty=u<.4?0:u<.75?1:2;k.sd=k.ty===2?1:Math.random()<.5?-1:1;k.s=s;k.dir=Math.random()<.5?1:-1;k.v=R(.9,2.4);k.ph=R(0,6);k.t=0;k.dead=0;k.y0=k.ty===1?R(1.5,3.2):0;
-      k.lat=k.ty===0?R(-5,5):k.ty===1?k.sd*7.74:R(6.7,7.4);k.sc=R(1.3,1.9);k.g.scale.setScalar(k.sc);k.b.scale.set(1,1,1);at(s,k.lat,k.ty===2?.95:0,V);k.x=V.x;k.z=V.z;k.y=V.y;
+    if(!k.st){const s=pe.s+R(50,280);if(s>s1||s<s0)continue;const u=Math.random();k.fi=null;k.ty=u<.28?0:u<.85?1:2;for(const sg of k.segs)sg.g.position.y=0;k.sd=k.ty===2?1:Math.random()<.5?-1:1;k.s=s;k.dir=Math.random()<.5?1:-1;k.v=R(.9,2.4);k.ph=R(0,6);k.t=0;k.dead=0;k.th=R(-.15,3.3);k.tv=(Math.random()<.5?1:-1)*R(.07,.24);
+      k.lat=k.ty===0?R(-5,5):k.ty===1?7.9*Math.cos(k.th):R(6.7,7.4);k.sc=R(1.3,1.9);k.g.scale.setScalar(k.sc);k.b.scale.set(1,1,1);at(s,k.lat,k.ty===2?.95:0,V);k.x=V.x;k.z=V.z;k.y=V.y;
       const j=wrapI(Math.floor(s/SEG));k.hd=yaw(j)+(k.dir<0?Math.PI:0)+(k.ty===0?R(-1.3,1.3):0);k.st=1;k.g.visible=true;}
     if(!k.st)continue;k.t+=rdt;const sp=k.dead?0:1;
     if(k.ty===0){k.hd+=Math.sin(k.t*1.1+k.ph)*.4*rdt;k.x+=Math.sin(k.hd)*k.v*sp*rdt;k.z+=Math.cos(k.hd)*k.v*sp*rdt;k.y=footY(k.x,k.z,k)+.02;k.g.position.set(k.x,k.y,k.z);k.g.rotation.set(0,k.hd,0);}   // wandering across the lanes
-    else{k.s+=k.dir*k.v*sp*rdt;const j=wrapI(Math.floor(k.s/SEG));at(k.s,k.lat,k.ty===1?k.y0+Math.sin(k.t*.45+k.ph)*.7:.95,V);k.g.position.copy(V);const ps=yaw(j)+(k.dir<0?Math.PI:0);
-      if(k.ty===1){const sx=Math.sign(Nn[j].x*Math.cos(ps)-Nn[j].z*Math.sin(ps))||1;k.g.rotation.set(0,ps,k.sd*sx*Math.PI/2);}else k.g.rotation.set(0,ps,0);}   // flat on the tiles, belly to the wall
+    else if(k.ty===2){k.s+=k.dir*k.v*sp*rdt;const j=wrapI(Math.floor(k.s/SEG));at(k.s,k.lat,.95,V);k.g.position.copy(V);k.g.rotation.set(0,yaw(j)+(k.dir<0?Math.PI:0),0);}
+    else tubeCrawl(k,S,rdt*sp);   // up the tiles, over the roof and down the other side
     const ph=k.ph+=rdt*14*sp;for(const sg of k.segs){sg.g.position.x=Math.sin(ph*.35-sg.z*3)*.06;sg.g.rotation.y=Math.cos(ph*.35-sg.z*3)*.15;}for(const L of k.legs){const q2=ph-L.n*.75;L.g.rotation.y=Math.sin(q2)*.5;L.g.rotation.z=L.sd*Math.max(0,Math.cos(q2))*.25;}for(const an of k.ant)an.rotation.y=Math.sin(k.t*5+an.position.x*30)*.3;
     if(k.ty===0&&!k.dead&&!PL.crash&&Math.abs(pe.v)>2){const dx=k.x-PL.x,dz=k.z-PL.z,ch=Math.sin(PL.h),cc=Math.cos(PL.h),al=dx*ch+dz*cc,ac=dx*cc-dz*ch;if(Math.abs(al)<2.6&&Math.abs(ac)<1.9){k.dead=1;k.t=Math.max(k.t,30);k.b.scale.set(1.5,.12,1.15);sfxSquelch();G.shake=Math.max(G.shake,.15);
       for(let q=0;q<8;q++)puff(V.set(k.x+R(-.6,.6),k.y+.2,k.z+R(-.6,.6)),R(-2,2),R(1,3),R(-2,2),.2,R(.5,.9),R(.4,.7),.8,0x8a6a2a);}}}}   // squelched flat, a spurt of brown, left lying
