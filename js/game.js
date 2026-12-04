@@ -1909,29 +1909,95 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
       c.strokeStyle=fem?'#9e2a35':'#1d3f6a';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
     PBOARD(Z.emeryville+m(1350),-1,[[vis(0),2]],19);   // I-80, the long straight into Oakland
     PBOARD(Z.rb0-m(40),-1,[[vis(1),2]],19);}   // just before the Richmond-San Rafael bridge
-  {// a WANTED board on the road before San Quentin: two police mugshots (front and profile) of a hammer-headed creature, "FOR ???" (original art, after an idea in the owner's photo)
-    const wt=canvas(1536,768,(c,w,h)=>{c.fillStyle='#e9e2cf';c.fillRect(0,0,w,h);speck(c,w,h,2500,['rgba(90,80,60,.10)','rgba(255,255,255,.18)'],3);
-      c.fillStyle='#141414';c.font='900 170px Impact,"Arial Black",Arial';c.textAlign='center';c.textBaseline='alphabetic';c.fillText('WANTED',620,170);
-      const panel=(x0,prof)=>{const pw=520,ph=520,y0=200;const gr=c.createLinearGradient(0,y0,0,y0+ph);gr.addColorStop(0,'#bdbab2');gr.addColorStop(1,'#8f8c84');c.fillStyle=gr;c.fillRect(x0,y0,pw,ph);
-        c.strokeStyle='rgba(40,40,40,.35)';c.lineWidth=2;c.fillStyle='rgba(30,30,30,.55)';c.font='700 16px Arial';c.textAlign='left';for(let k=0;k<9;k++){const y=y0+40+k*55;c.beginPath();c.moveTo(x0,y);c.lineTo(x0+pw,y);c.stroke();c.fillText((7-k*.5).toFixed(1)+' FT',x0+8,y-4);}   // the height chart
-        const cx=x0+pw/2,sk=(a,b)=>{const g=c.createLinearGradient(a,0,b,0);g.addColorStop(0,'#5a5852');g.addColorStop(.45,'#d8d5cc');g.addColorStop(1,'#46443f');return g;};
-        c.fillStyle='#2a2a2a';c.beginPath();c.moveTo(cx-170,y0+ph);c.quadraticCurveTo(cx-150,y0+400,cx,y0+390);c.quadraticCurveTo(cx+150,y0+400,cx+170,y0+ph);c.fill();   // dark shirt
-        if(!prof){c.fillStyle=sk(cx-80,cx+80);c.beginPath();c.moveTo(cx-55,y0+150);c.lineTo(cx-70,y0+330);c.quadraticCurveTo(cx,y0+400,cx+70,y0+330);c.lineTo(cx+55,y0+150);c.fill();   // the long face stalk
-          c.fillStyle=sk(cx-230,cx+230);c.beginPath();c.ellipse(cx,y0+120,225,62,0,0,7);c.fill();   // the wide flat head
-          for(const d of[-1,1]){c.fillStyle='#f0ede4';c.beginPath();c.ellipse(cx+d*170,y0+122,46,30,0,0,7);c.fill();c.fillStyle='#1a1a1a';c.beginPath();c.arc(cx+d*170,y0+124,17,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(cx+d*165,y0+118,5,0,7);c.fill();c.strokeStyle='#3a3934';c.lineWidth=5;c.beginPath();c.ellipse(cx+d*170,y0+118,52,34,0,Math.PI*1.05,Math.PI*1.95);c.stroke();}
-          c.strokeStyle='rgba(40,38,34,.55)';c.lineWidth=3;for(let k=0;k<5;k++){c.beginPath();c.moveTo(cx-40,y0+190+k*26);c.quadraticCurveTo(cx,y0+182+k*26,cx+40,y0+190+k*26);c.stroke();}   // wrinkles
-          c.fillStyle='#3a2f2c';c.beginPath();c.ellipse(cx,y0+330,58,20,0,0,7);c.fill();c.fillStyle='#6a5a54';c.beginPath();c.ellipse(cx,y0+322,52,9,0,0,7);c.fill();   // the wide lips
-          c.strokeStyle='#bbb';c.lineWidth=3;c.beginPath();c.moveTo(cx-60,y0+300);c.lineTo(cx-110,y0+390);c.moveTo(cx+60,y0+300);c.lineTo(cx+110,y0+390);c.stroke();   // the placard's chain
-          c.fillStyle='#111';c.fillRect(cx-150,y0+390,300,120);c.fillStyle='#f0ede4';c.textAlign='center';c.font='700 30px Courier New,monospace';c.fillText('MARIN CO. JAIL',cx,y0+428);c.font='700 44px Courier New,monospace';c.fillText('0 7 7 0 ?',cx,y0+470);c.font='700 24px Courier New,monospace';c.fillText('3 · 14 · 70',cx,y0+500);}
-        else{c.fillStyle=sk(cx-170,cx+150);c.beginPath();c.moveTo(cx-60,y0+390);c.quadraticCurveTo(cx-90,y0+300,cx-150,y0+190);c.quadraticCurveTo(cx-180,y0+60,cx-20,y0+50);c.quadraticCurveTo(cx+120,y0+60,cx+130,y0+170);c.quadraticCurveTo(cx+150,y0+250,cx+115,y0+300);c.quadraticCurveTo(cx+90,y0+340,cx+40,y0+330);c.lineTo(cx+50,y0+390);c.fill();   // the domed head in profile, the long face
-          c.fillStyle='#f0ede4';c.beginPath();c.ellipse(cx+80,y0+150,40,26,.2,0,7);c.fill();c.fillStyle='#1a1a1a';c.beginPath();c.arc(cx+96,y0+153,15,0,7);c.fill();c.strokeStyle='#3a3934';c.lineWidth=5;c.beginPath();c.ellipse(cx+78,y0+146,48,32,.2,Math.PI*1.1,Math.PI*2);c.stroke();
-          c.strokeStyle='rgba(40,38,34,.5)';c.lineWidth=3;for(let k=0;k<6;k++){c.beginPath();c.moveTo(cx-120+k*8,y0+120+k*30);c.quadraticCurveTo(cx-40,y0+100+k*30,cx+40,y0+200+k*18);c.stroke();}
-          c.fillStyle='#3a2f2c';c.beginPath();c.ellipse(cx+112,y0+305,22,12,.4,0,7);c.fill();}
-        c.strokeStyle='#141414';c.lineWidth=6;c.strokeRect(x0,y0,pw,ph);};
-      panel(70,0);panel(630,1);
-      c.fillStyle='#b01e1e';c.font='900 120px Impact,"Arial Black",Arial';c.textAlign='center';c.fillText('FOR',1340,330);c.font='900 170px Impact,"Arial Black",Arial';c.fillText('???',1340,500);
-      c.fillStyle='#141414';c.font='700 30px Georgia,serif';c.fillText('HAVE YOU SEEN',1340,580);c.fillText('THIS PERSON?',1340,616);c.font='900 26px Arial Black,Arial';c.fillText('DO NOT APPROACH',1340,680);c.font='700 22px Arial';c.fillText('REPORT ALL SIGHTINGS',1340,714);
-      c.strokeStyle='#141414';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
+  {// the WANTED board before San Quentin: two aged bureau posters of the early 1980s pasted on tarred boards (owner 2026-12-04: layout and print look only). Everything on them is made up: the bureau,
+   // the names, the faces and the fingerprints; the two sitters are modelled in 3D here and "photographed" as mugshots. One is a man, the other the hammer-headed creature, more life-like than before
+    let sd=40961;const q=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},G=(v,s)=>Math.exp(-v*v/(s*s)),S01=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
+    const nz=(x,y,z)=>Math.sin(x*13.1+y*7.7+Math.sin(z*11.3)*1.7)*Math.sin(y*17.3-z*9.1+Math.sin(x*8.9)*1.3)*Math.sin(z*15.7+x*5.3);
+    const sculpt=(fn,nu=220,nv=180)=>{const g=new THREE.SphereGeometry(1,nu,nv),p=g.attributes.position,col=new Float32Array(p.count*3),v=new THREE.Vector3(),k=new THREE.Color();
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);fn(v,k);p.setXYZ(i,v.x,v.y,v.z);col.set([k.r,k.g,k.b],i*3);}g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return new THREE.Mesh(g,std({vertexColors:true,roughness:.62}));};
+    const part=(g,geo,col,x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0,ro=.7)=>{const o=new THREE.Mesh(geo,std({color:col,roughness:ro}));o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);g.add(o);return o;};
+    const ball=new THREE.SphereGeometry(1,32,22),cap=new THREE.SphereGeometry(1,32,12,0,6.283,0,1.25);
+    const man=()=>{const g=new THREE.Group(),skin=new THREE.Color('#b98d74');
+      const shape=(v,off=0)=>{const x=v.x,y=v.y,z=v.z,f=S01(.15,.6,z),ax=Math.abs(x);let X=x*.76,Y=y*1.04,Z=z*.9;
+        const j=S01(-.1,-.95,y);X*=1-.16*j+.07*G(y+.55,.17);if(z>.55)Z-=(z-.55)*.2;if(z<0)Z*=1.04+.06*S01(-.2,.8,y);Y+=.025*S01(-.55,-1,y)*f;
+        let d=-.15*G(ax-.31,.14)*G(y-.12,.1)+.075*G(ax-.28,.24)*G(y-.27,.065)+.03*G(x,.1)*G(y-.25,.1);   // sockets and brow
+        const ny=y<-.2?G(y+.2,.055):.07+.93*S01(.24,-.2,y);d+=.25*ny*G(x,.062+.035*S01(0,-.22,y))*(y<.26?1:G(y-.26,.07))+.075*G(ax-.095,.05)*G(y+.215,.05);   // nose and nostrils
+        d+=.05*G(ax-.46,.17)*G(y+.06,.12)-.03*G(ax-.36,.14)*G(y+.34,.18)-.028*G(ax-.2-(-.2-y)*.35,.03)*G(y+.31,.1);   // cheekbones, hollows, the folds beside the mouth
+        d+=.05*G(x,.19)*G(y+.425,.028)+.058*G(x,.16)*G(y+.515,.032)-.04*G(x,.22)*G(y+.468,.013)-.025*G(x,.2)*G(y+.6,.035)+.09*G(x,.22)*G(y+.78,.11)-.012*G(x,.022)*G(y+.35,.05);   // lips and chin
+        Z+=d*f;const n=v.clone().set(X,Y,Z);n.addScaledVector(n.clone().normalize(),off);return{n,f,ax};};
+      const head=sculpt((v,k)=>{const x=v.x,y=v.y,z=v.z,{n,f,ax}=shape(v);k.copy(skin);const m=nz(x*3,y*3,z*3);k.multiplyScalar(1+.07*m+.05*nz(x*9,y*9,z*9));
+        const tint=(c,a)=>k.lerp(new THREE.Color(c),Math.max(0,Math.min(1,a)));tint('#9c5f55',.35*G(ax-.42,.2)*G(y+.12,.16)*f+.4*G(x,.09)*G(y+.2,.08)*f);tint('#6a4c42',.55*G(ax-.31,.14)*G(y-.1,.1)*f);
+        tint('#4c4742',.62*S01(-.26,-.42,y)*S01(1,.62,ax)*S01(-.2,.35,z)*(.75+.5*nz(x*23,y*23,z*23)));   // a day's stubble
+        tint('#6e3b36',.95*f*(G(x,.185)*G(y+.425,.025)+G(x,.16)*G(y+.51,.03)));tint('#2a1a16',.9*f*G(x,.2)*G(y+.468,.01));tint('#1c1210',f*G(ax-.075,.026)*G(y+.265,.014));
+        const brow=G(y-(.255+.05*Math.sin((ax-.08)*5)),.03)*S01(.07,.14,ax)*S01(.56,.44,ax)*f;tint('#2a1d14',brow*(1+.8*nz(x*31,y*13,z*7)));
+        const mu=G(y+.355+ax*ax*1.1,.036)*S01(.27,.19,ax)*f;tint('#33231a',mu*(1.25+nz(x*37,y*19,z*11)));
+        v.copy(n);v.z+=.035*mu+.015*brow;});g.add(head);
+      for(const s of[-1,1]){const ex=s*.235,ey=.118,ez=.64;part(g,ball,'#cfc6bd',ex,ey,ez,.105,.09,.09,0,0,0,.3);part(g,ball,'#3d3128',ex-s*.004,ey-.006,ez+.082,.043,.043,.016,0,0,0,.2);part(g,ball,'#0c0a09',ex-s*.004,ey-.006,ez+.094,.019,.019,.008,0,0,0,.1);
+        part(g,cap,'#a87c66',ex,ey+.004,ez+.002,.119,.105,.108,.3,0,s*-.06);part(g,cap,'#ac806a',ex,ey-.004,ez,.114,.1,.102,Math.PI-.06,0,0);
+        const ear=part(g,new THREE.TorusGeometry(.13,.045,12,28),'#b1836c',s*.755,.03,-.1,.8,1.28,1,0,s*1.25,s*-.12);part(g,ball,'#8f6453',s*.745,.02,-.1,.05,.14,.095);part(g,ball,'#b1836c',s*.74,-.13,-.07,.045,.055,.05);}
+      const hair=sculpt((v,k)=>{const x=v.x,y=v.y,z=v.z,line=z>.35?.66+.05*Math.sin(x*9)+.1*G(Math.abs(x)-.45,.15):z>-.15?.12+.34*S01(-.15,.35,z)+.3*G(Math.abs(x)-.7,.06)*0:-.42;
+        const on=S01(line-.05,line+.06,y+nz(x*19,y*19,z*19)*.035),st=nz(x*41+y*6,y*9,z*37);const{n}=shape(v,on*(.065+.07*S01(.4,.95,y)+.022*st)-(1-on)*.09);k.set('#2c1f16').multiplyScalar(1+.5*st+.2*nz(x*70,y*30,z*55));v.copy(n);});g.add(hair);
+      part(g,new THREE.CylinderGeometry(.45,.53,.9,32),'#a87d68',0,-1.1,-.13,1,1,.95);
+      part(g,ball,'#35383c',0,-2.08,-.2,1.75,.86,.74,0,0,0,.95);for(const s of[-1,1]){part(g,new THREE.ConeGeometry(.2,.62,4),'#d9d4c6',s*.27,-1.52,.3,1,1,.22,-.35,0,s*2.5);part(g,new THREE.BoxGeometry(.17,.95,.06),'#24262a',s*.46,-1.85,.42,1,1,1,-.3,s*.35,s*.5);}
+      part(g,new THREE.BoxGeometry(.15,.8,.05),'#4a2a28',0,-1.92,.5,1,1,1,-.3);return g;};
+    const beast=()=>{const g=new THREE.Group(),skin=new THREE.Color('#8d8670'),mott=(v,k,s=1)=>{const a=nz(v.x*2.1,v.y*2.1,v.z*2.1),b=nz(v.x*6,v.y*6,v.z*6);k.copy(skin).multiplyScalar((1+.18*a+.13*b+.08*nz(v.x*19,v.y*19,v.z*19))*s);if(b>.34)k.multiplyScalar(.62);if(a<-.4)k.lerp(new THREE.Color('#75594a'),.5);};
+      g.add(sculpt((v,k)=>{const x=v.x,y=v.y,z=v.z,ax=Math.abs(x),end=S01(.5,.9,ax);mott(v,k);
+        let X=x*1.68,Y=y*(.36+.16*end+.2*G(x,.35)*S01(0,1,y))+.5,Z=z*(.54-.12*G(ax-.55,.2));
+        const w=Math.sin(Y*34+Math.sin(X*5)*2.2)*G(ax-.25,.45)*S01(.2,.8,z),pb=nz(x*7,y*7,z*7);Z+=.022*w+.026*pb+.012*nz(x*17,y*17,z*17)+.07*G(Y-.72-.08*ax,.07)*G(ax-.85,.35)*S01(0,.6,z)-.13*G(ax-.88,.09)*G(Y-.5,.13)*S01(0,.5,z);Y+=.02*pb+.012*w;
+        if(w<-.35)k.multiplyScalar(.78);v.set(X,Y,Z);}));
+      g.add(sculpt((v,k)=>{const x=v.x,y=v.y,z=v.z,f=S01(.2,.7,z);mott(v,k,.97);const r=.42+.11*S01(.1,-.8,y)+.09*G(y+.55,.2);let X=x*r,Y=y*.98-.38,Z=z*r*.95+.08*S01(.4,-.7,y);
+        const w=Math.sin(Y*27+Math.sin(X*9)*1.4);Z+=.024*w*f+.016*nz(x*9,y*17,z*9)+.12*G(x,.2)*G(Y-.05,.45)*f;
+        const lip=G(Y+.77,.055)+G(Y+.93,.05),gap=G(Y+.848+.05*x*x,.018);Z+=(.14*lip-.07*gap)*f*S01(.98,.4,Math.abs(x));
+        k.lerp(new THREE.Color('#7d4f48'),Math.min(1,lip*f*.95));k.lerp(new THREE.Color('#150d0b'),Math.min(1,(gap+G(Math.abs(X)-.09,.028)*G(Y+.5,.04))*f));if(w<-.7&&lip<.2)k.multiplyScalar(.8);v.set(X,Y,Z);},180,200));
+      for(const s of[-1,1]){const ex=s*1.46,ey=.5,ez=.38;part(g,ball,'#c9c0a6',ex,ey,ez,.19,.17,.15,0,s*.25,0,.18);part(g,ball,'#7a5a1c',ex+s*.025,ey-.01,ez+.138,.095,.095,.03,0,s*.25,0,.15);part(g,ball,'#080604',ex+s*.028,ey-.01,ez+.164,.036,.075,.012,0,s*.25,0,.05);
+        part(g,cap,'#7d7662',ex,ey+.012,ez,.215,.2,.18,.2,s*.25,s*-.14,.75);part(g,cap,'#736c5a',ex,ey-.01,ez,.208,.19,.172,Math.PI-.08,s*.25,0,.75);part(g,new THREE.TorusGeometry(.24,.035,10,30),'#6f6857',ex,ey+.015,ez+.04,1,.88,1,0,s*.25,0);}
+      for(let i=0;i<46;i++){const x=(q()-.5)*2.9,z=.2+q()*.3;part(g,ball,'#7a735f',x,.5+(q()-.5)*.55,z*(1-Math.abs(x)*.16),.018+q()*.03,.016+q()*.026,.02+q()*.025);}
+      for(let i=0;i<26;i++){const x=(q()-.5)*2.4,c=part(g,new THREE.CylinderGeometry(.001,.007,.2+q()*.2,5),'#2c2820',x,.9+.12*G(x,.5),(q()-.5)*.35);c.rotation.set(q()-.5,0,q()-.5);}
+      part(g,ball,'#2b2d30',0,-2.2,-.2,1.5,.82,.7,0,0,0,.95);part(g,new THREE.TorusGeometry(.43,.09,12,36),'#45484c',0,-1.46,-.04,1,1,1,Math.PI/2+.12);return g;};
+    const rt=new THREE.WebGLRenderTarget(600,660,{samples:4}),buf=new Uint8Array(600*660*4),stage=new THREE.Scene(),cam=new THREE.PerspectiveCamera(18,600/660,.1,60);
+    stage.add(new THREE.HemisphereLight(0xe8ecf0,0x302c28,1.05));{const a=new THREE.DirectionalLight(0xffffff,2.5);a.position.set(-3,3,5);const b=new THREE.DirectionalLight(0xffffff,.7);b.position.set(5,.5,1.5);stage.add(a,b);}
+    // one photograph: the sitter rendered, turned to grey, given film grain and a harsh print curve, over a height chart, with the booking board
+    const shot=(model,turn,far,num,date,tall)=>{stage.add(model);model.rotation.y=turn;cam.position.set(0,-.4,far);cam.lookAt(0,-.4,0);
+      const old=renderer.getRenderTarget(),cc=new THREE.Color(),ca=renderer.getClearAlpha();renderer.getClearColor(cc);renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.clear();renderer.render(stage,cam);renderer.readRenderTargetPixels(rt,0,0,600,660,buf);renderer.setRenderTarget(old);renderer.setClearColor(cc,ca);stage.remove(model);
+      const ph=canvas(600,660,(c,w,h)=>{const im=c.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=((h-1-y)*w+x)*4,o=(y*w+x)*4,a=buf[i+3]/255;let l=a?Math.pow(Math.min(1,(buf[i]*.3+buf[i+1]*.59+buf[i+2]*.11)/255/a),1/2.15):0;l=Math.max(0,Math.min(1,(l-.5)*1.18+.5));
+          let bg=.7-.18*Math.hypot((x-w*.42)/w,(y-h*.35)/h);const v=(l*a+bg*(1-a))*255+(Math.random()-.5)*34;im.data[o]=v;im.data[o+1]=v;im.data[o+2]=v*.97;im.data[o+3]=255;}c.putImageData(im,0,0);
+        c.globalCompositeOperation='multiply';c.fillStyle='#444';c.font='700 20px Arial';for(let k=0;k<7;k++){const y=44+k*78;for(const[x0,x1]of[[0,96],[w-96,w]]){c.fillStyle='rgba(60,60,60,.55)';c.fillRect(x0,y,x1-x0,2.5);}if(tall)c.fillText((tall-(k>>1))+"'"+(k%2?'0"':'6"'),8,y-5);}c.globalCompositeOperation='source-over';
+        c.fillStyle='#161616';c.fillRect(w/2-150,h-108,300,92);c.strokeStyle='#8d8d8d';c.lineWidth=3;c.strokeRect(w/2-144,h-102,288,80);c.fillStyle='#e4e4e0';c.textAlign='center';c.font='700 22px "Courier New",monospace';c.fillText('S.B.A.  BOOKING',w/2,h-74);c.font='700 34px "Courier New",monospace';c.fillText(num,w/2,h-46);c.font='700 18px "Courier New",monospace';c.fillText(date,w/2,h-27);});
+      return ph;};
+    const M=man(),B=beast();const A=[shot(M,0,11.4,'41-7386','11  02  81',7),shot(M,-Math.PI/2,11.4,'41-7386','11  02  81',7)],C=[shot(B,0,13.2,'00-???? ','03  14  83',9),shot(B,-1.12,13.2,'00-???? ','03  14  83',9)];
+    // an inked print: ridges running as loops or whorls round a core, broken and smudged
+    const print=(c,cx,cy,w,h,kind)=>{c.save();c.beginPath();c.ellipse(cx,cy,w/2,h/2,(q()-.5)*.25,0,7);c.clip();c.strokeStyle='rgba(28,26,26,.82)';const ox=cx+(q()-.5)*w*.18,oy=cy+(q()-.5)*h*.16,tilt=(kind%2?-1:1)*(.35+q()*.4),ph=q()*7;
+      for(let r=1.6;r<h*.85;r+=3.1){c.lineWidth=1.05+q()*.75;c.beginPath();let pen=0;for(let a=0;a<=6.4;a+=.16){if(q()<.035){pen=0;continue;}const wob=1+.055*Math.sin(a*3+ph+r*.21)+.03*Math.sin(a*7+r*.4);let x=Math.cos(a)*r*.72*wob,y=Math.sin(a)*r*wob;
+          if(kind%3!==0&&y>0){x+=y*tilt*Math.min(1,r/h*2.4);y*=1.9;if(Math.abs(x-y*tilt*.5)<r*.05)x*=.4;}const X=ox+x*Math.cos(tilt*.4)-y*Math.sin(tilt*.4),Y=oy+x*Math.sin(tilt*.4)+y*Math.cos(tilt*.4);pen?c.lineTo(X,Y):c.moveTo(X,Y);pen=1;}c.stroke();}
+      for(let k=0;k<4;k++){const g=c.createRadialGradient(cx+(q()-.5)*w,cy+(q()-.5)*h,0,cx,cy,w*.8);g.addColorStop(0,`rgba(20,18,18,${q()*.28})`);g.addColorStop(.5,'rgba(20,18,18,0)');c.fillStyle=g;c.fillRect(cx-w,cy-h,w*2,h*2);}
+      for(let k=0;k<70;k++){c.fillStyle='rgba(224,214,188,.75)';c.fillRect(cx+(q()-.5)*w,cy+(q()-.5)*h,1+q()*3,1+q()*2);}c.restore();};
+    const sheet=(P,o)=>canvas(940,970,(c,w,h)=>{c.fillStyle=o.paper;c.fillRect(0,0,w,h);speck(c,w,h,7000,['rgba(110,90,50,.12)','rgba(255,252,235,.2)','rgba(70,60,40,.09)'],2);
+      const T=(t,x,y,sz,f='700 #px "Courier New",Courier,monospace',al='left',max=880,col='#1b1917')=>{c.font=f.replace('#',sz);c.textAlign=al;c.textBaseline='alphabetic';c.fillStyle=col;c.fillText(t,x,y,max);};
+      const H='900 #px "Arial Narrow",Arial,Helvetica,sans-serif';
+      T('WANTED BY THE STATE BUREAU OF APPREHENSION',w/2,50,31,H,'center');c.fillStyle='#1b1917';c.fillRect(30,64,w-60,5);
+      T(o.charge,w/2,100,28,H,'center');T('S.B.A. IDENTIFICATION ORDER  '+o.order,30,128,19);T(o.issued,w-30,128,19,undefined,'right');
+      P.forEach((p,k)=>{const x=60+k*420;c.drawImage(p.image,x,142,400,400);c.strokeStyle='#1b1917';c.lineWidth=3;c.strokeRect(x,142,400,400);});
+      T(o.name,w/2,589,46,H,'center');T(o.alias,w/2,615,19,undefined,'center');
+      c.fillRect(30,626,w-60,2.5);T('DESCRIPTION',30,649,19,H);o.desc.forEach(([a,b],i)=>{const x=i<4?30:495,y=671+(i%4)*23;T(a,x,y,18);T(b,x+125,y,18,undefined,'left',320);});
+      c.fillRect(30,751,w-60,2.5);o.text.forEach((t,i)=>T(t,30,774+i*21,17.5));
+      T(o.caution,w/2,852,25,H,'center');
+      for(let k=0;k<10;k++){const x=30+k*88;c.strokeStyle='rgba(27,25,23,.7)';c.lineWidth=1.5;c.strokeRect(x,862,88,94);if(!o.none||k===o.none)print(c,x+44,912,o.none?74:60,o.none?88:76,o.none?1:k);
+        T(['R THUMB','R INDEX','R MIDDLE','R RING','R LITTLE','L THUMB','L INDEX','L MIDDLE','L RING','L LITTLE'][k],x+44,874,10,'700 #px Arial','center');if(o.none&&k!==o.none)T('NOT TAKEN',x+44,915,11,undefined,'center');}
+      // the years on it: yellowed edges, two folds, a coffee ring, speckled photocopy dirt
+      const eg=c.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,h*.78);eg.addColorStop(0,'rgba(150,110,50,0)');eg.addColorStop(1,'rgba(120,80,30,.42)');c.fillStyle=eg;c.fillRect(0,0,w,h);
+      for(const[x0,y0,x1,y1]of[[0,h*.355,w,h*.362],[w*.515,0,w*.508,h]]){for(const[dd,col]of[[0,'rgba(90,70,40,.34)'],[3,'rgba(255,250,230,.4)']]){c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();c.moveTo(x0+(x0===x1?dd:0),y0+dd);c.lineTo(x1,y1+dd);c.stroke();}}
+      for(let k=0;k<9;k++){const x=q()*w,y=q()*h,r=20+q()*110,g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(130,95,45,.17)');g.addColorStop(1,'rgba(130,95,45,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);}
+      c.strokeStyle='rgba(120,78,30,.28)';c.lineWidth=6;c.beginPath();c.arc(o.ring[0],o.ring[1],62,q()*3,q()*3+4.6);c.stroke();speck(c,w,h,1200,['rgba(20,18,16,.45)','rgba(250,246,230,.6)'],1);});
+    const s1=sheet(A,{paper:'#ddd1ac',charge:'ARMED ROBBERY · INTERSTATE FLIGHT TO AVOID PROSECUTION',order:'No. 4682',issued:'NOVEMBER 19, 1981',name:'DORAN ELLIS VANTREASE',alias:'ALIASES: D. E. VANCE, "DOC" TREASE, ELLIS DORANCE',ring:[790,215],
+      desc:[['BORN','APRIL 2, 1946'],['HEIGHT','5 FT 11 IN'],['WEIGHT','170 POUNDS'],['BUILD','MEDIUM'],['HAIR','DARK BROWN'],['EYES','BROWN'],['MARKS','MUSTACHE; SCAR L. HAND'],['WORK','WELDER, DECKHAND']],
+      text:['VANTREASE IS SOUGHT FOR THE HOLDUP OF A PAYROLL VAN AND','IS BELIEVED TO FREQUENT WATERFRONT BARS AND CARD ROOMS.','IF YOU HAVE ANY INFORMATION NOTIFY THE NEAREST BUREAU OFFICE.'],caution:'CONSIDERED ARMED AND DANGEROUS'});
+    const s2=sheet(C,{paper:'#d8ceb0',charge:'ESCAPE FROM CUSTODY · DESTRUCTION OF COUNTY PROPERTY',order:'No. 0000-X',issued:'MARCH 14, 1983',name:'NAME UNKNOWN',alias:'KNOWN TO JAIL STAFF AS "THE HAMMERHEAD" · REWARD: ???',none:3,ring:[130,760],
+      desc:[['BORN','UNDETERMINED'],['HEIGHT','8 FT 3 IN'],['WEIGHT','410 POUNDS (EST.)'],['SPAN','EYES 38 IN APART'],['HAIR','SPARSE, WIRY'],['EYES','AMBER'],['SKIN','GREY, FOLDED, DAMP'],['WORK','NONE KNOWN']],
+      text:['SUBJECT WALKED THROUGH THE EAST WALL OF THE COUNTY JAIL','AND WAS LAST SEEN WADING NORTH ALONG THE BAY SHORE.','ONE PRINT ONLY COULD BE OBTAINED. REPORT ALL SIGHTINGS.'],caution:'DO NOT APPROACH'});
+    rt.dispose();
+    const wt=canvas(2048,1024,(c,w,h)=>{c.fillStyle='#3a2c20';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=94){c.fillStyle=`hsl(${24+q()*10},${24+q()*10}%,${15+q()*9}%)`;c.fillRect(0,y+2,w,90);for(let k=0;k<240;k++){c.fillStyle=`rgba(${q()<.5?'0,0,0':'180,150,110'},.12)`;c.fillRect(q()*w,y+q()*90,30+q()*150,1.5);}}
+      [[s1,516,-.016],[s2,1532,.021]].forEach(([s,x,a])=>{c.save();c.translate(x,512);c.rotate(a);c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=18;c.shadowOffsetY=8;c.drawImage(s.image,-470,-485);c.shadowColor='transparent';
+        for(const[tx,ty,ta]of[[-440,-470,-.7],[440,-468,.65],[-446,468,.75],[438,470,-.6]]){c.save();c.translate(tx,ty);c.rotate(ta);c.fillStyle='rgba(196,170,112,.72)';c.fillRect(-64,-19,128,38);c.restore();}c.restore();});});
     PBOARD(Z.sq-m(640),-1,[[wt,2]],16);}   // before San Quentin, where the road comes out of the bend
   {// a cereal-box billboard on Wilma Chan Way in the style of a 1990s box (original: invented "DANDY'S DONUT O's" with a smiling frosted-donut mascot holding a spoon, a bowl of donut-ring cereal)
     const cr=canvas(1536,768,(c,w,h)=>{const gr=c.createRadialGradient(560,300,60,560,330,900);gr.addColorStop(0,'#f2412c');gr.addColorStop(1,'#b8140e');c.fillStyle=gr;c.fillRect(0,0,w,h);
