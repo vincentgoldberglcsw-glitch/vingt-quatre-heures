@@ -6549,8 +6549,25 @@ function ctMk(){if(!ctMk.SHUT){const rib=(c,w,h,dir)=>{c.fillStyle='#eeeeea';c.f
     const top=canvas(512,128,(c,w,h)=>rib(c,w,h,0));
     const S=t=>std({map:t,roughness:.55,metalness:.15}),sm=S(side),tm=S(top);ctMk.SHUT=[S(door),S(grille),tm,tm,sm,sm];ctMk.OPEN=[S(open),S(grille),tm,tm,sm,sm];}
   const m=new THREE.Mesh(new THREE.BoxGeometry(12,2.6,2.4),ctMk.SHUT);m.castShadow=true;return m;}
+// owner 2026-12-04: once on the freeway a container is rusty and burst open: crumpled walls, a ragged hole in the roof and torn rusty flaps peeled back round the open end
+function ctRust(c){if(!ctMk.RUST){const q=gfRng(41),rust=mm=>{const im=mm.map.image,cv=canvas(im.width,im.height,(x,w,h)=>{x.drawImage(im,0,0);x.fillStyle='rgba(112,72,46,.38)';x.fillRect(0,0,w,h);
+        for(let k=0;k<70;k++){const px=q()*w,py=q()*h,r=3+q()*q()*34,g=x.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,'rgba('+(90+q()*70|0)+','+(30+q()*34|0)+',8,'+(.6+q()*.4)+')');g.addColorStop(1,'rgba(120,55,15,0)');x.fillStyle=g;x.fillRect(px-r,py-r,r*2,r*2);}
+        for(let k=0;k<60;k++){const px=q()*w,py=q()*h*.7;x.fillStyle='rgba(104,44,12,'+(.25+q()*.45)+')';x.fillRect(px,py,1+q()*3,12+q()*h*.5);}
+        x.fillStyle='rgba(60,30,14,.55)';x.fillRect(0,h-14,w,14);x.fillRect(0,0,w,6);});return std({map:cv,roughness:.92,metalness:.2});};
+    const C=new Map(),R_=mm=>{let r=C.get(mm);if(!r)C.set(mm,r=rust(mm));return r;};ctMk.RUST=ctMk.SHUT.map(R_);ctMk.ROPEN=[ctMk.OPEN[0],...ctMk.RUST.slice(1)];
+    ctMk.TORN=std({color:0x7a3c1a,roughness:.95,metalness:.25,side:THREE.DoubleSide});ctMk.INK=new THREE.MeshBasicMaterial({color:0x080605,side:THREE.DoubleSide});}
+  if(!c.crum){const g=new THREE.BoxGeometry(12,2.6,2.4,16,5,4),p=g.attributes.position,hs=(a,b,d)=>{const v=Math.sin(a*12.9898+b*78.233+d*37.719)*43758.5453;return v-Math.floor(v)-.5;},dx=R(-3,2);
+    for(let k=0;k<p.count;k++){let x=p.getX(k),y=p.getY(k),z=p.getZ(k);const f=Math.max(0,1-Math.abs(x-dx)/3.2),jx=hs(x,y,z),jy=hs(y,z,x),jz=hs(z,x,y);
+      if(y>1.2)y-=f*.75*(1-Math.abs(z)/1.9);if(Math.abs(z)>1.1)z*=1-f*.2*(.4+jz+.5);x+=jx*.12;y+=jy*(y>-1.2?.16:0);z+=jz*.18;if(x>5.8){y*=1.04+jy*.2;z*=1.04+jz*.2;}p.setXYZ(k,x,y,z);}
+    g.computeVertexNormals();c.crum=g;c.whole=c.m.geometry;
+    const F=new THREE.Group(),tear=(w,l)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);const n=6;for(let k=0;k<=n;k++)s.lineTo(w/2-w*k/n,l*(k%2?R(.8,1.2):R(.25,.55)));return new THREE.ShapeGeometry(s);},add=(geo,mm,x,y,z)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;F.add(o);return o;};
+    for(const[y,z,ry,rz,w]of[[1.3,0,0,0,2.3],[-1.28,0,0,Math.PI,2.3],[0,1.2,0,-Math.PI/2,2.5],[0,-1.2,0,Math.PI/2,2.5]]){const h=new THREE.Group();h.position.set(6,y,z);h.rotation.x=z?Math.sign(z)*Math.PI/2:y<0?Math.PI:0;const o=new THREE.Mesh(tear(w,R(1.1,1.7)),ctMk.TORN);o.rotation.order='YXZ';o.rotation.y=Math.PI/2;o.rotation.x=y<0?.1:R(.5,1.15);h.add(o);F.add(h);}
+    {const s=new THREE.Shape();for(let k=0;k<16;k++){const a=k/16*6.283,r=k%2?R(.35,.65):R(.8,1.25);s[k?'lineTo':'moveTo'](Math.cos(a)*r*1.9,Math.sin(a)*r*.8);}add(new THREE.ShapeGeometry(s).rotateX(-Math.PI/2),ctMk.INK,dx,.92,0);
+      for(let k=0;k<9;k++){const a=k/9*6.283,o=add(tear(R(.5,1),R(.5,1.2)),ctMk.TORN,dx+Math.cos(a)*1.9,1.05,Math.sin(a)*.8);o.rotation.set(R(-.5,.5),-a+Math.PI/2,R(-.4,.4));o.rotateX(R(.2,.9));}}
+    c.flaps=F;c.m.add(F);}
+  c.m.geometry=c.crum;c.flaps.visible=true;}
 // a landed container breaks: torn white panels and both doors fly off and lie strewn across the lanes
-function ctBreak(c){if(!c.bits){c.bits=[];const mm=ctMk.SHUT[4];for(let q=0;q<12;q++){const door=q<2,m=new THREE.Mesh(new THREE.BoxGeometry(door?1.15:R(.7,2.4),door?2.4:R(.4,1.3),.1),door?ctMk.SHUT[0]:mm);m.castShadow=true;scene.add(m);c.bits.push({m,v:new THREE.Vector3(),w:new THREE.Vector3()});}}
+function ctBreak(c){ctRust(c);c.m.material=ctMk.RUST;if(!c.bits){c.bits=[];const mm=ctMk.RUST[4];for(let q=0;q<12;q++){const door=q<2,m=new THREE.Mesh(new THREE.BoxGeometry(door?1.15:R(.7,2.4),door?2.4:R(.4,1.3),.1),door?ctMk.RUST[0]:mm);m.castShadow=true;scene.add(m);c.bits.push({m,v:new THREE.Vector3(),w:new THREE.Vector3()});}}
   const O=c.m.position,fx=Math.cos(c.yw),fz=-Math.sin(c.yw);for(const[q,p]of c.bits.entries()){const e=q<2?6.1:R(-5.5,6);p.m.visible=true;p.m.position.set(O.x+fx*e,O.y+R(-.3,1.2),O.z+fz*e);p.v.set(fx*(q<2?R(5,9):R(-2,3))+R(-5,5),R(4,10),fz*(q<2?R(5,9):R(-2,3))+R(-5,5));p.w.set(R(-6,6),R(-6,6),R(-6,6));p.gy=c.gy-1.18+R(.06,.2);p.live=1;}}
 function ctTick(rdt,pe){for(const c of EYEM.cts||[]){if(c.st!==3||!c.m.visible)continue;
     for(const p of c.bits||[]){if(!p.live)continue;p.v.y-=18*rdt;p.m.position.addScaledVector(p.v,rdt);p.m.rotation.x+=p.w.x*rdt;p.m.rotation.y+=p.w.y*rdt;p.m.rotation.z+=p.w.z*rdt;if(p.m.position.y<=p.gy){p.m.position.y=p.gy;if(p.v.y<-4){p.v.y*=-.3;p.v.x*=.6;p.v.z*=.6;p.w.multiplyScalar(.5);}else{p.live=0;p.m.rotation.set(-Math.PI/2+R(-.12,.12),0,R(0,6));}}}
@@ -6590,7 +6607,7 @@ function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.fi
       NOGY=1;for(let q=0;q<20;q++){const a=R(0,6.283),sp=R(3,9);puff(V.set(c.m.position.x+Math.cos(a)*R(1,6),c.gy,c.m.position.z+Math.sin(a)*R(1,6)),Math.cos(a)*sp,R(1,5),Math.sin(a)*sp,R(2,4),R(6,12),R(1.4,2.4),.6,0x9a8c74);}NOGY=0;
       for(let q=0;q<3;q++){crackRoad(c.s+R(-9,9),c.lat+R(-2,2));c.cr.push(CRACKS[CRACKS.length-1]);}G.shake=Math.max(G.shake,.8*k);   // the road cracks where it lands
       c.bt=.15;ctBreak(c);}}   // and it breaks open
-  for(const c of M.cts||[]){if(!(c.bt>0))continue;c.bt-=rdt;if(c.bt>0)continue;c.m.material=ctMk.OPEN;const E=c.m.localToWorld(new THREE.Vector3(6.3,-.9,0)),D=c.m.localToWorld(new THREE.Vector3(14,-.9,0)).sub(E).normalize();
+  for(const c of M.cts||[]){if(!(c.bt>0))continue;c.bt-=rdt;if(c.bt>0)continue;c.m.material=ctMk.ROPEN;const E=c.m.localToWorld(new THREE.Vector3(6.3,-.9,0)),D=c.m.localToWorld(new THREE.Vector3(14,-.9,0)).sub(E).normalize();
     sfxCrunch(.6);sfxHiss();say('THEY\'RE LOOSE !','GIANT MILLIPEDES !',1.8);NOGY=1;for(let q=0;q<8;q++)puff(V.set(E.x,E.y,E.z),D.x*R(2,5),R(.5,2),D.z*R(2,5),1,R(3,6),R(1,1.8),.5,0x9a8c74);NOGY=0;
     if(!M.mil)M.mil=[];while(M.mil.length<22)M.mil.push(milMk());let n=0;for(const k of M.mil){if(k.st)continue;const a=Math.atan2(D.x,D.z)+R(-1.1,1.1);Object.assign(k,{st:1,t:-n*.15,dead:0,fi:null,x:E.x+R(-.6,.6),z:E.z+R(-.6,.6),y:Math.max(groundAt(E.x,E.z),E.y-1.2),hd:a,v:R(3,6),life:R(11,16),ph:R(0,6),tw:R(-.6,.6),sc:R(2,2.9)});k.g.scale.setScalar(k.sc);k.g.visible=false;if(++n>=12)break;}}   // millipedes stream out of the open end, one after another
   for(const k of M.mil||[]){if(!k.st)continue;k.t+=rdt;if(k.t<0)continue;if(k.t>k.life){k.st=0;k.g.visible=false;continue;}k.g.visible=true;
@@ -6602,7 +6619,7 @@ function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.fi
   M.tc=(M.tc==null?R(6,12):M.tc)-rdt;
   if(M.tc<=0&&cd<900&&wdiff(M.s-pe.s)>-40&&wdiff(M.s-pe.s)<480&&(!M.ct||M.ct.st!==1)){M.tc=R(11,18);if(!M.cts)M.cts=[];let c=M.cts.find(o=>o.st===0)||(M.cts.length>=4?M.cts.reduce((a,o)=>o.st===3&&(!a||o.t>a.t)?o:a,null):null);   // reuse the oldest landed one
     if(!c&&M.cts.length<4){const m=ctMk();scene.add(m);c={m,st:0,t:0,cr:[]};M.cts.push(c);}   // a white ribbed refrigerated container
-    if(c){c.m.material=ctMk.SHUT;c.bt=0;for(const p of c.bits||[])p.m.visible=false;for(const m2 of c.cr){const j=CRACKS.indexOf(m2);if(j>=0)CRACKS.splice(j,1);scene.remove(m2);m2.geometry.dispose();}c.cr.length=0;}
+    if(c){c.m.material=ctMk.SHUT;c.bt=0;if(c.whole){c.m.geometry=c.whole;c.flaps.visible=false;}for(const p of c.bits||[])p.m.visible=false;for(const m2 of c.cr){const j=CRACKS.indexOf(m2);if(j>=0)CRACKS.splice(j,1);scene.remove(m2);m2.geometry.dispose();}c.cr.length=0;}
     if(c){c.st=1;c.t=0;c.m.visible=true;M.ct=c;}}
   if(EYEB.length){for(const b of EYEB){if(b.down){if(b.f<1){b.f=Math.min(1,b.f+rdt*.7);b.g.rotation.x=-1.5*b.f*b.f;if(b.f>=1){const d=b.g.position.distanceTo(cam),k=clamp(220/(d+40),.2,1);sfxCrunch(1.2*k);sfxEyeStomp(k*.8);G.shake=Math.max(G.shake,.5*k);
           NOGY=1;for(let q=0;q<24;q++){const a=R(0,6.283),sp=R(3,10);puff(V.set(b.g.position.x+Math.cos(a)*R(2,14),b.g.position.y,b.g.position.z+Math.sin(a)*R(2,14)),Math.cos(a)*sp,R(1,5),Math.sin(a)*sp,R(2,4),R(7,14),R(1.4,2.6),.6,0x8a8070);}NOGY=0;}}continue;}   // the board crashes down on its back
