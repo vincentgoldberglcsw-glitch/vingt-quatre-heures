@@ -87,6 +87,7 @@ await BOOT.step('SURVEYING THE ROAD',.04);
 // pit straight (grandstand), fast right-hander, back straight, esses, hairpin loop
 // Free drive (mode=drive) is a second world on the same engine: a town street, a tube, a freeway, a long bridge, a city, and a shore road home.
 const DRIVE=QS.get('mode')==='drive',RW=DRIVE?6.6:9.5,LAPS=2;   // RW: half-width of the tarmac (the circuit is wider than the public road)
+const PIT0=72,PIT1=168,LMCL=[],LMU=new THREE.Group();   /* Le Mans: the pit block faces the grandstand (PIT0..PIT1, on the right); LMCL: where the fence crowd bunches, for the figures in the round; LMU: umbrellas, out only in rain or hail */
 // Free drive route: a turtle drives the loop and leaves named marks. Axes: x is east, z is south; a heading th points along (sin th, cos th), so a right turn lowers th.
 // From 1611 San Antonio: west straight into Central Ave, right up Wilma Chan Way, the Posey Tube, I-880 past the port, the Bay Bridge,
 // downtown San Francisco, up Hyde Street, down to the Marina, the Golden Gate, the Marin redwoods, past San Quentin, the Richmond bridge, Richmond and Shane Drive,
@@ -272,10 +273,11 @@ const ARMS=DRIVE?null:(()=>{const OF=9.7,want=new Uint8Array(NS*2),put=(i0,i1,sd
   const sec=[],map=new Int32Array(NS*2).fill(-1);
   for(const sd of[-1,1])for(let i=250;i<NS-14;i+=2){const q=sd>0?1:0;if(!want[i*2+q]||!want[(i+1)*2+q])continue;const A=off(i,sd*OF,0),B=off(i+2,sd*OF,0);sec.push({i,sd,A,yw:Math.atan2(B.x-A.x,B.z-A.z),L:A.distanceTo(B),m:null,dmg:0});map[i*2+q]=map[(i+1)*2+q]=sec.length-1;}
   return{sec,map,OF};})();
-if(!DRIVE)for(const o of [-9.7,9.7]){const q=o>0?1:0,rs=[];let a=0;for(let i=0;i<NS;i++)if(ARMS.map[i*2+q]>=0){if(i>a)rs.push([a,i]);while(i<NS&&ARMS.map[i*2+q]>=0)i++;a=i;}rs.push([a,NS]);
-  for(const[i0,i1]of rs)for(const[y1,y2]of[[.3,.62],[.7,1.02]]){ribbon(o,o,y1,y2,armMat,4,i0,i1).castShadow=true;ribbon(o+.05*Math.sign(o),o,(y1+y2)/2,y2,armMat,4,i0,i1);}}
+if(!DRIVE)for(const o of [-9.7,9.7]){const q=o>0?1:0,rs=[];let a=0;for(let i=0;i<NS;i++)if(ARMS.map[i*2+q]>=0){if(i>a)rs.push([a,i]);while(i<NS&&ARMS.map[i*2+q]>=0)i++;a=i;}  rs.push([a,NS]);
+  const RS=o>0?rs:rs.flatMap(([i0,i1])=>[[i0,Math.min(i1,PIT0)],[Math.max(i0,PIT1),i1]]).filter(([i0,i1])=>i1>i0);   /* no rail in front of the pit wall */
+  for(const[i0,i1]of RS)for(const[y1,y2]of[[.3,.62],[.7,1.02]]){ribbon(o,o,y1,y2,armMat,4,i0,i1).castShadow=true;ribbon(o+.05*Math.sign(o),o,(y1+y2)/2,y2,armMat,4,i0,i1);}}
 if(!DRIVE){const n=Math.floor(NS/2)*2,posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.09,1.08,.14),std({color:0x6e6b60,metalness:.5,roughness:.6}),n);let k=0;
- for(let i=0;i<NS;i+=2)for(const sd of[-1,1]){if(ARMS.map[i*2+(sd>0?1:0)]>=0)continue;Q.setFromAxisAngle(YAX,yaw(i));M4.compose(off(i,sd*9.82,.54,V),Q,S.set(1,1,1));posts.setMatrixAt(k++,M4);}posts.count=k;posts.castShadow=true;scene.add(posts);}
+ for(let i=0;i<NS;i+=2)for(const sd of[-1,1]){if(ARMS.map[i*2+(sd>0?1:0)]>=0||sd<0&&i>=PIT0&&i<=PIT1)continue;Q.setFromAxisAngle(YAX,yaw(i));M4.compose(off(i,sd*9.82,.54,V),Q,S.set(1,1,1));posts.setMatrixAt(k++,M4);}posts.count=k;posts.castShadow=true;scene.add(posts);}
 
 const grassTex=canvas(512,512,(g,w,h)=>{g.fillStyle='#62753c';g.fillRect(0,0,w,h);
   for(let i=0;i<60000;i++){const k=Math.random();g.fillStyle=k<.5?'rgba(52,78,36,.5)':k<.85?'rgba(120,130,60,.45)':'rgba(170,158,88,.4)';g.fillRect(Math.random()*w,Math.random()*h,1.5,3+Math.random()*5);}});
@@ -388,12 +390,12 @@ function crowdTex(s0,density){let s=s0;const r=()=>{s=(s*16807)%2147483647;retur
   t.wrapT=THREE.RepeatWrapping;return t;}
 if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.DoubleSide,roughness:1});
  const a=mk(11,1.6),b=mk(29,1.72),c=mk(47,.35),d=mk(83,.35);   // owner 2026-11-22: thinner crowds; 2026-11-23: the trackside rows halved again (grandstand stays full, as in the film)
- for(const sd of[-1,1]){ribbon(sd*10.9,sd*10.9,0,2.2,a,16);ribbon(sd*12.3,sd*12.3,0,2.35,b,13.3);}
+ for(const sd of[-1,1])for(const[i0,i1]of(sd<0?[[0,PIT0],[PIT1,NS]]:[[0,NS]])){ribbon(sd*10.9,sd*10.9,0,2.2,a,16,i0,i1);ribbon(sd*12.3,sd*12.3,0,2.35,b,13.3,i0,i1);}
  // 2026-11-23: the people bunch up where the action is: the start straight, round the tyre footbridge and at the real corners (a thin scatter elsewhere)
- const e=mk(61,.55),cl=(sd,i0,i1)=>{i0=Math.max(0,i0|0);i1=Math.min(NS,i1|0);if(i1-i0>4)ribbon(sd*11.6,sd*11.6,0,2.3,e,14.6,i0,i1);};
- cl(-1,20,232);cl(1,20,GS0-2);cl(-1,196,236);cl(1,196,236);
+ const e=mk(61,.55),cl=(sd,i0,i1)=>{i0=Math.max(0,i0|0);i1=Math.min(NS,i1|0);if(i1-i0>4){ribbon(sd*11.6,sd*11.6,0,2.3,e,14.6,i0,i1);LMCL.push([sd,i0,i1]);}};
+ cl(-1,20,PIT0);cl(-1,PIT1,232);cl(1,20,GS0-2);cl(-1,196,236);cl(1,196,236);
  let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[(i-1+NS)%NS]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20)continue;cl(-Math.sign(kS[i]),i-25,i+55);}}
- [16,13.3,17.1,14.2,15.3,12.4].forEach((vs,k)=>ribbon(15.5+k*1.5,15.5+k*1.5,.7+k*.6,2.75+k*.6,k%2?c:d,vs,GS0,GS1));}
+ [16,13.3,17.1,14.2,15.3,12.4].forEach((vs,k)=>k>2&&ribbon(15.5+k*1.5,15.5+k*1.5,.7+k*.6,2.75+k*.6,k%2?c:d,vs,GS0,GS1));}
 
 await BOOT.step('TRACKSIDE STRUCTURES',.16);
 /* ================= STRUCTURES ================= */
@@ -665,7 +667,7 @@ if(!DRIVE){ // start area dressing: painted echelon bays on the pit side, and a 
   const ht=canvas(128,2048,(g,W,H)=>{g.transform(0,1,1,0,0,0);names.forEach((n,i)=>{const x=i*256;g.fillStyle=n[1].trim();g.fillRect(x,0,256,128);g.strokeStyle=n[2];g.lineWidth=6;g.strokeRect(x+6,6,244,116);
     g.save();g.translate(x+128,64);g.scale(1,-1);g.fillStyle=n[2];fitFont(g,n[0],54,220);g.textAlign='center';g.textBaseline='middle';g.fillText(n[0],0,4,226);g.restore();});speck(g,H,W,2500,['rgba(90,80,60,.14)'],6);});
   ht.wrapT=THREE.RepeatWrapping;const hm=std({map:ht,roughness:.8,side:THREE.DoubleSide});
-  ribbon(-10.25,-10.25,0,1.25,hm,24,20,230).castShadow=true;ribbon(10.25,10.25,0,1.25,hm,24,20,GS0-2);
+  ribbon(-10.25,-10.25,0,1.25,hm,24,20,PIT0).castShadow=true;ribbon(-10.25,-10.25,0,1.25,hm,24,PIT1,230).castShadow=true;ribbon(10.25,10.25,0,1.25,hm,24,20,GS0-2);
 }
 if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real marks): along the pit straight, the front of the grandstand, the tyre footbridge and the corners
   const F=(g,s,x,y,px,c,mw)=>{g.fillStyle=c;fitFont(g,s,px,mw||2*Math.min(x,g.canvas.width-x)-40);g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y);};
@@ -687,7 +689,7 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
   const board=(i,o,y,len,ht,face)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.1,ht,len),BM[bn++%BM.length]);off(i,o,y,b.position);b.rotation.y=yaw(i)+(face?Math.PI:0);b.castShadow=true;scene.add(b);return b;};
   // pit straight, opposite the stands: big boards up on legs above the hoarding wall
   const lg=new THREE.BoxGeometry(.16,1,.16);
-  for(let i=26;i<228;i+=15){const b=board(i,-13.4,4.1,12,2.4,0);for(const dz of[-5,5]){const p=new THREE.Mesh(lg,wd);p.position.copy(b.position).addScaledVector(T[i],dz);p.scale.y=5.3;p.position.y=b.position.y-1.45;scene.add(p);}}
+  for(let i=26;i<228;i+=15){if(i>PIT0-8&&i<PIT1+8)continue;const b=board(i,-13.4,4.1,12,2.4,0);for(const dz of[-5,5]){const p=new THREE.Mesh(lg,wd);p.position.copy(b.position).addScaledVector(T[i],dz);p.scale.y=5.3;p.position.y=b.position.y-1.45;scene.add(p);}}
   // along the front of the grandstand, under the first row
   for(let i=GS0+3;i<GS1-3;i+=6)board(i,14.15,.65,9,1.1,1);
   // the tyre footbridge: a banner hung under the arch on each face, and a big board either side
@@ -708,6 +710,67 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
       off(i,sd*(16+W*.3),0,G.position);G.rotation.y=yaw(i)+Math.PI+sd*.5;scene.add(G);};
     pst('lampe-osmine.jpg',25,94,290,486,330,-1,13);
     pst('veterano-osborne.jpg',22,84,318,480,560,1,13);}
+}
+if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a low signed counter, team boards along the balcony, people sitting along both floors with their legs over the edge,
+   a long yellow advertising board on the roof, crews in orange; and spectators in the round (no longer flat) in the front of the grandstand and along the fences. Own random numbers */
+  let sq=51977;const q=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},qr=(a,b)=>a+q()*(b-a),pick=a=>a[q()*a.length|0];
+  const v3=(x,y,z)=>new THREE.Vector3(x,y,z),seg=(a,b,r,sx=1,sz=1)=>{const d=b.clone().sub(a),L=d.length(),g=new THREE.CapsuleGeometry(r,Math.max(.01,L-r),1,6);g.scale(sx,1,sz);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(YAX,d.divideScalar(L)));g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);return g;};
+  const ball=(r,x,y,z,sy=1)=>new THREE.SphereGeometry(r,8,6).scale(1,sy,1).translate(x,y,z);
+  const pose=(legs,tor,sh,el,hd)=>{const A=[],L=[],S=[],H=[];A.push(seg(tor[0],tor[1],.155,1.15,.75));for(const s of[-1,1]){A.push(seg(v3(s*sh[0],sh[1],sh[2]),v3(s*el[0],el[1],el[2]),.052));S.push(ball(.045,s*el[0],el[1]-.06,el[2]+.02));for(const p of legs)L.push(seg(v3(s*p[0].x,p[0].y,p[0].z),v3(s*p[1].x,p[1].y,p[1].z),.075));}
+    S.push(ball(.108,hd.x,hd.y,hd.z,1.12));H.push(ball(.112,hd.x,hd.y+.045,hd.z-.02,.78));return[A,L,S,H].map(a=>mergeGeometries(a));};
+  const POSE={stand:pose([[v3(.09,.84,0),v3(.1,.06,0)]],[v3(0,.9,0),v3(0,1.36,0)],[.23,1.36,0],[.27,.86,.03],v3(0,1.58,0)),
+    sit:pose([[v3(.09,.08,0),v3(.1,.08,.4)],[v3(.1,.08,.42),v3(.1,-.36,.46)]],[v3(0,.12,0),v3(0,.56,0)],[.22,.55,0],[.2,.22,.24],v3(0,.78,.02)),
+    lean:pose([[v3(.11,.84,-.05),v3(.13,.06,0)]],[v3(0,.88,-.02),v3(0,1.14,.36)],[.22,1.14,.34],[.17,.72,.55],v3(0,1.3,.54))};
+  const figs={stand:[],sit:[],lean:[]},umb=[];
+  const SHIRT=[0xd9d4c3,0xc8552b,0x35558a,0x7a8f9c,0xb9a36a,0x2c2c2c,0xa33a2e,0xe3d9b0,0x5d7a4a,0xcfcfcf,0x8a5a3a,0xd8b23c,0xe8e4d8,0x2f4f7f,0xc42a22,0xe8681c,0x1d2438,0x8fb4d8],TROU=[0x2a2a30,0x3a3a3c,0x4a4f66,0x6b5d48,0x8a8370,0xd8d4c6,0x35507a],SKIN=[0xd9a988,0xc99878,0xe2b99a,0xb98463],HAIR=[0x2a2018,0x4a3a28,0x8a6a3a,0x1a1a1a,0xb8a888,0xd8c896];
+  const man=(i,lat,y,kind,face,o={})=>{const j=wrapI(Math.floor(i)),p=off(j,lat,y,v3(0,0,0)).addScaledVector(T[j],(i-Math.floor(i))*SEG),n=Nn[j];
+    figs[kind].push({p,h:Math.atan2(n.x*face,n.z*face)+(o.turn!=null?o.turn:qr(-.4,.4)),s:qr(.94,1.06),c:[o.shirt??pick(SHIRT),o.legs??pick(TROU),pick(SKIN),o.hair??pick(HAIR)]});
+    if(o.umb||q()<(o.up??.16))umb.push({p:p.clone().setY(p.y+(kind==='sit'?1.35:2.12)),c:pick([0xe8681c,0xe8681c,0x2f4f9a,0xc42a22,0x1d1d1f,0xe3c94a,0x2f6b45,0xe8e4d8])});};
+  // ---- grandstand: the front three rows in the round; fences: a standing row in front of the painted ones
+  for(let r=0;r<3;r++)for(let i=GS0+.4;i<GS1-.4;i+=qr(.33,.46))if(q()<.9){const up=q()<.12;man(i,15.05+r*1.5,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.1});}
+  for(const[sd,i0,i1]of LMCL)for(let i=i0+qr(0,1);i<i1;i+=qr(.55,1.6))man(i,sd*qr(10.75,11.45),0,'stand',-sd,{up:.12});
+  // ---- the pit block, bay by bay
+  const flat=c=>std({color:c,roughness:.9,emissive:c,emissiveIntensity:.12}),cream=flat(0xd8d0bc),dim=flat(0x2c3a36),slabM=flat(0xc4bca8),trim=flat(0x9a2f24),post=std({color:0x4a4c46,roughness:.55,metalness:.5}),tyre=flat(0x141414),
+    glass=std({color:0xaebfc4,roughness:.12,metalness:.3,transparent:true,opacity:.45,side:THREE.DoubleSide});
+  const sign=(w,h,fn)=>{const t=canvas(w,h,(g)=>{fn(g,w,h);speck(g,w,h,500,['rgba(90,80,60,.16)'],5);});return std({roughness:.75,map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.2});};   /* the pit front faces away from the sun: the boards carry a little light of their own */
+  const word=(g,s,x,y,px,c,mw)=>{g.fillStyle=c;fitFont(g,s,px,mw);g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,mw);};
+  const team=(name,n,bg,fg='#f2efe4')=>sign(1024,72,(g,w,h)=>{g.fillStyle='#e4ddca';g.fillRect(0,0,w,h);g.fillStyle=bg;g.fillRect(8,5,w-16,h-10);word(g,name,w*.43,h/2+3,52,fg,w*.62);g.strokeStyle=fg;g.lineWidth=5;g.beginPath();g.arc(w*.85,h/2,27,0,7);g.stroke();word(g,n,w*.85,h/2+3,34,fg,46);});
+  const TM={20:team('PORSCHE','20','#1f6b45'),21:team('PORSCHE','21','#1f6b45'),22:team('PORSCHE','22','#1f6b45'),25:team('PORSCHE','25','#2b62ae'),6:team('FERRARI','6','#b8261e'),8:team('FERRARI','8','#b8261e'),3:team('PORSCHE','3','#2b62ae'),44:team('FORD','44','#1f3358'),12:team('PORSCHE','12','#2b62ae')};
+  const gulfB=sign(1024,80,(g,w,h)=>{g.fillStyle='#f0ebdc';g.fillRect(0,0,w,h);for(const x of[150,512,874]){g.fillStyle='#1c2f55';g.beginPath();g.ellipse(x,h/2,66,38,0,0,7);g.fill();g.fillStyle='#e0612a';g.beginPath();g.ellipse(x,h/2,59,32,0,0,7);g.fill();word(g,'Gulf',x,h/2+2,42,'#1c2f55',100);}});
+  const ad=(a,bg,fg,ac)=>sign(1024,80,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=ac;g.fillRect(0,h-12,w,12);for(const x of[260,764])word(g,a,x,h/2-3,58,fg,440);g.fillStyle=ac;g.beginPath();g.moveTo(524,8);g.lineTo(492,46);g.lineTo(512,46);g.lineTo(498,70);g.lineTo(536,30);g.lineTo(516,30);g.closePath();g.fill();});
+  const ADS=[ad('VOLTEX','#f0ebdc','#b8261e','#b8261e'),ad('DUCHÊNE·RHÔNE','#f0ebdc','#171717','#c8302a'),ad('ÉTINCEL','#b8261e','#f0ebdc','#f2cf2a'),ad('CIBLEX','#f2c81e','#171717','#1c2a5a'),ad('VERDOL','#1f6a3a','#f2cf2a','#f2cf2a')];
+  const big=s=>sign(1024,144,(g,w,h)=>{g.fillStyle='#e9b52a';g.fillRect(0,0,w,h);g.strokeStyle='#17356b';g.lineWidth=6;g.strokeRect(5,5,w-10,h-10);word(g,s,w/2,h/2+8,s==='PLASTOX'?132:96,'#17356b',w-70);});
+  const BIG=[big('PLASTOX'),big('PRODUITS'),big('PLASTOX'),big('CIBLEX · PHARES')];
+  const BAYS=[[3,0],[12,1],[44,2],[8,3],[6,4],[25,-1],[22,-1],[21,-1],[20,-1],[25,0],[6,1],[8,2],[44,3],[3,4],[12,0],[44,1]],made=[],W=12;
+  for(let b=0,i=PIT0;i<PIT1;i+=6,b++){const[num,adk]=BAYS[b%BAYS.length],c=i+3,g=new THREE.Group(),gulf=num>=20&&num<=22;g.position.copy(P[c]);g.rotation.y=yaw(c);scene.add(g);made.push(g);
+    const bx=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+    const face=(w,h,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.rotation.y=Math.PI/2;o.position.set(x,y,z);g.add(o);return o;};
+    bx(.34,.98,W+.1,cream,-11.1,.49,0);face(W-.1,.82,gulf?gulfB:ADS[adk<0?b%5:adk],-10.915,.5,0);bx(.5,.07,W+.1,slabM,-11.14,1.01,0);                    // the counter
+    bx(.2,3,W+.1,dim,-16.5,1.5,0);for(const z of[-W/2,0])bx(3.1,3,z?.3:.16,dim,-14.95,1.5,z);for(const z of[-W/2,0])bx(.34,3,.34,cream,-12.2,1.5,z);bx(.1,.55,W+.1,cream,-12.15,2.72,0);                                                                        // pit boxes
+    for(const z of[-4.4,3.2])for(let k=0;k<4;k++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.26,14),tyre);t.position.set(-15.7,.14+k*.27,z);g.add(t);}
+    for(let k=0;k<3;k++)bx(.28,.4,.36,trim,-12.6,.2,-1.6+k*.46);                                                                                                        // fuel cans
+    bx(4.8,.24,W+.1,slabM,-14.25,3.1,0);face(W-.15,.8,TM[num],-11.83,3.6,0);bx(.06,.82,W+.1,cream,-11.9,3.6,0);                                                         // first floor and its team board
+    bx(.2,2.8,W+.1,cream,-16.5,4.62,0);for(let k=0;k<5;k++)bx(.06,1.5,1.5,dim,-16.38,4.5,-4.8+k*2.4);
+    for(const z of[-6,-2,2])bx(.1,2.8,.1,post,-12.3,4.62,z);
+    bx(4.8,.22,W+.1,slabM,-14.25,6.13,0);bx(.08,.26,W+.1,trim,-11.84,6.13,0);
+    if(b%3!==1)for(const z of[-4,0,4]){const o=face(3.5,.95,glass,-11.5,5.72,z);o.rotation.set(0,Math.PI/2,0);o.rotateX(-.75);}                                            // hinged windows, propped open
+    for(const z of[-5.9,5.9])bx(.14,1.9,.14,post,-16,7.2,z);bx(.16,1.62,W+.1,cream,-15.95,7.55,0);face(W-.1,1.5,BIG[b%BIG.length],-15.86,7.55,0);                         // the roof board
+    // people: along the edge of the roof with their legs over, standing behind them; on the balcony behind the team board
+    for(let z=-5.7;z<5.8;z+=qr(.55,.95)){const s=c+z/SEG;if(q()<.82)man(s,-12.08+qr(-.05,.08),6.27,'sit',1,{up:.14});if(q()<.62)man(s,qr(-14.9,-13.1),6.25,'stand',1,{up:.2});
+      if(q()<.75){const sit=q()<.35;man(s,sit?-12.5:qr(-13.4,-12.45),sit?3.75:3.22,sit?'sit':'stand',1,{up:.04});}if(q()<.4)man(s,qr(-15.4,-13.9),3.22,'stand',1,{up:0});}
+    // the crew: Gulf in orange, others in white, blue or red; leaning over, standing about, one or two sitting up on the counter
+    const crew=gulf?[0xe8681c,0xe8681c]:num===6||num===8?[0xb8261e,0xd8d4c6]:num===25?[0xeeeae0,0x24469e]:[0x24469e,0x2c3a66];
+    for(let k=0;k<(gulf?9:6);k++){const suit=pick(crew),vip=gulf&&q()<.2,kind=q()<.34?'lean':'stand';man(c+qr(-2.7,2.7),k<4?qr(-11.95,-11.55):qr(-15,-12.4),0,kind,1,{shirt:vip?0xc42a22:suit,legs:vip?0xeeeae0:suit,up:0,turn:kind==='lean'?qr(-1.6,1.6):qr(-2.6,2.6)});}
+    for(let k=0;k<2;k++)if(q()<.7)man(c+qr(-2.6,2.6),-11.08,1.05,'sit',1,{up:.2});}
+  bakeStatic(made,new Set());
+  // ---- build the figures: one instanced mesh each for coats, legs, skin and hair in every pose
+  const white=std({roughness:.85,emissive:0x1c1814}),M=new THREE.Matrix4(),Qt=new THREE.Quaternion(),Sc=v3(1,1,1),col=new THREE.Color();
+  for(const kind in figs){const L=figs[kind];if(!L.length)continue;POSE[kind].forEach((geo,part)=>{const im=new THREE.InstancedMesh(geo,white,L.length);
+      L.forEach((f,k)=>{Qt.setFromAxisAngle(YAX,f.h);M.compose(f.p,Qt,Sc.setScalar(f.s));im.setMatrixAt(k,M);im.setColorAt(k,col.setHex(f.c[part]));});im.receiveShadow=true;scene.add(im);splitInstanced(im,120);});}
+  // ---- umbrellas, shown only when it rains or hails
+  {const cg=new THREE.ConeGeometry(.66,.26,10,1,true),sg=new THREE.CylinderGeometry(.015,.015,.8,5).translate(0,-.38,0),top=new THREE.InstancedMesh(cg,std({roughness:.6,side:THREE.DoubleSide,flatShading:true}),umb.length),rod=new THREE.InstancedMesh(sg,post,umb.length);
+    umb.forEach((u,k)=>{Qt.setFromEuler(new THREE.Euler(qr(-.2,.2),qr(0,6),qr(-.2,.2)));M.compose(u.p,Qt,Sc.setScalar(qr(.85,1.1)));top.setMatrixAt(k,M);rod.setMatrixAt(k,M);top.setColorAt(k,col.setHex(u.c));});
+    LMU.add(top,rod);scene.add(LMU);splitInstanced(top,120);splitInstanced(rod,120);LMU.visible=false;}
 }
 // Le Mans: silver double-rail Armco on posts, on the outside of the corners and along a few fast stretches (clear of the pit straight, the grandstand, the footbridge and the straw bales). One instanced mesh; a knock swaps the panels near it for bent copies (armcoHit)
 const ARM=DRIVE?null:(()=>{const OF=ARMS.OF,pr=[[0,0],[.065,.06],[.065,.11],[0,.155],[.065,.2],[.065,.25],[0,.31]],shp=y0=>{const s=new THREE.Shape();s.moveTo(pr[0][0],pr[0][1]+y0);for(let k=1;k<pr.length;k++)s.lineTo(pr[k][0],pr[k][1]+y0);for(let k=pr.length-1;k>=0;k--)s.lineTo(pr[k][0]+.012,pr[k][1]+y0);return s;},mkG=n=>new THREE.ExtrudeGeometry([shp(.33),shp(.66)],{depth:1,steps:n,bevelEnabled:false});
@@ -3221,12 +3284,12 @@ const LIVS={   // each car has its own set of colours
   sherp:[{name:'YELLOW',d:'Expedition yellow with black stripes.',base:'#e8b52a',num:'1',helmet:'#e6e1d0'},{name:'OLIVE',d:'Military olive drab.',base:'#5e6438',num:'2',helmet:'#e6e1d0'},{name:'ORANGE',d:'Rescue orange.',base:'#e0602a',num:'3',helmet:'#e6e1d0'}]};
 const LIV=()=>{const a=LIVS[G.model];return a[G.liv%a.length];};
 const RIV=[
-  {base:'#b3241c',nose:'#e3c94a',edge:'#e3c94a',num:'5',helmet:'#d8d2c0',model:'f512',name:'J. AUBERT'},
-  {base:'#e6e1d0',stripe:'#2f6b45',pin:'#16301f',num:'31',helmet:'#b3241c',model:'lh',name:'E. BRANDT'},
-  {base:'#d9b23a',stripe:'#1a1a1a',pin:'#f3efe2',num:'12',helmet:'#e6e1d0',model:'k',name:'P. LACROIX'},
+  {base:'#a8231b',band:'#f3efe2',num:'6',helmet:'#d8d2c0',rim:'gold',model:'f512',name:'J. AUBERT'},
+  {base:'#eeeae0',nose:'#c4281c',edge:'#c4281c',stripe:'#c4281c',num:'25',helmet:'#b3241c',model:'lh',name:'E. BRANDT'},
+  {...GULF,num:'21',logos:'gulf',rim:'black',model:'k',name:'P. LACROIX'},
   {base:'#b3241c',nose:'#f3efe2',edge:'#f3efe2',num:'8',helmet:'#1a1a1a',model:'f512',name:'T. RICCI'},
   {base:'#1f3358',stripe:'#e6e1d0',pin:'#0e1830',num:'3',helmet:'#e3c94a',model:'lh',name:'H. VOGEL'},
-  {base:'#c9c9c2',stripe:'#b3241c',pin:'#3a0c08',num:'22',helmet:'#1f3358',model:'k',name:'D. MARSH'},
+  {...GULF,num:'22',logos:'gulf',rim:'black',model:'k',name:'D. MARSH'},
   {base:'#23492f',stripe:'#e3c94a',pin:'#102216',num:'44',helmet:'#e6e1d0',model:'gt40',name:'L. FERRAND'}];
 const mk=o=>makeCar({...o,rt:roundel(o.num)});
 let hero=null,interior=null,spot=null;
@@ -3568,7 +3631,7 @@ const flakes=new THREE.Points(flG,new THREE.PointsMaterial({map:glowTex,color:0x
 const pr=[];for(let i=0;i<Math.max(NR,NF);i++)pr.push([R(-30,30),R(0,26),R(-30,30),Math.random()]);
 const camPrev=new THREE.Vector3(),camVel=new THREE.Vector3(),camFwd=new THREE.Vector3();
 function updatePrecip(rdt,tm){const w=G.weather,isRain=w==='rain',isSnow=w==='snow',isHail=w==='hail';
-  rain.visible=isRain&&G.tun<.5;flakes.visible=(isSnow||isHail)&&G.tun<.5;if(!rain.visible&&!flakes.visible)return;
+  LMU.visible=!DRIVE&&(isRain||isHail);rain.visible=isRain&&G.tun<.5;flakes.visible=(isSnow||isHail)&&G.tun<.5;if(!rain.visible&&!flakes.visible)return;
   camera.getWorldDirection(camFwd);const cx=camera.position.x+camFwd.x*16,cy=camera.position.y,cz=camera.position.z+camFwd.z*16;
   const fall=isRain?22:isHail?26:2.2,n=isRain?NR:NF;
   if(flakes.visible){flakes.material.size=isHail?.11:.17;flakes.material.opacity=isHail?1:.9;}
