@@ -3959,10 +3959,12 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
   pe.lat=lat;
   // other cars, including wrecks left on the road
   for(const e of ents){if(e.player)continue;const isW=!!e.car.wreck;if(e.out>0&&!isW)continue;const ex=e.car.position.x-PL.x,ez=e.car.position.z-PL.z,dzf=ex*fx+ez*fz,dxs=ex*fz-ez*fx;
-    if(Math.abs(dzf)<4.3&&Math.abs(dxs)<1.95){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;
+    if(Math.abs(dzf)<4.7&&Math.abs(dxs)<2.15){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;
       if(racing&&close>30&&v>78.2&&PL.safe<=0){if(!isW)crashAI(e,close*.5);crashPlayer(close*.5,false);return;}   // only above 175 mph (78.2 m/s) is a hit a crash
       if(close>2&&!isW&&!(e.bT>tmNow())){e.bT=tmNow()+.5;e.lat+=Math.sign(dxs||1)*(Nn[bi].x*fz-Nn[bi].z*fx>0?1:-1)*clamp(close*.08,.4,1.6);G.shake=Math.max(G.shake,.25);(DRIVE?sfxBoing:sfxKnock)(clamp(close/20+.45,.45,1));}   // below that a rubbery bump: boing, and it is shoved aside
-      const push=(1.95-Math.abs(dxs))*.5*Math.sign(dxs||1);PL.x-=fz*push;PL.z+=fx*push;if(!isW)e.lat+=push*(Nn[bi].x*fz-Nn[bi].z*fx>0?1:-1)*.5;
+      const ow=2.15-Math.abs(dxs),ol=4.7-Math.abs(dzf),ls=Nn[bi].x*fz-Nn[bi].z*fx>0?1:-1;   /* owner 2026-12-04: bodywork never passes through bodywork: whichever way they overlap least, the two cars are pushed fully apart */
+      if(ow<ol*.8){const push=ow*Math.sign(dxs||1);PL.x-=fz*push*.65;PL.z+=fx*push*.65;if(!isW)e.lat+=push*ls*.4;if(!(e.rb>tmNow())){e.rb=tmNow()+.35;G.shake=Math.max(G.shake,.18);sfxScrape(.45);}}
+      else{const push=ol*Math.sign(dzf||1);PL.x-=fx*push*(isW?1:.6);PL.z-=fz*push*(isW?1:.6);if(!isW){e.s=wrapS(e.s+push*.42);e.dist+=push*.42;}if(!(e.rb>tmNow())){e.rb=tmNow()+.35;G.shake=Math.max(G.shake,.22);(DRIVE?sfxBoing:sfxKnock)(.6);}}
       if(close>0){if(dzf>0){const nf=Math.max(0,ev-1.5),k=f>1?nf/f:1;PL.vx*=k;PL.vz*=k;if(!isW)e.v+=1.2;}else if(!isW)e.v=Math.max(0,f-1.5);sfxScrape(.5);G.shake=Math.max(G.shake,.3);}}}
   if(PKC.length&&(PKC.f=(PKC.f|0)+1)%15===0)for(const g of PKC)g.visible=(g.position.x-PL.x)**2+(g.position.z-PL.z)**2<300*300;   /* parked cars are live objects: drawn only within 300 m */
   pkPieces(dt);for(let q=PKM.length-1;q>=0;q--){const o=PKM[q],g=o.pc,dk=Math.exp(-(o.y>0?.5:1.6)*dt);o.cd=(o.cd||0)-dt;o.x+=o.vx*dt;o.z+=o.vz*dt;g.rotation.y+=o.w*dt;o.vx*=dk;o.vz*=dk;o.w*=dk;const mx=o.x-o.hx,mz=o.z-o.hz,md=Math.hypot(mx,mz);if(md>14&&!o.far){o.x=o.hx+mx*14/md;o.z=o.hz+mz*14/md;o.vx*=-.35;o.vz*=-.35;}g.position.x=o.x;g.position.z=o.z;
