@@ -453,20 +453,9 @@ if(!DRIVE){ // telegraph poles + wires
   scene.add(poles,new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x1c1c1c})));
 }
 const LMFARM=[];   // Le Mans farmhouses near the road, kept so the countryside further out keeps clear of them
-if(!DRIVE){ // farmhouses
-  const wall=canvas(512,256,(g,w,h)=>{g.fillStyle='#e2d8bf';g.fillRect(0,0,w,h);speck(g,w,h,5000,['rgba(150,130,100,.18)','rgba(255,255,255,.2)'],5);
-    g.fillStyle='rgba(110,96,70,.25)';g.fillRect(0,h-30,w,30);
-    for(let x=40;x<w;x+=118){for(const y of[40,150]){if(y===150&&x===276){g.fillStyle='#4a3424';g.fillRect(x,y-10,44,116);continue;}
-      g.fillStyle='#232a2e';g.fillRect(x,y,40,58);g.strokeStyle='#efe8d6';g.lineWidth=3;g.strokeRect(x,y,40,58);g.beginPath();g.moveTo(x+20,y);g.lineTo(x+20,y+58);g.stroke();
-      g.fillStyle=y===40?'#4d6a58':'#7a3a2a';g.fillRect(x-18,y,16,58);g.fillRect(x+42,y,16,58);}}});
-  const roofT=canvas(256,256,(g,w,h)=>{g.fillStyle='#a8573a';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=10)for(let x=0;x<w;x+=14){g.fillStyle=`hsl(${14+Math.random()*10},${40+Math.random()*16}%,${34+Math.random()*16}%)`;g.fillRect(x+(y/10%2)*7,y,13,9);}});
-  const tri=new THREE.Shape();tri.moveTo(-1,0);tri.lineTo(1,0);tri.lineTo(0,1);
+if(!DRIVE){ // the sites of the cottages near the road (the cottages are built with the countryside below)
   let made=0;for(let t=0;t<200&&made<16;t++){const i=rnd()*NS|0,sd=rnd()<.5?-1:1,o=sd*rr(48,95);off(i,o,0,V);if(!farFromRoad(V.x,V.z,44))continue;if(sd>0&&i>GS0-30&&i<GS1+30)continue;made++;
-    const L=rr(9,15),D=rr(6,8),H=rr(5,6.5),g=new THREE.Group();
-    const b=new THREE.Mesh(new THREE.BoxGeometry(L,H,D),std({map:wall,roughness:.95}));b.position.y=H/2;g.add(b);
-    const rf=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:L+.8,bevelEnabled:false}),std({map:roofT,roughness:.9}));rf.scale.set(D/2+.5,3.2,1);rf.rotation.y=Math.PI/2;rf.position.set(-(L+.8)/2,H,0);g.add(rf);
-    const ch=new THREE.Mesh(new THREE.BoxGeometry(.8,2.4,.8),std({color:0x9a6a52}));ch.position.set(L*.3,H+2.4,0);g.add(ch);
-    g.traverse(m=>{m.castShadow=m.receiveShadow=true;});g.position.copy(V);g.rotation.y=yaw(i)+rr(-.4,.4);scene.add(g);LMFARM.push([V.x,V.z]);}
+    rr(9,15);rr(6,8);rr(5,6.5);LMFARM.push([V.x,V.z,Math.atan2(sd*Nn[i].x,sd*Nn[i].z)+rr(-.4,.4)]);}   // the same draws as ever, so nothing else moves
 }
 if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 1970: orchards and vineyards with dirt tracks, old farmhouses gone to seed, two ruined chateaux, two small chapels, haymaking and gleaning in the stubble. Loosely made; its own seeded numbers (nothing else moves); merged by bakeStatic
   const k0=scene.children.length;let sq=90731;const cr=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},cR=(a,b)=>a+cr()*(b-a),pick=a=>a[cr()*a.length|0];
@@ -522,7 +511,7 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
     mk(g,BX,DARK,0,.07,0,w,.08,len);const nr=Math.max(2,Math.round(w/.8));for(let k=0;k<nr;k++){const bk=cr()<.3;mk(g,BX,WD,(k/(nr-1)-.5)*(w-.3),.2,bk?cR(-.3,.3)*len:0,.14,.14,len*(bk?cR(.3,.6):1.05),0,0,bk?cR(-.4,.4):0);}
     for(let k=0;k<2;k++)mk(g,BX,WD,cR(-.1,.1),.3,cR(-.4,.4)*len,w*cR(.5,1),.08,.08,0,cR(-.15,.15),0);
     for(let k=0;k<5;k++)mk(g,BX,SL,cR(-.5,.5)*w,.12,(cr()<.5?-1:1)*len/2,.5,.04,.4,cR(-.5,.5),cR(-.5,.5),0);};
-  const ORC=[],VIN=[];   // fruit trees (x,z,size,lightness) and vine-row lengths (x,z,angle), made as instances at the end
+  const ORC=[],VIN=[],EXTRA=[];   // fruit trees (x,z,size,lightness) and vine-row lengths (x,z,angle), made as instances at the end
   const tree=(x,z,s,wild)=>{if(!farFromRoad(x,z,50)||treePos.some(([a,b])=>Math.abs(a-x)<4&&Math.abs(b-z)<4))return;ORC.push([x,z,s,wild?1:0]);};
   // ---- where things go: clear of the road, the old farmhouses, the fairground and grandstand, and each other
   const SITES=LMFARM.map(([x,z])=>[x,z,18]),fc=off(128,-64);SITES.push([fc.x,fc.z,190]);
@@ -531,6 +520,107 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
       if(Math.abs(p.x-170)>3100||Math.abs(p.z-220)>3100)continue;if(SITES.some(([x,z,q])=>Math.hypot(x-p.x,z-p.z)<q+r+8))continue;if(!farFromRoad(p.x,p.z,clear))continue;
       if(treePos.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<Math.min(r*.7,24)))continue;SITES.push([p.x,p.z,r]);return{x:p.x,z:p.z,ry:faceR(i,sd),i,sd,o};}return null;};
   const toRoad=(s,w)=>{const p=off(s.i,s.sd*48);track(s.x,s.z,p.x,p.z,w);};   // a dirt track from the yard towards the circuit
+  // ---- the cottages near the road (owner 2026-12-04, after an old photograph): deep thatch with a patterned ridge and an eyebrow dormer, tall stone-and-brick chimneys, ochre lime plaster gone to bare stone,
+  //      a half-timbered wing, a plank door, shuttered windows, a vine pergola, a vegetable plot inside clipped box, terracotta pots
+  {const wallT=(base,tint)=>TX(512,256,base,1,1,(g,W,Hh)=>{blot(g,W,Hh,70,tint,10,55);speck(g,W,Hh,9000,['rgba(120,92,52,.2)','rgba(255,236,190,.2)','rgba(90,70,40,.14)'],2);
+      for(const[cx,cy,rx,ry]of[[70,196,66,46],[318,52,40,30],[455,180,52,58],[205,232,80,26],[12,40,34,44]]){g.save();g.beginPath();for(let a=0;a<6.3;a+=.35){const k=.7+Math.random()*.55;g.lineTo(cx+Math.cos(a)*rx*k,cy+Math.sin(a)*ry*k);}g.closePath();g.fillStyle='#8f8068';g.fill();g.strokeStyle='rgba(70,52,30,.55)';g.lineWidth=3;g.stroke();g.clip();
+        for(let y=cy-ry*1.4;y<cy+ry*1.4;y+=13){let x=cx-rx*1.4-Math.random()*14;while(x<cx+rx*1.4){const w=13+Math.random()*19;g.fillStyle=`hsl(${24+Math.random()*20},${12+Math.random()*20}%,${38+Math.random()*26}%)`;g.beginPath();g.roundRect(x,y+Math.random()*2,w-3,10+Math.random()*2,4);g.fill();x+=w;}}g.restore();}
+      g.strokeStyle='rgba(75,55,30,.4)';g.lineWidth=1;for(let k=0;k<14;k++){let x=Math.random()*W,y=Math.random()*Hh*.7;g.beginPath();g.moveTo(x,y);for(let j=0;j<7;j++){x+=Math.random()*14-7;y+=4+Math.random()*9;g.lineTo(x,y);}g.stroke();}
+      const dg=g.createLinearGradient(0,Hh-60,0,Hh);dg.addColorStop(0,'rgba(80,72,45,0)');dg.addColorStop(1,'rgba(70,64,40,.45)');g.fillStyle=dg;g.fillRect(0,Hh-60,W,60);
+      const tg=g.createLinearGradient(0,0,0,50);tg.addColorStop(0,'rgba(50,38,22,.35)');tg.addColorStop(1,'rgba(50,38,22,0)');g.fillStyle=tg;g.fillRect(0,0,W,50);});
+    const straw=(g,W,Hh,n,l0,l1,len)=>{for(let k=0;k<n;k++){const x=Math.random()*W,y=Math.random()*Hh;g.strokeStyle=`hsl(${30+Math.random()*14},${14+Math.random()*24}%,${l0+Math.random()*(l1-l0)}%)`;g.lineWidth=.8+Math.random();g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*4-2,y+len*(.5+Math.random()));g.stroke();}};
+    const thatchT=TX(512,512,'#6e5f43',1,1,(g,W,Hh)=>{straw(g,W,Hh,9000,20,56,13);for(let y=0;y<Hh;y+=46){g.fillStyle='rgba(30,22,10,.22)';for(let x=0;x<W;x+=8)g.fillRect(x,y+Math.random()*7,9,3+Math.random()*4);}
+      blot(g,W,Hh,34,['rgba(80,96,38,.28)','rgba(52,70,30,.24)','rgba(140,132,110,.18)','rgba(40,30,18,.2)'],6,34);straw(g,W,Hh,1800,38,68,9);});
+    const ridgeT=canvas(512,128,(g,W,Hh)=>{g.clearRect(0,0,W,Hh);g.save();g.beginPath();g.moveTo(0,0);g.lineTo(W,0);for(let x=W;x>=0;x-=64){g.lineTo(x,92);g.quadraticCurveTo(x-32,138,x-64,92);}g.closePath();g.clip();g.fillStyle='#8a744a';g.fillRect(0,0,W,Hh);straw(g,W,Hh,2200,26,64,10);
+      g.strokeStyle='#3d2f1c';g.lineWidth=3;for(const y of[22,72]){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();}g.lineWidth=2;for(let x=0;x<W;x+=32){g.beginPath();g.moveTo(x,22);g.lineTo(x+32,72);g.moveTo(x+32,22);g.lineTo(x,72);g.stroke();}g.restore();});ridgeT.wrapS=THREE.RepeatWrapping;
+    const brickT=TX(128,256,'#a2917a',1,1,(g,W,Hh)=>{for(let y=0;y<Hh;y+=10){for(let x=-(y/10%2)*12;x<W;x+=24){g.fillStyle=`hsl(${8+Math.random()*16},${32+Math.random()*24}%,${30+Math.random()*20}%)`;g.fillRect(x+1,y+1,22,8);}}blot(g,W,Hh,16,['rgba(40,34,26,.25)','rgba(180,160,120,.2)'],5,22);const sg=g.createLinearGradient(0,0,0,50);sg.addColorStop(0,'rgba(20,16,12,.6)');sg.addColorStop(1,'rgba(20,16,12,0)');g.fillStyle=sg;g.fillRect(0,0,W,50);});
+    const grainT=TX(128,256,'#7a6248',1,1,(g,W,Hh)=>{for(let k=0;k<260;k++){g.strokeStyle=`rgba(${Math.random()<.5?'40,26,14':'190,165,130'},.28)`;const x=Math.random()*W,y=Math.random()*Hh;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+3,y+20,x-3,y+40,x+Math.random()*4-2,y+65);g.stroke();}});
+    const hedgeT=TX(128,128,'#2c4620',2,1,(g,W,Hh)=>{for(let k=0;k<900;k++){g.fillStyle=`hsl(${82+Math.random()*24},${34+Math.random()*18}%,${16+Math.random()*28}%)`;g.beginPath();g.ellipse(Math.random()*W,Math.random()*Hh,3,2,Math.random()*3,0,7);g.fill();}});
+    const WALLS=[M({map:wallT('#c69a58',['rgba(170,115,55,.22)','rgba(226,196,138,.26)','rgba(130,100,66,.16)','rgba(188,128,80,.18)'])}),M({map:wallT('#cfb078',['rgba(180,140,80,.2)','rgba(238,222,180,.28)','rgba(130,112,80,.18)'])})];
+    const THA=M({map:thatchT,bumpMap:thatchT,bumpScale:2.2,roughness:1,side:THREE.DoubleSide}),RDG=M({map:ridgeT,alphaTest:.5,side:THREE.DoubleSide}),BRK=M({map:brickT}),OAK=M({map:grainT,color:0x8a735c}),DOORW=M({map:grainT,color:0xd2bc9e}),BEAM=M({map:grainT,color:0x6a5444}),
+      SHUTS=[0x93a7ab,0x8d9a82,0x7d6a52,0x8f5a48].map(c=>M({map:grainT,color:new THREE.Color(c).multiplyScalar(1.5)})),GLASS=M({color:0x1b2328,roughness:.18,metalness:.35}),MORT=M({map:stoneT,color:0xcbb894}),POT=M({color:0xb0643f,roughness:.85}),POTD=M({color:0x8e5036}),
+      HEDGE=M({map:hedgeT,bumpMap:hedgeT,bumpScale:1.5}),CAB=M({color:0x6f8a5e,flatShading:true}),CABL=M({color:0x93a86a,flatShading:true}),LEEK=M({color:0x5d7c48}),GRAPE=M({color:0x4a2f4e,roughness:.5}),BLOOM=M({color:0xa92f24}),LAMPW=M({color:0xd9d2c0}),WATER=M({color:0x2a3230,roughness:.15});
+    const LEAVES=[],HB=new THREE.BoxGeometry(1,1,1,3,2,3),POTG=new THREE.LatheGeometry([[0,0],[.5,0],[.58,.12],[.78,.62],[.8,.84],[.94,.86],[.94,1],[.8,1],[.72,.9],[0,.88]].map(p=>new THREE.Vector2(p[0],p[1])),12);
+    {const p=HB.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=Math.sin(x*37+y*23+z*31)*.07,ed=(Math.abs(x)>.49)+(Math.abs(y)>.49)+(Math.abs(z)>.49)>1?.9:1;p.setXYZ(i,x*ed*(1+k),y*ed*(1+k*.6),z*ed*(1+k));}HB.computeVertexNormals();}
+    const cottage=([fx,fz],ry,n)=>{const g=grp(fx,fz,ry),fl=n%2?-1:1,L=cR(9.6,11.4),D=6.4,H=3.5,rh=cR(4,4.6),wing=n%4!==3,WL=WALLS[n%3===2?1:0],SHT=SHUTS[(n*3+1)%4],X=x=>x*fl,zf=-D/2,lv=[];
+      const leaf=(x,y,z,s,hue,lt)=>lv.push([x,y,z,s,hue,lt]);
+      const bx=(m,x,y,z,sx,sy,sz,rx,rY,rz,par=g)=>mk(par,BX,m,x,y,z,sx,sy,sz,rx,rY,rz);
+      // thatch: a lofted roof with a thick rounded eave, a slight sag, half hips at the ends
+      const roof=(par,L,D,rh,o={})=>{const d=D/2,prof=[[-(d+.62),-.5],[-(d+.72),-.24],[-(d+.5),.12],[-(d*.8),rh*.3],[-(d*.52),rh*.58],[-(d*.27),rh*.81],[-.34,rh*.97],[0,rh+.06]],full=[...prof,...prof.slice(0,-1).reverse().map(([z,y])=>[-z,y])];
+        const NX=18,xe=y=>L/2+.42-Math.max(0,(y-rh*.56)/(rh*.5))*(o.hip??1.35),wob=(u,y)=>Math.sin(u*7.3+y*2.1+n)*.045+Math.sin(u*17+y*5)*.025-(1-u*u)*.1*Math.max(0,y/rh);
+        const grid=(pts,dy,m,uvk)=>{const pos=[],uv=[],ix=[];let acc=0;pts.forEach(([z,y],j)=>{if(j)acc+=Math.hypot(z-pts[j-1][0],y-pts[j-1][1]);for(let k=0;k<=NX;k++){const u=k/NX*2-1,x=u*xe(y);pos.push(x,y+dy+wob(u,y),z);uv.push(...uvk(x,acc));}});
+          for(let j=0;j<pts.length-1;j++)for(let k=0;k<NX;k++){const a=j*(NX+1)+k,b=a+NX+1;ix.push(a,b,a+1,a+1,b,b+1);}const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.setIndex(ix);bg.computeVertexNormals();const me=new THREE.Mesh(bg,m);me.position.y=H;me.castShadow=me.receiveShadow=true;par.add(me);};
+        grid(full,0,THA,(x,a)=>[x*.3,a*.3]);grid(full.map(([z,y])=>[z*.94,y]),-.34,THA,(x,a)=>[x*.3,a*.3+.4]);
+        grid([[-(d*.3),rh*.8],[-.35,rh*.98],[0,rh+.08],[.35,rh*.98],[d*.3,rh*.8]].map(([z,y])=>[z*1.04,y]),.1,RDG,(x,a)=>[x*.42,1-a/(rh*.62+.3)*1.15]);
+        // the cut verges and the little hips closing each end
+        for(const s of[-1,1]){const pos=[],uv=[],quad=(a,b,c,e)=>{for(const p of[a,b,c,c,b,e]){pos.push(...p);uv.push(p[2]*.3,p[1]*.34);}};
+          for(let j=0;j<full.length-1;j++){const[z0,y0]=full[j],[z1,y1]=full[j+1],u=s;quad([s*xe(y0),y0+wob(u,y0),z0],[s*xe(y1),y1+wob(u,y1),z1],[s*xe(y0),y0-.34+wob(u,y0),z0*.94],[s*xe(y1),y1-.34+wob(u,y1),z1*.94]);}
+          const hp=prof.filter(p=>p[1]>=rh*.56);for(let j=0;j<hp.length-1;j++){const[z0,y0]=hp[j],[z1,y1]=hp[j+1];quad([s*xe(y0),y0-.05,z0],[s*xe(y0),y0-.05,-z0],[s*xe(y1),y1-.05,z1],[s*xe(y1),y1-.05,-z1]);}
+          const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));bg.computeVertexNormals();const me=new THREE.Mesh(bg,THA);me.position.y=H;me.castShadow=true;par.add(me);}};
+      const gable=(par,x,D,rh,m)=>{const d=D/2,s=new THREE.Shape();s.moveTo(-d,0);s.lineTo(d,0);s.lineTo(d*.8,rh*.27);s.lineTo(d*.45,rh*.62);s.lineTo(-d*.45,rh*.62);s.lineTo(-d*.8,rh*.27);const eg=new THREE.ExtrudeGeometry(s,{depth:.24,bevelEnabled:false});const u=eg.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*.16+.2,u.getY(i)*.28);
+        const me=new THREE.Mesh(eg,m);me.rotation.y=Math.PI/2;me.position.set(x-.12,H,0);me.castShadow=true;par.add(me);};
+      // a window: deep dark glass, timber frame and glazing bars, stone sill, oak lintel, and plank shutters with Z battens
+      const win=(par,x,y,z,w,h,sh=1)=>{const q=grp(0,0,0,par);q.position.set(x,y,z);const b=(m,x,y,z,sx,sy,sz,rz=0,rY=0,p=q)=>mk(p,BX,m,x,y,z,sx,sy,sz,0,rY,rz);
+        b(GLASS,0,0,-.02,w,h,.06);for(const s of[-1,1]){b(LAMPW,s*(w/2-.03),0,-.07,.07,h,.06);b(LAMPW,0,s*(h/2-.03),-.07,w,.07,.06);}b(LAMPW,0,0,-.075,.06,h,.05);for(const f of[-.17,.17])b(LAMPW,0,h*f,-.07,w,.035,.04);
+        for(const s of[-1,1])b(MORT,s*(w/2+.07),0,-.04,.13,h+.1,.12);b(MORT,0,-h/2-.1,-.12,w+.42,.15,.32);b(BEAM,0,h/2+.13,-.07,w+.5,.22,.2);
+        if(sh)for(const s of[-1,1]){const hg=grp(0,0,0,q);hg.position.set(s*(w/2+.15),0,-.14);hg.rotation.y=s*(cr()<.3?cR(.25,.8):cR(.02,.1));if(cr()<.1)hg.rotation.z=s*.12;
+          const sw=w/2+.04;for(let k=0;k<3;k++)b(SHT,s*(sw*(k+.5)/3),0,0,sw/3-.015,h+.08,.05,0,0,hg);for(const f of[-.33,.33])b(SHT,s*sw/2,h*f,-.04,sw-.04,.09,.04,0,0,hg);b(SHT,s*sw/2,0,-.04,.07,h*.72,.035,s*Math.atan2(sw*.8,h*.66),0,hg);for(const f of[-.33,.33])b(IRON,s*sw*.28,h*f,-.065,sw*.5,.035,.015,0,0,hg);}};
+      // body, stone footing and corner stones
+      bx(WL,0,H/2,0,L,H,D);bx(MORT,0,.24,0,L+.14,.52,D+.14);
+      for(const sx of[-1,1])for(const sz of[-1,1])for(let y=.65,k=0;y<H-.2;y+=.34,k++)bx(RK,sx*(L/2-(k%2?.2:.3)+.025),y,sz*(D/2+.012),k%2?.42:.62,.28,.07);
+      roof(g,L,D,rh);for(const s of[-1,1])gable(g,s*(L/2-.1),D,rh,WL);
+      for(let x=-L/2+.5;x<L/2-.3;x+=.62)bx(BEAM,x,H-.12,zf-.28,.12,.14,.62);   // rafter ends under the eave
+      // tall chimneys: a stone breast up the gable wall, a brick shaft, two corbel courses and clay pots
+      for(const s of[-1,1]){const cx=s*(L/2+.12),tall=s*fl<0?1.9:1.45,y1=H+rh*.42,y2=H+rh+tall;bx(ST,cx+s*.1,y1/2,.2,.66,y1,1.7);bx(ST,cx+s*.02,y1+.2,.2,.7,.44,1.35);bx(BRK,cx-s*.1,(y1+y2)/2+.15,.2,.72,y2-y1-.1,.92);
+        bx(BRK,cx-s*.1,y2-.34,.2,.84,.12,1.04);bx(MORT,cx-s*.1,y2+.13,.2,.9,.14,1.1);for(const q of[-.24,.24]){mk(g,POTG,q<0?POT:POTD,cx-s*.1,y2+.2,.2+q,.19,cR(.42,.62),.19);mk(g,CY,DARK,cx-s*.1,y2+.5,.2+q,.1,.02,.1);}}
+      // plank door with iron straps, oak frame, stone step
+      const dx=X(-.55);bx(DARK,dx,1.18,zf-.015,1.18,2.28,.05);for(let k=0;k<6;k++)bx(DOORW,dx-.455+k*.182,1.17,zf-.065,.168,2.2+(k%2)*.012,.06);for(const y of[.45,1.25,2]){bx(IRON,dx-.1,y,zf-.105,.86,.065,.02);for(let k=0;k<4;k++)mk(g,SP,IRON,dx-.4+k*.2,y,zf-.12,.025,.025,.02);}
+      mk(g,new THREE.TorusGeometry(.075,.018,6,12),IRON,dx+.32,1.12,zf-.12,1,1,1);for(const s of[-1,1])bx(BEAM,dx+s*.7,1.22,zf-.07,.2,2.44,.2);bx(BEAM,dx,2.5,zf-.08,1.82,.26,.24);bx(RK,dx,.09,zf-.42,1.8,.18,.8);bx(RK,dx,.04,zf-.95,1.35,.09,.45);
+      win(g,X(-2.75),1.72,zf,1.1,1.25);win(g,X(-L/2+.95),1.72,zf,.78,1.05,L>10.4?1:0);if(!wing){win(g,X(1.7),1.72,zf,1.1,1.25);win(g,X(3.7),1.72,zf,.9,1.15);}
+      for(const s of[-1,1]){const q=grp(0,0,s>0?Math.PI/2:-Math.PI/2,g);win(q,0,H+.95,-(L/2+.05)-.01,.62,.78,0);}   // gable windows
+      for(const x of[-2.8,.4,3]){const q=grp(0,0,Math.PI,g);win(q,x,1.7,-D/2,.85,1.05,x===.4?0:1);}   // the back
+      // the eyebrow dormer, the thatch swept up over it
+      {const ex=X(-2.7),ez=zf-.28,ey=H+.5;bx(WL,ex,ey,ez+.55,1.4,.92,1.5);win(g,ex,ey+.02,ez-.2,.76,.62,0);const hood=new THREE.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2),u=hood.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*3,u.getY(i)*.8);mk(g,hood,THA,ex,ey+.4,ez+.75,1.35,.68,1.35,.16,0,0);}
+      // the half-timbered wing, coming forward from one end under its own thatch
+      if(wing){const ww=3.9,wd=3.5,wx=X(L/2-ww/2+.25),wz=zf-wd/2+.45,wh=H-.1,q=grp(0,0,0,g);q.position.set(wx,0,wz);
+        bx(WL,0,wh/2,0,ww,wh,wd,0,0,0,q);bx(MORT,0,.3,0,ww+.14,.64,wd+.14,0,0,0,q);
+        const rq=grp(0,0,Math.PI/2,q);roof(rq,wd+.5,ww,rh*.72,{hip:.9});const gb=grp(0,0,Math.PI/2,q);gable(gb,wd/2-.1,ww,rh*.72,WL);
+        const face=(w,off,rY,front)=>{const f=grp(0,0,rY,q),z=-off-.035,b=(x,y,sx,sy,rz=0)=>mk(f,BX,BEAM,x,y,z+(rz?-.008:0),sx,sy,.1,0,0,rz);b(0,.68,w+.08,.2);b(0,wh-.08,w+.12,.22);b(0,1.45,w,.12);
+          for(let k=0;k<=4;k++){const x=-w/2+.09+k*(w-.18)/4;b(x,(wh+.6)/2,k%4?.13:.2,wh-.6);}
+          for(const s of[-1,1]){const sp=(w-.18)/4,x=s*(w/2-.09-sp/2);b(x,(1.45+wh)/2,.11,Math.hypot(sp,wh-1.55),s*Math.atan2(sp,wh-1.55));b(x,1.07,.1,Math.hypot(sp,.7),-s*Math.atan2(sp,.7));
+            if(front){for(let r=0;r<5;r++)mk(f,BX,BRK,s*sp*.5,.84+r*.12,-off-.012,sp*.82,.1,.03,0,0,r%2?.5:-.5);}}
+          if(front){win(f,0,2.2,-off,.9,.98);b(0,H+.12,w+.2,.2);b(0,H+rh*.3,w*.6,.14);b(0,H+rh*.24,.15,rh*.5);for(const s of[-1,1]){b(s*w*.24,H+rh*.2,.12,rh*.45,s*.62);b(s*w*.12,H+rh*.18,.11,rh*.38);}}};
+        face(ww,wd/2,0,1);face(wd,ww/2,Math.PI/2,0);face(wd,ww/2,-Math.PI/2,0);}
+      // the vine pergola beside the door: oak posts and beams, a twisted old stock, leaves and dark bunches
+      {const x0=-L/2-.1,x1=-1.55,z1=zf-2.5,y=2.62;for(const x of[x0,(x0+x1)/2,x1])bx(OAK,X(x),y/2,z1,.15,y,.15,0,0,cR(-.02,.02));bx(OAK,X((x0+x1)/2),y+.06,z1,x1-x0+.5,.14,.14);bx(OAK,X((x0+x1)/2),y+.06,zf-.1,x1-x0+.3,.12,.12);
+        for(let x=x0;x<=x1+.01;x+=(x1-x0)/6)bx(OAK,X(x),y+.17,zf-1.28,.08,.09,2.85);for(const z of[zf-.9,zf-1.75])bx(OAK,X((x0+x1)/2),y+.25,z,x1-x0+.4,.045,.045);
+        for(const[vx,lean]of[[x0+.12,.5],[x1-.1,-.45]]){let px=X(vx),py=0,pz=z1+.14;for(let k=0;k<7;k++){const nx=px+X(cR(-.1,.1)+(k>4?lean*.25:0)),ny=py+.41,nz=pz+cR(-.09,.09),ln=Math.hypot(nx-px,ny-py,nz-pz),s=mk(g,CY,WD,(px+nx)/2,(py+ny)/2,(pz+nz)/2,.085-k*.007,ln*1.08,.085-k*.007);s.quaternion.setFromUnitVectors(YAX,V.set(nx-px,ny-py,nz-pz).normalize());px=nx;py=ny;pz=nz;}}
+        for(let k=0;k<260;k++){const u=cr(),x=x0-.2+u*(x1-x0+.4),z=cr()<.4?z1+cR(-.2,.25):cR(z1,zf-.15),hang=z<z1+.3&&cr()<.4?cR(0,.55):0;if(Math.sin(x*3.1+z*2.3+n)<-.55)continue;leaf(X(x),y+cR(.18,.45)-hang,z,cR(.26,.46),cR(.2,.27),cR(.62,.92));}
+        for(let k=0;k<11;k++){const x=cR(x0+.2,x1-.2),z=cr()<.6?z1+cR(-.05,.1):cR(z1,zf-.4);for(let j=0;j<9;j++)mk(g,SP,GRAPE,X(x)+cR(-.07,.07)*(1-j/12),y-.02-j*.028,z+cR(-.05,.05),.045,.045,.045);}
+        bx(OAK,X(x0+1.5),.46,zf-.55,1.7,.09,.42);for(const s of[-.7,.7])bx(OAK,X(x0+1.5+s),.22,zf-.55,.12,.44,.36);}   // a bench against the wall
+      // terracotta pots, some with geraniums
+      const pot=(x,z,s,bloom)=>{mk(g,POTG,cr()<.5?POT:POTD,X(x),0,z,s*.34,s*.56,s*.34);for(let k=0;k<9;k++)leaf(X(x)+cR(-.2,.2)*s,s*(.62+cR(0,.26)),z+cR(-.2,.2)*s,s*cR(.2,.32),cR(.22,.3),cR(.6,.9));
+        if(bloom)for(let k=0;k<7;k++)mk(g,SP,BLOOM,X(x)+cR(-.24,.24)*s,s*(.8+cR(0,.18)),z+cR(-.24,.24)*s,.055*s,.05*s,.055*s);};
+      pot(.5,zf-.4,1.05,1);pot(1.05,zf-.45,.7,0);pot(-1.45,zf-.35,.8,1);pot(.78,zf-.95,.5,1);if(!wing){pot(2.7,zf-.42,.95,1);pot(4.5,zf-.5,1.15,0);}else pot(L/2-3.2,zf-3.5,.85,1);pot(-L/2+.2,zf-3,.9,0);
+      // the vegetable plot inside a clipped box hedge: cabbages, lettuces, leeks, beans up poles
+      {const pw=6.4,pd=3.8,cx=-2.6,cz=zf-5.6;bx(SOIL,X(cx),.05,cz,pw,.06,pd);const hed=(x,z,sx,sz)=>mk(g,HB,HEDGE,X(x),.27,z,sx,.5,sz);
+        for(const s of[-1,1]){for(let k=0;k<6;k++)hed(cx-pw/2+pw/12+k*pw/6,cz+s*pd/2,pw/6+.06,.38);for(let k=0;k<3;k++)hed(cx+s*pw/2,cz-pd/2+pd/6+k*pd/3,.38,pd/3-.04);}
+        for(const sx of[-1,1])for(const sz of[-1,1])mk(g,SP,HEDGE,X(cx+sx*pw/2),.45,cz+sz*pd/2,.32,.36,.32);
+        for(let k=0;k<8;k++){const x=cx-pw/2+.7+k*.52;mk(g,BLOB,CAB,X(x),.2,cz-1.15,.17,.15,.17,cR(0,3),cR(0,3),0);for(let j=0;j<5;j++){const a=j*1.26+cR(0,.5);mk(g,SP,CAB,X(x)+Math.cos(a)*.16,.13,cz-1.15+Math.sin(a)*.16,.13,.025,.09,0,-a,.35);}
+          mk(g,BLOB,CABL,X(x+.1),.14,cz-.4,.13,.09,.13,0,cR(0,3),0);for(let j=0;j<3;j++)mk(g,CN,LEEK,X(x)+cR(-.08,.08),.3,cz+.35+cR(-.06,.06),.045,cR(.42,.6),.045,cR(-.35,.35),0,cR(-.35,.35));}
+        for(let k=0;k<5;k++){const x=cx-pw/2+.9+k*1.05,z=cz+1.1;for(const s of[-1,1])mk(g,CY,OAK,X(x),.85,z+s*.17,.025,1.78,.025,-s*.2,0,0);for(let j=0;j<12;j++)leaf(X(x)+cR(-.15,.15),cR(.2,1.45),z+cR(-.2,.2),cR(.18,.28),cR(.23,.29),cR(.6,.9));}bx(OAK,X(cx),1.55,cz+1.1,pw-1.4,.035,.035);}
+      // the trodden path to the door, a water butt, split logs, and what is left of the garden wall
+      mk(g,BX,GRV,dx,.035,zf-4.6,1.25,.02,7.6);
+      {const x=X(-L/2-.95),z=-1.2;mk(g,CY,OAK,x,.55,z,.45,1.1,.45);for(const y of[.2,.9])mk(g,new THREE.TorusGeometry(.462,.022,5,16),IRON,x,y,z,1,1,1,Math.PI/2,0,0);mk(g,CY,WATER,x,1.1,z,.4,.02,.4);}
+      for(let r=0;r<4;r++)for(let k=0;k<7-r;k++){const o=mk(g,CY,WDL,X(-L/2-.75),.13+r*.21,.35+k*.25+r*.12,.12,cR(.75,.95),.12,0,0,Math.PI/2);o.position.x+=cR(-.05,.05);}
+      for(const[x0,x1,z]of[[-L/2-2.4,-L/2-.4,zf-8.6],[1.6,L/2+2,zf-8.6]])for(let x=x0;x<x1;x+=.42)for(let r=0;r<(cr()<.2?1:2);r++)mk(g,ROCK,RK,X(x)+cR(-.06,.06),.17+r*.27,z+cR(-.08,.08),.27,.17,.23,cR(-.2,.2),cR(0,3),cR(-.2,.2));
+      for(let k=0;k<70;k++){const s=cr()<.5?-1:1;leaf(X(s*(L/2+cR(-.1,.25))),cR(.1,.45),cR(zf,D/2),cR(.3,.55),cR(.2,.28),cR(.5,.8));}   // weeds along the walls
+      tree(fx+Math.sin(ry)*9+cR(-6,6),fz+Math.cos(ry)*9+cR(-6,6),cR(1.3,1.8),1);
+      g.updateMatrixWorld(true);for(const[x,y,z,s,hue,lt]of lv){V.set(x,y,z).applyMatrix4(g.matrixWorld);LEAVES.push([V.x,V.y,V.z,s,hue,lt]);}};
+    LMFARM.forEach(([x,z,r],n)=>cottage([x,z],r,n));
+    const leafIM=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5,1.5),std({map:leafTex,alphaTest:.45,side:THREE.DoubleSide,roughness:.9}),LEAVES.length);
+    LEAVES.forEach(([x,y,z,s,hue,lt],k)=>{E.set(cR(-1,1),cR(0,6.3),cR(-1,1));Q.setFromEuler(E);M4.compose(V.set(x,y,z),Q,S.setScalar(s));leafIM.setMatrixAt(k,M4);leafIM.setColorAt(k,C.setHSL(hue,.3,lt));});
+    leafIM.receiveShadow=true;EXTRA.push(leafIM);}
   // ---- farmhouses: cream plaster with brick round the windows and a slate roof; stone with blue shutters, a tiled L-wing and a gravel yard; and two further gone
   const farm=(s,v)=>{const g=grp(s.x,s.z,s.ry+cR(-.3,.3));
     if(v===0){const h=house(g,{L:12,D:7.5,fl:2,wall:PL1,roof:SL,shut:SHW,surr:BR,ruin:.35,chim:2,chm:BR});for(const x of[-3,3])mk(g,BX,SL,x,h.H+h.rh*.45,-2.1,.9,.8,.9);   // two skylights / dormers
@@ -614,7 +704,7 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
   ORC.forEach(([x,z,s,wild],k)=>{const y=groundAt(x,z),th=wild?1.9*s:1.25*s;M4.compose(V.set(x,y+th/2,z),Q.identity(),S.set(s*(wild?1.6:1),th,s*(wild?1.6:1)));trunkIM.setMatrixAt(k,M4);
     Q.setFromAxisAngle(YAX,cR(0,6));M4.compose(V.set(x,y+th+(wild?1.3:1)*s,z),Q,S.set((wild?1.9:1.6)*s,(wild?1.6:1.25)*s,(wild?1.9:1.6)*s));crownIM.setMatrixAt(k,M4);crownIM.setColorAt(k,C.setHSL(cR(.2,.28),cR(.28,.42),wild?cR(.14,.2):cR(.2,.28)));});
   const vineIM=new THREE.InstancedMesh(cyl(.5,.5,1,6).rotateX(Math.PI/2),M({map:vineT}),VIN.length);VIN.forEach(([x,z,ry],k)=>{Q.setFromAxisAngle(YAX,ry+Math.PI/2);M4.compose(V.set(x,groundAt(x,z)+.55,z),Q,S.set(.62,1.1,10));vineIM.setMatrixAt(k,M4);vineIM.setColorAt(k,C.setHSL(cR(.17,.24),cR(.25,.4),cR(.72,.86)));});
-  const ims=[trunkIM,crownIM,vineIM];crownIM.castShadow=true;scene.add(...ims);
+  const ims=[trunkIM,crownIM,vineIM,...EXTRA];crownIM.castShadow=true;scene.add(...ims);
   bakeStatic(scene.children.slice(k0),new Set());for(const im of ims){im.computeBoundingSphere();if(im.count>60)splitInstanced(im);}
 }
 let BALE=null;   // Le Mans straw bales: each instance kept by track point and side, so the ones the car hits can be knocked loose (baleKnock, baleTick)
@@ -8605,7 +8695,7 @@ function autopilot(n){let crashes=0,was=false,off=0,vmax=0;const pe=ents.find(e=
 signFlush();
 // batches of instanced pieces that are only placed when first needed (waves and the like) sat as one dark box at the world origin, in the road by the house: hide them until then
 scene.traverse(o=>{if(!o.isInstancedMesh||o.count<2)return;const e=o.instanceMatrix.array;for(let k=0;k<o.count*16;k++)if(e[k]!==(k%16%5?0:1))return;e.fill(0);for(let k=15;k<e.length;k+=16)e[k]=1;o.instanceMatrix.needsUpdate=true;});
-window.__test={GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
+window.__test={LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
   jumpTo:k=>jumpTo(JUMPS[k]?JUMPS[k][0]:k),JUMPS,
   goto:i=>{i=wrapI(i);PL.idx=i;PL.x=P[i].x-Nn[i].x*3;PL.z=P[i].z-Nn[i].z*3;PL.h=G.camH=yaw(i);PL.vx=Math.sin(PL.h)*30;PL.vz=Math.cos(PL.h)*30;resetVehicle(VS,hero.M.dyn,30);ents.find(e=>e.player).s=i*SEG;first=true;},
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
