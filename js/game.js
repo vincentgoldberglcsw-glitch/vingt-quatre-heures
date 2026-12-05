@@ -6257,7 +6257,7 @@ function rageMan(){const g=new THREE.Group(),m=(c,r=.8)=>std({color:c,roughness:
   ball(.15,skin,.032,-.005,0,hd,1,1.12,.96);mesh(new THREE.SphereGeometry(.172,16,8,0,6.2832,0,1.35),cap,-.012,.062,0,hd).scale.set(1.04,1,1);mesh(new THREE.BoxGeometry(.15,.022,.2),cap,.19,.105,0,hd).rotation.z=.12;
   for(const s of[-1,1]){ball(.021,white,.163,.025,s*.055,hd,.7,.75,1);ball(.011,dark,.178,.025,s*.052,hd);const b=mesh(new THREE.BoxGeometry(.035,.024,.085),hair,.172,.064,s*.058,hd);b.rotation.x=-s*.42;ball(.033,skin,-.015,-.005,s*.153,hd,.8,1.25,.5);}
   limb([.17,.02,0],[.215,-.045,0],.017,.03,skin,hd);ball(.043,dark,.162,-.108,0,hd,.6,.95,1.15);limb([.19,-.065,-.062],[.19,-.065,.062],.018,.018,hair,hd);
-  const arm=new THREE.Group();arm.position.set(.13,.56,-.27);g.add(arm);limb([0,0,0],[.27,.04,-.16],.092,.074,shirt,arm);limb([.27,.04,-.16],[.36,.38,-.14],.068,.045,skin,arm);ball(.075,skin,.37,.45,-.14,arm,.95,1.05,1);for(let k=0;k<4;k++)ball(.024,skin,.425,.48-k*.035,-.14,arm);g.arm=arm;
+  const arm=new THREE.Group();arm.position.set(.13,.56,-.27);g.add(arm);limb([0,0,0],[.27,.04,-.16],.092,.074,shirt,arm);limb([.27,.04,-.16],[.36,.38,-.14],.068,.045,skin,arm);const fist=new THREE.Group();fist.position.set(.4,.72,-.14);fist.scale.setScalar(5);arm.add(fist);ball(.075,skin,0,0,0,fist,.95,1.05,1);for(let k=0;k<4;k++)ball(.024,skin,.055,.03-k*.035,0,fist);   /* owner 2026-12-05: the fist 5x bigger still */g.arm=arm;
   limb([.13,.56,.27],[.12,.14,.4],.092,.072,shirt);limb([.12,.14,.4],[.06,.1,.08],.068,.043,skin);ball(.062,skin,.06,.1,.04,g,1,.7,1.15);
   return g;}
 function rageStart(t,sd){if(t.rage!=null||t.sk||t.fall)return;if(!RAGE.g)RAGE.g=rageMan();
