@@ -399,7 +399,7 @@ export function makeStudio(renderer, swFace, makeCars) {
     renderer.shadowMap.autoUpdate = sh;
   }
   return {
-    prepare() { W(); },
+    prepare() { E(); W(); K(); F(); N(); },
     // for the other sets: the studio's reflections, and its lens
     env() { ready(); return env; }, shoot,
     eyes(grade, v, u, t, push) { shoot(E().frame(v, u, t, asp()), grade, push); },

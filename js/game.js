@@ -3038,8 +3038,7 @@ function livery(o,M,res){const ky=4.4/M.CL;
   return new THREE.MeshPhysicalMaterial({map,bumpMap:bump,bumpScale:2.5,emissiveMap:emis,emissive:o.bare?0xffcf78:0xffe6b0,emissiveIntensity:M.lamp==='none'?0:5,roughness:o.patina?.78:o.bare?.3:DRIVE?.34:.46,metalness:o.bare?.3:.05,clearcoat:o.patina?.05:DRIVE?.8:.45,clearcoatRoughness:DRIVE?.2:.42,side:THREE.DoubleSide});
 }
 const hubTex=canvas(256,256,(g)=>{g.clearRect(0,0,256,256);g.fillStyle='#111';g.beginPath();g.arc(128,128,127,0,7);g.arc(128,128,78,0,7,true);g.fill();
-  g.strokeStyle='#1d1d1d';g.lineWidth=2;for(const r of[120,112,86]){g.beginPath();g.arc(128,128,r,0,7);g.stroke();}
-  g.fillStyle='#d8cf9e';g.font='700 17px Arial';g.textAlign='center';g.textBaseline='middle';const txt='GRAND PRIX  ·  COURSE  ·  GRAND PRIX  ·  COURSE  ·  ';for(let i=0;i<txt.length;i++){const a=i/txt.length*6.283;g.save();g.translate(128+Math.cos(a)*100,128+Math.sin(a)*100);g.rotate(a+Math.PI/2);g.fillText(txt[i],0,0);g.restore();}});
+  g.strokeStyle='#1d1d1d';g.lineWidth=2;for(const r of[120,112,86]){g.beginPath();g.arc(128,128,r,0,7);g.stroke();}});
 const tyreMat=std({color:0x131313,roughness:.92}),rimSilver=std({color:0xa9a48f,roughness:.35,metalness:.85}),rimDark=std({color:0x2a2a28,roughness:.6,metalness:.5});
 const wallMat=std({map:hubTex,transparent:true,roughness:.9,polygonOffset:true,polygonOffsetFactor:-2});
 const P2=(r,y)=>new THREE.Vector2(r,y);
@@ -8920,10 +8919,9 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
 let INTRO=null;
 function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startIntro(true)))return;   // every race: the opening film from the storyboard (Space skips), then on to the grid
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();hero.visible=true;
-  // the heartbeat cuts follow part C of the storyboard, panel by panel, with the clock running down between rounds
-  const round=['C2','C3','C5','C6','C7','C8','vclock'],order=[...round,...round,'C5','C6','C7','C8','vclock','C6','C7','C8','C5','C8','C6','C8','vclock','C5','C7','C8','C6','C8','C5','C8'],seen_={};
+  const order=['vclock','eyes','noses','tricolor','clock','eyes','noses','vclock','wheel','eyes','tricolor','clock','noses','eyes','vclock','tach','eyes','noses','clock','tricolor','eyes','vclock','noses','eyes','clock','car','eyes','vclock','noses','eyes','clock','tricolor','eyes','noses','eyes','clock'],seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
-  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const id=order[n%order.length],k=seen_[id]=(seen_[id]??-1)+1,ty=id[0]==='C'?'board':id;shots.push({type:ty,id,t0:t,d,v:n,k,fl:id==='C3'||(n>9&&n%4===1)});t+=d;n++;}
+  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.4,v:0});t+=3.4;shots.push({type:'clock',t0:t,d:1.15,v:99});t+=1.15;
   INTRO={shots,T:t,i:-1,sw:5.5};G.state='intro';G.t=0;}
 function beginRace(){INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
@@ -8935,12 +8933,10 @@ function introTick(rdt){const I=INTRO;if(!I.hold)G.t+=rdt;if(G.t>=I.T){beginRace
   if(s.type==='run')runStart(clamp((G.t-s.t0)/(s.d-.15),0,1),rdt);else if(s.type==='sweep')runStart(0,rdt,true);else if(runners[0].visible)runners.forEach(r=>{r.visible=false;});
   if(FILM&&s.type!=='board')FILM.unboard();
   return s;}
-const MACRO={board:1,clock:1,vclock:1};
+const MACRO={eyes:1,clock:1,vclock:1,tricolor:1,noses:1};
 function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms,S=FILM.studio,M=FILM.studioGrade,a=G.t-(INTRO.lb??-9),push=.085*(a<.05?a/.05:Math.exp(-(a-.05)*6.5))+.045*u,k=s.k||0;   // a jolt in on every heartbeat
-  const flash=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
-  if(s.type==='board'){FILM.board(s.id,clamp(.2+(s.k%3)*.22+u*.3,0,1),G.t,Math.min(.05,Math.max(0,G.t-(INTRO.pt??G.t))),tm,push,flash);INTRO.pt=G.t;return;}
-  g.time.value=tm;g.fade.value=1;g.flash.value=flash;
-  if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
+  g.time.value=tm;g.fade.value=1;g.flash.value=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
+  if(s.type==='eyes')S.eyes(M,k,.25+u*.2+(k%3)*.2,G.t,push);else if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else if(s.type==='tricolor')S.flag(M,k%2,u,G.t,push);else if(s.type==='noses')S.noses(M,k%3,u,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
     case'sweep':{const e=sst(u,0,1);at(S0+16-e*46,1.55,lerp(1.2,3.4,e),camera.position);at(S0-24-e*40,RW+2.5,1.4,look);camera.fov=42;break;}   // a slow track along the grid at eye height
