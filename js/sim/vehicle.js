@@ -52,6 +52,7 @@ const SPEC = {
   lm250:  { m: 920,  hp: 320, cla: 0.35, wf: 0.43, mu: 1.40, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
   m1:     { m: 1420, hp: 277, cla: 0.18, wf: 0.44, mu: 1.12, h: 0.47 },
   t87:    { m: 1250, hp: 640, cla: 1.35, wf: 0.48, mu: 1.42, h: 0.37, aeroF: 0.40, smooth: 1 },   // Tatra T87, tuned far past the factory's 75 bhp: huge power, planted, and set up to be calm - never the tail-happy original
+  e24:    { m: 1380, hp: 680, cla: 1.30, wf: 0.50, mu: 1.42, h: 0.40, aeroF: 0.42, smooth: 1 },   // BMW 6-series coupe, tuned far past the showroom car: very powerful, planted and calm
   p904:   { m: 760,  hp: 180, cla: 0.10, wf: 0.44, mu: 1.12, h: 0.44 },
   ghibli: { m: 1650, hp: 330, cla: 0.05, wf: 0.52, mu: 1.08, h: 0.52 },
   bb:     { m: 1580, hp: 360, cla: 0.12, wf: 0.43, mu: 1.12, h: 0.47 },
