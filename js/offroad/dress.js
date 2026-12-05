@@ -6,12 +6,16 @@ import {baseMats, DETAIL} from './kit.js';
 import {build as m1} from './m1.js';
 import {build as sherp} from './sherp.js';
 import {build as lm002} from './lm002.js';
+import {build as f400} from './f400.js';
+import {build as b507} from './b507.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 export const OFFROAD = {
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
+  f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
+  b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
 };
 
 const IDENT = new THREE.Matrix4();
@@ -64,5 +68,5 @@ export function dressOffroad(key, o, env) {
   let inside = false;
   return {root, wheels, tail, lamp: def.lamp, cockpit: P.cockpit,
     // each frame: clear glass from the driver's seat, and the steering wheel turns
-    view(cock, turn) { if (cock !== inside) { inside = cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
+    view(cock, turn) { if (cock !== inside) { inside = cock; glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
 }

@@ -189,12 +189,13 @@ export function build(M, {paint = 'navy'} = {}) {
   box(1.28, .04, .9, M.trim, 0, .36, -.23); box(1.02, .04, .3, M.trim, 0, .36, -.8); box(1.02, .5, .05, hide, 0, .61, -.93);
   box(1.28, .12, .2, body, 0, .79, .07, .05); box(1.26, .06, .06, hide, 0, .855, -.01, .028);
   for (const [x, r] of [[.38, .062], [.22, .045]]) { add(new THREE.CircleGeometry(r, 32), M.dark, x, .79, -.033).rotation.y = PI; torus(r + .002, .005, chr, x, .79, -.034); line([[x, .79, -.037], [x - r * .55, .79 + r * .5, -.037]], .003, ivory); }
-  { const w = new THREE.Group(); w.position.set(.34, .83, -.17); w.rotation.x = .38; K.root.add(w); torus(.19, .0125, ivory, 0, 0, 0, 'z', w, 72); torus(.12, .006, chr, 0, 0, -.018, 'z', w, 64); for (const a of [-.15, PI + .15]) tube([[0, 0, .01], [Math.cos(a) * .187, Math.sin(a) * .187, 0]], .012, ivory, {par: w}); cyl(.042, .048, .04, ivory, 0, 0, -.01, 'z', 32, w); add(new THREE.CircleGeometry(.021, 28), roundel(), 0, 0, -.032, w).rotation.y = PI; tube([[0, 0, .02], [0, 0, .24]], .019, M.black, {par: w}); }
+  const helm = new THREE.Group(); { const w = helm; w.position.set(.34, .83, -.17); w.rotation.x = .38; K.root.add(w); torus(.19, .0125, ivory, 0, 0, 0, 'z', w, 72); torus(.12, .006, chr, 0, 0, -.018, 'z', w, 64); for (const a of [-.15, PI + .15]) tube([[0, 0, .01], [Math.cos(a) * .187, Math.sin(a) * .187, 0]], .012, ivory, {par: w}); cyl(.042, .048, .04, ivory, 0, 0, -.01, 'z', 32, w); add(new THREE.CircleGeometry(.021, 28), roundel(), 0, 0, -.032, w).rotation.y = PI; tube([[0, 0, .02], [0, 0, .24]], .019, M.black, {par: w}); }
   box(.17, .15, .8, hide, 0, .45, -.4, .05); cyl(.009, .009, .15, chr, 0, .59, -.22); add(new THREE.SphereGeometry(.024, 18, 12), ivory, 0, .675, -.22);
   for (const x of [-.34, .34]) { box(.45, .13, .46, hide, x, .46, -.5, .06); const b = new THREE.Group(); b.position.set(x, .72, -.76); b.rotation.x = -.2; K.root.add(b); box(.44, .44, .1, hide, 0, 0, 0, .05, b); for (let k = -3; k <= 3; k++) tube([[k * .047, -.18, .052], [k * .047, .17, .052]], .011, hide, {par: b}); }
   // under the car: tank, silencer, gearbox and the front axle
   box(.8, .18, .36, M.iron, 0, .4, -1.72, .07); cyl(.07, .07, .7, M.iron, -.3, .25, -.3, 'z'); box(.3, .16, .5, M.iron, 0, .3, .5, .06); cyl(.025, .025, 1.3, M.iron, 0, .31, ZF, 'x');
   const w = wheel(M, K, painted ? body : phys({color: 0xd5d8d6, metalness: .9, roughness: .18, clearcoat: .6}));
-  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, .708], [ZR, .7]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
-  return {root: K.root, name: 'BMW 507', sub: '1957 ' + (open ? 'roadster' : 'with its hardtop') + ' · from your photos · ' + paint, length: 4.5, height: 1.3, centre: .55, road: true};
+  const wheels = [];
+  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, .708], [ZR, .7]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.34, 1.13, -.55], fov: 70}, name: 'BMW 507', sub: '1957 ' + (open ? 'roadster' : 'with its hardtop') + ' · from your photos · ' + paint, length: 4.5, height: 1.3, centre: .55, road: true};
 }

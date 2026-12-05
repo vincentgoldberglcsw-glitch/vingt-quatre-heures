@@ -160,7 +160,7 @@ export function build(M, {paint = 'navy'} = {}) {
   const dial = (x, y, r, z) => { add(new THREE.CircleGeometry(r, 32), M.dark, x, y, z).rotation.y = PI; torus(r + .002, .0045, chr, x, y, z - .001); line([[x, y, z - .004], [x - r * .5, y + r * .55, z - .004]], .0024, M.lens); for (let k = 0; k < 9; k++) { const a = -.5 + k * .52; line([[x + Math.cos(a) * r * .75, y + Math.sin(a) * r * .75, z - .003], [x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92, z - .003]], .0015, M.lens); } };
   dial(.45, .84, .07, .117); dial(.24, .84, .07, .117);
   for (const [x, y] of [[.07, .82], [-.02, .82], [-.11, .82], [.025, .74], [-.065, .74]]) dial(x, y, .033, .117);
-  { const w = new THREE.Group(); w.position.set(.35, .855, -.06); w.rotation.x = .36; K.root.add(w); torus(.185, .0165, wood, 0, 0, 0, 'z', w, 80); torus(.168, .004, M.alloy, 0, 0, .006, 'z', w, 64);
+  const helm = new THREE.Group(); { const w = helm; w.position.set(.35, .855, -.06); w.rotation.x = .36; K.root.add(w); torus(.185, .0165, wood, 0, 0, 0, 'z', w, 80); torus(.168, .004, M.alloy, 0, 0, .006, 'z', w, 64);
     for (const a of [.06, PI - .06, -PI / 2]) { const s = box(.15, .026, .007, M.alloy, Math.cos(a) * .098, Math.sin(a) * .098, .005, .003, w); s.rotation.z = a; }
     cyl(.05, .056, .03, M.alloy, 0, 0, .008, 'z', 32, w); label(.066, .066, (g, W2) => { g.fillStyle = '#f2cf1e'; g.beginPath(); g.arc(W2 / 2, W2 / 2, W2 / 2, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = `900 ${W2 * .78}px "Segoe UI Symbol",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♞', W2 / 2, W2 * .52); }, 0, 0, -.009, {ry: PI, px: 256, par: w}); tube([[0, 0, .025], [0, 0, .24]], .019, M.black, {par: w}); }
   box(.2, .22, .85, hide, 0, .49, -.28, .06); box(.075, .05, .12, M.alloy, 0, .62, -.42, .014); tube([[0, .6, -.05], [.015, .76, -.14]], .008, chr); add(new THREE.SphereGeometry(.025, 18, 12), wood, .015, .775, -.147);
@@ -169,7 +169,8 @@ export function build(M, {paint = 'navy'} = {}) {
   cyl(.03, .03, 1.2, M.iron, 0, .31, ZF, 'x'); cyl(.045, .045, 1.2, M.iron, 0, TR, ZR, 'x'); for (const x of [-.3, .3]) cyl(.07, .07, .7, M.iron, x, .28, -.5, 'z');
   { const y = topY(-.14, 0); tube([[0, y - .005, -.14], [0, y - .055, -.15]], .005, chr); box(.16, .05, .025, chr, 0, y - .075, -.155, .018); }
   const w = wheel(M, K);
-  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, .712], [ZR, .712]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
-  return {root: K.root, name: 'Ferrari 400 Superamerica', sub: '1962 coupé aerodinamico · from your photos · ' + paint, length: 4.65, height: 1.35, centre: .55, road: true,
-    cockpit: {eye: [.2, 1.17, -.66], look: [.14, .8, .1], fov: 66}};
+  const wheels = [];
+  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, .712], [ZR, .712]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  return {root: K.root, wheels, steer: helm, name: 'Ferrari 400 Superamerica', sub: '1962 coupé aerodinamico · from your photos · ' + paint, length: 4.65, height: 1.35, centre: .55, road: true,
+    cockpit: {eye: [.34, 1.15, -.52], fov: 70}};
 }
