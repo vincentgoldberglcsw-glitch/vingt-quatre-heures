@@ -3,7 +3,7 @@
 // Right thumb: the GAS and BRAKE pedals. Small buttons along the top: camera, reverse (hold), back on the road, weather, pause, menu.
 // Everything except steering is sent to the game as the same key presses the keyboard makes, so the game handles it exactly as before;
 // steering goes through window.TOUCH, which readInput() in game.js reads like an analogue gamepad stick.
-// On the menus, the option rows become tappable (left half / right half = the two arrow keys), and so do START and RACE AGAIN.
+// On the menus, the option rows become tappable (left half / right half = the two arrow keys), START and RACE AGAIN are handled in startbtn.js.
 (() => {
   const T = window.TOUCH = { active: false, st: 0 };
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -73,8 +73,6 @@
       o.addEventListener('click', e => { const r = o.getBoundingClientRect(); tap(e.clientX < r.left + r.width / 2 ? pair[0] : pair[1]); });
     }
     const k = document.querySelector('#title .keys'); if (k) k.addEventListener('click', () => tap('Escape'));
-    const rg = document.querySelector('#res .go'); if (rg) rg.addEventListener('click', () => tap('Enter'));
-    const g = document.querySelector('#title .go'); if (g) g.addEventListener('click', () => { if (window.VQH && window.VQH.drive) tap('Enter'); });   // Le Mans already starts on a click
   }
 
   function tick() {

@@ -27,7 +27,7 @@ export function makeFilm(c) {
 
   // ---------------------------------------------------------------- the cast
   let cars = null, extras = [], P = null, SET = null;
-  const ROAD = 2840, BRIDGE = 215 * c.SEG, GRID = BRIDGE - 62, PITS = 118 * c.SEG;
+  const ROAD = 2840, BRIDGE = 345 * c.SEG, GRID = BRIDGE - 62, PITS = 118 * c.SEG;
   const A1 = ROAD + 20, A2 = ROAD + 200, A7 = ROAD + 420, A8 = ROAD + 640, WRECK = BRIDGE + 150;
   // which sign of lat is the driver's left
   const LEFT = (() => { at(PITS, 0, 0, V); at(PITS, 1, 0, W); const n = W.clone().sub(V); at(PITS + 2, 0, 0, W); const f = W.sub(V); return Math.sign(n.x * f.z - n.z * f.x) || 1; })();
