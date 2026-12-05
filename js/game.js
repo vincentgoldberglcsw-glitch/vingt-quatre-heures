@@ -8920,23 +8920,27 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
 let INTRO=null;
 function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startIntro(true)))return;   // every race: the opening film from the storyboard (Space skips), then on to the grid
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();hero.visible=true;
-  const order=['vclock','eyes','noses','tricolor','clock','eyes','noses','vclock','wheel','eyes','tricolor','clock','noses','eyes','vclock','tach','eyes','noses','clock','tricolor','eyes','vclock','noses','eyes','clock','car','eyes','vclock','noses','eyes','clock','tricolor','eyes','noses','eyes','clock'],seen_={};
+  // the heartbeat cuts follow part C of the storyboard, panel by panel, with the clock running down between rounds
+  const round=['C2','C3','C5','C6','C7','C8','vclock'],order=[...round,...round,'C5','C6','C7','C8','vclock','C6','C7','C8','C5','C8','C6','C8','vclock','C5','C7','C8','C6','C8','C5','C8'],seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
-  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
+  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const id=order[n%order.length],k=seen_[id]=(seen_[id]??-1)+1,ty=id[0]==='C'?'board':id;shots.push({type:ty,id,t0:t,d,v:n,k,fl:id==='C3'||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.4,v:0});t+=3.4;shots.push({type:'clock',t0:t,d:1.15,v:99});t+=1.15;
   INTRO={shots,T:t,i:-1,sw:5.5};G.state='intro';G.t=0;}
-function beginRace(){INTRO=null;ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
+function beginRace(){INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
   if(G.smkA==null)G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
 function introTick(rdt){const I=INTRO;if(!I.hold)G.t+=rdt;if(G.t>=I.T){beginRace();return null;}
   let i=Math.max(I.i,0);while(i+1<I.shots.length&&I.shots[i+1].t0<=G.t)i++;const s=I.shots[i];
   if(i!==I.i){I.i=i;if((s.type==='clock'||s.type==='vclock')&&s.v!==99)sfxTick();}
   const quiet=I.T-1.15,sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.lb=G.t;I.nb=G.t+lerp(.9,.27,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead: a second of silence before the engines
   if(s.type==='run')runStart(clamp((G.t-s.t0)/(s.d-.15),0,1),rdt);else if(s.type==='sweep')runStart(0,rdt,true);else if(runners[0].visible)runners.forEach(r=>{r.visible=false;});
+  if(FILM&&s.type!=='board')FILM.unboard();
   return s;}
-const MACRO={eyes:1,clock:1,vclock:1,tricolor:1,noses:1};
+const MACRO={board:1,clock:1,vclock:1};
 function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms,S=FILM.studio,M=FILM.studioGrade,a=G.t-(INTRO.lb??-9),push=.085*(a<.05?a/.05:Math.exp(-(a-.05)*6.5))+.045*u,k=s.k||0;   // a jolt in on every heartbeat
-  g.time.value=tm;g.fade.value=1;g.flash.value=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
-  if(s.type==='eyes')S.eyes(M,k,.25+u*.2+(k%3)*.2,G.t,push);else if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else if(s.type==='tricolor')S.flag(M,k%2,u,G.t,push);else if(s.type==='noses')S.noses(M,k%3,u,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
+  const flash=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
+  if(s.type==='board'){FILM.board(s.id,clamp(.2+(s.k%3)*.22+u*.3,0,1),G.t,Math.min(.05,Math.max(0,G.t-(INTRO.pt??G.t))),tm,push,flash);INTRO.pt=G.t;return;}
+  g.time.value=tm;g.fade.value=1;g.flash.value=flash;
+  if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
     case'sweep':{const e=sst(u,0,1);at(S0+16-e*46,1.55,lerp(1.2,3.4,e),camera.position);at(S0-24-e*40,RW+2.5,1.4,look);camera.fov=42;break;}   // a slow track along the grid at eye height
@@ -8956,7 +8960,7 @@ function sfxRoar(){if(!AC)return;const t=AC.currentTime;FLD.at=t;hit(t,6.5,1.4,4
 function sfxCheer(){if(!AC)return;const t=AC.currentTime;hit(t,4.5,.5,1400,'bandpass',master);hit(t+.2,4,.35,2600,'bandpass',master);}
 function sfxTick(){if(!AC)return;const t=AC.currentTime;tone('square',2100,t,.018,.14,master);hit(t,.02,.12,5000,'highpass',master);}
 
-const FILM=DRIVE?null:makeFilm({scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
+const FILM=DRIVE?null:makeFilm({shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}},scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
   weather:n=>{G.weather=n;updateWeather(5);envT=-99;},
   clearFx:()=>{for(const p of parts)p.life=0;updateParts(0);},
   flagman:v=>{if(flagman)flagman.visible=v;},

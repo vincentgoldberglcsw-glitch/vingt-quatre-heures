@@ -86,9 +86,11 @@ function wheel(M, K, accent, half) {
 
 export function build(M, {paint = 'blue'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
-  const ACC = {blue: [0x0b6fd6, '#0b6fd6'], red: [0xe23c14, '#e23c14'], black: [0x101112, '#121314']};
+  const ACC = {blue: [0x0b6fd6, '#0b6fd6'], red: [0xe23c14, '#e23c14'], black: [0x101112, '#121314'], slate: [0x2b2e33, '#c9cdd0'], bleu: [0x2b2e33, '#d8d4c8']};
+  // slate and bleu are the film's plain cars (the storyboard's 911): no side band, no ducktail
+  const plain = paint === 'slate' || paint === 'bleu', tint = paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : 0xfbf9f1;
   if (!ACC[paint]) paint = 'blue';
-  const [accent, css] = ACC[paint], body = phys({color: 0xfbf9f1, roughness: .26, metalness: 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.15, emissive: 0xfbf9f1, emissiveIntensity: .075}),
+  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.15, emissive: tint, emissiveIntensity: plain ? 0 : .075}),
     rubber = phys({color: 0x101112, roughness: .5, clearcoat: .4}), glass = M.glass, chr = M.chrome;
   const S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x38505a); glass.opacity = .46;
@@ -115,7 +117,7 @@ export function build(M, {paint = 'blue'} = {}) {
     tube(run(ZF - .41, ZR + .41, 30).map(z => [sd * (sideX(z, .283) + .002), .283, z]), .0105, M.alloy, {bend: .02});
     tube(run(ZF - .42, ZR + .42, 20).map(z => [sd * (W(z) - .085), .222, z]), .03, rubber, {bend: .02});
     // the side band with the name cut out of it
-    { const a = ZF - .385, b = ZR + .385;
+    if (!plain) { const a = ZF - .385, b = ZR + .385;
       decal(K, (u, v) => { const z = sd > 0 ? a + (b - a) * u : b + (a - b) * u, y = .335 + v * .2; return [sd * (sideX(z, y) + .0045), y, z]; }, a - b, .2, (g, w, h) => {
         g.fillStyle = css; g.fillRect(0, h * .43, w, h * .46);
         const s = signature(g, w * .13, h * .06, w * .74, h * .75), pen = (c, t) => { g.strokeStyle = c; g.lineWidth = h * t; g.stroke(s); };
@@ -171,7 +173,8 @@ export function build(M, {paint = 'blue'} = {}) {
   box(.62, .17, .03, body, 0, .49, tailZ(0, .49) - .035, .012);
   box(1.1, .07, .2, M.dark, 0, .32, -1.86, .025);
   // ducktail: a lip drawn up off the engine lid, with its own black edge underneath
-  { const half = [[-1.615, 0], [-1.72, .02], [-1.83, .072], [-1.93, .14], [-2.0, .172], [-2.025, .15], [-2.02, .09], [-1.995, .015], [-1.975, -.03]];
+  if (paint === 'bleu') { const o = phys({color: 0xe0612a, roughness: .28, clearcoat: 1}); for (const [a, b] of [[-.65, .16], [.72, 2.0]]) sheet(run(a, b, 44).map(z => run(-.09, .09, 6).map(x => [x, topY(z, x) + .005, z])), o); }
+  if (!plain) { const half = [[-1.615, 0], [-1.72, .02], [-1.83, .072], [-1.93, .14], [-2.0, .172], [-2.025, .15], [-2.02, .09], [-1.995, .015], [-1.975, -.03]];
     const rows = half.map(([z, lift], i) => run(-1, 1, 40).map(u => { const edge = Math.abs(u) ** 6, hw = i < 5 ? .5 + .12 * Math.min(1, (-1.615 - z) / .39) : .62 - (i - 5) * .008, x = u * hw, zz = z + edge * .07, base = topY(Math.max(TAIL, zz), x), flat = Y9(Math.max(TAIL, z));
       return [x, i < 1 ? base + .002 : base + (flat - base) * .45 * (1 - edge) + lift * (1 - edge * .45), zz]; }));
     sheet(rows, body);
@@ -195,7 +198,7 @@ export function build(M, {paint = 'blue'} = {}) {
   // exhaust, left side
   cyl(.042, .042, .2, chr, .5, .285, -1.96, 'z'); add(new THREE.CircleGeometry(.035, 24), M.dark, .5, .285, -2.062).rotation.y = PI; cyl(.1, .1, .75, M.iron, 0, .34, -1.74, 'x');
   const plate = t => (g, w, h) => { g.fillStyle = '#101112'; g.beginPath(); g.roundRect(0, 0, w, h, 12); g.fill(); g.strokeStyle = '#e8e8e2'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#eceae2'; g.font = '700 78px "Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 4, w * .86); };
-  label(.4, .09, plate('S · VQ 273'), 0, .49, tailZ(0, .49) - .054, {ry: PI});
+  label(.4, .09, plate(plain ? 'S – W 3795' : 'S · VQ 273'), 0, .49, tailZ(0, .49) - .054, {ry: PI});
   // cabin: black dash with five dials, deep three-spoke wheel, bucket seats
   const cloth = phys({color: 0x222325, roughness: .95, map: grain('#cfcfcf', ['rgba(255,255,255,.4)', 'rgba(40,40,40,.4)'], 6000, 1.6, {repeat: [3, 3]})});
   box(1.3, .04, 1.05, M.trim, 0, .37, .08); box(1.04, .04, .4, M.trim, 0, .37, -.55); box(1.04, .5, .05, M.trim, 0, .64, -.74);
@@ -205,7 +208,7 @@ export function build(M, {paint = 'blue'} = {}) {
   box(.17, .13, .85, M.trim, 0, .45, -.05, .05); cyl(.009, .009, .17, M.black, 0, .57, .05); add(new THREE.SphereGeometry(.026, 18, 12), M.black, 0, .665, .05);
   for (const x of [-.33, .33]) { box(.46, .12, .46, cloth, x, .47, -.16, .06); const b = new THREE.Group(); b.position.set(x, .76, -.44); b.rotation.x = -.22; K.root.add(b); box(.36, .52, .09, cloth, 0, 0, 0, .045, b); for (const s of [-1, 1]) box(.085, .48, .14, M.trim, s * .2, -.01, .025, .042, b); box(.22, .15, .08, M.trim, 0, .33, -.02, .035, b); }
   cyl(.025, .025, 1.2, M.iron, 0, .3, ZF, 'x'); box(.5, .22, .6, M.iron, 0, .38, -1.35, .08);
-  const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, .11);
-  for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
-  return {root: K.root, name: 'Porsche 911 Carrera RS 2.7', sub: '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: 4.35, height: 1.35, centre: .55, road: true};
+  const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, .11), wheels = [];
+  for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
+  return {root: K.root, wheels, cockpit: null, name: 'Porsche 911 Carrera RS 2.7', sub: '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: 4.35, height: 1.35, centre: .55, road: true};
 }
