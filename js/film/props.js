@@ -35,12 +35,12 @@ export function driver(o = {}) {
 let PUFF = null;
 function puffTex() {
   if (PUFF) return PUFF; const r = seeded(91);
-  return PUFF = canvasTex(256, 256, g => { for (let i = 0; i < 90; i++) { const a = r() * 6.3, q = Math.sqrt(r()) * 76, x = 128 + Math.cos(a) * q, y = 128 + Math.sin(a) * q, s = 16 + r() * 36, l = 150 + r() * 105 | 0, k = g.createRadialGradient(x, y, 0, x, y, s); k.addColorStop(0, `rgba(${l},${l},${l},.34)`); k.addColorStop(1, `rgba(${l},${l},${l},0)`); g.fillStyle = k; g.fillRect(x - s, y - s, s * 2, s * 2); } });
+  return PUFF = canvasTex(256, 256, g => { for (let i = 0; i < 170; i++) { const a = r() * 6.3, q = Math.sqrt(r()) * 88, x = 128 + Math.cos(a) * q, y = 128 + Math.sin(a) * q, s = 9 + r() * 25, l = Math.max(40, Math.min(255, (y < 128 ? 225 : 130) + (r() - .5) * 150)) | 0, k = g.createRadialGradient(x, y - s * .25, 0, x, y, s); k.addColorStop(0, `rgba(${l},${l},${l},.62)`); k.addColorStop(.65, `rgba(${l * .8 | 0},${l * .8 | 0},${l * .8 | 0},.34)`); k.addColorStop(1, `rgba(${l},${l},${l},0)`); g.fillStyle = k; g.fillRect(x - s, y - s, s * 2, s * 2); } });
 }
 export function plume(parent, o) {
   const O = { n: 60, color: 0x16141a, life: 3, rise: [0, 1, 0], spread: .3, from: .3, to: 1.6, op: .9, grow: .6, add: false, seed: 3, ...o }, r = seeded(O.seed * 131 + 7), root = new THREE.Group();
   const list = Array.from({ length: O.n }, (_, i) => {
-    const m = new THREE.SpriteMaterial({ map: puffTex(), color: O.color, transparent: true, depthWrite: false, opacity: 0, rotation: r() * 6.3, blending: O.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !O.add });
+    const m = new THREE.SpriteMaterial({ map: puffTex(), color: O.color, transparent: true, depthWrite: false, opacity: 0, rotation: (r() - .5) * .9, blending: O.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !O.add });
     const s = new THREE.Sprite(m); s.renderOrder = 5; root.add(s); return { s, ph: (i + r() * .6) / O.n, v: [r() - .5, r() - .5, r() - .5], j: [r() - .5, r() - .5, r() - .5], k: .75 + r() * .55, sp: r() - .5 };
   });
   parent.add(root);
@@ -155,7 +155,7 @@ export function townSet(renderer, shine) {
   const scene = new THREE.Scene(), r = seeded(1970), R = (a, b) => a + r() * (b - a);
   const dome = skyDome('#6f7d9a', '#a9b0c0', '#cfcbc8', 12); scene.add(dome);
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(skyDome('#7d8aa8', '#c2c8d6', '#5c564e', 4)); scene.environment = pm.fromScene(es, .02).texture; pm.dispose(); scene.environmentIntensity = .75;
-  scene.fog = new THREE.Fog(0xaeb2be, 22, 85);
+  scene.fog = new THREE.Fog(0xaeb2be, 32, 110);
   const hemi = new THREE.HemisphereLight(0xcdd8f0, 0x4c443a, .8); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xf4ead8, 1.5); sun.position.set(7, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 50 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4; scene.add(sun);
   const grit = (base, n, seed) => { const q = seeded(seed), t = canvasTex(512, 512, c => { c.fillStyle = base; c.fillRect(0, 0, 512, 512); for (let i = 0; i < n; i++) { const v = q() < .5 ? 20 : 190; c.fillStyle = `rgba(${v},${v},${v},${q() * .17})`; c.fillRect(q() * 512, q() * 512, 1 + q() * 3, 1 + q() * 3); } for (let i = 0; i < 16; i++) { c.strokeStyle = 'rgba(15,15,18,.2)'; c.lineWidth = 1 + q() * 2; c.beginPath(); let x = q() * 512, y = q() * 512; c.moveTo(x, y); for (let j = 0; j < 5; j++) c.lineTo(x += q() * 60 - 30, y += q() * 60 - 10); c.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
@@ -184,24 +184,24 @@ export function townSet(renderer, shine) {
   const truck = van(); scene.add(truck);
   const sign = noEntry(); scene.add(sign);
   const smoke = new THREE.Group(); scene.add(smoke);
-  const black = [plume(smoke, { n: 150, color: 0x121014, life: 3.6, rise: [.42, .42, -.1], spread: .5, from: .35, to: 2.3, op: .95, grow: .34, seed: 4 }),
-    plume(smoke, { n: 60, color: 0x3a3438, life: 4.4, rise: [.6, .5, .05], spread: .9, from: .5, to: 2.8, op: .5, grow: .4, seed: 8 })];
+  const black = [plume(smoke, { n: 150, color: 0x1c1a20, life: 3.4, rise: [.62, .52, -.1], spread: .45, from: .3, to: 1.9, op: .96, grow: .42, seed: 4 }),
+    plume(smoke, { n: 60, color: 0x565058, life: 4.2, rise: [.7, .6, .05], spread: .9, from: .4, to: 2.2, op: .55, grow: .5, seed: 8 })];
   // the old man in the van's cab: flat cap, grey, a cigarette, the smoke rolling past outside
   const man = new THREE.Group(); scene.add(man);
-  const hd = head({ hair: '#8f8c88', hair2: '#cac6c0', age: 1, skin: '#ad7f66', brow: '#8a8580', seed: 31 }); hd.add(flatCap('#3b3e46'));
-  const cig = new THREE.Group(); cig.position.set(-.004, -.052, .095); cig.rotation.set(.1, -.8, 0); hd.add(cig);
+  const hd = head({ hair: '#8f8c88', hair2: '#cac6c0', age: 1, skin: '#9d8a80', brow: '#8a8580', seed: 31 }); hd.add(flatCap('#3b3e46'));
+  const cig = new THREE.Group(); cig.position.set(-.004, -.052, .095); cig.rotation.set(.16, -1.25, 0); hd.add(cig);
   cyl(.0042, .0042, .07, phys({ color: 0xe9e5da, roughness: .8 }), 0, 0, .036, cig, 'z', 12); cyl(.0044, .0044, .006, new THREE.MeshStandardMaterial({ color: 0x331008, emissive: 0xff5a14, emissiveIntensity: 1.6 }), 0, 0, .073, cig, 'z', 12);
   const mouth = V3(-.004, -.052, .095), tip = V3(0, 0, .045).applyEuler(cig.rotation).add(mouth);
-  const s = sitter({ head: hd, top: '#1d1e24', skin: '#a2765e', glove: '#a97a62', holes: false, legs: false, nod: .08, turn: .1,
-    hands: [{ at: [-.115, .525, .15], dir: [.55, .55, .35], up: [-.25, .05, 1], elbow: [-.23, .24, .16], curl: .35 }, { at: [.17, .2, .3], dir: [-.2, .2, 1], up: [0, 1, 0], elbow: [.26, .14, .08] }] });
-  man.add(s);
-  const wisp = plume(man, { n: 46, color: 0xc2ccdc, life: 3.2, rise: [.012, .13, 0], spread: .006, from: .012, to: .13, op: .42, grow: .028, seed: 17 });
+  const s = sitter({ head: hd, top: '#2a2c34', sheen: '#555a68', skin: '#958278', glove: '#988478', holes: false, legs: false, nod: .08, turn: .1,
+    hands: [{ at: [-.155, .505, .135], dir: [.58, .8, .06], up: [-.35, .2, .92], elbow: [-.22, .23, .14], curl: .55 }, { at: [.17, .2, .3], dir: [-.2, .2, 1], up: [0, 1, 0], elbow: [.26, .14, .08] }] });
+  man.add(s); s.children.forEach(o => { if (o.type === 'Group' && o.children.length > 12 && o.position.y > .3) o.scale.setScalar(.84); });
+  const wisp = plume(man, { n: 46, color: 0xc2ccdc, life: 3.2, rise: [-.075, .115, .01], spread: .006, from: .012, to: .12, op: .45, grow: .026, seed: 17 });
   const cab = new THREE.Group(); man.add(cab);
   const paint = phys({ color: 0x5c646c, metalness: .5, roughness: .5 }), rubber = phys({ color: 0x0b0b0c, roughness: .6 });
   const bar = (a, b, rad, m = paint) => tube([a, b], rad, m, cab, 8, 10);
   bar([-.6, .3, .42], [-.42, .98, .3], .035); bar([-.42, .98, .3], [.62, .98, .3], .045); bar([.5, .27, .42], [.62, .98, .3], .03); bar([-.8, .26, .42], [.8, .26, .42], .05); bar([-.8, .3, .42], [.8, .3, .42], .014, rubber); bar([-.6, .1, -.24], [-.6, 1, -.24], .05);
   box(1.8, .5, .08, paint, 0, .0, .45, cab); box(1.9, .08, 1.1, paint, 0, 1.06, -.05, cab); box(1.9, 1.2, .06, phys({ color: 0x20242a, roughness: .9 }), 0, .5, -.62, cab).visible = false;
-  const fill = new THREE.PointLight(0xffd9b8, .5, 2.2); fill.position.set(-.5, .75, .75); man.add(fill);
+  const fill = new THREE.PointLight(0xe8e4ee, 1.1, 2.6); fill.position.set(-1.05, .85, .3); man.add(fill);
   s.position.set(0, 0, 0); wisp.position.copy(tip).applyEuler(hd.rotation).add(V3(0, .652, .022));
   const camera = new THREE.PerspectiveCamera(36, 16 / 9, .06, 200);
 
@@ -211,17 +211,17 @@ export function townSet(renderer, shine) {
     man.visible = shot === 'cab'; sign.visible = shot === 'enter'; smoke.visible = shot !== 'enter';
     let focus, ap, fov;
     if (shot === 'enter') {
-      truck.position.set(-6.5, 0, -9); truck.rotation.y = Math.PI * .08; car.position.set(.9, 0, lerp(-13, -6.4, e)); car.rotation.y = -.1; car.roll(.09);
-      sign.position.set(2.75, -.12, 3.1); sign.rotation.y = -.12; sign.scale.setScalar(1.05);
+      truck.position.set(-6.5, 0, -9); truck.rotation.y = Math.PI * .08; car.position.set(.9, 0, lerp(-10.5, -3.2, e)); car.rotation.y = -.1; car.roll(.09);
+      sign.position.set(2.12, -.1, 2.9); sign.rotation.y = -.12; sign.scale.setScalar(1.05);
       camera.position.set(.1 - .25 * e, 1.75, 8.2 - .5 * e); camera.lookAt(-.25, 1.38, -6); fov = 34; focus = camera.position.distanceTo(car.position); ap = .006;
     } else if (shot === 'smoke') {
-      truck.position.set(lerp(-6.2, -3.15, e), 0, -3.4 + .4 * e); truck.rotation.y = 1.32; car.position.set(3.0, 0, lerp(-13.5, -8.6, e)); car.rotation.y = -.3; car.roll(.07);
-      smoke.position.set(truck.position.x + 1.05, .7, truck.position.z - 1.45); for (const q of black) q.tick(t + 6);
+      truck.position.set(lerp(-3.0, -4.1, e), 0, -3.2 + .3 * e); truck.rotation.y = -1.36; car.position.set(3.0, 0, lerp(-12.5, -7.2, e)); car.rotation.y = -.3; car.roll(.07);
+      smoke.position.set(truck.position.x + 2.25, .6, truck.position.z + .35); for (const q of black) q.tick(t + 6);
       camera.position.set(.1 + .2 * e, 1.5, 7.3 - .7 * e); camera.lookAt(-.45, 1.45, -4); fov = 39; focus = 11; ap = .006;
     } else {
       truck.position.set(0, -20, 0); car.position.set(3.4, 0, -22); car.rotation.y = -.2;
       man.position.set(-.4, .86, -2); man.rotation.y = .34; smoke.position.set(-2.9, .5, -5.3); for (const q of black) q.tick(t + 9); wisp.tick(t + 4);
-      const c = man.localToWorld(V3(lerp(-.2, -.13, e), .72, lerp(1.12, .96, e))); camera.position.copy(c); camera.lookAt(man.localToWorld(V3(-.015, .585, 0))); fov = 36; focus = c.distanceTo(man.localToWorld(V3(0, .66, .12))); ap = .018;
+      const c = man.localToWorld(V3(lerp(-.22, -.15, e), .72, lerp(1.12, .96, e))); camera.position.copy(c); camera.lookAt(man.localToWorld(V3(-.02, .605, 0))); fov = 29; focus = c.distanceTo(man.localToWorld(V3(0, .66, .12))); ap = .018;
     }
     if (aspect < 1.5) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.6 / Math.max(.7, aspect)) * 180 / Math.PI;
     camera.fov = fov; camera.aspect = aspect; camera.position.y += Math.sin(t * 23) * .002; camera.updateProjectionMatrix();
@@ -399,4 +399,64 @@ export function martini() {
   board(4.6, 1.15, words(1024, 256, '#16181c', '#e8e4d6', [['MARTINI', 512, 138, 190]]), 2.53, 3.95, -.4);
   board(2.2, .5, words(512, 128, '#d8d2c0', '#9c1c16', [['VINS  ·  CAFÉ', 256, 68, 70]]), 2.54, 2.55, 1.4);
   return g;
+}
+
+// ---------------------------------------------------------------- the country road (A1, A2, A7, A8): narrow, flat fields, hedgerows, poplars
+export function countrySet(renderer, shine) {
+  const scene = new THREE.Scene(), r = seeded(1971), R = (a, b) => a + r() * (b - a);
+  scene.add(skyDome('#7886a4', '#b2b9c8', '#c9c8c8', 23));
+  const dome = scene.children[0];
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(skyDome('#7d8aa8', '#c2c8d6', '#514c40', 6)); scene.environment = pm.fromScene(es, .02).texture; pm.dispose(); scene.environmentIntensity = .8;
+  scene.fog = new THREE.Fog(0xafb5c0, 30, 190);
+  scene.add(new THREE.HemisphereLight(0xcdd8f0, 0x4a4630, .9));
+  const sun = new THREE.DirectionalLight(0xf6ecdc, 1.35); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4; scene.add(sun, sun.target);
+  const speck = (base, spread, n, w, h, seed) => { const q = seeded(seed), t = canvasTex(512, 512, c => { c.fillStyle = base; c.fillRect(0, 0, 512, 512); for (let i = 0; i < n; i++) { c.fillStyle = spread[q() * spread.length | 0]; c.fillRect(q() * 512, q() * 512, 1 + q() * w, 1 + q() * h); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const strip = (x0, x1, z0, z1, tex, rep, y, rough = 1) => { const t = tex.clone(); t.needsUpdate = true; t.repeat.set((x1 - x0) / rep, (z1 - z0) / rep); const m = mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.1, roughness: rough }), (x0 + x1) / 2, y, (z0 + z1) / 2, scene); m.rotation.x = -Math.PI / 2; m.castShadow = false; return m; };
+  const grass = speck('#4d5a33', ['#6a7642', '#38452a', '#7d7a4c', '#55663a'], 16000, 2, 7, 3), tar = speck('#47484e', ['rgba(255,255,255,.1)', 'rgba(0,0,0,.18)', 'rgba(130,130,140,.2)'], 15000, 3, 3, 7);
+  strip(-260, 260, -150, 850, grass, 5, -.02);
+  [['#7c744e', -90, -16, 20, 150], ['#5a4a3a', 16, 80, -30, 90], ['#6f7a3e', -70, -22, 160, 330], ['#8a7d52', 24, 110, 100, 260], ['#54462f', -60, -14, 340, 470]].forEach(([col, a, b, c, d], i) => strip(a, b, c, d, speck(col, ['rgba(0,0,0,.22)', 'rgba(255,240,190,.14)'], 9000, 2, 26, 30 + i), 7, -.005 + i * .0004));
+  strip(-4.6, 4.6, -150, 850, speck('#6e6858', ['#8b836c', '#4d4a3c', '#6a6e46'], 12000, 3, 4, 11), 3, .001);
+  strip(-3.5, 3.5, -150, 850, tar, 3.5, .006, .5);
+  const paint = new THREE.MeshStandardMaterial({ color: 0xd9d6ca, roughness: .7 });
+  for (let z = -140; z < 840; z += 7) { const l = mesh(new THREE.PlaneGeometry(.13, 3), paint, 0, .012, z, scene); l.rotation.x = -Math.PI / 2; l.castShadow = false; }
+  // grass tufts along both verges
+  { const t = canvasTex(128, 128, c => { const q = seeded(77); for (let i = 0; i < 70; i++) { c.strokeStyle = `rgb(${70 + q() * 70 | 0},${88 + q() * 60 | 0},${40 + q() * 30 | 0})`; c.lineWidth = 1.5 + q() * 2; const x = 14 + q() * 100; c.beginPath(); c.moveTo(x, 128); c.quadraticCurveTo(x + q() * 20 - 10, 80, x + q() * 44 - 22, 20 + q() * 70); c.stroke(); } });
+    const n = 2600, I = new THREE.InstancedMesh(new THREE.PlaneGeometry(.7, .42), new THREE.MeshStandardMaterial({ map: t, alphaTest: .4, side: THREE.DoubleSide, roughness: 1 }), n), o = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; o.position.set(s * (4.0 + r() ** 2 * 5), .16, R(-60, 640)); o.rotation.y = r() * 3.14; o.scale.setScalar(R(.5, 1.25)); o.updateMatrix(); I.setMatrixAt(i, o.matrix); } I.frustumCulled = false; I.receiveShadow = true; scene.add(I); }
+  // round-headed trees and hedges, in clumps across the fields and a far line on the horizon
+  const clumps = []; { const t = canvasTex(256, 256, c => { const q = seeded(15); for (let i = 0; i < 420; i++) { const a = q() * 6.3, d = Math.sqrt(q()) * 114; c.fillStyle = `rgb(${36 + q() * 38 | 0},${52 + q() * 46 | 0},${32 + q() * 24 | 0})`; c.beginPath(); c.ellipse(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 10, 6, q() * 6, 0, 7); c.fill(); } });
+    const add = (x, z, w, h, base, n = 70) => { for (let i = 0; i < n; i++) { const u = r() * 6.283, v = Math.acos(R(-1, 1)), k = Math.cbrt(r()); clumps.push([x + Math.cos(u) * Math.sin(v) * k * w, base + h + Math.cos(v) * k * h, z + Math.sin(u) * Math.sin(v) * k * w, w * R(.42, .7)]); } };
+    for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1; add(s * R(26, 90), R(-20, 620), R(2.4, 4.6), R(1.8, 3.4), .8); }
+    add(-24, 62, 4.8, 3.6, 1.2, 180); add(-15, 88, 3.4, 3, 1, 120); add(11, 78, 3, 2.4, .9, 100);
+    for (let z = -40; z < 420; z += 2.6) add(8.6 + R(-.3, .3), z, 1.05, .6, .0, 11);   // the hedge on the right of the road
+    for (let x = -150; x < 150; x += 5) { add(x, 175 + R(-8, 8), 3.4, 2.4, 0, 22); add(x * 1.4, 640 + R(-12, 12), 5, 3.4, 0, 22); }
+    const I = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: t, alphaTest: .45, side: THREE.DoubleSide, roughness: 1 }), clumps.length), o = new THREE.Object3D(), c = new THREE.Color();
+    clumps.forEach(([x, y, z, s], i) => { if (Math.abs(x) < 7 && y < 4) y = -9; o.position.set(x, y, z); o.rotation.set(R(-.7, .7), r() * 6.3, R(-.7, .7)); o.scale.setScalar(s); o.updateMatrix(); I.setMatrixAt(i, o.matrix); I.setColorAt(i, c.setScalar(R(.6, 1.2))); }); I.frustumCulled = false; scene.add(I); }
+  // the village the 911 passes at A2: houses on the driver's side, lamps lit
+  for (let k = 0; k < 10; k++) { const h = house(5 + (k % 3) * 1.3, 4.5, 3.6 + (k % 2) * 1.5, { wall: ['#bfb29a', '#a89c88', '#cdc0a4'][k % 3], shut: ['#6d7c86', '#c8c4b6', null][k % 3], door: '#4a3426', doorAt: k }, 80 + k); h.position.set(15 + (k % 3) * 2.5, 0, 196 + k * 9.2); h.rotation.y = Math.PI; scene.add(h);
+    if (k % 2) mesh(new THREE.PlaneGeometry(.55, .75), new THREE.MeshBasicMaterial({ color: 0xffc66a, fog: false }), 15 + (k % 3) * 2.5 - 2.28, 1.45, 196 + k * 9.2 + .9, scene).rotation.y = -Math.PI / 2; }
+  // A7: the sign. A8: the row of poplars, the house with MARTINI on it, a crossing barrier further on
+  const sign = roadSign(); sign.position.set(5.4, -.12, 373.5); sign.rotation.y = Math.PI + .25; sign.scale.setScalar(1.1); scene.add(sign);
+  for (let k = 0; k < 17; k++) { const p = poplar(10.5 + (k % 4) * .8, k + 3); p.position.set(-10.5 - (k % 3) * .7, 0, 508 - k * 3.6); scene.add(p); }
+  const m = martini(); m.position.set(9.0, 0, 477); m.rotation.y = Math.PI + .9; scene.add(m);
+  for (let k = 0; k < 7; k++) mesh(new THREE.BoxGeometry(.42, .75, .14), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xe8e4d8 : 0xa82418, roughness: .6 }), -4.4 - k * .42, .55, 478, scene);
+  { const rail = new THREE.MeshStandardMaterial({ color: 0x9aa0a2, metalness: .7, roughness: .45 }); mesh(new THREE.BoxGeometry(.07, .28, 40), rail, -4.5, .62, 520, scene); for (let z = 500; z <= 540; z += 4) mesh(new THREE.BoxGeometry(.09, .7, .09), rail, -4.56, .35, z, scene); }
+  const car = porsche(shine); scene.add(car); const man = driver({ nod: .05 }); car.add(man);
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, .08, 400);
+  const rig = (from, to) => { car.updateMatrixWorld(); camera.position.copy(car.localToWorld(V3(...from))); return car.localToWorld(V3(...to)); };
+  function frame(shot, u, t, aspect) {
+    const e = u * u * (3 - 2 * u); let l, fov, ap = .005, v = 14, turn = 0, inside = false, x = -1.7, z;
+    if (shot === 'drive') { z = 6 + t * 14; } else if (shot === 'cab') { z = 204 + t * 13; inside = true; v = 13; } else if (shot === 'turn') { z = 357 + t * 2.2; inside = true; v = 12; turn = -1.18 * clamp((u - .1) / .35, 0, 1); } else { z = 472 + t * 3.6; v = 14; x = -1.4; }
+    car.position.set(x, Math.sin(t * 29) * .004, z); car.rotation.set(0, 0, Math.sin(t * 13) * .002); car.view(inside); car.roll(v / 60); man.head.rotation.y = turn;
+    if (shot === 'drive') { l = rig([2.55 - .5 * e, 1.52 - .1 * e, -6.4 + .5 * e], [1.15, .72, 2.8]); fov = 31; }
+    else if (shot === 'cab') { l = rig([-.64 + .07 * e, 1.185, .17 - .06 * e], [.33, 1.045, .09]); fov = 43; ap = .01; }
+    else if (shot === 'turn') { l = rig([-.6, 1.2, -.46 + .07 * e], [.33, 1.085, .2]); fov = 40; ap = .005; }
+    else { camera.position.set(.6, 1.35, 498.5); l = V3(-.4, 2.15, 475); fov = 36; }
+    const focus = shot === 'cab' || shot === 'turn' ? 1.05 : camera.position.distanceTo(car.position);
+    if (aspect < 1.5) fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.6 / Math.max(.7, aspect)) * 180 / Math.PI;
+    camera.fov = fov; camera.aspect = aspect; camera.position.y += Math.sin(t * 31) * .002; camera.lookAt(l); camera.updateProjectionMatrix();
+    dome.position.set(0, 0, z); sun.position.set(car.position.x - 6, 14, z + 5); sun.target.position.copy(car.position); sun.target.updateMatrixWorld();
+    return { scene, camera, focus, aperture: ap, exposure: .98, maxr: .016 };
+  }
+  return { frame };
 }

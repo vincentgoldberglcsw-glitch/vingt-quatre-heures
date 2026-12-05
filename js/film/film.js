@@ -9,7 +9,7 @@ import { filmShader } from './look.js';
 import { makeStudio } from './studio.js';
 import { makeSound } from './sound.js';
 import { head, helmet, sitter, phys, mesh } from './people.js';
-import { porsche, driver, plume, townSet, radioSet, switchSet, roadSign, martini, house, poplar, wideWheel, singleSeater, camera35, pennant } from './props.js';
+import { porsche, driver, plume, townSet, countrySet, radioSet, switchSet, wideWheel, singleSeater, camera35, pennant } from './props.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const R = (a, b) => a + Math.random() * (b - a);
@@ -27,8 +27,8 @@ export function makeFilm(c) {
 
   // ---------------------------------------------------------------- the cast
   let cars = null, extras = [], P = null, SET = null;
-  const ROAD = 2840, BRIDGE = 345 * c.SEG, GRID = BRIDGE - 62, PITS = 118 * c.SEG;
-  const A1 = ROAD + 20, A2 = ROAD + 200, A7 = ROAD + 420, A8 = ROAD + 640, WRECK = BRIDGE + 150;
+  const BRIDGE = 345 * c.SEG, GRID = 150 * c.SEG, PITS = 118 * c.SEG;
+  const WRECK = 215 * c.SEG;
   // which sign of lat is the driver's left
   const LEFT = (() => { at(PITS, 0, 0, V); at(PITS, 1, 0, W); const n = W.clone().sub(V); at(PITS + 2, 0, 0, W); const f = W.sub(V); return Math.sign(n.x * f.z - n.z * f.x) || 1; })();
   const heading = s => { at(s + 1, 0, 0, V); at(s - 1, 0, 0, W); return Math.atan2(V.x - W.x, V.z - W.z); };
@@ -92,20 +92,14 @@ export function makeFilm(c) {
   // the props and extra people, made the first time they are wanted
   function sets() {
     if (P) return; cast();
-    const G_ = (...a) => { const g = new THREE.Group(); g.add(...a); g.visible = false; scene.add(g); return g; };
-    const sign = roadSign(); scene.add(sign); sign.visible = false;
-    // along A2: houses and poplars on the driver's side. along A8: the poplar row, and the Martini house
-    const village = G_(), lane = G_();
-    for (let k = 0; k < 9; k++) { const s = A2 - 8 + k * 9.5, h = house(5 + (k % 3) * 1.2, 4.5, 3.6 + (k % 2) * 1.3, { wall: ['#bfb29a', '#a89c88', '#cdc0a4'][k % 3], shut: ['#6d7c86', '#c8c4b6', null][k % 3], door: '#4a3426', doorAt: k }, 20 + k); village.add(put(h, s, LEFT * (17 + (k % 3) * 2), LEFT > 0 ? Math.PI : 0));
-      for (const m of [h.children[0].material[1]]) m.emissive = new THREE.Color(0); }
-    for (let k = 0; k < 15; k++) lane.add(put(poplar(10 + (k % 4), k + 1), A8 - 20 - k * 3.4, -LEFT * (12.5 + (k % 3) * .6)));
-    lane.add(put(martini(), A8 - 21, LEFT * 14.5, LEFT > 0 ? Math.PI + .35 : -.35));
     // people
-    const dark = { top: 0x151a2c, kepi: 1 }, grey = { top: 0x7e8ea0, low: 0x77879a };
-    P = { sign, village, lane,
-      crew: [0, 1, 2, 3].map(i => figure({ i, k: 1 })),
+    const dark = { top: 0x151a2c, kepi: 1 }, grey = { top: 0x343c46, low: 0x2a313a };
+    // grown men's faces for the ones the camera comes close to
+    const face = i => head({ hair: ['#2a1f18', '#4a3626', '#17130f', '#6a5c4c', '#35261c', '#7d7a74'][i % 6], age: [.45, .6, .35, .75, .5, .8][i % 6], seed: 11 + i * 7 });
+    P = {
+      crew: [0, 1, 2, 3].map(i => figure({ i, k: 1, top: [0xa84a16, 0x2b3544, 0xa8a294, 0x6e241c][i], head: face(i) })),
       off: [0, 1, 2, 3].map(i => figure({ ...dark, i: i + 1, band: i % 2 })),
-      mech: [0, 1].map(i => figure({ ...grey, i: i + 2 })),
+      mech: [0, 1].map(i => figure({ ...grey, i: i + 2, head: face(i + 4) })),
       press: [[0x5a4a30, 0x2c2a28], [0x2a2d33, 0x23242a], [0x8a7a58, 0x34383c], [0x3b4a38, 0x26262a], [0x6a3a2a, 0x2c303a], [0x9a948a, 0x3a3630], [0x26304a, 0x1c1c20], [0x7a5a36, 0x2a2a2c]].map(([top, low], i) => figure({ i: i % 6, top, low, cam: 1 })),
       mill: [[0xb02a1e, 0x23262c], [0x2f4f7a, 0x2a2a2e], [0xd0c8b4, 0x4a4438], [0x30343a, 0x24242a], [0xc8601e, 0x2a3040], [0x56603c, 0x302c28], [0x8c8478, 0x2c2c32], [0x222a48, 0x1e1e24], [0xa8261c, 0x33312c], [0x6c6a66, 0x28282c]].map(([top, low], i) => figure({ i: i % 6, top, low })),
       walker: figure({ i: 1, top: 0x0f0f11, low: 0x16161a, head: head({ glasses: true, hair: '#7d7b78', hair2: '#bdbab4', age: .65, seed: 5 }) }),
@@ -116,15 +110,16 @@ export function makeFilm(c) {
     { const h = c.CREW[0].head; void h; const hm = helmet('#1f3f8a', '#e8e2d2'); hm.traverse(x => { if (x.isMesh && x.material.color.getHex() === 0xd9d6cc) x.visible = false; }); P.helm = hm; }
     scene.add(P.flag, P.seater, P.wheel, P.balloon, P.helm); for (const k of ['flag', 'seater', 'wheel', 'balloon', 'helm']) P[k].visible = false;
     P.smoke = plume(scene, { n: 130, color: 0x141216, life: 4, rise: [.25, .95, -.2], spread: .6, from: .4, to: 3.4, op: .92, grow: .3, seed: 22 });
+    P.smoke2 = plume(scene, { n: 70, color: 0x3a363e, life: 4.6, rise: [-.55, .8, -.45], spread: 1.1, from: .5, to: 3, op: .6, grow: .75, seed: 27 });
     P.fire = plume(scene, { n: 90, color: 0xff7a1c, life: .9, rise: [-.8, 2.6, 0], spread: 1.5, from: .8, to: 1.6, op: .75, grow: .8, add: true, seed: 31 });
     P.core = plume(scene, { n: 45, color: 0xffd25a, life: .6, rise: [-.5, 1.8, 0], spread: .9, from: .5, to: 1.0, op: .7, grow: .4, add: true, seed: 37 });
     P.soot = plume(scene, { n: 140, color: 0x0e0c0e, life: 3.4, rise: [-1.5, 1.25, 0], spread: 1.1, from: .9, to: 4.6, op: .94, grow: .5, seed: 41 });
     P.haze = plume(scene, { n: 70, color: 0xd4d6da, life: 2.6, rise: [0, .45, -1.1], spread: 1.2, from: .35, to: 2.2, op: .42, grow: .55, seed: 53 });
-    for (const k of ['smoke', 'fire', 'core', 'soot', 'haze']) P[k].visible = false;
+    for (const k of ['smoke', 'smoke2', 'fire', 'core', 'soot', 'haze']) P[k].visible = false;
   }
   const smokeAt = (k, x, y, z, t) => { const q = P[k]; q.visible = true; q.position.set(x, y, z); q.tick(t); };
   const smokeOn = (k, car, lx, ly, lz, t) => { car.localToWorld(V.set(lx, ly, lz)); smokeAt(k, V.x, V.y, V.z, t); };
-  const ownSets = () => SET || (SET = { town: townSet(c.renderer, c.shine), radio: radioSet(studio.env()), switches: switchSet(studio.env()) });
+  const ownSets = () => SET || (SET = { town: townSet(c.renderer, c.shine), country: countrySet(c.renderer, c.shine), radio: radioSet(studio.env()), switches: switchSet(studio.env()) });
   // put a film car on the road at distance s along the lap, lat across it, moving at v
   function place(car, s, lat, v, dt, o = {}) {
     car.visible = true; at(s, lat, 0, car.position); at(s + 1.6, lat, 0, V); at(s - 1.6, lat, 0, W);
@@ -161,37 +156,32 @@ export function makeFilm(c) {
   };
   const crowdRound = (k, t, dt, u) => {   // B3 and C3: photographers and the track crowd round the car
     const s = PITS + 30, a = park(k, s - 9, -1.3, .06);
-    const SPOT = [[-4.2, 1.15, 3.35], [-4.6, -3.9, -2.8], [-6.6, 1.5, 2.5], [-6.3, -4.4, -2.1], [-9.3, 1.9, 1.75], [-9.8, -4.7, -1.6], [-3.5, -3.2, -3.0], [-11.6, 1.5, 1.2]];
-    SPOT.forEach(([ds, lat, face], i) => man(P.press[i], s + ds + Math.sin(t * .7 + i) * .05, lat, face, 'photo', t, { y: i === 6 ? -.22 : 0 }));
+    const SPOT = [[-3.5, -.05, 3.45], [-3.9, -2.95, -2.75], [-5.3, .35, 2.65], [-5.7, -3.45, -2.25], [-7.7, .75, 2.0], [-8.2, -3.75, -1.75], [-3.1, -2.35, -2.95], [-10.4, .55, 1.3]];
+    SPOT.forEach(([ds, lat, face], i) => man(P.press[i], s + ds + Math.sin(t * .7 + i) * .05, lat, face, 'photo', t, { y: i === 6 ? -.3 : i < 2 ? -.06 : 0 }));
     mingle(s - 15, -6.4, 3.6, 7, 10, t); man(P.crew[0], s - 13.5, -.4, .2, 'stand', t); man(P.crew[1], s - 13, -2.6, -.3, 'hips', t); man(P.off[0], s - 12.4, 2.6, .5, 'stand', t); man(P.off[1], s - 12.6, -5.4, -.4, 'stand', t);
     cam(s - u * 1.1, -1.35 * LEFT, 1.95 - u * .2, s - 10, -1.3 * LEFT, .82, 33 - u * 2); return { focus: a, eng: [] };
   };
   const LINE = ['c22', 'c6', 'c8', 'c25', 'c3', 'c21', 'c20'];
   const SH = {
-    A1: { d: 5.4, cap: 'JUNE 1970 · THE ROAD TO LE MANS', wx: 'overcast', hour: 8.2, exp: 1.12, tick(u, t, dt) {
-      const a = nine(A1 + t * 15, -1.9, 15, dt); a.man.visible = true; rig(a, [2.5 - u * .5, 1.5 - u * .12, -6.3 + u * .5], [1.15, .68, 2.6], 30); return { focus: a, eng: [[a, 66, .4]] }; } },
-    A2: { d: 4.2, wx: 'overcast', hour: 8.3, exp: 1.2, tick(u, t, dt) {
-      P.village.visible = true; const a = nine(A2 + t * 13, -1.9, 13, dt, { inside: true }); rig(a, [-1.55 + u * .12, 1.2, .1 - u * .06], [.33, 1.045, .06], 28); return { focus: a, eng: [[a, 60, .28]] }; } },
+    A1: { d: 5.4, cap: 'JUNE 1970 · THE ROAD TO LE MANS', own: 'country', shot: 'drive', eng: () => [[null, 66, .34]] },
+    A2: { d: 4.2, own: 'country', shot: 'cab', eng: () => [[null, 60, .24]] },
     A3: { d: 4.4, own: 'town', shot: 'enter', eng: u => [[null, 52 - u * 8, .2]] },
     A4: { d: 4.8, own: 'town', shot: 'smoke', eng: u => [[null, 38 + 22 * Math.sin(u * 20) * (1 - u), .4]] },
     A5: { d: 4.6, own: 'town', shot: 'cab', eng: u => [[null, 33 + Math.sin(u * 40), .16]] },
     A6: { d: 4.4, own: 'radio', close: false, eng: () => [[null, 58, .14]] },
-    A7: { d: 4.4, wx: 'overcast', hour: 8.8, exp: 1.2, tick(u, t, dt) {
-      const s = A7 - 15 + t * 2.1; put(P.sign, A7 + .5, LEFT * 8.8, Math.PI - .15);
-      const a = nine(s, -1.9, 12, dt, { inside: true, turn: -1.2 * sm(u, .12, .45) }); rig(a, [-1.32, 1.22, -.5 + u * .08], [.33, 1.08, .14], 32); return { focus: a, eng: [[a, 62, .22]] }; } },
-    A8: { d: 4.4, wx: 'overcast', hour: 9.2, exp: 1.12, tick(u, t, dt) {
-      P.lane.visible = true; const a = nine(A8 - 25 + t * 3.4, -1.3, 14, dt); cam(A8 + 1.5, -.6 * LEFT, 1.35, A8 - 22, .5 * LEFT, 2.1, 36); return { focus: a, eng: [[a, 72 + u * 14, .5]] }; } },
-    A9: { d: 4.8, wx: 'overcast', hour: 9.6, exp: 1.18, tick(u, t, dt) {
-      const a = nine(BRIDGE - 52 + t * 6.2, -.9, 11, dt, { inside: true }); rig(a, [.0, 1.245, -.83 + u * .1], [.13, 1.075, 2.4], 43); return { focus: a, eng: [[a, 58 - u * 8, .3]] }; } },
+    A7: { d: 4.4, own: 'country', shot: 'turn', eng: () => [[null, 62, .2]] },
+    A8: { d: 4.4, own: 'country', shot: 'poplars', eng: u => [[null, 70 + u * 16, .2 + u * .35]] },
+    A9: { d: 4.8, wx: 'overcast', hour: 11, exp: 1.45, tick(u, t, dt) {
+      const a = nine(BRIDGE - 192 + t * 10, -.9, 11, dt, { inside: true }); rig(a, [.0, 1.15, -.81 + u * .12], [.13, 1.11, 2.4], 41 - u * 5); return { focus: a, eng: [[a, 58 - u * 8, .3]] }; } },
     B1: { d: 4.4, wx: 'overcast', hour: 13.4, exp: 1.15, tick(u, t, dt) { return wheeled(t, dt, u, true); } },
     B2: { d: 3.8, wx: 'overcast', hour: 13.6, exp: 1.2, tick(u, t, dt) {
-      const a = nine(BRIDGE - 34 + t * .7, .6, .7, dt, { inside: true }); mingle(BRIDGE - 27, 4.2, 7.4, 15, 10, t); man(P.off[0], BRIDGE - 31, 3.9, 2.2, 'stand', t);
-      rig(a, [-1.6, 1.2, -.38 + u * .1], [.33, 1.07, .13], 28); return { focus: a, eng: [[a, 36, .12]] }; } },
+      const a = nine(BRIDGE - 112 + t * .7, .6, .7, dt, { inside: true, yaw: -1.02 }); mingle(BRIDGE - 101, 5.4, 8.2, 17, 10, t); man(P.off[0], BRIDGE - 108, 4.6, 2.2, 'stand', t);
+      rig(a, [-1.75, 1.22, -.5 + u * .12], [.33, 1.11, .2], 31); return { focus: a, eng: [[a, 36, .12]] }; } },
     B3: { d: 3.8, wx: 'overcast', hour: 13.9, exp: 1.15, fl: [.5, 1.35, 1.6, 2.7], tick(u, t, dt) {
-      const o = crowdRound('c21', t, dt, u); camera.updateMatrixWorld(); camera.lookAt(look); camera.updateMatrixWorld(); camera.localToWorld(P.balloon.position.set(.82 - u * .05, .43 + Math.sin(t * 2) * .01, -2.3)); P.balloon.visible = true; return o; } },
+      const o = crowdRound('c21', t, dt, u); camera.updateMatrixWorld(); camera.lookAt(look); camera.updateMatrixWorld(); camera.localToWorld(P.balloon.position.set(1.12 - u * .05, .58 + Math.sin(t * 2) * .01, -2.3)); P.balloon.visible = true; return o; } },
     B4: { d: 4.2, wx: 'overcast', hour: 14.2, exp: 1.15, tick(u, t, dt) {
       const s = PITS + 8, a = park('c22', s - 8.5, -3.2, .3);
-      smokeOn('smoke', a, -.2, .55, -2.15, t + 7);
+      smokeOn('smoke', a, -.2, .55, -2.15, t + 7); smokeOn('smoke2', a, -.5, .6, -2.2, t + 9);
       man(P.crew[0], s - 6.6, -6.2, -.9, 'stand', t); man(P.crew[1], s - 8.8, -5.9, -1.2, 'hips', t); man(P.mech[0], s - 4.8, -6.5, -.6, 'lean', t); man(P.crew[2], s - 10.4, 1.4, 2.4, 'stand', t); man(P.crew[3], s - 13.5, .4, 2.9, 'hips', t); man(P.off[0], s - 7.2, 2.2, 1.9, 'stand', t);
       park('c6', s - 21, -1.2, .1); mingle(s - 20, -6.8, 3, 12, 8, t, 2);
       cam(s + .4 - u * 1.1, -.9 * LEFT, 1.7, s - 9, -2.7 * LEFT, 1.15, 35); return { focus: a, eng: [[a, 34 + 26 * Math.max(0, Math.sin(t * 3.7)) ** 8, .4]] }; } },
@@ -213,7 +203,7 @@ export function makeFilm(c) {
       const w = put(P.wheel, d, -.55 * LEFT, .5, .37); w.rotation.order = 'YXZ'; w.rotation.x = v * t / .37;
       const f = .5; man(P.mech[0], d - Math.cos(f) * .62 + .08, -.55 - Math.sin(f) * .62 - .22, f + .12, 'roll', t);
       man(P.crew[0], s - 10, -6.6, -.7, 'stand', t); man(P.crew[1], s - 11.5, -5.8, .2, 'lean', t); man(P.mech[1], s - 14, -6.7, 1, 'hips', t); park('c8', s - 17, -4.2, .15); man(P.crew[2], s - 21, 2.2, 2.4, 'walk', t); mingle(s - 22, -7, 4.5, 14, 7, t, 1);
-      cam(s - .9 - u * .2, .75 * LEFT, .62, d - .5, -.75 * LEFT, .68, 37); return { focus: w, eng: [] }; } },
+      cam(s - 1.35 - u * .2, .8 * LEFT, .66, d - .5, -.75 * LEFT, .84, 40); return { focus: w, eng: [] }; } },
     C1: { d: 4.2, wx: 'overcast', hour: 15.4, exp: 1.15, tick(u, t, dt) { return wheeled(t + 2.4, dt, u, false); } },
     C2: { d: 4.4, wx: 'overcast', hour: 15.5, exp: 1.15, tick(u, t, dt) {
       LINE.forEach((k, i) => park(k, GRID + 7.4 + i * 4.7, 3.3 - i * .62, 3.78));
@@ -241,7 +231,7 @@ export function makeFilm(c) {
       cam(s + u * .9, -.35 * LEFT, 1.62, s + 14, -.25 * LEFT, 1.2, 36); return { focus: f, eng: [] }; } },
     C8: { d: 3.9, wx: 'overcast', hour: 16, exp: 1.25, b: 5, tick(u, t, dt) {
       const s = GRID + 14, a = cars.blue; place(a, s, 1.4 * LEFT, 0, dt); a.view(true); a.man.visible = false; a.racer.visible = true;
-      a.updateMatrixWorld(); a.localToWorld(V.set(1.25, 0, -.12)); const r = person(P.leaner, s - .12, 1.4 * LEFT, -Math.PI / 2 - .12, 'lean', t); r.position.x = V.x; r.position.z = V.z; r.tor.rotation.x = .86; r.head.rotation.x = -.45;
+      a.updateMatrixWorld(); const q = a.localToWorld(new THREE.Vector3(1.25, 0, -.12)); const r = person(P.leaner, s - .12, 1.4 * LEFT, -Math.PI / 2 - .12, 'lean', t); r.position.x = q.x; r.position.z = q.z; r.tor.rotation.x = .86; r.head.rotation.x = -.45;
       mingle(s - 12, -3, 6, 12, 8, t, 4);
       rig(a, [.12, 1.34, 3.05 - u * .75], [.4, 1.05, -.2], 27 - u * 2); return { focus: a, eng: [] }; } },
     C9: { d: 6.0, wx: 'overcast', hour: 16, exp: 1.12, title: true, tick(u, t, dt) {
@@ -262,7 +252,7 @@ export function makeFilm(c) {
   const jolt = t => { let a = 9; for (const b of CUE.beats) if (b <= t) a = t - b; return a < .05 ? a / .05 : Math.exp(-(a - .05) * 6.5); };
 
   // ---------------------------------------------------------------- running it
-  const hideFilm = () => { if (!P) return; for (const k in cars) cars[k].visible = false; for (const e of extras) e.visible = false; for (const k of ['sign', 'village', 'lane', 'flag', 'seater', 'wheel', 'balloon', 'helm', 'smoke', 'fire', 'core', 'soot', 'haze']) P[k].visible = false; };
+  const hideFilm = () => { if (!P) return; for (const k in cars) cars[k].visible = false; for (const e of extras) e.visible = false; for (const k of ['flag', 'seater', 'wheel', 'balloon', 'helm', 'smoke', 'smoke2', 'fire', 'core', 'soot', 'haze']) P[k].visible = false; };
   const hideAll = () => { c.flagman(false); hideFilm(); for (const e of c.ents) e.car.visible = false; for (const r of c.runners) r.visible = false; for (const r of c.CREW) r.visible = false; c.hero.visible = false; };
   function enter(s) {
     hideAll(); c.clearFx();
@@ -274,7 +264,7 @@ export function makeFilm(c) {
   function draw(s, u, t, dt, tm, clock, push) {
     if (s.black) { renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear(); return []; }
     if (s.own) { const S = ownSets(), aspect = innerWidth / innerHeight;
-      const o = s.own === 'town' ? S.town.frame(s.shot, u, t, aspect) : s.own === 'radio' ? S.radio.frame(s.close, u, t, aspect) : S.switches.frame(u, t, aspect);
+      const o = s.shot ? S[s.own].frame(s.shot, u, t, aspect) : s.own === 'radio' ? S.radio.frame(s.close, u, t, aspect) : S.switches.frame(u, t, aspect);
       studio.shoot(o, studioGrade, push); return s.eng(u); }
     const info = s.tick(u, t, dt) || {};
     c.hero.position.copy((info.focus || c.hero).position);   // the sun's shadows follow the hero's place

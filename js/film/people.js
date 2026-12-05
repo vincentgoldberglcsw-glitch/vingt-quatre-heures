@@ -39,24 +39,24 @@ function deformed(wd, ht, fn) {
 const hairline = d => lerp(-.5, .17, sm(d.z, -.75, .1)) + sm(d.z, .12, .72) * .53;
 
 export function head(o = {}) {
-  const O = { skin: '#b4856c', hair: '#8d8c8a', hair2: '#c9c7c2', age: .6, glasses: false, hairy: true, brow: '#6a645e', seed: 7, ...o }, r = seeded(O.seed * 977 + 3), root = new THREE.Group();
+  const O = { skin: '#a08a7e', hair: '#8d8c8a', hair2: '#c9c7c2', age: .6, glasses: false, hairy: true, brow: '#6a645e', seed: 7, ...o }, r = seeded(O.seed * 977 + 3), root = new THREE.Group();
   const geo = deformed(160, 120, d => surf(d.x, d.y, d.z));
-  const P = geo.attributes.position, col = new Float32Array(P.count * 3), c = new THREE.Color(), base = new THREE.Color(O.skin), lip = new THREE.Color('#8a5248'), brow = new THREE.Color(O.brow), stub = new THREE.Color('#746660'), red = new THREE.Color('#a8604e'), dark = new THREE.Color('#553428'), hc = new THREE.Color(O.hair), d = V3();
+  const P = geo.attributes.position, col = new Float32Array(P.count * 3), c = new THREE.Color(), base = new THREE.Color(O.skin), lip = new THREE.Color('#7e5a54'), brow = new THREE.Color(O.brow), stub = new THREE.Color('#746660'), red = new THREE.Color('#96746a'), dark = new THREE.Color('#4a3a34'), hc = new THREE.Color(O.hair), d = V3();
   for (let i = 0; i < P.count; i++) {
     d.fromBufferAttribute(P, i); d.set(d.x / RX, d.y / RY, d.z / RZ).normalize(); const u = d.x, v = d.y, a = Math.abs(u), f = d.z > .3 ? 1 : 0;
     c.copy(base);
     c.lerp(red, .35 * g(u, .11) * g(v + .2, .09) * f + .22 * g(a - .55, .2) * g(v + .15, .15) * f);
     c.lerp(dark, f * (.28 * g(a - .35, .14) * g(v - .08, .07) + .75 * g(v + .458, .011) * g(u, .2) + .35 * g(a - .115, .03) * g(v + .285, .018) + O.age * .3 * g(a - (.16 - (v + .25) * .42), .016) * sm(-v, .22, .3) * (1 - sm(-v, .52, .62))));
     c.lerp(lip, f * .85 * clamp((g(v + .415, .028) + g(v + .51, .035)) * g(u, .17) * 1.3 - .1, 0, 1));
-    c.lerp(brow, f * .8 * g(v - .215 + .06 * (a - .3) ** 2 * 4, .028) * g(a - .32, .16));
+    c.lerp(O.age > .8 ? dark : brow, f * .8 * g(v - .215 + .06 * (a - .3) ** 2 * 4, .028) * g(a - .32, .16));
     c.lerp(stub, sm(-v, .28, .5) * sm(d.z, -.1, .4) * (.22 + r() * .3) * (1 - clamp(g(v + .47, .07) * g(u, .2), 0, 1)));
-    if (O.age && f) { let w = 0; for (const y of [.4, .49, .58]) w += g(v - y - .015 * Math.sin(u * 9 + y * 30), .008) * g(u, .32); w += (g(v - .03 + (a - .55) * .35, .007) + g(v - .095 - (a - .55) * .3, .007)) * g(a - .6, .07) + g(a - .07, .012) * g(v - .25, .05) + g(v + .0 + (a - .35) * .2, .012) * g(a - .34, .1) * .7; c.lerp(dark, clamp(w, 0, 1) * O.age * .42); }
+    if (O.age && f) { let w = 0; for (const y of [.4, .49, .58]) w += g(v - y - .015 * Math.sin(u * 9 + y * 30), .008) * g(u, .32); w += (g(v - .03 + (a - .55) * .35, .007) + g(v - .095 - (a - .55) * .3, .007)) * g(a - .6, .07) + g(a - .07, .012) * g(v - .25, .05) + g(v + .0 + (a - .35) * .2, .012) * g(a - .34, .1) * .7; c.lerp(dark, clamp(w, 0, 1) * O.age * (O.age > .8 ? .8 : .42)); }
     if (O.hairy && d.y > hairline(d) - .05) c.lerp(hc, .75 * sm(d.y - hairline(d), -.05, .05));
     c.multiplyScalar(.93 + r() * .13);
     col.set([c.r, c.g, c.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const skinM = phys({ vertexColors: true, roughness: .56, sheen: .35, sheenColor: new THREE.Color(0x6a3a2c), sheenRoughness: .5, clearcoat: .08, envMapIntensity: .7 });
+  const skinM = phys({ vertexColors: true, roughness: .56, sheen: .35, sheenColor: new THREE.Color(0x4a423e), sheenRoughness: .5, clearcoat: .08, envMapIntensity: .7 });
   mesh(geo, skinM, 0, 0, 0, root);
   // ears
   const earM = phys({ color: O.skin, roughness: .6 });
@@ -66,10 +66,10 @@ export function head(o = {}) {
     mesh(new THREE.SphereGeometry(.0065, 12, 8), earM, 0, -.021, .003, e).scale.set(.7, 1.1, 1); }
   // eyes: narrow, under heavy lids
   if (!O.glasses) {
-    const white = phys({ color: 0xb9a89e, roughness: .3 }), iris = phys({ color: 0x2c3a40, roughness: .15, clearcoat: 1 }), lidM = phys({ color: new THREE.Color(O.skin).multiplyScalar(.72), roughness: .6 }), lash = phys({ color: 0x2a1d18 });
+    const white = phys({ color: 0x8a7c76, roughness: .3 }), iris = phys({ color: 0x2c3a40, roughness: .15, clearcoat: 1 }), lidM = phys({ color: new THREE.Color(O.skin).multiplyScalar(.72), roughness: .6 }), lash = phys({ color: 0x2a1d18 });
     for (const s of [-1, 1]) { const dir = V3(s * .35, .065, .93).normalize(), p = surf(dir.x, dir.y, dir.z); const e = new THREE.Group(); e.position.copy(p); e.rotation.y = s * .2; root.add(e);
       mesh(new THREE.SphereGeometry(.011, 20, 14), white, 0, 0, -.0065, e).scale.set(1.15, .46, .82);
-      mesh(new THREE.SphereGeometry(.0043, 16, 12), iris, -s * .0008, -.0002, .0012, e).scale.set(1, 1, .45);
+      mesh(new THREE.SphereGeometry(.0052, 16, 12), iris, -s * .0008, -.0002, .0012, e).scale.set(1, 1, .45);
       tube([[-.0135, -.0002, -.001], [-.006, .0044, .0033], [.004, .0044, .0034], [.0135, -.0004, -.0012]], .00155, lidM, e, 20, 7);
       tube([[-.012, .0027, .0025], [-.002, .0042, .0046], [.012, .0014, .0016]], .00045, lash, e, 16, 5);
       tube([[-.013, -.0008, -.001], [-.002, -.0048, .0028], [.013, -.001, -.0012]], .00135, lidM, e, 20, 7);
@@ -91,10 +91,10 @@ export function head(o = {}) {
     sets.forEach((s, k) => s.length && mesh(mergeGeometries(s), phys({ color: k ? O.hair2 : O.hair, roughness: .45 }), 0, 0, 0, root));
   }
   if (O.glasses) {
-    const lens = phys({ color: 0x0c2a1a, roughness: .04, metalness: .35, clearcoat: 1, transparent: true, opacity: .93, envMapIntensity: 1.6 }), frame = phys({ color: 0x0a0908, roughness: .22, metalness: .3, clearcoat: 1 });
+    const lens = phys({ color: 0x1c5a3a, emissive: 0x07241a, roughness: .04, metalness: .35, clearcoat: 1, transparent: true, opacity: .9, envMapIntensity: 1.9 }), frame = phys({ color: 0x0a0908, roughness: .22, metalness: .3, clearcoat: 1 });
     for (const s of [-1, 1]) {
       const sh = new THREE.Shape(); sh.moveTo(-.024, .014); sh.quadraticCurveTo(0, .019, .024, .015); sh.quadraticCurveTo(.029, -.004, .019, -.017); sh.quadraticCurveTo(0, -.024, -.017, -.017); sh.quadraticCurveTo(-.029, -.005, -.024, .014);
-      const G = new THREE.Group(); G.position.set(s * .0325, .006, .1035); G.rotation.y = s * .27; G.scale.x = s; root.add(G);
+      const G = new THREE.Group(); G.position.set(s * .034, .005, .1045); G.rotation.y = s * .27; G.scale.set(s * 1.12, 1.12, 1); root.add(G);
       mesh(new THREE.ShapeGeometry(sh, 24), lens, 0, 0, 0, G).material.side = THREE.DoubleSide;
       tube(sh.getSpacedPoints(40).slice(0, 40).map(p => V3(p.x, p.y, .0006)).concat([V3(sh.getPoint(0).x, sh.getPoint(0).y, .0006)]), .0021, frame, G, 80, 7);
       tube([[s * .055, .018, .097], [s * .075, .018, .066], [s * .083, .015, .02], [s * .085, .01, -.012], [s * .08, -.016, -.03]], .0021, frame, root, 40, 7);
@@ -175,7 +175,7 @@ export function sitter(o) {
   trunk([[-.02, .15, .1], [.1, .135, .092], [.22, .15, .1, .008], [.33, .178, .11, .012], [.41, .19, .1, .004], [.455, .172, .084], [.485, .12, .07, -.004], [.505, .056, .056, .002]], cloth, body);
   mesh(new THREE.CylinderGeometry(.049, .054, .1, 28, 5, true), cloth, 0, .532, .006, body);
   for (let k = 0; k < 3; k++) mesh(new THREE.TorusGeometry(.05 - k * .0012, .0068, 10, 36), cloth, 0, .548 + k * .014, .006 + k * .001, body).rotation.x = Math.PI / 2 - .12;
-  const hd = o.head; if (hd) { hd.position.set(0, .652, .022); hd.rotation.set(o.nod ?? .06, o.turn || 0, o.tilt || 0, 'YXZ'); body.add(hd); mesh(new THREE.CylinderGeometry(.045, .049, .09, 20), hd.userData.skin ? phys({ color: o.skin || '#a87a62' }) : cloth, 0, .575, .008, body); }
+  const hd = o.head; if (hd) { hd.position.set(0, .652, .022); hd.rotation.set(o.nod ?? .06, o.turn || 0, o.tilt || 0, 'YXZ'); body.add(hd); mesh(new THREE.CylinderGeometry(.045, .049, .09, 20), hd.userData.skin ? phys({ color: o.skin || '#98847a' }) : cloth, 0, .575, .008, body); }
   body.updateMatrix();
   const toBody = p => V3(...p).applyMatrix4(body.matrix.clone().invert());
   (o.hands || []).forEach((h, i) => { if (!h) return; const s = i ? 1 : -1, sh = V3(s * .175, .425, 0), wr = toBody(h.at), el = toBody(h.elbow);
