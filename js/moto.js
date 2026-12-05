@@ -9,7 +9,7 @@ function build({ THREE, mergeGeometries, env, REFL }) {
   const std = o => new THREE.MeshStandardMaterial(o);
   const gloss = color => new THREE.MeshPhysicalMaterial({ color, roughness: .26, clearcoat: 1, clearcoatRoughness: .05, envMap: env, envMapIntensity: .4, side: THREE.DoubleSide });
   const M = {
-    cream: gloss(0xe3d9ba), green: gloss(0x3f9484),
+    cream: gloss(0xe3d9ba), green: gloss(0x3f9484), helm: gloss(0xe3d9ba), helmS: gloss(0x3f9484),
     chrome: std({ color: 0xe8eae8, metalness: 1, roughness: .13, envMap: env, envMapIntensity: .6 }),
     alloy: std({ color: 0xaeb0ac, metalness: .85, roughness: .38, envMap: env, envMapIntensity: .4 }),
     black: std({ color: 0x101112, roughness: .6, side: THREE.DoubleSide }), tyre: std({ color: 0x0e0e0f, roughness: .92 }),
@@ -19,7 +19,7 @@ function build({ THREE, mergeGeometries, env, REFL }) {
     jacket: std({ color: 0x26211e, roughness: .62 }), jeans: std({ color: 0x232a36, roughness: .85 }), leather: std({ color: 0x17120f, roughness: .55, side: THREE.DoubleSide }),
     visor: std({ color: 0x0b0f12, roughness: .05, metalness: .7, envMap: env, envMapIntensity: .8 }),
   };
-  for (const k of ['cream', 'green', 'chrome', 'alloy', 'screen', 'visor']) REFL.add(M[k]);
+  for (const k of ['cream', 'green', 'helm', 'helmS', 'chrome', 'alloy', 'screen', 'visor']) REFL.add(M[k]);
 
   const bag = () => new Map();
   const put = (B, key, geo) => { if (geo.index) geo = geo.toNonIndexed(); for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k); if (!B.has(key)) B.set(key, []); B.get(key).push(geo); };
@@ -139,9 +139,9 @@ function build({ THREE, mergeGeometries, env, REFL }) {
   limb('jacket', [-.11, 1.275, -.015], [.11, 1.275, -.015], .078, .078);
   at('leather', new THREE.CylinderGeometry(.127, .127, .035, 24), 0, .995, -.33, .72, 0, 0, 1.12, 1, .96);
   limb('jacket', [0, 1.3, .02], [0, 1.36, .07], .058, .05);
-  at('cream', new THREE.SphereGeometry(.138, 32, 22), 0, 1.412, .108, .12, 0, 0, .96, 1, 1.1);
+  at('helm', new THREE.SphereGeometry(.138, 32, 22), 0, 1.412, .108, .12, 0, 0, .96, 1, 1.1);
   at('visor', new THREE.SphereGeometry(.1405, 32, 12, PI / 2 - 1.15, 2.3, 1.28, .5), 0, 1.412, .108, .16, 0, 0, .96, 1, 1.1);
-  at('green', new THREE.SphereGeometry(.1398, 12, 24, 0, PI * 2, 0, 1.2), 0, 1.412, .108, .12, 0, 0, .22, 1.003, 1.103);
+  at('helmS', new THREE.SphereGeometry(.1398, 12, 24, 0, PI * 2, 0, 1.2), 0, 1.412, .108, .12, 0, 0, .22, 1.003, 1.103);
   at('leather', new THREE.TorusGeometry(.082, .014, 8, 28), 0, 1.322, .085, PI / 2 + .25, 0, 0, 1, 1.1, 1);
   const bike = group(B);
 
@@ -164,11 +164,13 @@ function build({ THREE, mergeGeometries, env, REFL }) {
 }
 
 // A fresh motorbike for the traffic: g (with g.wh, the two wheels that turn), built as copies of the one prototype. jacket: the rider's jacket colour.
-export function makeMoto(ctx, jacket) {
+// look (optional): other colours by part - cream/green (the bike's paint and its stripe), helm/helmS (helmet and its stripe), leather (boots, gloves, seat), jeans (legs)
+export function makeMoto(ctx, jacket, look) {
   const P = PROTO || (PROTO = build(ctx)), g = new ctx.THREE.Group(), bike = P.bike.clone();
   const coat = P.coats || (P.coats = new Map());
   if (!coat.has(jacket)) coat.set(jacket, new ctx.THREE.MeshStandardMaterial({ color: jacket, roughness: .62 }));
-  for (const m of bike.children) if (m.name === 'jacket') m.material = coat.get(jacket);
+  const paint = (name, col) => { const k = name + ':' + col; if (!coat.has(k)) { const m = P.M[name].clone(); m.color.setHex(col); if (ctx.REFL && m.envMap) ctx.REFL.add(m); coat.set(k, m); } return coat.get(k); };
+  for (const m of bike.children) if (m.name === 'jacket') m.material = coat.get(jacket); else if (look && look[m.name] != null) m.material = paint(m.name, look[m.name]);
   g.add(bike); g.wh = [];
   for (const [src, z] of [[P.front, .72], [P.rear, -.72]]) { const w = src.clone(); w.position.set(0, .33, z); w.userData = { r: .33 }; g.add(w); g.wh.push(w); }
   return g;
