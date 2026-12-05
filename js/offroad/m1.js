@@ -2,7 +2,7 @@
 // creases stay sharp where the real car has them, and the glass is cut from the same surface so it sits flush.
 import * as THREE from 'three';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, sidewallText, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
 
 const TR = .322, ZF = .95, ZR = -1.55, RA = .385, NOSE = 2.17, TAIL = -2.17;
 
@@ -97,7 +97,6 @@ function wheel(M, K, wide) {
   lathe([[.068, .096], [.064, .11], [.045, .114], [.04, .124], [.02, .128], [.001, .129]], hub);
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + .3; K.cyl(.008, .008, .014, silver, .115, Math.cos(a) * .052, Math.sin(a) * .052, 'x', 6, g); }
   K.add(new THREE.CircleGeometry(.019, 32), phys({color: 0x1565a8, roughness: .3}), .1297, 0, 0, g).rotation.y = PI / 2; K.torus(.021, .0028, silver, .1295, 0, 0, 'x', g);
-  sidewallText(K, g, .222, .282, .128, [['PIRELLI  P7', 0], [wide ? '225/50 VR 16' : '205/55 VR 16', 180]], 'rgba(135,132,125,.75)', .4);
   return g;
 }
 

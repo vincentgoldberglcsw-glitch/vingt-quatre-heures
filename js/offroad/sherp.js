@@ -1,6 +1,6 @@
 // Sherp amphibious off-roader: matte black riveted facets, enormous low-pressure paddle tyres, roof light bar, front winch.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, sidewallText, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
 
 const TR = .81, WX = .975, ZF = .875, ZR = -.875, RIBS = 30;
 
@@ -27,7 +27,6 @@ function wheel(M, K, rubber) {
   for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2; K.cyl(.017, .017, .012, rim, .245, Math.cos(a) * .358, Math.sin(a) * .358, 'x', 16, g); K.cyl(.0095, .0095, .024, M.alloy, .254, Math.cos(a) * .358, Math.sin(a) * .358, 'x', 6, g); }
   for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + .2; K.cyl(.014, .014, .026, M.iron, .207, Math.cos(a) * .147, Math.sin(a) * .147, 'x', 6, g); }
   for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; K.cyl(.007, .007, .012, M.alloy, .285, Math.cos(a) * .047, Math.sin(a) * .047, 'x', 6, g); }
-  sidewallText(K, g, .5, .62, .318, [['OFF-ROAD', 28], ['SHERP', -52], ['1600×600-25', 180], ['OFF-ROAD', -128]], 'rgba(150,148,138,.75)', .5);
   return g;
 }
 

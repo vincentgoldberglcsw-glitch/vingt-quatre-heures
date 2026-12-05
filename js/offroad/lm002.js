@@ -1,7 +1,7 @@
 // Lamborghini LM002 (1986): the V12 pickup. Angular flared arches, lamps in black boxes, the tall bonnet hump, tube guards, the spare on the tail,
 // and a leather-and-walnut cockpit. Paint 'red' (cream leather) or 'white' (the desert car, red leather).
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, canvasTex, makeKit, tyreParts, sidewallText, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, canvasTex, makeKit, tyreParts, rnd} from './kit.js';
 
 const TR = .445, WX = .82, ZF = 1.47, ZR = -1.5;
 
@@ -34,7 +34,6 @@ function wheel(M, K) {
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2; K.cyl(.0095, .0095, .016, shade, .138, Math.cos(a) * .069, Math.sin(a) * .069, 'x', 6, g); }
   const cap = K.add(new THREE.CircleGeometry(.032, 32), phys({color: 0xc79b34, metalness: 1, roughness: .3}), .1712, 0, 0, g); cap.rotation.y = PI / 2;
   K.add(new THREE.CircleGeometry(.023, 3), M.black, .1722, 0, 0, g).rotation.set(0, PI / 2, -PI / 2);
-  sidewallText(K, g, .285, .375, .197, [['PIRELLI  SCORPION', 0], ['345/60 VR 17', 180]], 'rgba(135,132,125,.8)', .42);
   return g;
 }
 
