@@ -70,8 +70,12 @@ export function makeSound(T) {   // T: the film's cue times
   for (const k of [.06, .16, .3, .55]) { const t = T.switches + 3.6 * k + .1; noise(t, .035, .45, 'bandpass', 2600, { q: 3, a: .001, r: .028 }); osc(t, .07, .16, 'square', 180, { to: 90, a: .001, r: .05, dest: comp }); }
   noise(T.switches + 2.35, .75, .1, 'bandpass', 320, { to: 950, q: 6, a: .05, r: .2 });
   // the engines roar
-  noise(T.roar, T.end - T.roar, .5, 'lowpass', 260, { to: 1600, a: .08, r: 2 });
-  for (let i = 0; i < 12; i++) { const a = T.roar + Math.random() * .6, f = 42 + Math.random() * 38, d = T.end - a - .2; osc(a, .6, .09, 'square', f * .5, { to: f, lp: 500, dest: comp, a: .02 }); osc(a + .25, d - .25, .05, 'sawtooth', f, { to: f * (1.6 + Math.random()), lp: 1500, dest: comp, a: .3, r: 1.2 }); }
+  // (it settles back as the poster comes down)
+  const calm = (T.poster ?? T.end) + 1.2;
+  noise(T.roar, calm - T.roar, .5, 'lowpass', 260, { to: 1600, a: .08, r: 2.4 }); noise(calm - 1, T.end - calm + 1, .12, 'lowpass', 900, { a: 1.2, r: 1.5 });
+  // the waltz comes back softly under the roar, then plays out in full behind the poster
+  if (T.poster) { waltz(T.poster - 2 * BAR, T.poster, 14, true); waltz(T.poster, T.end - .2, 0); }
+  for (let i = 0; i < 12; i++) { const a = T.roar + Math.random() * .6, f = 42 + Math.random() * 38, d = calm - a - .2; osc(a, .6, .09, 'square', f * .5, { to: f, lp: 500, dest: comp, a: .02 }); osc(a + .25, d - .25, .05, 'sawtooth', f, { to: f * (1.6 + Math.random()), lp: 1500, dest: comp, a: .3, r: 1.2 }); }
 
   // ---- engines: three live voices
   const shaper = new Float32Array(1024); for (let i = 0; i < 1024; i++) shaper[i] = Math.tanh((i / 512 - 1) * 3.4);
@@ -93,6 +97,7 @@ export function makeSound(T) {   // T: the film's cue times
         const [f, vol, pan, near] = e; for (const [o, m] of v.os) o.frequency.setTargetAtTime(f * m, t, .035); v.bp.frequency.setTargetAtTime(f * 7, t, .05); v.lp.frequency.setTargetAtTime(350 + 5200 * near * near, t, .04);
         v.g.gain.setTargetAtTime(vol * .62, t, .035); v.pan.pan.setTargetAtTime(pan, t, .05); });
     },
-    close() { ac.close().catch(() => {}); },
+    // fade everything out (the music above all) rather than cut it, then shut down
+    close() { const t = ac.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .7); setTimeout(() => ac.close().catch(() => {}), 800); },
   };
 }

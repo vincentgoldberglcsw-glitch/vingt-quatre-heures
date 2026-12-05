@@ -241,11 +241,17 @@ export function makeFilm(c) {
       man(P.off[0], GRID + 1.5, -4.2, 1.2, 'stand', t); man(P.mill[1], GRID + 3, 4.1, -1.3, 'ears', t);
       park('c6', GRID + 8, -2.9, .35); park('c8', GRID + 14, -3.4, .35); park('c3', GRID + 19, 3.2, -.2); mingle(GRID + 16, -7, 6.5, 22, 7, t, 2);
       cam(GRID - 12.4 + u * .5, .05 * LEFT, 1.05, GRID + 2, 0, 1.02, 33); shake(.006 + .012 * sm(u, 0, .3)); return { focus: a, eng: [[a, rev, .95], [cars.c6, rev * .8, .5], [cars.c8, rev * 1.13, .45]] }; } },
+    // the title card: an original 1971-style French film poster, over a montage of the race shots cut from the film's own scenes
+    D1: { d: 10.5, mont: true },
   };
+  // the montage: [shot, where in it to start (0..1), how long the cut lasts]. Quick cuts first, then slower ones behind the poster
+  const MONT = [['C9', .8, .45], ['C2', .55, .42], ['C8', .45, .42], ['C3', .35, .4], ['B1', .55, .42], ['C5', .4, .5], ['C9', .62, 1.4], ['C2', .2, 1.4], ['C8', .15, 1.4], ['C4', .4, 1.5], ['C9', .72, 9]];
+  const POSTER = 2.5;   // seconds into D1 when the poster comes down over the pictures
+  function montage(t) { let a = 0; for (let k = 0; k < MONT.length; k++) { const [id, u0, d] = MONT[k]; if (t < a + d || k === MONT.length - 1) return { k, id, tc: t - a, t: u0 * SH[id].d + (t - a), fast: d < 1 }; a += d; } }
   const SHOTS = Object.keys(SH).map(id => Object.assign(SH[id], { id }));
   let TOTAL = 0; for (const s of SHOTS) { s.t0 = TOTAL; TOTAL += s.d; }
   const T0 = id => SH[id].t0;
-  const CUE = { road: 0, van: T0('A4'), cab: T0('A5'), radio: T0('A6'), music: T0('A7') + .5, grid: T0('B1'), set: T0('B5'), fire: T0('B6'), black: T0('B7'), back: T0('B8'), heart: T0('C5'), switches: T0('C6'), silence: T0('C9') - .75, roar: T0('C9'), end: TOTAL, beats: [], flashes: [] };
+  const CUE = { road: 0, van: T0('A4'), cab: T0('A5'), radio: T0('A6'), music: T0('A7') + .5, grid: T0('B1'), set: T0('B5'), fire: T0('B6'), black: T0('B7'), back: T0('B8'), heart: T0('C5'), switches: T0('C6'), silence: T0('C9') - .75, roar: T0('C9'), poster: T0('D1') + POSTER, end: TOTAL, beats: [], flashes: [] };
   for (const s of SHOTS) { for (let k = 0; k < (s.b || 0); k++) { const t = s.t0 + (k + .15) * s.d / s.b; if (t < CUE.silence - .1) CUE.beats.push(t); } for (const f of s.fl || []) CUE.flashes.push(s.t0 + f); }
   // the jolt on a heartbeat: in fast, easing back out
   const jolt = t => { let a = 9; for (const b of CUE.beats) if (b <= t) a = t - b; return a < .05 ? a / .05 : Math.exp(-(a - .05) * 6.5); };
@@ -304,21 +310,61 @@ export function makeFilm(c) {
     if (Q.t >= TOTAL) return stop();
     let i = SHOTS.length - 1; while (i > 0 && Q.t < SHOTS[i].t0) i--;
     const s = SHOTS[i], t = Q.t - s.t0, u = clamp(t / s.d, 0, 1);
-    if (i !== Q.i) { Q.i = i; enter(s); }
+    if (i !== Q.i) { Q.i = i; Q.mk = -1; enter(s); }
+    // the montage plays other shots of the film, cut by cut
+    let ds = s, du = u, dt_ = t, m = null;
+    if (s.mont) { m = montage(t); ds = SH[m.id]; dt_ = m.t; du = clamp(dt_ / ds.d, 0, 1); if (m.k !== Q.mk) { Q.mk = m.k; enter(ds); } }
     // fades: up from black at the start, out into the black panel and back, silence before the engines, down at the end
     let fade = Math.min(sm(Q.t, .05, 1.2), 1 - sm(Q.t, TOTAL - 1.1, TOTAL - .05));
     if (s.id === 'B6') fade *= 1 - sm(t, s.d - .3, s.d - .02);
     if (s.id === 'B8') fade *= sm(t, 0, .7);
     let flash = 0;
     for (const f of CUE.flashes) if (Q.t >= f) flash = Math.max(flash, (s.id === 'B6' ? .95 : .62) * (1 - sm(Q.t, f, f + (s.id === 'B6' ? .3 : .15))));
+    if (m && m.fast) flash = Math.max(flash, .3 * (1 - sm(m.tc, 0, .09)));   // a white pop on each quick cut
     light(Q.t, fade, flash);
-    let list = draw(s, u, t, dt, tm, Q.t, s.b ? .05 * jolt(Q.t) : 0) || [];
-    const eng = s.own ? list.map(([, f, loud]) => [f, loud, 0, .8]) : engines(list, dt);
+    let list = draw(ds, du, dt_, dt, tm, Q.t, ds.b && !m ? .05 * jolt(Q.t) : 0) || [];
+    let eng = ds.own ? list.map(([, f, loud]) => [f, loud, 0, .8]) : engines(list, dt);
+    if (m) eng = eng.map(([f, l, p, n]) => [f, l * (Q.t < CUE.poster ? .8 : .4), p, n]);   // the engines step back under the poster's music
     Q.snap = false;
-    if (Q.snd && Q.hold == null) { const t_ = Q.t; Q.snd.engines(t_ > CUE.silence && t_ < CUE.roar ? [] : eng, t_ < CUE.fire || t_ > CUE.back ? (t_ < CUE.heart ? 1 : .35) : 0); }
+    if (Q.snd && Q.hold == null) { const t_ = Q.t; Q.snd.engines(t_ > CUE.silence && t_ < CUE.roar ? [] : eng, t_ < CUE.fire || t_ > CUE.back ? (t_ < CUE.heart ? 1 : t_ < CUE.roar ? .35 : t_ < CUE.poster ? .8 : 1) : 0); }
+    // the poster: comes down over the montage, the lettering printed on after it
+    const pt = s.mont ? t - POSTER : -1, P_ = Q.poster;
+    P_.wrap.style.opacity = pt < 0 ? 0 : sm(pt, 0, .45) * (1 - sm(Q.t, TOTAL - 1.1, TOTAL - .1));
+    if (pt >= 0) { P_.card.style.transform = `scale(${1.05 - .05 * sm(pt, 0, .7)})`; P_.title.style.opacity = sm(pt, .6, 1.1); P_.small.style.opacity = sm(pt, 1.2, 1.8); if (P_.w !== P_.card.clientWidth) P_.fit(); }
     const cap = s.cap || ''; if (cap !== Q.cap) { Q.cap = cap; Q.capEl.textContent = cap; }
     Q.capEl.style.opacity = Math.max(0, Math.min(1, (t - .35) * 1.6, (s.d - t) * 2.5));
-    Q.titleEl.style.opacity = s.title ? sm(t, 2.4, 3.2) * (1 - sm(Q.t, TOTAL - .6, TOTAL - .1)) : 0;
+    Q.titleEl.style.opacity = s.title ? sm(t, 2.4, 3.2) * (1 - sm(t, s.d - .5, s.d - .05)) : 0;
+  }
+
+  // the title card: an original portrait poster in the manner of a French film bill of 1971. Cream stock gone a little yellow,
+  // fine grain, a faded photographic panel (the montage shows through it), heavy condensed lettering in vermilion with a
+  // slightly mis-registered second ink, and a small LE MANS line. Nothing on it is taken from any real poster.
+  function makePoster(root) {
+    const el = (p, css, txt) => { const d = document.createElement('div'); d.style.cssText = css; if (txt) d.textContent = txt; p.appendChild(d); return d; };
+    const paper = '#e7d8b6', ink = '#21160f', red = '#c23a1d';
+    const grain = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .12 0 0 0 1.1 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+    const wrap = el(root, 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none');
+    const card = el(wrap, `position:relative;height:min(90vh,124vw);aspect-ratio:.7;overflow:hidden;box-shadow:0 0 0 200vmax rgba(10,7,5,.42),0 14px 50px rgba(0,0,0,.7);font-family:Georgia,"Times New Roman",serif;color:${ink}`);
+    // the photographic panel: a hole in the paper, through which the montage runs, washed and lifted like an old print
+    const win = el(card, `position:absolute;left:6.5%;right:6.5%;top:31.5%;height:51%;box-shadow:0 0 0 200vmax ${paper},inset 0 0 0 1.5px ${ink}`);
+    el(win, 'position:absolute;inset:0;background:rgba(238,214,168,.22);mix-blend-mode:screen');
+    el(win, 'position:absolute;inset:0;background:rgba(196,140,84,.28);mix-blend-mode:multiply');
+    el(win, `position:absolute;inset:0;opacity:.22;mix-blend-mode:multiply;background:radial-gradient(circle,${ink} 32%,transparent 38%) 0 0/3px 3px`);
+    el(card, `position:absolute;left:6.5%;right:6.5%;top:3.2%;display:flex;justify-content:space-between;font:italic 400 2.1cqh Georgia,serif;letter-spacing:.12em`, '').innerHTML = '<span>Juin 1970</span><span>La Sarthe</span>';
+    const title = el(card, `position:absolute;left:4%;right:4%;top:7.5%;text-align:center;opacity:0;font-family:Haettenschweiler,"Impact","Arial Narrow",sans-serif;font-weight:900;line-height:.86;color:${red};text-shadow:.045em .03em 0 rgba(28,58,92,.55)`);
+    const l1 = el(title, 'white-space:nowrap;letter-spacing:.01em', 'VINGT-QUATRE'), l2 = el(title, 'white-space:nowrap;letter-spacing:.04em', 'HEURES');
+    const small = el(card, 'position:absolute;left:6.5%;right:6.5%;bottom:3.2%;text-align:center;opacity:0');
+    small.innerHTML = `<div style="display:flex;align-items:center;gap:3%;justify-content:center;font:400 4.4cqh/1 Georgia,'Times New Roman',serif;letter-spacing:.42em;padding-left:.42em"><span style="flex:1;height:1.5px;background:${ink}"></span>LE MANS<span style="flex:1;height:1.5px;background:${ink}"></span></div>`
+      + `<div style="margin-top:1.6cqh;font:italic 400 1.75cqh Georgia,serif;letter-spacing:.08em;opacity:.85">vingt-quatre heures de jour, de nuit et de pluie</div>`
+      + `<div style="margin:1.4cqh auto 0;width:18%;height:.5cqh;background:linear-gradient(90deg,#2b4a86 33%,#efe6d0 33% 66%,${red} 66%)"></div>`;
+    // the stock itself: grain, yellowed edges, two old folds and a few foxing spots, printed over everything
+    el(card, `position:absolute;inset:0;background:${grain};opacity:.55;mix-blend-mode:multiply`);
+    el(card, 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(122,78,30,.32)),radial-gradient(circle at 82% 12%,rgba(140,96,40,.16) 0 2.5%,transparent 4%),radial-gradient(circle at 14% 88%,rgba(140,96,40,.14) 0 2%,transparent 3.5%);mix-blend-mode:multiply');
+    el(card, 'position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,rgba(255,250,235,.35) 50%,rgba(60,40,20,.12) 50.3%,transparent 50.6%),linear-gradient(transparent 49.8%,rgba(255,250,235,.3) 50%,rgba(60,40,20,.1) 50.3%,transparent 50.6%)');
+    card.style.containerType = 'size';
+    const P = { wrap, card, title, small, w: 0,
+      fit() { P.w = card.clientWidth; for (const [l, k, f] of [[l1, .17, .9], [l2, .3, .68]]) { l.style.fontSize = P.w * k + 'px'; const sw = l.scrollWidth || 1; l.style.fontSize = P.w * k * P.w * f / sw + 'px'; } } };
+    return P;
   }
 
   function start(done) {
@@ -329,6 +375,7 @@ export function makeFilm(c) {
     const capEl = div('bottom:max(8%,26px);font-weight:700;font-size:clamp(12px,2.1vw,26px);letter-spacing:.32em');
     const titleEl = div('bottom:11%;font:900 clamp(30px,8.4vw,128px)/1 "Arial Narrow","Roboto Condensed",Impact,sans-serif;letter-spacing:.02em;white-space:nowrap;opacity:0');
     titleEl.textContent = 'LE MANS (1971)';
+    const poster = makePoster(root);
     const hint = div('top:12px;right:16px;left:auto;font:600 11px Arial;letter-spacing:.14em;opacity:.7'); hint.textContent = matchMedia('(pointer:coarse)').matches ? 'TAP TO SKIP' : 'PRESS SPACE TO SKIP';
     const style = document.createElement('style'); style.textContent = 'body.filming>*:not(canvas):not(#teaser){visibility:hidden!important}body.filming canvas[id]{visibility:hidden!important}'; root.appendChild(style);
     document.body.appendChild(root); document.body.classList.add('filming');
@@ -338,7 +385,7 @@ export function makeFilm(c) {
     const old = { weather: G.weather, state: G.state, ratio: composer._pixelRatio };
     G.state = 'film'; composer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     studio.prepare(); sets(); cars.road.view(false);
-    run = { t: 0, i: -1, last: performance.now(), born: performance.now(), snd: makeSound(CUE), done, root, capEl, titleEl, cap: null, old, hold: null };
+    run = { t: 0, i: -1, last: performance.now(), born: performance.now(), snd: makeSound(CUE), done, root, capEl, titleEl, poster, mk: -1, cap: null, old, hold: null };
   }
   function skip() { if (run && performance.now() - run.born > 600) stop(); }
   function stop() {
