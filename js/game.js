@@ -50,6 +50,7 @@ const SFSM=[];   // smoke sources on the decayed San Francisco towers
 const SFP=[];    // the San Francisco pyramid towers, left unbaked so they can fall in the city quake (sfPyrTick)
 let PBOARD=null;const EYEB=[];   // EYEB: the big I-880 boards on the eye monster's side, which he can swipe over (eyeMonTick)   // the big photo-billboard builder (pboard), shared with the I-880 propaganda boards
 const GPA={g:null,m:null,tk:null,ph:0,t:0,done:0,cam:0,said:0,el:null,w:0};
+const STK=[];
 const DSTK=[];   // two Richmond refinery stacks (and the houses beyond them), left unbaked so the grandpa beetle's stomping can topple them (dadStackTick)
 const BBQ=[];   // the roadside billboards on I-880 that fall during the quake (see bbQuakeTick)
 const VANS=[];   // the ice-cream truck and the taco truck, driving up and down Paru (see vanTick)
@@ -318,6 +319,17 @@ const farFromRoad=(x,z,min)=>nearIdx(x,z,min,i=>((P[i].x-x)**2+(P[i].z-z)**2<min
 let groundAt=()=>0,groundNear=(x,z)=>groundAt(x,z);const LANDM=[],CULL=[];   /* CULL: scenery tiles drawn only within a few km of the camera */   // free drive: height of the land at a point (it rises with the road on real hills); the land materials, for snow
 if(!DRIVE)groundAt=lmLand;
 // Merge static scenery: every plain mesh is baked into world space and grouped by material and by a 350 m square, so a huge world costs few draw calls.
+const STKM={};
+function stackSec(h,q){if(!STKM.br){let s=7331;const r=()=>(s=(s*16807)%2147483647)/2147483647;const tex=(base)=>{const t=canvas(256,256,(c,W,H_)=>{c.fillStyle='#6d625a';c.fillRect(0,0,W,H_);for(let y=0;y<H_;y+=8)for(let x=-16;x<W;x+=21){const v=r();c.fillStyle=base(v);c.fillRect(x+((y/8)%2)*10,y+1,19,7);}for(let k=0;k<60;k++){const x=r()*W,g=c.createLinearGradient(0,0,0,H_);g.addColorStop(0,'rgba(14,10,8,.34)');g.addColorStop(1,'rgba(14,10,8,0)');c.fillStyle=g;c.fillRect(x,r()*H_*.4,2+r()*9,H_);}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,2);return t;};
+    STKM.br=std({map:tex(v=>`rgb(${128+v*48|0},${68+v*26|0},${50+v*18|0})`),roughness:.95});STKM.red=std({color:0x8e2a20,roughness:.8});STKM.wht=std({color:0xcfc8b8,roughness:.8});STKM.iron=std({color:0x2a2624,roughness:.6,metalness:.6});STKM.soot=std({color:0x141110,roughness:1,side:THREE.DoubleSide});}
+  const M=STKM,g=new THREE.Group(),L=h/3,rad=y=>3.3-1.35*(y/h),y0=q*L,A=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;},
+    tube=(a,b,m,e=0)=>A(new THREE.CylinderGeometry(rad(y0+b)+e,rad(y0+a)+e,b-a,24,1,true),m,0,(a+b)/2-L/2,0),ring=(y,th,m,e=0)=>A(new THREE.TorusGeometry(rad(y0+y)+e,th,8,28).rotateX(Math.PI/2),m,0,y-L/2,0);
+  tube(0,L,M.br);for(let k=0;k<4;k++)ring(L*(k+.5)/4,.09,M.iron,.04);
+  if(q===0){A(new THREE.CylinderGeometry(4,4.4,2.6,8),M.br,0,-L/2+1.3,0);ring(2.7,.22,M.wht,.55);}
+  if(q===2){for(const[a,m]of[[L-8,M.red],[L-6.4,M.wht],[L-4.8,M.red]])tube(a,a+1.6,m,.05);tube(L-2.4,L,M.soot,.09);ring(L,.3,M.iron,.12);ring(L-.7,.18,M.iron,.28);A(new THREE.CircleGeometry(rad(h)-.05,24).rotateX(-Math.PI/2),M.soot,0,L/2-.3,0);
+    const gy=L-9.4;A(new THREE.CylinderGeometry(rad(y0+gy)+1.15,rad(y0+gy)+.9,.2,24),M.iron,0,gy-L/2,0);ring(gy+1.1,.06,M.iron,1.1);for(let k=0;k<16;k++){const a=k/16*6.283,rr_=rad(y0+gy)+1.1;A(new THREE.BoxGeometry(.07,1.1,.07),M.iron,Math.cos(a)*rr_,gy+.55-L/2,Math.sin(a)*rr_);}}
+  const lz=rad(y0+L/2)+.18,tilt=-Math.atan(1.35/h);for(const s of[-.32,.32])A(new THREE.BoxGeometry(.07,L,.07),M.iron,s,0,lz).rotation.x=tilt;for(let y=.4;y<L;y+=.55)A(new THREE.BoxGeometry(.64,.05,.05),M.iron,0,y-L/2,rad(y0+y)+.18);
+  return g;}
 function bakeStatic(objs,keep){const buckets=new Map(),rm=[],skip=o=>{for(let p=o;p;p=p.parent)if(keep.has(p))return true;return false;};
   for(const o of objs){if(keep.has(o))continue;o.updateMatrixWorld(true);
     o.traverse(c=>{if(!c.isMesh||c.isInstancedMesh||Array.isArray(c.material)||skip(c))return;const g=c.geometry;if(!g.attributes.position||!g.attributes.normal||!g.attributes.uv)return;
@@ -2750,10 +2762,10 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
     gpos(Z.refinery-m(120),210,V);const fl=new THREE.Mesh(cyl(1.2,1.8,70,8),steelM);fl.position.set(V.x,35,V.z);scene.add(fl);BURN.push({x:V.x,y:72,z:V.z,s:1.2,flare:1});
     for(let k=0;k<8;k++){gpos(Z.refinery-m(260)+k*m(20),rr(38,58),V);if(!farFromRoad(V.x,V.z,20))continue;const h=rr(30,55);   // the stacks stand right behind the houses along the road (38-58 m out)
       if(DSTK.length<2&&k%3===0){const i0=Z.refinery-m(260)+k*m(20),c=off(i0,0,0,new THREE.Vector3()),g=new THREE.Group(),secs=[],hs=[];let dx=V.x-c.x,dz=V.z-c.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;   // one the grandpa beetle can topple: in three sections, pivoting at its foot; two houses stand beyond it, away from the road
-        g.position.set(V.x,0,V.z);for(let q=0;q<3;q++){const s=new THREE.Mesh(cyl(2.4,2.4,h/3,10),steelM);s.position.y=h/6+q*h/3;g.add(s);secs.push(s);}scene.add(g);
+        g.position.set(V.x,0,V.z);for(let q=0;q<3;q++){const s=stackSec(h,q);s.position.y=h/6+q*h/3;g.add(s);secs.push(s);}scene.add(g);STK.push({x:V.x,z:V.z,h,i:i0,d:DSTK.length});
         for(const f of[.6,.92]){const j=rr(-3,3),x=V.x+dx*h*f-dz*j,z=V.z+dz*h*f+dx*j;ranch(x,groundAt(x,z),z,Math.atan2(-dx,-dz),RC[n++%RC.length],'');hs.push(scene.children[scene.children.length-1]);}
         DSTK.push({g,secs,hs,h,i:i0,d:new THREE.Vector3(dx,0,dz),ax:new THREE.Vector3(dz,0,-dx),st:0,t:0,th:0,w:0,kick:0,br:secs.map(()=>({x:R(-1.5,1.5),y:0,rx:R(-.35,.35),rz:R(-.35,.35)}))});continue;}
-      const tw=new THREE.Mesh(cyl(2.4,2.4,h,10),steelM);tw.position.set(V.x,h/2,V.z);scene.add(tw);}
+      const tw=new THREE.Group();for(let q=0;q<3;q++){const s=stackSec(h,q);s.position.y=h/6+q*h/3;tw.add(s);}tw.position.set(V.x,0,V.z);scene.add(tw);STK.push({x:V.x,z:V.z,h,i:Z.refinery-m(260)+k*m(20),d:-1});}
     // the big refinery at the Richmond end of the San Rafael bridge, seen across the water on the way in: tank farms, distillation columns with lit platforms,
     // pipe racks, and flare stacks burning off gas, their flames visible from the far end of the bridge. Oil tankers lie at anchor either side of the bridge.
     {let rs=5;const rq=()=>{rs=(rs*16807)%2147483647;return rs/2147483647;},onLand=(x,z)=>Terrain.landAt(x,z)>.2;
@@ -2904,7 +2916,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   {const ch=std({color:0x1c1a18,roughness:1});for(const f of[.12,.27,.45,.6,.83]){const i=Z.b0+Math.round((Z.b1-Z.b0)*f),sd=f*10%2<1?1:-1,g=new THREE.Group();g.add(new THREE.Mesh(carG,ch),new THREE.Mesh(whG,ch));off(i,sd*7.4,0,g.position);g.rotation.set(0,yaw(i)+rr(-.6,.6),sd*.12);scene.add(g);const fire={x:g.position.x,y:g.position.y+1,z:g.position.z,s:.8};BURN.push(fire);OBST.push({x:g.position.x,z:g.position.z,r:2.2,g,i,fire,smash:o=>wreckSmash(o)});}}
   // last of all, merge the static scenery by material and by area, so the whole bay draws in a few hundred calls instead of tens of thousands
   Terrain.occupy(scene.children.slice(A0));Terrain.start(scene,CULL,LANDM,grassTex);   // the real hills: level ground is kept under everything built above, and the rest is queued to be raised tile by tile
-  bakeStatic(scene.children.slice(A0),new Set([...SIGNK.map(e=>e.g),...PKC,...HERD.flatMap(h=>h.pair.map(c=>c.g)),...ALM.an.map(a=>a.g),...(ALM.deb2?[ALM.deb2.g]:[]),...(ALM.cat?ALM.cat.segs:[]),...(ALM.boy?[ALM.boy.g]:[]),...(ALM.rafe?ALM.rafe.map(r=>r.g):[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...DSTK.flatMap(o=>[o.g,...o.hs]),...Object.values(BTL.br).flat().map(x=>x[0]),...FEN.map(q=>q.m),...POLES.map(p=>p.g),...WIRES.map(w=>w.m),...BRK.deb.map(d=>d.m),...BRK.dec]));
+  bakeStatic(scene.children.slice(A0),new Set([...(GPA.g?[GPA.g]:[]),...SIGNK.map(e=>e.g),...PKC,...HERD.flatMap(h=>h.pair.map(c=>c.g)),...ALM.an.map(a=>a.g),...(ALM.deb2?[ALM.deb2.g]:[]),...(ALM.cat?ALM.cat.segs:[]),...(ALM.boy?[ALM.boy.g]:[]),...(ALM.rafe?ALM.rafe.map(r=>r.g):[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...DSTK.flatMap(o=>[o.g,...o.hs]),...Object.values(BTL.br).flat().map(x=>x[0]),...FEN.map(q=>q.m),...POLES.map(p=>p.g),...WIRES.map(w=>w.m),...BRK.deb.map(d=>d.m),...BRK.dec]));
   lotClear(...scene.children.filter(o=>o.isInstancedMesh&&(o.material===tuftMat||o.material.map===poppyTex)));   // no grass or poppies growing through the burger lot
   for(const o of [...scene.children])if(o.isInstancedMesh&&o.frustumCulled&&o.count>60)splitInstanced(o);
 }
@@ -4233,7 +4245,21 @@ function gpaMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),
 function lift(g,k){g.traverse(o=>{const m=o.material;if(!o.isMesh||!m.emissive||m.userData.lift)return;m.userData.lift=1;m.emissive.copy(m.color);if(m.map)m.emissiveMap=m.map;m.emissiveIntensity=k;});}   /* a little light of their own, so they read against the shaded house */
 function gpaSay(txt,spoken){if(!GPA.el){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:12;max-width:86vw;background:#f6efdc;color:#1c140c;border:3px solid #1c140c;border-radius:14px;padding:12px 24px;font:700 clamp(18px,2.7vw,32px) Georgia,serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)';document.body.appendChild(d);GPA.el=d;}
   GPA.el.style.display=txt?'block':'none';GPA.el.textContent=txt;if(spoken)try{if(window.speechSynthesis&&!G.paused){const u=new SpeechSynthesisUtterance(spoken),v=speechSynthesis.getVoices().filter(q=>/en[-_]US/i.test(q.lang)),w=v.find(q=>/david|guy|mark|male|fred/i.test(q.name)&&!/female/i.test(q.name))||v[0];u.lang='en-US';if(w)u.voice=w;u.pitch=.72;u.rate=.86;speechSynthesis.speak(u);}}catch(e){}}
-function gpaOff(){GPA.ph=0;GPA.cam=0;if(GPA.m)GPA.m.visible=false;if(GPA.el)GPA.el.style.display='none';if(hero)hero.rotation.order='XYZ';}
+/* owner 2026-12-05: as Grandpa says to wear a jacket, the grandpa beetle puts a foot down right beside the house: the ground shakes, the car and Grandpa jump, the house shudders */
+const GST={leg:null,hit:0,hop:0};
+function gpaRest(){const H_=GPA.g;if(H_&&H_.userData.y0!==undefined){H_.position.copy(H_.userData.p0);H_.rotation.z=0;H_.updateMatrixWorld(true);}GST.hop=0;GST.hit=0;if(GST.leg)GST.leg.visible=false;}
+function gpaStomp(t){const H_=GPA.g,U=H_.userData;if(U.y0===undefined){U.y0=H_.position.y;U.p0=H_.position.clone();}
+  if(t<9.9){GST.hit=0;GST.hop=0;if(GST.leg)GST.leg.visible=false;return;}
+  if(!GST.leg){if(!DADB.g){dadBeetlePlace(600);}const L=DADB.LG[1],rx=L.rotation.x,py=L.position.y;L.rotation.x=0;L.position.y=3;DADB.g.updateMatrixWorld(true);const f=DADB.g.worldToLocal(L.ft.getWorldPosition(new THREE.Vector3())),c=L.clone(true);L.rotation.x=rx;L.position.y=py;
+    const mm=new Map();c.traverse(o=>{if(!o.material)return;let m=mm.get(o.material);if(!m){m=o.material.clone();if(o.material.userData.c0){m.color.copy(o.material.userData.c0).multiplyScalar(.9);m.emissive.copy(o.material.userData.e0);}m.fog=true;mm.set(o.material,m);}o.material=m;o.castShadow=true;o.visible=true;});
+    c.position.set(L.position.x-f.x,3-f.y,-f.z);const w=new THREE.Group();w.add(c);w.scale.setScalar(10.5);scene.add(w);GST.leg=w;}
+  H_.position.copy(U.p0);H_.updateMatrixWorld(true);const w=GST.leg,F=H_.localToWorld(new THREE.Vector3(15.5,4.3,.5)),down=sst(t,9.9,11.1),up=sst(t,12.7,14.3);
+  w.visible=t<14.3;w.position.set(F.x,F.y+34*(1-down*down)+40*up*up,F.z);w.rotation.set(-.12*(1-down),H_.rotation.y-.5,0,'YXZ');
+  const k=t-11.1;if(k<0){GST.hop=0;return;}
+  if(!GST.hit){GST.hit=1;sfxEyeStomp(1.3);sfxThump(2);sfxCrunch(.6);NOGY=1;for(let q=0;q<30;q++){const a=R(0,6.283),sp=R(3,11);puff(V.set(F.x+Math.cos(a)*R(1,5),F.y+.4,F.z+Math.sin(a)*R(1,5)),Math.cos(a)*sp,R(1,6),Math.sin(a)*sp,R(2,4),R(9,17),R(1.8,3.4),.7,q%3?0x9a8c74:0xb4a68a);}NOGY=0;}
+  GST.hop=k<.6?Math.sin(Math.PI*k/.6):k<.95?.3*Math.sin(Math.PI*(k-.6)/.35):0;G.shake=Math.max(G.shake,1.2*Math.exp(-k*1.6));
+  const a=Math.exp(-k*1.9);H_.position.x+=Math.sin(k*41)*.13*a;H_.position.z+=Math.sin(k*33+1)*.08*a;H_.position.y+=Math.abs(Math.sin(k*17))*.28*a;H_.rotation.z=Math.sin(k*29)*.011*a;H_.updateMatrixWorld(true);}
+function gpaOff(){gpaRest();GPA.ph=0;GPA.cam=0;if(GPA.m)GPA.m.visible=false;if(GPA.el)GPA.el.style.display='none';if(hero)hero.rotation.order='XYZ';}
 function gpaDrive(dt,pe){const H_=GPA.g;if(!H_||!DRIVE)return false;const away=wdiff(Z.shane*SEG-pe.s);
   if(GPA.tk&&Math.abs(away)<420){const t=tmNow(),u=GPA.tk.userData;u.neck.rotation.x=Math.sin(t*2.3)*.07+(Math.sin(t*.71)>.8?Math.sin(t*21)*.12:0);u.neck.rotation.y=Math.sin(t*.9)*.45;u.tail.scale.setScalar(1+Math.sin(t*1.7)*.025);}
   if(GPA.ph===0){if(Math.abs(away)>500){GPA.done=0;if(GPA.m)GPA.m.visible=false;}
@@ -4247,20 +4273,21 @@ function gpaDrive(dt,pe){const H_=GPA.g;if(!H_||!DRIVE)return false;const away=w
   if(GPA.ph===1){const k=Math.min(1,t/GPA.T),u=1-(1-k)*(1-k*.35);x=bz(GPA.p,u,0);z=bz(GPA.p,u,1);const v=Math.max(0,u-.002),w=v+.004;hx=bz(GPA.p,w,0)-bz(GPA.p,v,0);hz=bz(GPA.p,w,1)-bz(GPA.p,v,1);if(k>=1)next();}
   else if(GPA.ph===2){const k=Math.min(1,t/3.4);z=lerp(15.6,1.8,1-(1-k)*(1-k));if(k>=1){next();sfxHorn();}}
   else if(GPA.ph===3){const M=GPA.m,U=M.userData,A=[4.6,-3.85],B_=[4.6,-1.9],C=[-1.5,2.9];M.visible=true;const w1=clamp((t-.5)/1.5,0,1),w2=clamp((t-2)/3,0,1),walk=(t>.5&&t<5)?1:0,gx=w2>0?lerp(B_[0],C[0],w2):A[0],gz=w2>0?lerp(B_[1],C[1],w2):lerp(A[1],B_[1],w1),gy=4.56+(w2>0?0:.42*(1-w1));
-    const wp=H_.localToWorld(new THREE.Vector3(gx,gy,gz));M.position.copy(wp);const tx=walk?(w2>0?C[0]-B_[0]:0):2.2,tz=walk?(w2>0?C[1]-B_[1]:1):6.5;M.rotation.y=H_.rotation.y+Math.atan2(tx,tz)+(walk?0:-.12);
+    gpaStomp(t);const wp=H_.localToWorld(new THREE.Vector3(gx,gy,gz));M.position.copy(wp);M.position.y+=GST.hop*1.15;const tx=walk?(w2>0?C[0]-B_[0]:0):2.2,tz=walk?(w2>0?C[1]-B_[1]:1):6.5;M.rotation.y=H_.rotation.y+Math.atan2(tx,tz)+(walk?0:-.12);
     const s=walk?Math.sin(t*6.2)*.42:0;U.legs[0].rotation.x=s;U.legs[1].rotation.x=-s;U.arms[0].rotation.set(-s*.7,0,-.04);M.position.y+=walk?Math.abs(Math.sin(t*6.2))*.025:0;U.tor.rotation.x=.07;
     const talk=t>5.3&&t<13.4;if(!walk&&t>5&&t<8){U.arms[1].rotation.set(0,0,2.25);U.arms[1].userData.f.rotation.z=.55+Math.sin(t*9)*.35;}else if(talk&&t>9.6){U.arms[1].rotation.set(-.55+Math.sin(t*5)*.12,0,.18);U.arms[1].userData.f.rotation.set(-1.05,0,0);}else{U.arms[1].rotation.set(s*.7,0,.04);U.arms[1].userData.f.rotation.set(0,0,0);}
+    if(GST.hop>0){U.arms[0].rotation.set(0,0,-1.5*Math.min(1,GST.hop*2));U.arms[1].rotation.set(0,0,1.5*Math.min(1,GST.hop*2));U.legs[0].rotation.x=-.5*GST.hop;U.legs[1].rotation.x=.4*GST.hop;}
     U.mouth.scale.y=talk?.004+Math.abs(Math.sin(t*13)*Math.sin(t*5.3))*.016:.004;U.head.rotation.y=talk?Math.sin(t*1.9)*.09:0;U.head.rotation.x=talk?Math.sin(t*3.1)*.04:0;
     if(GPA.said<1&&t>5.2){GPA.said=1;gpaSay('“Well, hello there!”','Well, hello there!');}if(GPA.said<2&&t>7.3){GPA.said=2;gpaSay('“Don’t drive too fast…”',"Don't drive too fast.");}if(GPA.said<3&&t>9.9){GPA.said=3;gpaSay('“…and remember to wear a jacket!”','And remember to wear a jacket!');}if(GPA.said<4&&t>13.2){GPA.said=4;gpaSay('');}
-    if(t>14.4||(t>3&&keys.Enter)){gpaSay('');next();}}
+    if(t>14.4||(t>3&&keys.Enter)){gpaSay('');gpaRest();next();}}
   else if(GPA.ph===4){const k=Math.min(1,t/3);z=lerp(1.8,15.6,k*k);if(k>=1){const i=Z.shane,ln=24+XW[i]+(RW+XW[i])/2,f=GPA.fx;GPA.p=[[-4,15.6],[-4,24],[-4-f*3,ln],[-4-f*13,ln]];next();}}
   else if(GPA.ph===5){const k=Math.min(1,t/3.4),u=k*(2-k)*.5+k*.5;x=bz(GPA.p,u,0);z=bz(GPA.p,u,1);const v=Math.max(0,Math.min(u,.996)-.002),w=v+.004;hx=-(bz(GPA.p,w,0)-bz(GPA.p,v,0));hz=-(bz(GPA.p,w,1)-bz(GPA.p,v,1));if(k>=1)GPA.ph=6;}
   const wp=H_.localToWorld(new THREE.Vector3(x,0,z)),px=PL.x,pz=PL.z,h=H_.rotation.y+Math.atan2(hx,hz);PL.x=wp.x;PL.z=wp.z;PL.h=h;PL.vx=(PL.x-px)/dt;PL.vz=(PL.z-pz)/dt;pe.v=Math.hypot(PL.vx,PL.vz)*(GPA.ph>3?-1:1);PL.steer=0;PL.safe=Math.max(PL.safe,3);PL.air=0;PL.vy=0;
-  const nz=Math.cos(Math.atan2(hx,hz)),yf=yAt(z+nz*1.3),yr=yAt(z-nz*1.3);PL.cy=PL.gy=H[Z.shane]+(yf+yr)/2;hero.position.set(PL.x,PL.cy+(yf+yr>.1?.06:0),PL.z);hero.rotation.set(-Math.atan2(yf-yr,2.6),h,0);
+  const nz=Math.cos(Math.atan2(hx,hz)),yf=yAt(z+nz*1.3),yr=yAt(z-nz*1.3);PL.cy=PL.gy=H[Z.shane]+(yf+yr)/2;hero.position.set(PL.x,PL.cy+(yf+yr>.1?.06:0)+(GPA.ph===3?GST.hop*.62:0),PL.z);hero.rotation.set(-Math.atan2(yf-yr,2.6)-(GPA.ph===3?GST.hop*.09:0),h,GPA.ph===3?GST.hop*.04:0);
   if(GPA.ph===6){let i=Z.shane,best=1e18;for(let k=Z.shane-90;k<Z.shane+90;k++){const j=wrapI(k),d=(P[j].x-PL.x)**2+(P[j].z-PL.z)**2;if(d<best){best=d;i=j;}}const s=i*SEG;pe.dist+=wdiff(s-pe.s);pe.s=s;pe.lat=(PL.x-P[i].x)*Nn[i].x+(PL.z-P[i].z)*Nn[i].z;PL.idx=i;PL.h=G.camH=yaw(i);PL.cy=PL.gy=H[i];PL.vx=PL.vz=0;pe.v=0;resetVehicle(VS,hero.M.dyn,0);hero.rotation.order='XYZ';hero.position.set(PL.x,H[i],PL.z);hero.rotation.set(0,PL.h,0);GPA.ph=0;GPA.cam=0;PL.safe=3;first=true;if(GPA.m){const U=GPA.m.userData;U.arms[1].rotation.set(0,0,2.25);}}
   return true;}
-function gpaCam(rdt){const H_=GPA.g;if(!GPA.cam||!H_)return;const close=GPA.ph===3&&GPA.t>4.2&&GPA.t<13.6,wide=GPA.ph>=4?[7,9,27,-3,5,2]:[2.5,8.4,22,-.5,6.4,-4],c=close?[.35,6.6,7.5,-1.75,5.7,2.3]:wide,a=H_.localToWorld(new THREE.Vector3(c[0],c[1],c[2])),b=H_.localToWorld(new THREE.Vector3(c[3],c[4],c[5]));
-  if(!GPA.cp){GPA.cp=camera.position.clone();GPA.cl=look.clone();}const k=1-Math.exp(-(rdt||.016)*2.6);GPA.cp.lerp(a,k);GPA.cl.lerp(b,k);camera.position.copy(GPA.cp);camP.copy(GPA.cp);look.copy(GPA.cl);camera.fov=close?36:40;}
+function gpaCam(rdt){const H_=GPA.g;if(!GPA.cam||!H_)return;const close=GPA.ph===3&&GPA.t>4.2&&GPA.t<9.7,boom=GPA.ph===3&&GPA.t>=9.7,wide=GPA.ph>=4?[7,9,27,-3,5,2]:boom?[-1,8.6,27,4.2,7.4,-3]:[2.5,8.4,22,-.5,6.4,-4],c=close?[.35,6.6,7.5,-1.75,5.7,2.3]:wide,a=H_.localToWorld(new THREE.Vector3(c[0],c[1],c[2])),b=H_.localToWorld(new THREE.Vector3(c[3],c[4],c[5]));
+  if(!GPA.cp){GPA.cp=camera.position.clone();GPA.cl=look.clone();}const k=1-Math.exp(-(rdt||.016)*2.6);GPA.cp.lerp(a,k);GPA.cl.lerp(b,k);camera.position.copy(GPA.cp);camP.copy(GPA.cp);look.copy(GPA.cl);camera.fov=close?36:boom?52:40;}
 function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt||0)*.1),racing=G.state==='race';
   if(PL.crash){PL.crash.t+=dt/Math.max(G.slow,.3);return;}
   if(DRIVE&&NUDG.on&&nudgeCarry(dt,pe))return;   // pushed back onto the road by a giant iguana (nudgeTick)
@@ -5984,7 +6011,8 @@ function logTick(dt,pe){const L=LOGT;if(!L.g)return;const m_=x=>Math.round(x/SEG
       const ps=-al,pl=as,va=o.vs*as+o.vl*al,vp=o.vs*ps+o.vl*pl,va2=va*Math.exp(-3.5*dt),vp2=vp*Math.exp(-.9*dt);o.vs=va2*as+vp2*ps;o.vl=va2*al+vp2*pl;o.wr=-vp2/o.r;}
     o.ro+=o.wr*dt;const wl=wallAt[i]-.6;if(Math.abs(o.lat)>wl){o.lat=Math.sign(o.lat)*wl;o.vl*=-.3;}
     at(o.s,o.lat,o.y,o.m.position);o.m.rotation.set(o.pi,yaw(i)+o.ya,o.ro);}}
-function placeVehicle(t){const i=wrapI(Math.floor(t.s/SEG)),j=wrapI(i+1),zz=BTL.zz&&zoneArr[i]===4&&!t.stop?BTL.zz:0,zp=zz?BTL.zt*5.3+t.s*.045+t.lat:0;at(t.s,t.lat+(zz?Math.sin(zp)*2.2*zz:0),0,t.g.position);const sl=(H[wrapI(i+1)]-H[wrapI(i-1)])/(2*SEG);t.g.rotation.set(-Math.atan(sl),yaw(i)-(zz?Math.cos(zp)*.3*zz:0),zz?Math.sin(zp)*.07*zz:0);   /* zz: the beetle is shaking the bridge, so they slew from side to side */t.ob.x=t.g.position.x;t.ob.z=t.g.position.z;if(t.len>7){t.ob.r=2.2;t.ob.hl=t.len/2-.1;t.ob.ux=Math.sin(yaw(i));t.ob.uz=Math.cos(yaw(i));}}
+const PVV=new THREE.Vector3();
+function placeVehicle(t){const i=wrapI(Math.floor(t.s/SEG)),j=wrapI(i+1),zz=BTL.zz&&zoneArr[i]===4&&!t.stop?BTL.zz:0,zp=zz?BTL.zt*5.3+t.s*.045+t.lat:0;at(t.s,t.lat+(zz?Math.sin(zp)*2.2*zz:0),0,t.g.position);const lt=t.lat+(zz?Math.sin(zp)*2.2*zz:0),hl=clamp((t.len||4)*.42,.7,7.6),yF=at(t.s+hl,lt,0,PVV).y,yR=at(t.s-hl,lt,0,PVV).y,h=yaw(i),sd=Math.cos(h)*Nn[i].x-Math.sin(h)*Nn[i].z,bank=(at(t.s,lt+1,0,PVV).y-at(t.s,lt-1,0,PVV).y)/2*sd;t.g.position.y=(yF+yR)/2;t.g.rotation.set(-Math.atan((yF-yR)/(2*hl)),h-(zz?Math.cos(zp)*.3*zz:0),Math.atan(bank)+(zz?Math.sin(zp)*.07*zz:0),'YXZ');   /* owner 2026-12-05: every tyre on the road: pitched between its own axles and rolled with the camber (the turn is applied first, or slopes tip it sideways) */   /* zz: the beetle is shaking the bridge, so they slew from side to side */t.ob.x=t.g.position.x;t.ob.z=t.g.position.z;if(t.len>7){t.ob.r=2.2;t.ob.hl=t.len/2-.1;t.ob.ux=Math.sin(yaw(i));t.ob.uz=Math.cos(yaw(i));}}
 // Wheels that come off a failing vehicle: a small pool of loose tyres that roll and bounce away, then vanish
 const WHL={l:null};
 function wheelsOff(t){const W=WHL;if(!W.l){const gm=new THREE.CylinderGeometry(.4,.4,.3,12).rotateZ(Math.PI/2),mm=std({color:0x151515,roughness:.9});W.l=[];for(let k=0;k<10;k++){const m=new THREE.Mesh(gm,mm);m.visible=false;scene.add(m);W.l.push({m,t:0,vx:0,vy:0,vz:0,gy:0,w:0});}}
@@ -7311,7 +7339,25 @@ function dadStep(F,fy,k,cd){const D=DADB;   // each footfall: flatten any house 
     if(!D.sq){D.sq=1;say('SPLAT !','IGUANA PANCAKE',1.8);}}}
 // the refinery stacks near the end of Shane Drive: rocked harder by each of the grandpa beetle's stomps, then (one, a few stomps later the other) they topple away
 // from the road onto the houses beyond, breaking into sections as they hit, with a crash, dust and debris; the houses are crushed flat. Put back for the next pass.
-function dadStackTick(rdt){for(const[j,s]of DSTK.entries()){s.t+=rdt;
+/* owner 2026-12-05: better smokestacks on Shane Drive: tapered sooty brick, iron hoops, warning bands, a railed gallery and ladder, thick rolling smoke, and a hazy sky full of drifting ash */
+const SMK={on:0,t:0};
+function stackSmokeInit(){const S=SMK;S.on=1;const R_=Math.random,tx=canvas(256,256,(c)=>{for(let k=0;k<90;k++){const a=R_()*6.283,d=Math.sqrt(R_())*76,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,r=20+R_()*34,v=R_()<.5?255:185;const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${v},${v},${v},.34)`);g.addColorStop(1,`rgba(${v},${v},${v},0)`);c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,6.283);c.fill();}});
+  const sp=(col,fog)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,color:col,transparent:true,depthWrite:false,fog}));m.visible=false;m.renderOrder=6;scene.add(m);return m;};
+  S.cx=STK.reduce((a,s)=>a+s.x,0)/STK.length;S.cz=STK.reduce((a,s)=>a+s.z,0)/STK.length;
+  S.pl=STK.map((s,n)=>{const j=wrapI(s.i);let wx=P[j].x-s.x,wz=P[j].z-s.z;const l=Math.hypot(wx,wz)||1;wx=wx/l*.7+T[j].x*.7;wz=wz/l*.7+T[j].z*.7;const base=[0x6a625a,0x8a8278,0x4a4440,0x9a8a70,0x78706a][n%5];return{s,wx,wz,base:new THREE.Color(base),p:Array.from({length:34},(_,k)=>({m:sp(base,true),u:k/34,j:R_()*6.283,r:R_()}))};});
+  S.hz=Array.from({length:60},(_,k)=>({m:sp(0x8d8270,false),x:(R_()-.5)*620,z:(R_()-.5)*620,y:28+R_()*110,s:90+R_()*130,o:.13+R_()*.12,j:R_()*6.283}));
+  const N=1800,P_=new Float32Array(N*3);for(let k=0;k<N;k++){P_[k*3]=R_()*120;P_[k*3+1]=R_()*40;P_[k*3+2]=R_()*120;}S.base=P_.slice();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P_,3));
+  const dot=canvas(32,32,(c)=>{const q=c.createRadialGradient(16,16,0,16,16,15);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.5,'rgba(255,255,255,.8)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,32,32);});
+  S.ash=new THREE.Points(g,new THREE.PointsMaterial({map:dot,color:0x5a5248,size:.32,transparent:true,opacity:.85,depthWrite:false}));S.ash.frustumCulled=false;S.ash.visible=false;scene.add(S.ash);S.col=new THREE.Color();}
+function stackSmokeTick(rdt){if(!STK.length)return;const S=SMK;if(!S.on)stackSmokeInit();S.t+=rdt;const t=S.t,c=camera.position,d=Math.hypot(c.x-S.cx,c.z-S.cz),k=clamp((900-d)/350,0,1),f=scene.fog;
+  for(const P of S.pl){const s=P.s,up=s.d<0||!DSTK[s.d]||!DSTK[s.d].st;for(const q of P.p){const m=q.m;if(k<=0||!up){m.visible=false;continue;}const u=(q.u+t*.062)%1,e=Math.pow(u,.8),sw=Math.sin(t*.9+q.j+u*7)*(1+u*7);
+      m.visible=true;m.position.set(s.x+P.wx*e*e*95+sw*P.wz,s.h+1.5+e*52+Math.sin(q.j)*u*5,s.z+P.wz*e*e*95-sw*P.wx);const z=4.5+u*34+q.r*u*9;m.scale.set(z,z,1);m.material.rotation=q.j+t*.12*(q.r-.5);m.material.opacity=k*Math.min(1,u*14)*(.92-u*.9);
+      m.material.color.copy(P.base).multiplyScalar(.75+u*.45);if(f)m.material.color.lerp(f.color,u*.35);}}
+  S.col.setHex(0x948872);if(f)S.col.lerp(f.color,.45);
+  for(const h of S.hz){const m=h.m;m.visible=k>0;if(!m.visible)continue;m.position.set(S.cx+h.x+Math.sin(t*.05+h.j)*25,h.y,S.cz+h.z+Math.cos(t*.04+h.j)*25);m.scale.set(h.s*1.5,h.s*.75,1);m.material.opacity=h.o*k;m.material.color.copy(S.col);}
+  const A=S.ash;A.visible=k>0;if(!A.visible)return;A.material.opacity=.85*k;const p=A.geometry.attributes.position,a=p.array,b=S.base,w=(v,s)=>((v%s)+s)%s;
+  for(let n=0;n<a.length;n+=3){a[n]=c.x-60+w(b[n]+t*2.1+Math.sin(t+n)*.5-c.x,120);a[n+1]=c.y-8+w(b[n+1]-t*(.5+(n%7)*.12)-c.y,40);a[n+2]=c.z-60+w(b[n+2]+t*1.3+Math.cos(t*.8+n)*.5-c.z,120);}p.needsUpdate=true;}
+function dadStackTick(rdt){stackSmokeTick(rdt);for(const[j,s]of DSTK.entries()){s.t+=rdt;
     if(s.st===0){s.kick*=Math.exp(-.8*rdt);if((s.n||0)>=5+j*3){s.st=1;s.th=Math.max(.04,s.kick);s.w=.05;sfxCrunch(.7);}else{s.g.quaternion.setFromAxisAngle(s.ax,s.kick*Math.sin(s.t*2.4+j));continue;}}
     if(s.st===1){s.w+=1.5*9.8/s.h*Math.sin(s.th)*rdt;s.th+=s.w*rdt;
       if(!s.said){if(!DSTK.some(o=>o.said))say('THE STACKS ARE COMING DOWN !','',2.2);s.said=1;}
