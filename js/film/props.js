@@ -25,10 +25,10 @@ export function porsche(shine, paint = 'slate') {
 }
 // the man at its wheel: grey hair swept back, dark green lenses, black roll-neck, tan driving gloves
 export function driver(o = {}) {
-  const hd = head({ glasses: true, hair: '#7d7b78', hair2: '#bdbab4', age: .65, seed: 5 });
+  const hd = head({ glasses: true, hair: '#2e1d12', hair2: '#4f3422', brow: '#2a1a10', age: .65, seed: 5 });   // owner 2026-12-05: dark brown hair, and a shorter man
   const s = sitter({ head: hd, top: '#0e0e10', turn: o.turn || 0, nod: o.nod, legs: o.legs,
     hands: [{ at: [-.14, .31, .31], dir: [.18, .62, .75], up: [-.85, .1, .35], elbow: [-.26, .15, .13] }, { at: [.15, .31, .31], dir: [-.18, .62, .75], up: [.85, .1, .35], elbow: [.27, .15, .13] }] });
-  s.position.set(.33, .535, -.2); s.head = hd; return s;
+  s.position.set(.33, .498, -.2); s.head = hd; return s;
 }
 
 // ---------------------------------------------------------------- drifting smoke: soft sprites that loop, the same at any held second

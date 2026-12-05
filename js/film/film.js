@@ -9,7 +9,7 @@ import { filmShader } from './look.js';
 import { makeStudio } from './studio.js';
 import { makeSound } from './sound.js';
 import { head, helmet, sitter, phys, mesh } from './people.js';
-import { porsche, driver, plume, townSet, countrySet, radioSet, switchSet, wideWheel, singleSeater, camera35, pennant } from './props.js';
+import { porsche, driver, plume, townSet, countrySet, radioSet, switchSet, wideWheel, camera35, pennant } from './props.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const R = (a, b) => a + Math.random() * (b - a);
@@ -76,10 +76,10 @@ export function makeFilm(c) {
     road.man = seat(road, driver({ nod: .05 }));
     blue.man = seat(blue, driver({ turn: .85, nod: .06 }));
     // the final beat: the same man in his white helmet
-    { const h = head({ hair: '#6d6a66', age: .65, seed: 5, hairy: false }); h.add(helmet('#eeebe2', '#e0612a'));
+    { const h = head({ hair: '#2e1d12', brow: '#2a1a10', age: .65, seed: 5, hairy: false }); h.add(helmet('#eeebe2', '#e0612a'));
       const d = sitter({ head: h, top: '#e6e2d6', sheen: '#ffffff', glove: '#d9d2c0', holes: false, nod: .09, lean: -.06,
         hands: [{ at: [-.14, .31, .31], dir: [.18, .62, .75], up: [-.85, .1, .35], elbow: [-.26, .15, .13] }, { at: [.15, .31, .31], dir: [-.18, .62, .75], up: [.85, .1, .35], elbow: [.27, .15, .13] }] });
-      d.position.set(.33, .535, -.2); blue.add(d); blue.racer = d; }
+      d.position.set(.33, .498, -.2); blue.add(d); blue.racer = d; }
     cars = {
       road, blue,
       c20: mk({ ...c.GULF20, model: 'k' }), c21: mk({ ...c.GULF, num: '21', logos: 'gulf', rim: 'black', model: 'k' }), c22: mk({ ...c.GULF, num: '22', logos: 'gulf', rim: 'black', model: 'k' }),
@@ -102,13 +102,13 @@ export function makeFilm(c) {
       mech: [0, 1].map(i => figure({ ...grey, i: i + 2, head: face(i + 4) })),
       press: [[0x5a4a30, 0x2c2a28], [0x2a2d33, 0x23242a], [0x8a7a58, 0x34383c], [0x3b4a38, 0x26262a], [0x6a3a2a, 0x2c303a], [0x9a948a, 0x3a3630], [0x26304a, 0x1c1c20], [0x7a5a36, 0x2a2a2c]].map(([top, low], i) => figure({ i: i % 6, top, low, cam: 1 })),
       mill: [[0xb02a1e, 0x23262c], [0x2f4f7a, 0x2a2a2e], [0xd0c8b4, 0x4a4438], [0x30343a, 0x24242a], [0xc8601e, 0x2a3040], [0x56603c, 0x302c28], [0x8c8478, 0x2c2c32], [0x222a48, 0x1e1e24], [0xa8261c, 0x33312c], [0x6c6a66, 0x28282c]].map(([top, low], i) => figure({ i: i % 6, top, low })),
-      walker: figure({ i: 1, top: 0x0f0f11, low: 0x16161a, head: head({ glasses: true, hair: '#7d7b78', hair2: '#bdbab4', age: .65, seed: 5 }) }),
+      walker: figure({ i: 1, k: .91, top: 0x0f0f11, low: 0x16161a, head: head({ glasses: true, hair: '#2e1d12', hair2: '#4f3422', brow: '#2a1a10', age: .65, seed: 5 }) }),
       starter: figure({ ...dark, i: 4 }),
       leaner: figure({ i: 3, top: 0x2b3c5c, low: 0x2a3448 }),
-      flag: pennant(), seater: singleSeater(), wheel: wideWheel(.37, .4), balloon: new THREE.Mesh(new THREE.SphereGeometry(.26, 32, 22), phys({ color: 0x8e1410, roughness: .42, clearcoat: .6 })), lid: new THREE.Group(),
+      flag: pennant(), wheel: wideWheel(.37, .4), balloon: new THREE.Mesh(new THREE.SphereGeometry(.26, 32, 22), phys({ color: 0x8e1410, roughness: .42, clearcoat: .6 })), lid: new THREE.Group(),
     };
     { const h = c.CREW[0].head; void h; const hm = helmet('#1f3f8a', '#e8e2d2'); hm.traverse(x => { if (x.isMesh && x.material.color.getHex() === 0xd9d6cc) x.visible = false; }); P.helm = hm; }
-    scene.add(P.flag, P.seater, P.wheel, P.balloon, P.helm); for (const k of ['flag', 'seater', 'wheel', 'balloon', 'helm']) P[k].visible = false;
+    scene.add(P.flag, P.wheel, P.balloon, P.helm); for (const k of ['flag', 'wheel', 'balloon', 'helm']) P[k].visible = false;
     P.smoke = plume(scene, { n: 130, color: 0x141216, life: 4, rise: [.25, .95, -.2], spread: .6, from: .4, to: 3.4, op: .92, grow: .3, seed: 22 });
     P.smoke2 = plume(scene, { n: 70, color: 0x3a363e, life: 4.6, rise: [-.55, .8, -.45], spread: 1.1, from: .5, to: 3, op: .6, grow: .75, seed: 27 });
     P.fire = plume(scene, { n: 90, color: 0xff7a1c, life: .9, rise: [-.8, 2.6, 0], spread: 1.5, from: .8, to: 1.6, op: .75, grow: .8, add: true, seed: 31 });
@@ -193,11 +193,10 @@ export function makeFilm(c) {
     B7: { d: 2.4, black: true },
     B8: { d: 4.0, wx: 'overcast', hour: 14.6, exp: 1.18, tick(u, t, dt) {
       const s = PITS - 20, v = .75, d = s - 6.6 + v * t;
-      const q = put(P.seater, d, -.5 * LEFT, .13);
-      for (const w of q.children) if (w.isGroup) w.rotation.x = t * 2.2;
+      const q = park('c6', d, -.5 * LEFT, .06, dt, v);   // owner 2026-12-05: no single-seater (it is not in the race): the crew push one of the red cars into place
       man(P.mech[0], d + .35, .85, -.28, 'push', t); man(P.mech[1], d - .9, -1.95, .25, 'push', t); man(P.crew[0], d - 2.8, -.4, .1, 'push', t);
       park('c3', s - 15, -4.6, .1); park('c25', s - 14, 2.6, .3); man(P.off[0], s - 10, -5.8, -.4, 'stand', t); man(P.crew[1], s - 11, 4.2, .8, 'stand', t); mingle(s - 17, -7, 5, 12, 9, t, 4);
-      cam(s - u * .5, -.35 * LEFT, 1.45, s - 6.5, -.55 * LEFT, .72, 33); return { focus: q, eng: [] }; } },
+      cam(s + 1.5 - u * .5, -.35 * LEFT, 1.5, s - 6.5, -.55 * LEFT, .66, 35); return { focus: q, eng: [] }; } },
     B9: { d: 4.0, wx: 'overcast', hour: 14.8, exp: 1.18, tick(u, t, dt) {
       const s = PITS + 62, v = .85, d = s - 4.6 + v * t;
       const w = put(P.wheel, d, -.55 * LEFT, .5, .37); w.rotation.order = 'YXZ'; w.rotation.x = v * t / .37;
@@ -252,7 +251,7 @@ export function makeFilm(c) {
   const jolt = t => { let a = 9; for (const b of CUE.beats) if (b <= t) a = t - b; return a < .05 ? a / .05 : Math.exp(-(a - .05) * 6.5); };
 
   // ---------------------------------------------------------------- running it
-  const hideFilm = () => { if (!P) return; for (const k in cars) cars[k].visible = false; for (const e of extras) e.visible = false; for (const k of ['flag', 'seater', 'wheel', 'balloon', 'helm', 'smoke', 'smoke2', 'fire', 'core', 'soot', 'haze']) P[k].visible = false; };
+  const hideFilm = () => { if (!P) return; for (const k in cars) cars[k].visible = false; for (const e of extras) e.visible = false; for (const k of ['flag', 'wheel', 'balloon', 'helm', 'smoke', 'smoke2', 'fire', 'core', 'soot', 'haze']) P[k].visible = false; };
   const hideAll = () => { c.flagman(false); hideFilm(); for (const e of c.ents) e.car.visible = false; for (const r of c.runners) r.visible = false; for (const r of c.CREW) r.visible = false; c.hero.visible = false; };
   function enter(s) {
     hideAll(); c.clearFx();

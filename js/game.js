@@ -3732,7 +3732,7 @@ const runners=[],CREW=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',p
       if(st.pipe){P.line(.31,.56,.14,3,st.pipe);P.line(.69,.56,.14,3,st.pipe);}P.rect(0,.45,70,15,patch);P.rect(1,.45,70,15,patch);});
     const legM=paint(96,256,LEG,P=>{P.band(.075,-.835,st.o);P.line(.5,0,-.8,1,'rgba(0,0,0,.2)');P.band(-.79,-.815,'rgba(0,0,0,.3)');if(st.pipe)for(const u of[.25,.75])P.line(u,.06,-.8,4,st.pipe);if(st.gulf)for(const u of[.25,.75]){P.line(u-.035,.06,-.8,5,'#e8701c');P.line(u+.035,.06,-.8,5,'#16213f');}});
     const armM=paint(96,256,ARM,P=>{P.band(.065,-.57,top);P.band(-.535,-.57,'rgba(0,0,0,.35)');if(st.pipe)for(const u of[.25,.75])P.line(u,.05,-.53,4,st.pipe);if(st.gulf)for(const u of[.25,.75])P.rect(u,-.1,30,20,'#e8701c');else for(const u of[.25,.75])P.rect(u,-.09,22,15,patch);});
-    const skinM=std({color:skinC[i],roughness:.75}),hairM=std({color:hairC[i],roughness:.9}),g=new THREE.Group(),bone=(x,y,z,par)=>{const b=new THREE.Bone();b.position.set(x,y,z);par.add(b);return b;};
+    const skinM=std({color:skinC[i],roughness:.75}),hairM=std({color:!crew&&i===(DRIVE?0:5)?0x2c1a0e:hairC[i],roughness:.9}),g=new THREE.Group(),bone=(x,y,z,par)=>{const b=new THREE.Bone();b.position.set(x,y,z);par.add(b);return b;};
     const pel=bone(0,.92,0,g),tor=bone(0,.92,0,g),chest=bone(0,.24,0,tor),skins=[];
     const skin=(geo,m,bones)=>{const o=new THREE.SkinnedMesh(geo,m);o.castShadow=true;o.frustumCulled=false;g.add(o);skins.push([o,bones]);return o;};
     skin(loft(TOR,0,.92,y=>y<.17?blend(y,-.02,.17,0,1):blend(y,.19,.36,1,2)),torM,[pel,tor,chest]);
@@ -3751,6 +3751,7 @@ const runners=[],CREW=[];{const STY=[{o:'#c0231c',pipe:'#f4f1e8'},{o:'#1f45b0',p
     mesh([put(new THREE.TorusGeometry(.1345,.008,5,28,Math.PI*1.12),0,0,0,1,1,1,0,Math.PI/2,-.06)],std({color:helmS[i],roughness:.3}),hm);mesh([box(.15,.01,.062,0,.058,.128,-.22),box(.012,.1,.008,-.104,-.075,.045,0,0,.32),box(.012,.1,.008,.104,-.075,.045,0,0,-.32)],bootM[0],hm);
     g.updateMatrixWorld(true);for(const[o,bones]of skins)o.bind(new THREE.Skeleton(bones));
     g.tor=tor;g.chest=chest;g.head=hd;g.helm=hm;g.size=new THREE.Vector3(SIZE[i][0]*SIZE[i][1],SIZE[i][0],SIZE[i][0]*SIZE[i][1]);
+    if(!crew&&i===(DRIVE?0:5))g.size.multiplyScalar(.93);   /* owner 2026-12-05: the driver is a shorter man, with dark brown hair */
     g.J=[tor,chest,hd,...g.legs.flatMap(l=>[l,l.kn,l.ft]),...g.arms.flatMap(a=>[a,a.el])];g.last=new Float32Array(g.J.length*3);g.from=new Float32Array(g.J.length*3);g.key='';g.bt=1;
     if(!crew)helmHand(g);g.visible=false;scene.add(g);(crew?CREW:runners).push(g);}}
 // Le Mans only: gendarmes among the people at the fences and in the pits (pale-blue shirt, dark tie, white gloves, dark kepi with a gold band, as in the 1970 photos),
@@ -3796,9 +3797,9 @@ await BOOT.step('LIGHTING THE SKY',.86);
 /* ================= SKY + LIGHT ================= */
 const sunDir=new THREE.Vector3(0,1,0);
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0}},
+  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0}},
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk;
+  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past;
    float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
@@ -3808,7 +3809,15 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    vec2 q=v.xz/(v.y+.14)*1.3;float cl=fbm(q+vec2(2.,7.));float m=smoothstep(.46-cov*.44,.72-cov*.42,cl)*smoothstep(.0,.16,v.y);
    float sh=fbm(q+sun.xz*.12+vec2(2.,7.));vec3 cc=mix(vec3(.62,.64,.7),vec3(1.2,1.14,1.04),smoothstep(.35,.7,cl-sh*.25+.2));
    cc=mix(cc,vec3(.6,.61,.63)*(.75+.35*cl),cov*.75)*mix(.06,1.,dayk);cc*=1.-dk*(.25+.4*smoothstep(.35,.85,cl+sh*.3));
-   c=mix(c,cc,m*.88);c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
+   c=mix(c,cc,m*.88);
+   if(past>0.){float yy=y+(fbm(v.xz/(y+.3)*1.7+5.)-.5)*.1;
+    vec3 p=mix(vec3(.96,.50,.27),vec3(.84,.33,.37),smoothstep(.015,.11,yy));p=mix(p,vec3(.46,.33,.60),smoothstep(.1,.27,yy));p=mix(p,vec3(.17,.27,.56),smoothstep(.24,.7,yy));
+    vec2 w=v.xz/(y+.2)*vec2(1.05,1.5);w+=vec2(fbm(w*.8+4.)-.5,fbm(w*.8+9.)-.5)*1.05;vec2 k=w*vec2(.7,2.1);
+    float b1=smoothstep(.47,.7,fbm(k)),b2=smoothstep(.5,.72,fbm(k*1.35+17.)),b3=smoothstep(.52,.74,fbm(k*.8+31.)),lo=smoothstep(.0,.05,y);
+    p=mix(p,vec3(1.08,.68,.46),b1*.78*lo);p=mix(p,vec3(.76,.29,.50),b2*.62*lo);p=mix(p,vec3(.36,.60,.66),b3*.5*smoothstep(.07,.2,y));p=mix(p,vec3(.33,.25,.52),smoothstep(.58,.76,fbm(k*1.9+47.))*.45*lo);
+    p=mix(p,vec3(dot(p,vec3(.3,.55,.15)))*vec3(1.08,1.,1.02),.12);p=mix(p,vec3(.80,.62,.60),.2);p*=1.+(n(w*vec2(5.,17.))-.5)*.05*lo;p+=vec3(1.,.74,.45)*(pow(s,7.)*.22+pow(s,70.)*.5+pow(s,1200.)*6.);
+    c=mix(c,p,past);}
+   c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,16),skyMat);scene.add(sky);
 const hillTex=canvas(2048,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(const[c,b,a]of[['#9fb0ad',70,26],['#869a8c',92,20],['#6f8672',108,13]]){g.fillStyle=c;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=8)g.lineTo(x,b-(Math.sin(x*.012+b)+Math.sin(x*.031+b*2)*.5+Math.sin(x*.0427+b)*.25)*a*.5);g.lineTo(w,h);g.fill();}});
 hillTex.wrapS=THREE.RepeatWrapping;hillTex.repeat.x=3;
@@ -4335,24 +4344,24 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
     if(!RUB&&racing&&DRIVE&&zoneArr[bi]===3&&H[bi]>6&&PL.safe<=0&&spd>(HRL(bi)?67:44.7)&&vn>(HRL(bi)?6:3.5)){pe.lat=lat;fallOff(sd,vn,bi);return;}   // and off the elevated freeway (I-880, and I-80 towards Berkeley: only at 150 mph)
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]+15&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;lakeCrash(sd,vn,bi,pe);return;}   // Marin: a hard hit breaks the timber rail above the lake, and over the edge into it
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;fallOff(sd,vn,bi);say('OFF THE CLIFF','No. '+LIV().num+' - McQUEEN',3);return;}   // Marin: through the rail and off the cliff into the rocks
-    if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>78.2&&vn>(hero.M.tough?11:7)&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}return;}
-    if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?78.2:HRL(bi)?67:50)&&vn>(hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
+    if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>67.06&&vn>(hero.M.tough?11:7)&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}return;}
+    if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?67.06:HRL(bi)?67:50)&&vn>(hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
     PL.x-=Nn[bi].x*sd*(Math.abs(lat)-WLL);PL.z-=Nn[bi].z*sd*(Math.abs(lat)-WLL);lat=WLL*sd;
-    if(!DRIVE&&racing&&!BZ&&vn>2.5&&spd>=44.7){armcoHit(bi,sd,vn);dentHero(bi,sd,vn);sfxThump(clamp(vn/9,.35,1.3));}   // Le Mans, 100 to 175 mph: the barrier and the car both take a dent, with a dull thud under the scrape
+    if(!DRIVE&&racing&&!BZ&&vn>2.5&&spd>=44.7){armcoHit(bi,sd,vn);dentHero(bi,sd,vn);sfxThump(clamp(vn/9,.35,1.3));}   // Le Mans, 100 to 150 mph: the barrier and the car both take a dent, with a dull thud under the scrape
     if(vn>0&&BZ){PL.vx-=Nn[bi].x*sd*vn*1.75;PL.vz-=Nn[bi].z*sd*vn*1.75;{const k=(spd-vn*.04)/(Math.hypot(PL.vx,PL.vz)||1);PL.vx*=k;PL.vz*=k;}VS.r*=.7;let dh=((yaw(bi)-PL.h+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(dh)<1.6)PL.h+=dh*.3;if(vn>1)G.shake=Math.max(G.shake,.2);}   /* straw bales: they give and spring you back out, with hardly any speed lost */
     else if(vn>0){if(RUB){PL.vx-=Nn[bi].x*sd*vn*.8;PL.vz-=Nn[bi].z*sd*vn*.8;}PL.vx-=Nn[bi].x*sd*vn*1.35;PL.vz-=Nn[bi].z*sd*vn*1.35;PL.vx*=.9;PL.vz*=.9;VS.r*=.4;let dh=((yaw(bi)-PL.h+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(dh)<1.6)PL.h+=dh*.22;
       if(vn>1.5){sfxScrape(clamp(vn/8,.3,1));G.shake=Math.max(G.shake,.4);for(let i=0;i<10;i++)spark(V.set(PL.x+Nn[bi].x*sd,.5,PL.z+Nn[bi].z*sd),PL.vx*.6+R(-4,4),R(1,6),PL.vz*.6+R(-4,4));}}}
   pe.lat=lat;
   // other cars, including wrecks left on the road
   for(const e of ents){if(e.player)continue;const isW=!!e.car.wreck;if(e.out>0&&!isW)continue;const ex=e.car.position.x-PL.x,ez=e.car.position.z-PL.z,dzf=ex*fx+ez*fz,dxs=ex*fz-ez*fx;
-    const A=carExt(pe),B=carExt(e),CL=dzf>0?A.f+B.r:A.r+B.f,CW=A.hw+B.hw+.08;
-    if(Math.abs(dzf)<CL&&Math.abs(dxs)<CW){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;
-      if(racing&&close>30&&v>78.2&&PL.safe<=0){if(!isW)crashAI(e,close*.5);crashPlayer(close*.5,false);return;}   // only above 175 mph (78.2 m/s) is a hit a crash
-      if(close>2&&!isW&&!(e.bT>tmNow())){e.bT=tmNow()+.5;e.lat+=Math.sign(dxs||1)*(Nn[bi].x*fz-Nn[bi].z*fx>0?1:-1)*clamp(close*.08,.4,1.6);G.shake=Math.max(G.shake,.25);(DRIVE?sfxBoing:sfxKnock)(clamp(close/20+.45,.45,1));}   // below that a rubbery bump: boing, and it is shoved aside
-      const ow=CW-Math.abs(dxs),ol=CL-Math.abs(dzf),ls=Nn[bi].x*fz-Nn[bi].z*fx>0?1:-1;   /* owner 2026-12-04: bodywork never passes through bodywork: whichever way they overlap least, the two cars are pushed fully apart */
-      if(ow<ol*.8){const push=ow*Math.sign(dxs||1);PL.x-=fz*push*.65;PL.z+=fx*push*.65;if(!isW)e.lat+=push*ls*.4;if(!(e.rb>tmNow())){e.rb=tmNow()+.35;G.shake=Math.max(G.shake,.18);sfxScrape(.45);}}
-      else{const push=ol*Math.sign(dzf||1);PL.x-=fx*push*(isW?1:.6);PL.z-=fz*push*(isW?1:.6);if(!isW){e.s=wrapS(e.s+push*.42);e.dist+=push*.42;}if(!(e.rb>tmNow())){e.rb=tmNow()+.35;G.shake=Math.max(G.shake,.22);(DRIVE?sfxBoing:sfxKnock)(.6);}}
-      if(close>0){if(dzf>0){const nf=Math.max(0,ev-1.5),k=f>1?nf/f:1;PL.vx*=k;PL.vz*=k;if(!isW)e.v+=1.2;}else if(!isW)e.v=Math.max(0,f-1.5);sfxScrape(.5);G.shake=Math.max(G.shake,.3);}}}
+    if(ex*ex+ez*ez>64)continue;   /* owner 2026-12-05: solid all round: each car is a rounded shape along its OWN heading, so noses, tails, corners and flanks all make contact */
+    const A=carExt(pe),B=carExt(e),bh=e.car.rotation.y,gx=Math.sin(bh),gz=Math.cos(bh),C=segClose(PL.x-fx*(A.r-A.hw),PL.z-fz*(A.r-A.hw),PL.x+fx*(A.f-A.hw),PL.z+fz*(A.f-A.hw),e.car.position.x-gx*(B.r-B.hw),e.car.position.z-gz*(B.r-B.hw),e.car.position.x+gx*(B.f-B.hw),e.car.position.z+gz*(B.f-B.hw)),MIN=A.hw+B.hw+.06;
+    if(C.d<MIN){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;let nx=C.ax-C.bx,nz=C.az-C.bz,pen=MIN-C.d;if(C.d<.05){nx=-ex;nz=-ez;pen=MIN;}const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
+      if(racing&&PL.safe<=0&&(isW?!DRIVE&&v>8:close>30&&v>(DRIVE?78.2:67.06))){if(!isW)crashAI(e,close*.5);crashPlayer(isW?Math.max(v*.5,12):close*.5,false);return;}   // owner 2026-12-05: at Le Mans, run into a crashed car and you crash too; otherwise a hit above 150 mph (67 m/s) is a crash
+      const ei=wrapI(Math.floor(e.s/SEG)),side=nx*Nn[ei].x+nz*Nn[ei].z,along=nx*T[ei].x+nz*T[ei].z;
+      PL.x+=nx*pen*(isW?1.02:.65);PL.z+=nz*pen*(isW?1.02:.65);if(!isW){e.lat-=side*pen*.45;e.s=wrapS(e.s-along*pen*.4);e.dist-=along*pen*.4;}
+      const vn=(PL.vx-gx*ev)*nx+(PL.vz-gz*ev)*nz;if(vn<0){PL.vx-=nx*vn*1.15;PL.vz-=nz*vn*1.15;if(!isW){const push=-(gx*nx+gz*nz)*-vn;e.v=Math.max(0,e.v+push*.45);e.lat+=side*vn*.03;}}
+      if(vn<-2&&!(e.bT>tmNow())){e.bT=tmNow()+.5;G.shake=Math.max(G.shake,.3);(DRIVE?sfxBoing:sfxKnock)(clamp(-vn/20+.45,.45,1));}else if(!(e.rb>tmNow())){e.rb=tmNow()+.35;G.shake=Math.max(G.shake,.18);sfxScrape(.45);}}}
   if(PKC.length&&(PKC.f=(PKC.f|0)+1)%15===0)for(const g of PKC)g.visible=(g.position.x-PL.x)**2+(g.position.z-PL.z)**2<300*300;   /* parked cars are live objects: drawn only within 300 m */
   pkPieces(dt);for(let q=PKM.length-1;q>=0;q--){const o=PKM[q],g=o.pc,dk=Math.exp(-(o.y>0?.5:1.6)*dt);o.cd=(o.cd||0)-dt;o.x+=o.vx*dt;o.z+=o.vz*dt;g.rotation.y+=o.w*dt;o.vx*=dk;o.vz*=dk;o.w*=dk;const mx=o.x-o.hx,mz=o.z-o.hz,md=Math.hypot(mx,mz);if(md>14&&!o.far){o.x=o.hx+mx*14/md;o.z=o.hz+mz*14/md;o.vx*=-.35;o.vz*=-.35;}g.position.x=o.x;g.position.z=o.z;
     const sp=Math.hypot(o.vx,o.vz);if(sp>2)for(const b of OBST){if(!b.pc||b===o||b.bt>tmNow())continue;const dx=b.x-o.x,dz=b.z-o.z,d=Math.hypot(dx,dz);if(d>3.1||d<.01)continue;const ux=dx/d,uz=dz/d,cl=o.vx*ux+o.vz*uz;if(cl<1.5)continue;b.bt=tmNow()+.5;   /* a shoved car knocks into the next one, which takes most of its speed */
@@ -4417,6 +4426,11 @@ function backOnRoad(pe,j0,s0=pe.s){let j=wrapI(j0),lat=-(RW+XW[j])/2;
     if(ok){j=jj;lat=l;break;}}
   pe.dist+=wdiff(j*SEG-s0);pe.s=j*SEG;pe.lat=lat;at(pe.s,lat,0,V);PL.idx=j;PL.x=V.x;PL.z=V.z;PL.h=G.camH=yaw(j);return j;}
 /* owner 2026-12-05: cars bump instead of passing through: each car's own length and width, measured from its bodywork (the long tails are a metre longer than the rest) */
+/* the nearest points of two line segments on the ground (the spines of two cars) */
+function segClose(ax,az,bx,bz,cx,cz,dx,dz){const pt=(px,pz,x0,z0,x1,z1)=>{const ux=x1-x0,uz=z1-z0,k=clamp(((px-x0)*ux+(pz-z0)*uz)/(ux*ux+uz*uz||1),0,1);return[x0+ux*k,z0+uz*k];};
+  const rx=bx-ax,rz=bz-az,sx=dx-cx,sz=dz-cz,den=rx*sz-rz*sx;if(Math.abs(den)>1e-6){const u=((cx-ax)*sz-(cz-az)*sx)/den,w=((cx-ax)*rz-(cz-az)*rx)/den;if(u>=0&&u<=1&&w>=0&&w<=1){const x=ax+rx*u,z=az+rz*u;return{d:0,ax:x,az:z,bx:x,bz:z};}}
+  let best=null;const take=(x0,z0,x1,z1)=>{const d=Math.hypot(x0-x1,z0-z1);if(!best||d<best.d)best={d,ax:x0,az:z0,bx:x1,bz:z1};};
+  for(const[x,z]of[[ax,az],[bx,bz]]){const q=pt(x,z,cx,cz,dx,dz);take(x,z,q[0],q[1]);}for(const[x,z]of[[cx,cz],[dx,dz]]){const q=pt(x,z,ax,az,bx,bz);take(q[0],q[1],x,z);}return best;}
 function carExt(e){if(e.ext&&e.extC===e.car)return e.ext;const c=e.car;c.updateMatrixWorld(true);const inv=c.matrixWorld.clone().invert(),M=new THREE.Matrix4(),v=new THREE.Vector3();let f=0,r=0,w=0;
   c.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry.attributes.position||(o.material&&o.material.transparent&&o.material.opacity<.6))return;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(b.getSize(v).length()>12)return;M.multiplyMatrices(inv,o.matrixWorld);for(let k=0;k<8;k++){v.set(k&1?b.max.x:b.min.x,k&2?b.max.y:b.min.y,k&4?b.max.z:b.min.z).applyMatrix4(M);f=Math.max(f,v.z);r=Math.max(r,-v.z);w=Math.max(w,Math.abs(v.x));}});
   e.extC=c;return e.ext={f:clamp(f||2.3,1.7,3),r:clamp(r||2.4,1.7,3.6),hw:clamp(w||1.03,.8,1.12)};}
@@ -4464,9 +4478,13 @@ function setTime(h,tm){
     if(k>0){scene.fog.color.lerp(cMist.setRGB(.86,.88,.9).multiplyScalar(.3+.7*dayK),k*.9);scene.fog.near=lerp(scene.fog.near,3,k);scene.fog.far=lerp(scene.fog.far,110,k);}}
   if(el>.02){sun.color.copy(cSunLo).lerp(cSunHi,sst(el,0,.45));sun.intensity=3.5*sst(el,.02,.22)*wx.sunK;V.copy(sunDir);}
   else{sun.color.copy(cMoon);sun.intensity=.32*sst(-el,0,.12)*(1-wx.cov*.6);V.copy(moonDir);}
+  if(!DRIVE&&G.past>.01&&el>.02)V.set(V.x,Math.max(V.y,.5*G.past),V.z).normalize();   /* at dusk the light comes from higher than the sun itself, so the long shadows do not black out the road */
   sun.target.position.copy(hero.position);sun.position.copy(hero.position).addScaledVector(V,200);
   hemi.intensity=lerp(.34,1.1,d)*lerp(1,.82,wx.cov);hemi.color.copy(cHemiN).lerp(cHemiD,d);
   if(DRIVE&&G.gold>.01){const k=G.gold*d;u.hz.value.lerp(cGLD[0],k*.75);u.zn.value.lerp(cGLD[1],k*.45);scene.fog.color.lerp(cGLD[2],k*.6);hemi.color.lerp(cGLD[2],k*.35);if(el>.02){sun.color.lerp(cGLD[3],k);sun.intensity*=1+.3*k;}}   // the golden glow over the bay
+  const past=DRIVE?0:(G.past||0)*(1-wx.wet*.55);u.past.value=past;   /* owner 2026-12-05: the second lap of Le Mans is run under a soft pastel dusk, not a black sky */
+  if(past>.01){scene.fog.color.lerp(cT.setRGB(.66,.39,.43),past*.9);u.hz.value.lerp(cT.setRGB(.9,.46,.32),past);u.zn.value.lerp(cT.setRGB(.2,.28,.55),past);hemi.color.lerp(cT.setRGB(.66,.55,.82),past*.8);hemi.intensity=lerp(hemi.intensity,1.9,past);
+    if(el>.02){sun.color.lerp(cT.setRGB(1,.55,.38),past*.8);sun.intensity=lerp(sun.intensity,2.3*wx.sunK,past);}}
   if(LT.flash>.01){hemi.intensity+=LT.flash*1.5;scene.fog.color.lerp(cT.setRGB(.8,.85,1),LT.flash*.3);}u.fl.value=LT.flash;
   if(DRIVE){const b=G.brg,tn=G.tun;   // the bridge sits in thick bay fog whatever the weather; the tube is lit only by its own lamps
     scene.fog.near=lerp(scene.fog.near,10,b);scene.fog.far=lerp(scene.fog.far,200,b);u.cov.value=lerp(wx.cov,1,b);scene.fog.color.lerp(cT.setRGB(.6,.63,.66).multiplyScalar(lerp(.1,1,d)),b*.85);sun.intensity*=(1-b*.65)*(1-tn);
@@ -4476,13 +4494,13 @@ function setTime(h,tm){
       if(pz){const t=performance.now()/1000;F.cd-=1/60;if(F.cd<=0){F.cd=R(.6,2.6);F.kind=Math.random()<.35?2:1;F.t=0;F.T=F.kind===2?R(.06,.14):R(.15,.6);}F.t+=1/60;
         let k=.82+.12*Math.sin(t*41)*Math.sin(t*7.3)+.06*(Math.random()-.5);if(F.t<F.T){if(F.kind===1)k*=Math.random()<.5?.08:.4;else{k=2.6;tunL.color.setHex(0xfff0c8);}}
         tunL.intensity=tn*38*k;tunLampB.color.setRGB(1.7*k,1.34*k,.74*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;}
-  renderer.toneMappingExposure=lerp(.95,1.16,d)*(1-.5*Math.min(1,(G.qd||0)*2.5));shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
+  renderer.toneMappingExposure=lerp(.95,1.16,d)*(1-.5*Math.min(1,(G.qd||0)*2.5))*(1+past*.22);shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
   if(tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
-  scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85);for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity*(mt.userData.k??1);
-  const lights=clamp(1-d+wx.wet*.5+wx.snow*.3,0,1);
+  scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85)+past*.2;for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity*(mt.userData.k??1);
+  const lights=clamp(1-d+wx.wet*.5+wx.snow*.3+past*.6,0,1);
   for(const e of ents){e.car.bodyMat.emissiveIntensity=3+lights*10;e.car.glow.opacity=lights*.3;e.car.pool.opacity=(1-d)*.3;}
-  if(spot)spot.intensity=(1-d)*1500;lampMat.emissiveIntensity=(1-d)*6;POOLM.opacity=(1-d)*.4;POOLM.visible=d<.98;
-  hills.material.color.setScalar(lerp(.07,1,d)*lerp(1,.8,wx.cov));
+  const dn=Math.max(1-d,past*.45);if(spot)spot.intensity=dn*1500;lampMat.emissiveIntensity=dn*6;POOLM.opacity=dn*.4;POOLM.visible=dn>.02;
+  hills.material.color.setScalar(lerp(.07,1,d)*lerp(1,.8,wx.cov));if(past>.01)hills.material.color.lerp(cT.setRGB(.74,.55,.82),past*.85);
   // surfaces react to weather
   const sn=wx.snow*lerp(.12,1,d);roadMat.roughness=lerp(.72,.2,wx.wet);roadMat.color.setScalar(lerp(1,.6,wx.wet));roadMat.emissive.setScalar(sn*.36);
   groundMat.emissive.setScalar(sn*.8);for(const m of LANDM)m.emissive.setScalar(sn*.8);dirtMat.emissive.setScalar(sn*.7);leafMat.emissive.setScalar(sn*.3);tuftMat.emissive.setScalar(sn*.6);
@@ -9145,7 +9163,7 @@ const FILM=DRIVE?null:makeFilm({shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envM
   mute:on=>{if(window.speechSynthesis&&on)speechSynthesis.cancel();if(AC&&master){if(on&&FILM.vol==null){FILM.vol=master.gain.value;master.gain.value=0;}else if(!on&&FILM.vol!=null){master.gain.value=FILM.vol;FILM.vol=null;}}},
   title:()=>{titleGrid();refreshTitle();first=true;},
   // one frame of the world for the film's camera: weather, light, people, smoke
-  world:(dt,t,hour,cam,lk,exp)=>{updateWeather(dt);mcq.visible=false;folkTick(dt);for(const f of FOLK)if(f.g.position.distanceToSquared(cam.position)<500)f.g.visible=false;cam.updateProjectionMatrix();cam.lookAt(lk);setTime(hour,t);renderer.toneMappingExposure*=exp;updatePrecip(dt,t);updateParts(dt);sky.position.copy(cam.position);hills.position.copy(cam.position).setY(93);first=true;}});
+  world:(dt,t,hour,cam,lk,exp)=>{updateWeather(dt);mcq.visible=false;folkTick(dt);for(const f of FOLK)if(f.g.position.distanceToSquared(cam.position)<500)f.g.visible=false;cam.updateProjectionMatrix();cam.lookAt(lk);G.past=0;setTime(hour,t);renderer.toneMappingExposure*=exp;updatePrecip(dt,t);updateParts(dt);sky.position.copy(cam.position);hills.position.copy(cam.position).setY(93);first=true;}});
 
 await BOOT.step('WARMING UP',.95);
 /* ================= LOOP ================= */
@@ -9188,7 +9206,7 @@ function frame(manual){
   if(G.msgT>0){G.msgT-=rdt;if(G.msgT<=0)$('msg').innerHTML='';}
   updateWeather(rdt);
   updateLightning(rdt);announcerTick(rdt,pe);if(DRIVE)driveTick(rdt);
-  const hour=QS.has('t')?+QS.get('t'):DRIVE?(15.5+G.raceT/4200*24)%24:(()=>{const p=clamp(pe.dist/(LAPS*LEN),0,1);return (p<.5?16+p/.5*4.6:p<.74?20.6+(p-.5)/.24*8.6:29.2+(p-.74)/.26*10.8)%24;})();   // the two laps span the full 24 hours of light
+  const hour=QS.has('t')?+QS.get('t'):DRIVE?(15.5+G.raceT/4200*24)%24:(()=>{const p=clamp(pe.dist/(LAPS*LEN),0,1);if(!DRIVE)G.past=sst(p,.45,.56);return p<.5?16+p/.5*4.2:20.2+(p-.5)/.5*1.15;})();   // the two laps span the full 24 hours of light
   if(G.state==='finish')G.finT+=rdt;
   if(!DRIVE)lmTick(rdt,pe);
   trailTick(rdt,pe);
