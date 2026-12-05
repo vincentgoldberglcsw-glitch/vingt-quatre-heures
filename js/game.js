@@ -7,6 +7,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
+import {OFFROAD,dressOffroad} from './offroad/dress.js';
 import {buildTables,makeCar as makeDyn,createVehicle,createInput,createEnv,resetVehicle,stepVehicle,latCap,MU_REF} from './sim/vehicle.js';
 import {BOOT} from './boot.js';
 import {makeFilm} from './film/film.js';
@@ -3427,28 +3428,17 @@ function makeCar(o){
     {const z=-.25;B(.34,.01,.42,grl,0,C.yr(z)+.017,z);}   // the periscope channel in the roof
     B(1.2,.2,.02,grl,0,.62,zR-.006);B(.42,.12,.012,std({color:0xeeeee6,roughness:.5}),0,.43,zR-.012);B(1.72,.05,.07,dark,0,.33,zR-.02);   // tail panel, plate, bumper
     B(.95,.012,.025,dark,-.05,C.ye(.88)+.025,.86).rotation.y=.12;}   // the single big wiper
-  if(o.model==='m1'){const C=M.m1,sh=m=>{m.userData.sh=1;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false));body.userData.sh=can.userData.sh=1;FL.seams(M,add,sh);   // M1 details on the smooth body
-    const lens=std({color:0xf2ead2,emissive:0xffe6b0,emissiveIntensity:.35,roughness:.15}),amb=std({color:0xd87a18,emissive:0xff8a20,emissiveIntensity:.5,roughness:.2}),grl=std({color:0x0a0a0b,roughness:.7}),slat=std({color:0x26272a,roughness:.55}),
-      top=(x,z)=>C.yt(z)+(C.ye(z)-C.yt(z))*Math.min(1,Math.abs(x)/(C.w(z)-.12)),
-      rnd=std({map:canvas(64,64,(g)=>{g.fillStyle='#141414';g.beginPath();g.arc(32,32,32,0,7);g.fill();for(let q=0;q<4;q++){g.fillStyle=q%2?'#f0f0ec':'#2a6ec4';g.beginPath();g.moveTo(32,32);g.arc(32,32,21,q*Math.PI/2,(q+1)*Math.PI/2);g.fill();}}),roughness:.3}),rg=new THREE.CircleGeometry(.045,24);
-    B(1.62,.16,.05,grl,0,.28,ZF+.005);sh(add(new THREE.Mesh(rg,rnd),0,.46,ZF+.004,false));   // the black band low across the nose, the roundel above it
-    for(const sd of[-1,1]){B(.11,.12,.015,chrome,sd*.07,.31,ZF+.03);B(.09,.1,.015,grl,sd*.07,.31,ZF+.04);for(const x of[-.025,0,.025])B(.006,.09,.01,slat,sd*.07+x,.31,ZF+.048);   // the twin kidneys
-      B(.18,.05,.02,amb,sd*.66,.3,ZF+.035);B(.3,.012,.02,slat,sd*.35,.3,ZF+.035);   // indicators and a slot in the band
-      {const z=1.78,y=top(.58,z);B(.32,.16,.13,paint,sd*.58,y+.08,z);B(.27,.11,.02,lens,sd*.58,y+.09,z+.066);B(.32,.012,.13,grl,sd*.58,y+.004,z);}   // the square pop-up lamps, standing up
-      for(let z=-1.95;z<1.9;z+=.3){const zc=z+.15;if(WZ.some(w=>Math.abs(zc-w)<.5))continue;B(.012,.035,.31,grl,sd*(C.w(zc)+.004),C.yc(zc)-.03,zc);}   // the black waist stripe
-      B(.03,.07,.03,grl,sd*.82,.84,.6);B(.12,.08,.06,grl,sd*.86,.88,.6);B(.012,.02,.13,grl,sd*(C.w(-.3)+.004),.7,-.3);   // door mirror, door handle
-      for(let k=0;k<4;k++){const y=.86+k*.06,x=.79-(y-.8)/.32*.19+.006;B(.012,.02,.3,grl,sd*x,y,-.74).rotation.z=sd*.53;}   // louvred vent in the sail
-      B(.3,.1,.03,tailM,sd*.6,.68,zR-.012);B(.13,.1,.03,amb,sd*.83,.68,zR-.012);sh(add(new THREE.Mesh(rg,rnd),sd*.72,.8,zR-.004,false)).rotation.y=Math.PI;}   // tail lamps and the roundels in the tail corners
-    for(let k=0;k<9;k++){const z=-.86-k*.13;B(2*(C.wr(z)-.07),.012,.055,slat,0,C.yr(z)+.016,z).rotation.x=-.18;}   // the louvres over the fastback
-    B(1.3,.18,.02,grl,0,.66,zR-.006);B(.42,.11,.012,std({color:0xeeeee6,roughness:.5}),0,.66,zR-.018);B(1.76,.1,.07,grl,0,.42,zR-.02);   // tail panel, plate, bumper
-    for(const x of[.42,.52])sh(add(new THREE.Mesh(cyl(.034,.034,.16,12),chrome),x,.25,zR-.03,false)).rotation.x=Math.PI/2;   // twin exhausts on the left
-    B(.85,.012,.025,dark,-.05,C.ye(.85)+.03,.82).rotation.y=.12;sh(add(new THREE.Mesh(cyl(.004,.004,.9,4),dark),-.72,1.15,.62,false)).rotation.x=-.35;}   // wiper, the tall aerial
   if(T87)dressT87(M,o,{THREE,FL,car,add,body,can,paint:bodyPaint(bodyMat,o),chrome,dark,tailM,std,canvas,env:reflEnv(),REFL,zR});
   if(o.model==='p911'||o.model==='lr'||CNT)for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool&&!car.corners.includes(c))c.visible=false;   // 911: only its own body and the wheels
   if(car.sherpTyres){   // Sherp: hide the generic body, cockpit, mirrors and wheels; its own tyres turn instead (no steered wheels: it skid-steers)
     for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool)c.visible=false;
     for(const sd of[-1,1])add(new THREE.Mesh(new THREE.BoxGeometry(.11,.16,.04),tailM),sd*.51,1.33,-1.86,false);   // tail lamps on the back of the hull (they light up under braking)
     car.wheels=car.sherpTyres.map(a=>a[0]);car.corners=car.sherpTyres.map(a=>a[1]);car.knuckles=[];}
+  if(OFFROAD[o.model]){   // the modelled vehicles (js/offroad): everything generic is hidden and the model, with its own wheels, goes in its place
+    car.remove(can);for(const c of car.children)if(!c.isSprite&&c!==pool)c.visible=false;
+    const D=car.gm=dressOffroad(o.model,o,{shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});car.add(D.root);car.tail=D.tail;car.wheels=[];car.corners=[];car.knuckles=[];
+    for(const w of D.wheels){const sd=Math.sign(w.at.x),kn=new THREE.Group(),holder=new THREE.Group(),t=new THREE.Group(),un=new THREE.Group();kn.position.copy(w.at);holder.rotation.z=-sd*Math.PI/2;un.rotation.z=sd*Math.PI/2;un.add(w.node);t.add(un);holder.add(t);kn.add(holder);car.add(kn);t.userData.dir=sd*.33/(w.r*(M.hs||1));car.wheels.push(t);car.corners.push(kn);if(w.front)car.knuckles.push(kn);}
+    let k=0;for(const c of car.children)if(c.isSprite)c.position.set((k++?1:-1)*D.lamp[0],D.lamp[1],D.lamp[2]);}
   car.bodyMat=bodyMat;car.canopy=can;car.M=M;car.o=o;scene.add(car);return car;
 }
 function bodyPaint(src,o){const m=src.clone();m.vertexColors=false;m.map=null;m.color.set(o.base);if(src.envMap)REFL.add(m);return m;}   // the body's own gloss, for the T87's added panels
@@ -3520,7 +3510,7 @@ function buildHero(model){
   for(const sd of[-1,1]){const hnd=new THREE.Mesh(new THREE.SphereGeometry(.036,10,8),suit);hnd.position.set(sd*.14,.06,-.01);spin.add(hnd);
     const fa=new THREE.Mesh(cyl(.028,.036,.36,8),suit);fa.position.set(sd*.2,-.1,-.16);fa.rotation.set(.85,0,-sd*.3);spin.add(fa);}
   for(const sd of[-1,1]){const a=new THREE.Vector3(sd*.6,.52,1.02),b=new THREE.Vector3(sd*.46,1.0,.42),pl=new THREE.Mesh(new THREE.BoxGeometry(.022,.022,a.distanceTo(b)),blk);pl.position.copy(a).add(b).multiplyScalar(.5);pl.lookAt(b);if(!MODELS[model].open&&model!=='t87')interior.add(pl);}
-  interior.visible=false;interior.position.y=MODELS[model].eye||0;hero.add(interior);
+  interior.visible=false;interior.position.y=MODELS[model].eye||0;hero.add(interior);if(hero.gm)for(const c of interior.children)c.visible=false;   // a modelled car brings its own cabin
   spot=new THREE.SpotLight(0xfff0cc,0,240,.44,.7,1.3);spot.position.set(0,.6,1.6);spot.target.position.set(0,-.2,40);hero.add(spot,spot.target);
   if(ents.length)ents.find(e=>e.player).car=hero;
   $('mdl').textContent=MODELS[model].name;
@@ -4475,7 +4465,7 @@ function setTime(h,tm){
         tunL.intensity=tn*38*k;tunLampB.color.setRGB(1.7*k,1.34*k,.74*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;}
   renderer.toneMappingExposure=lerp(.95,1.16,d)*(1-.5*Math.min(1,(G.qd||0)*2.5));shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
   if(tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
-  scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85);for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity;
+  scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85);for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity*(mt.userData.k??1);
   const lights=clamp(1-d+wx.wet*.5+wx.snow*.3,0,1);
   for(const e of ents){e.car.bodyMat.emissiveIntensity=3+lights*10;e.car.glow.opacity=lights*.3;e.car.pool.opacity=(1-d)*.3;}
   if(spot)spot.intensity=(1-d)*1500;lampMat.emissiveIntensity=(1-d)*6;POOLM.opacity=(1-d)*.4;POOLM.visible=d<.98;
@@ -9026,7 +9016,7 @@ function frame(manual){
   // cameras
   const sh=G.shake;G.shake*=Math.exp(-4*rdt);const jx=R(-1,1)*sh*.25,jy=R(-1,1)*sh*.25;
   const fx=Math.sin(PL.h),fz=Math.cos(PL.h),f=pe.v,cock=G.cam===1&&!idle&&!PL.crash;
-  hero.canopy.visible=!cock;interior.visible=cock;mcq.visible=mcq.visible&&G.state!=='count';
+  hero.canopy.visible=!cock;interior.visible=cock;mcq.visible=mcq.visible&&G.state!=='count';if(hero.gm)hero.gm.view(cock,PL.steer*1.5);
   if(G.titleClose>0)G.titleClose-=rdt;
   const gridShot=G.state==='count',walk=G.state==='title'&&!DRIVE&&!QS.has('a');
   if(shot&&G.state==='intro')introCam(shot);
@@ -9057,7 +9047,7 @@ function frame(manual){
       const sx=Math.cos(PL.h),sz=-Math.sin(PL.h),a=sst(u,0,4.2),ah=sst(u,0,3.4),b=sst(u,4.2,6.8);
       V.set(lerp(PL.x-fx*28+sx*11,PL.x-fx*3.3-sx*1.35,a),gy+lerp(16,.42,ah),lerp(PL.z-fz*28+sz*11,PL.z-fz*3.3-sz*1.35,a)).lerp(camera.position,b);camera.position.copy(V);
       V2.set(PL.x+fx*lerp(4,14,a),gy+lerp(.4,.55,a),PL.z+fz*lerp(4,14,a)).lerp(look,b);look.copy(V2);camera.fov=lerp(lerp(38,46,a),camera.fov,b);}}   // carried up by the mosquito: back and above, looking down past the car at the road
-  else if(G.cam===1){const ey=hero.M.eye||0;V.set(-.24,.86+ey,.12);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=74;look.set(-.24-PL.steer*3,.68+ey,30);hero.localToWorld(look);
+  else if(G.cam===1){const ey=hero.M.eye||0,ck=hero.gm&&hero.gm.cockpit,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=ck?ck.fov:74;look.set(ex-PL.steer*3,ck?eh-4.4:.68+ey,30);hero.localToWorld(look);
     interior.spin.rotation.z=PL.steer*1.5;const sw=(n,k)=>{n.rotation.z=-Math.PI*.75+clamp(k,0,1)*Math.PI*1.5;},D=interior.d,rv=PL.rpm/8400;
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
     for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.03+k*.44;

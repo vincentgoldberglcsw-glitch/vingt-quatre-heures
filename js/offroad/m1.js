@@ -103,10 +103,11 @@ function wheel(M, K, wide) {
 
 export function build(M, {paint = 'orange'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, slab, prism, label} = K;
-  const COL = {orange: 0xff5408, red: 0xe0120c, white: 0xefeee8};
-  const body = phys({color: COL[paint] ?? COL.orange, roughness: .24, metalness: .04, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25, emissive: paint === 'white' ? 0x000000 : COL[paint] ?? COL.orange, emissiveIntensity: .07}),
+  const COL = {orange: 0xff5408, red: 0xe0120c, white: 0xefeee8, procar: 0xefeee8, noir: 0x141518}, glow = paint === 'orange' || paint === 'red';
+  const body = phys({color: COL[paint] ?? COL.orange, roughness: .24, metalness: .04, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25, emissive: glow ? COL[paint] : 0x000000, emissiveIntensity: .07}),
     blk = phys({color: 0x0c0d0e, roughness: .42, metalness: .35, clearcoat: .5}),
     glass = M.glass, mats = skin();
+  if (paint === 'procar') procarStripes(body);
   glass.color.set(0x25353a); glass.opacity = .56;
   add(mats.paint, body); add(mats.glass, glass).castShadow = false; add(mats.black, blk); add(mats.under, M.dark);
   const line = (pts, r = .0036, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
@@ -184,15 +185,19 @@ export function build(M, {paint = 'orange'} = {}) {
   const cloth = phys({color: 0x8d8f8c, roughness: .95, map: grain('#d0d0d0', ['rgba(255,255,255,.4)', 'rgba(60,60,60,.35)'], 6000, 1.6, {repeat: [3, 3]})}), trim = M.trim;
   box(1.5, .04, 1.4, M.trim, 0, .36, -.22); box(1.52, .5, .05, M.trim, 0, .6, -.93);
   box(1.46, .13, .3, trim, 0, .72, .27, .05); box(.46, .12, .2, trim, .36, .8, .2, .045);
-  for (const x of [.28, .44]) { add(new THREE.CircleGeometry(.048, 28), M.dark, x, .8, .098).rotation.y = PI; torus(.049, .004, M.chrome, x, .8, .097); }
+  for (const x of [.28, .44]) { add(new THREE.CircleGeometry(.048, 28), face(x > .4 ? 'km/h' : 'x1000', x > .4 ? 14 : 9), x, .8, .098).rotation.y = PI; torus(.049, .004, M.chrome, x, .8, .097); }
   box(.24, .2, 1.2, trim, 0, .48, -.18, .06); cyl(.01, .01, .13, M.black, -.02, .63, -.12); add(new THREE.SphereGeometry(.027, 18, 12), M.black, -.02, .71, -.12);
-  { const w = new THREE.Group(); w.position.set(.38, .76, .0); w.rotation.x = .36; K.root.add(w); torus(.168, .017, blk, 0, 0, 0, 'z', w, 64); for (const a of [0, PI, -PI / 2]) box(.15, .034, .012, blk, Math.cos(a) * .083, Math.sin(a) * .083, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, blk, 0, 0, 0, 'z', 28, w); add(new THREE.CircleGeometry(.018, 24), roundel(), 0, 0, -.017, w).rotation.y = PI; }
+  const helm = new THREE.Group(); { const w = helm; w.position.set(.38, .76, .0); w.rotation.x = .36; K.root.add(w); torus(.168, .017, blk, 0, 0, 0, 'z', w, 64); for (const a of [0, PI, -PI / 2]) box(.15, .034, .012, blk, Math.cos(a) * .083, Math.sin(a) * .083, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, blk, 0, 0, 0, 'z', 28, w); add(new THREE.CircleGeometry(.018, 24), roundel(), 0, 0, -.017, w).rotation.y = PI; }
   for (const x of [-.38, .38]) { box(.46, .11, .46, cloth, x, .45, -.4, .05); const b = new THREE.Group(); b.position.set(x, .68, -.69); b.rotation.x = -.24; K.root.add(b); box(.36, .46, .09, cloth, 0, 0, 0, .04, b); for (const s of [-1, 1]) { box(.09, .44, .15, trim, s * .205, 0, .02, .045, b); box(.09, .13, .44, trim, x + s * .215, .48, -.4, .04); } box(.22, .13, .08, trim, 0, .29, -.01, .035, b); }
   // under the tail: gearbox and silencer
   box(.7, .2, .42, M.iron, 0, .38, -1.8, .07);
   const fw = wheel(M, K, false), rw = wheel(M, K, true);
-  for (const sd of [-1, 1]) for (const [z, w, x, s] of [[ZF, fw, .775, 1], [ZR, rw, .775, 1.06]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
-  return {root: K.root, name: 'BMW M1', sub: '1978 · rebuilt from your photos · ' + paint, length: 4.5, height: 1.45, centre: .55, road: true};
+  const wheels = [];
+  for (const sd of [-1, 1]) for (const [z, w, x, s] of [[ZF, fw, .775, 1], [ZR, rw, .775, 1.06]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  // the silver pinstripe along each side of the black car
+  if (paint === 'noir') for (const sd of [-1, 1]) for (const [a, b] of [[2.1, -2.1]]) line(onSide(sd, run(a, b, 90).map(z => [z, STRIP(z) + .052]), .002), .0045, M.alloy);
+  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · rebuilt from your photos · ' + paint, length: 4.5, height: 1.45, centre: .55, road: true,
+    cockpit: {eye: [.38, 1.02, -.3], look: [.38, .8, .6], fov: 72}};
 }
 let RT = null;
 function roundel() {
@@ -200,4 +205,24 @@ function roundel() {
   for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#f2f3ee' : '#1c6fb5'; g.beginPath(); g.moveTo(128, 128); g.arc(128, 128, 82, i * PI / 2 - PI, i * PI / 2 - PI / 2); g.fill(); }
   g.fillStyle = '#eef0ea'; g.font = '900 38px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; [['B', -.72], ['M', 0], ['W', .72]].forEach(([ch, a]) => { g.save(); g.translate(128 + Math.sin(a) * 104, 128 - Math.cos(a) * 104); g.rotate(a); g.fillText(ch, 0, 0); g.restore(); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return RT = new THREE.MeshStandardMaterial({map: t, roughness: .3, metalness: .2});
+}
+// the Procar scheme: blue, red and violet stripes in pairs down the whole length, painted in the shader so that they follow the skin exactly
+function procarStripes(m) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vCar;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCar = position;');
+    s.fragmentShader = 'varying vec3 vCar;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { float x = abs(vCar.x); if (vCar.y > .5) {
+    if (x > .055 && x < .165) diffuseColor.rgb = vec3(.014, .16, .64);
+    else if (x > .185 && x < .23) diffuseColor.rgb = vec3(.58, .03, .02);
+    else if (x > .245 && x < .262) diffuseColor.rgb = vec3(.04, .02, .2); } }`);
+  };
+  m.customProgramCacheKey = () => 'procar';
+}
+// an instrument face: white figures on black, with its orange needle
+function face(unit, marks) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#e8e6da'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let i = 0; i <= (marks - 1) * 4; i++) { const a = PI * .75 + i / ((marks - 1) * 4) * PI * 1.5, l = i % 4 ? 10 : 22; g.lineWidth = i % 4 ? 2 : 5; g.beginPath(); g.moveTo(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118); g.lineTo(128 + Math.cos(a) * (118 - l), 128 + Math.sin(a) * (118 - l)); g.stroke();
+    if (!(i % 4)) { g.fillStyle = '#e8e6da'; g.font = '700 19px Arial'; g.fillText(i / 4 * (marks > 10 ? 20 : 1), 128 + Math.cos(a) * 77, 128 + Math.sin(a) * 77); } }
+  g.font = '700 18px Arial'; g.fillText(unit, 128, 184); g.strokeStyle = '#ee6a1c'; g.lineWidth = 7; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 - 66, 128 + 66); g.stroke(); g.fillStyle = '#2c2c2c'; g.beginPath(); g.arc(128, 128, 17, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({map: t, roughness: .3, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .3, side: THREE.DoubleSide});
 }

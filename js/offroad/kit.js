@@ -5,6 +5,8 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), PI = Math.PI;
+export const DETAIL = {low: false};   // the game builds a lighter version: the same shapes with fewer segments (the preview page keeps full detail)
+const lo = () => DETAIL.low;
 
 export function canvasTex(w, h, fn, {srgb = true, repeat} = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h);
@@ -54,16 +56,16 @@ function rounded(pts, r, P = new THREE.Shape()) {
 function extrude(pts, holes, depth, r, hr, bev) {
   const s = rounded(pts, r);
   for (const h of holes) s.holes.push(rounded(h, hr, new THREE.Path()));
-  return new THREE.ExtrudeGeometry(s, {depth: Math.max(.001, depth - 2 * bev), bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 3, curveSegments: 10}).translate(0, 0, bev);
+  return new THREE.ExtrudeGeometry(s, {depth: Math.max(.001, depth - 2 * bev), bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: lo() ? 1 : 3, curveSegments: lo() ? 4 : 10}).translate(0, 0, bev);
 }
 
 export function makeKit(M) {
   const root = new THREE.Group();
   const add = (g, m, x = 0, y = 0, z = 0, par = root) => { const e = new THREE.Mesh(g, m); e.position.set(x, y, z); e.castShadow = m !== M.glass; e.receiveShadow = true; if (m === M.glass) e.renderOrder = 2; par.add(e); return e; };
-  const box = (w, h, d, m, x, y, z, r = .008, par) => add(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.05, h / 2.05, d / 2.05)), m, x, y, z, par);
+  const box = (w, h, d, m, x, y, z, r = .008, par) => add(new RoundedBoxGeometry(w, h, d, lo() ? (Math.max(w, h, d) < .12 || r < .006 ? 1 : 2) : 3, Math.min(r, w / 2.05, h / 2.05, d / 2.05)), m, x, y, z, par);
   // a cylinder or disc lying along an axis
-  const cyl = (r1, r2, len, m, x, y, z, axis = 'y', seg = 32, par) => { const g = new THREE.CylinderGeometry(r1, r2, len, seg); if (axis === 'x') g.rotateZ(-PI / 2); if (axis === 'z') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
-  const torus = (R, r, m, x, y, z, axis = 'z', par, seg = 48, arc) => { const g = new THREE.TorusGeometry(R, r, 10, seg, arc); if (axis === 'x') g.rotateY(PI / 2); if (axis === 'y') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
+  const cyl = (r1, r2, len, m, x, y, z, axis = 'y', seg = 32, par) => { if (lo()) { const R = Math.max(r1, r2); seg = Math.min(seg, R < .015 ? 8 : R < .05 ? 14 : R < .2 ? 24 : 40); } const g = new THREE.CylinderGeometry(r1, r2, len, seg); if (axis === 'x') g.rotateZ(-PI / 2); if (axis === 'z') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
+  const torus = (R, r, m, x, y, z, axis = 'z', par, seg = 48, arc) => { const g = new THREE.TorusGeometry(R, r, lo() ? 6 : 10, lo() ? Math.ceil(seg * (R < .06 ? .4 : .7)) : seg, arc); if (axis === 'x') g.rotateY(PI / 2); if (axis === 'y') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
   // bent tubing: straight runs with a rounded bend at each inner point
   const path = (pts, bend, closed) => {
     const p = pts.map(q => V(...q)), n = p.length, c = new THREE.CurvePath(), ends = [];
@@ -80,8 +82,8 @@ export function makeKit(M) {
     return c;
   };
   const tube = (pts, r, m, {bend = .06, closed = false, cap = true, par} = {}) => {
-    const c = path(pts, bend, closed), len = c.getLength(), e = add(new THREE.TubeGeometry(c, Math.max(8, Math.round(len * 60)), r, 10, closed), m, 0, 0, 0, par);
-    if (cap && !closed) for (const q of [pts[0], pts[pts.length - 1]]) add(new THREE.SphereGeometry(r, 10, 8), m, ...q, par);
+    const c = path(pts, bend, closed), len = c.getLength(), e = add(new THREE.TubeGeometry(c, Math.max(8, Math.round(len * (lo() ? 28 : 60))), r, lo() ? (r < .012 ? 5 : 8) : 10, closed), m, 0, 0, 0, par);
+    if (cap && !closed) for (const q of [pts[0], pts[pts.length - 1]]) add(new THREE.SphereGeometry(r, lo() ? 8 : 10, lo() ? 5 : 8), m, ...q, par);
     return e;
   };
   // a flat bevelled panel given by its corners in space; it is built inward from the face they describe. Holes (windows) are lists of corners in the same plane.
@@ -118,7 +120,7 @@ export function makeKit(M) {
   const slab = (xy, z0, z1, m, {holes = [], r = .02, hr = .03, bev = .01, par} = {}) =>
     add(extrude(xy.map(q => V2(...q)), holes.map(h => h.map(q => V2(...q))), Math.abs(z1 - z0), r, hr, bev), m, 0, 0, Math.min(z0, z1), par);
   // domed rivets or bolt heads along a run of points
-  const dome = new THREE.SphereGeometry(1, 8, 4, 0, PI * 2, 0, PI / 2);
+  const dome = new THREE.SphereGeometry(1, lo() ? 6 : 8, lo() ? 2 : 4, 0, PI * 2, 0, PI / 2);
   const rivets = (pts, step, r, m, normal, closed = false) => {
     const list = [], n = V(...normal).normalize(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n);
     const count = closed ? pts.length : pts.length - 1;
@@ -131,9 +133,9 @@ export function makeKit(M) {
   const lamp = (R, x, y, z, {bezel = M.chrome, lensM = M.lens, par = root, rings = 3} = {}) => {
     const g = new THREE.Group(); g.position.set(x, y, z); par.add(g);
     const pr = [[.01, -.09], [R * .7, -.085], [R * 1.02, -.04], [R * 1.1, -.006], [R * 1.1, .006]].map(a => V2(...a));
-    add(new THREE.LatheGeometry(pr, 36).rotateX(PI / 2), bezel, 0, 0, 0, g);
+    add(new THREE.LatheGeometry(pr, lo() ? 24 : 36).rotateX(PI / 2), bezel, 0, 0, 0, g);
     torus(R, R * .09, bezel, 0, 0, .008, 'z', g);
-    add(new THREE.SphereGeometry(R * .96, 32, 10, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .3), lensM, 0, 0, .004, g);
+    add(new THREE.SphereGeometry(R * .96, lo() ? 24 : 32, lo() ? 8 : 10, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .3), lensM, 0, 0, .004, g);
     for (let k = 1; k <= rings; k++) { const s = k / (rings + 1); torus(R * s, .0016, M.alloy, 0, 0, .004 + R * .29 * Math.sqrt(1 - s * s), 'z', g); }
     return g;
   };
@@ -150,10 +152,11 @@ export function makeKit(M) {
 export function tyreParts(profile) {
   const c = new THREE.SplineCurve(profile.map(p => V2(...p)));
   const at = (a, s, h) => { const t = Math.min(1, Math.max(0, s)), p = c.getPointAt(t), d = c.getTangentAt(t), ax = p.x - d.y * h, r = p.y + d.x * h; return V(ax, r * Math.cos(a), r * Math.sin(a)); };
-  const carcass = new THREE.LatheGeometry(c.getSpacedPoints(64).map(p => V2(p.y, p.x)), 120);
+  const carcass = new THREE.LatheGeometry(c.getSpacedPoints(lo() ? 32 : 64).map(p => V2(p.y, p.x)), lo() ? 72 : 120);
   // LatheGeometry turns about y: lay the axle along x
   carcass.rotateZ(-PI / 2); carcass.computeVertexNormals();
   const block = (q, h, {nu = 4, nv = 6, ch = .16, h1 = h} = {}) => {
+    if (lo()) { nu = Math.ceil(nu / 2); nv = Math.ceil(nv / 2); }
     const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     const uv = (u, v) => lerp(lerp(q[0], q[1], u), lerp(q[3], q[2], u), v), mid = uv(.5, .5);
     const top = (u, v) => { const p = uv(u, v); return at(mid[0] + (p[0] - mid[0]) * (1 - ch), mid[1] + (p[1] - mid[1]) * (1 - ch * .35), h + (h1 - h) * v); };
@@ -177,5 +180,5 @@ export function sidewallText(K, group, r0, r1, across, words, colour = 'rgba(150
       [...txt].forEach((ch, i) => { const aa = a + ws[i] / rm / 2; g.save(); g.translate(R + Math.sin(aa) * rm, R - Math.cos(aa) * rm); g.rotate(aa); g.fillText(ch, 0, 0); g.restore(); a += ws[i] / rm; }); }
   });
   const m = new THREE.MeshStandardMaterial({map: tex, transparent: true, roughness: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3});
-  const e = K.add(new THREE.RingGeometry(r0, r1, 96), m, across, 0, 0, group); e.rotation.y = PI / 2; e.castShadow = false;
+  const e = K.add(new THREE.RingGeometry(r0, r1, lo() ? 56 : 96), m, across, 0, 0, group); e.rotation.y = PI / 2; e.castShadow = false;
 }

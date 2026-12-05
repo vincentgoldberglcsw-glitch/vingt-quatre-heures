@@ -1,0 +1,64 @@
+// Puts the modelled vehicles (M1, Sherp, LM002) into the game: builds each once at game detail, merges its pieces by material
+// so that it draws in a few dozen calls, and hands out copies with turning wheels, brake lamps, a steering wheel and a driver's eye.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {baseMats, DETAIL} from './kit.js';
+import {build as m1} from './m1.js';
+
+// paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
+export const OFFROAD = {
+  m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
+};
+
+const IDENT = new THREE.Matrix4();
+// merge every plain mesh under `group` into one mesh per material, in the group's own frame
+function bake(group) {
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert(), sets = new Map(), out = new THREE.Group();
+  group.traverse(o => {
+    if (!o.isMesh) return;
+    const mx = inv.clone().multiply(o.matrixWorld);
+    if (o.isInstancedMesh) { const c = o.clone(); mx.decompose(c.position, c.quaternion, c.scale); out.add(c); return; }
+    const key = o.material.uuid + o.castShadow + o.renderOrder, set = sets.get(key) || sets.set(key, {o, list: []}).get(key), src = o.geometry, g = new THREE.BufferGeometry(), n = src.attributes.position.count;
+    g.setAttribute('position', src.attributes.position.clone());
+    g.setAttribute('normal', src.attributes.normal.clone());
+    g.setAttribute('uv', src.attributes.uv ? src.attributes.uv.clone() : new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    g.setIndex(src.index ? src.index.clone() : [...Array(n).keys()]);
+    if (!mx.equals(IDENT)) { g.applyMatrix4(mx); if (mx.determinant() < 0) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } } }
+    set.list.push(g);
+  });
+  for (const {o, list} of sets.values()) { const m = new THREE.Mesh(mergeGeometries(list), o.material); m.castShadow = o.castShadow; m.receiveShadow = true; m.renderOrder = o.renderOrder; out.add(m); list.forEach(g => g.dispose()); }
+  return out;
+}
+
+const CACHE = {};
+function prototype(key, paint, env) {
+  const id = key + paint; if (CACHE[id]) return CACHE[id];
+  DETAIL.low = true; const M = baseMats(), v = OFFROAD[key].build(M, {paint}); DETAIL.low = false;
+  v.root.updateMatrixWorld(true);
+  const made = new Map(), wheels = v.wheels.map(w => {
+    v.root.remove(w.node);
+    if (!made.has(w.of)) made.set(w.of, bake(w.of));
+    const node = made.get(w.of).clone(); node.quaternion.copy(w.node.quaternion); node.scale.copy(w.node.scale);
+    return {node, at: w.node.position.clone(), front: w.front, r: w.r};
+  });
+  let steer = null;
+  if (v.steer) { v.root.remove(v.steer); steer = bake(v.steer); steer.position.copy(v.steer.position); steer.rotation.copy(v.steer.rotation); }
+  const body = bake(v.root);
+  const seen = new Set();
+  for (const g of [body, steer, ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
+  return CACHE[id] = {body, steer, wheels, M, cockpit: v.cockpit};
+}
+
+export function dressOffroad(key, o, env) {
+  const def = OFFROAD[key], P = prototype(key, def.paint(o), env), root = new THREE.Group();
+  const glass = P.M.glass.clone(), tail = P.M.red.clone(); tail.emissive.set(0x4a0502); tail.emissiveIntensity = 1.8; env.shine(glass); env.shine(tail);
+  const copy = g => { const c = g.clone(true); c.traverse(m => { if (m.material === P.M.glass) m.material = glass; else if (m.material === P.M.red) m.material = tail; }); return c; };
+  root.add(copy(P.body));
+  let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
+  const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
+  let inside = false;
+  return {root, wheels, tail, lamp: def.lamp, cockpit: P.cockpit,
+    // each frame: clear glass from the driver's seat, and the steering wheel turns
+    view(cock, turn) { if (cock !== inside) { inside = cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
+}
