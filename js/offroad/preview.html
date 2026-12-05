@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Desert off-roaders: model preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif}
+  canvas{display:block;width:100vw;height:100vh}
+  #cap{position:fixed;left:2.2vw;bottom:2.4vw;color:#f4efe2;text-shadow:0 1px 6px rgba(0,0,0,.75);letter-spacing:.08em}
+  #cap b{display:block;font-size:2.1vw}#cap span{font-size:1.05vw;opacity:.85}
+  #bar{position:fixed;right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  #bar a{background:rgba(0,0,0,.6);color:#fff;text-decoration:none;font-size:12px;padding:6px 10px;border-radius:3px}
+  #bar a.on{background:#e8dcc0;color:#111}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="cap"><b></b><span></span></div>
+<div id="bar"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {baseMats, grain, canvasTex, rnd} from './kit.js';
+
+const q = new URLSearchParams(location.search), car = q.get('car') || 'lr', view = q.get('view') || 'front', mode = q.get('mode') || 'solid', clean = q.has('shot'), wire = mode === 'wire';
+const FILES = {lr: './landrover.js', h1: './h1.js', sherp: './sherp.js', lm: './lm002.js', m1: './m1.js'};
+if (!clean) for (const [k, v, list] of [['car', car, Object.keys(FILES)], ['view', view, ['front', 'rear', 'side', 'cockpit']], ['mode', mode, ['solid', 'wire']]])
+  for (const o of list) { const a = document.createElement('a'), p = new URLSearchParams(location.search); p.set(k, o); a.href = '?' + p; a.textContent = o.toUpperCase(); if (o === v) a.className = 'on'; document.getElementById('bar').append(a); }
+
+const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+R.setPixelRatio(clean ? 2 : Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
+document.body.prepend(R.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, .1, 400);
+
+// desert afternoon sky: used both behind the car and (with some softboxes) as the reflection map
+const skyMat = new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 d;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.1;a*=.5;}return s;}
+  void main(){vec3 v=normalize(d);float y=v.y,a=atan(v.x,v.z);
+    vec3 c=mix(vec3(.80,.72,.62),vec3(.42,.55,.70),smoothstep(0.,.16,y));c=mix(c,vec3(.17,.30,.52),smoothstep(.14,.7,y));
+    c=mix(c,vec3(.93,.90,.85),smoothstep(.52,.8,fbm(vec2(a*2.2,y*11.)))*smoothstep(.04,.2,y)*.7);
+    float far=.018+.026*smoothstep(.35,.75,fbm(vec2(a*5.,1.)))+.007*n(vec2(a*40.,2.));
+    c=mix(c,vec3(.43,.34,.35),step(y,far)*.8);
+    float near=.004+.016*fbm(vec2(a*11.,7.));c=mix(c,vec3(.40,.27,.19),step(y,near)*.75);
+    if(y<0.)c=mix(vec3(.62,.50,.37),vec3(.30,.23,.16),smoothstep(0.,.5,-y));
+    gl_FragColor=vec4(pow(c,vec3(2.2)),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`});
+const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 32), skyMat));
+const panel = (w, h, v, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(v, v * .97, v * .92), side: THREE.DoubleSide})); m.position.set(x, y, z); m.lookAt(0, 1, 0); envScene.add(m); };
+panel(26, 9, 3.2, 12, 22, 14); panel(5, 18, 2.2, -24, 9, 12); panel(18, 3, 1.8, 4, 8, -28); panel(4, 12, 1.4, 28, 7, -4);
+const env = new THREE.PMREMGenerator(R).fromScene(envScene, .02).texture;
+scene.environment = env; scene.environmentIntensity = .9;
+
+if (!wire) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 32), skyMat); scene.add(sky);
+  const road = car === 'm1', sand = grain(road ? '#6f6c68' : '#b99b74', road ? ['rgba(190,186,178,.3)', 'rgba(40,40,40,.35)', 'rgba(120,116,108,.4)'] : ['rgba(235,215,180,.35)', 'rgba(105,80,55,.35)', 'rgba(150,125,95,.45)', 'rgba(70,55,40,.3)'], 9000, 2.4, {repeat: [70, 70]});
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(170, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({map: sand, bumpMap: sand, bumpScale: 2, roughness: 1, envMapIntensity: .45})); ground.receiveShadow = true; scene.add(ground);
+  scene.fog = new THREE.Fog(0xd9c4a6, 30, 150);
+  const stone = new THREE.IcosahedronGeometry(1, 0), stones = new THREE.InstancedMesh(stone, new THREE.MeshStandardMaterial({color: 0x9a7f62, roughness: 1, flatShading: true}), 2600), mat = new THREE.Matrix4(), rot = new THREE.Quaternion(), e = new THREE.Euler();
+  for (let i = 0; i < 2600; i++) { const a = rnd() * 6.283, r = .3 + rnd() ** 1.6 * 22, s = .006 + rnd() ** 5 * .045; rot.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)); stones.setMatrixAt(i, mat.compose(new THREE.Vector3(Math.cos(a) * r, s * .15, Math.sin(a) * r), rot, new THREE.Vector3(s, s * .6, s * (1 + rnd())))); }
+  stones.receiveShadow = stones.castShadow = true; if (!road) scene.add(stones);
+} else scene.background = new THREE.Color(0x0d1117);
+
+const sun = new THREE.DirectionalLight(0xfff0da, 2.5); sun.position.set(view === 'rear' ? -6 : 5, 8, view === 'rear' ? -4 : 6); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30}); sun.shadow.bias = -.0002; sun.shadow.normalBias = .012; sun.shadow.radius = 3; scene.add(sun);
+const fill = new THREE.DirectionalLight(0xbcd0f0, .55); fill.position.set(-7, 3, 3); scene.add(fill);
+
+const mod = await import(FILES[car]), M = baseMats(), v = mod.build(M, {paint: q.get('paint') || (car === 'm1' ? 'orange' : 'red')});
+scene.add(v.root); v.root.updateMatrixWorld(true);
+if (!wire) { // soft contact shadow under the body
+  const bb = new THREE.Box3().setFromObject(v.root), sz = bb.getSize(new THREE.Vector3()),
+    t = canvasTex(256, 256, (g, w, h) => { g.filter = 'blur(26px)'; g.fillStyle = 'rgba(0,0,0,.72)'; g.beginPath(); g.roundRect(52, 52, w - 104, h - 104, 34); g.fill(); });
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(sz.x * 1.5, sz.z * 1.45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false})); p.position.set(0, .006, (bb.min.z + bb.max.z) / 2); scene.add(p);
+}
+let tris = 0; v.root.traverse(o => { if (o.isMesh) { const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); } });
+if (wire) {
+  const solid = new THREE.MeshBasicMaterial({color: 0x121a24, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1}), lines = new THREE.MeshBasicMaterial({color: 0x8fd6c8, wireframe: true, transparent: true, opacity: .5});
+  const list = []; v.root.traverse(o => { if (o.isMesh) list.push(o); });
+  for (const o of list) { if (o.material.transparent && o.geometry.type === 'RingGeometry') { o.visible = false; continue; } const w = o.clone(false); w.material = lines; o.material = solid; o.parent.add(w); }
+  const grid = new THREE.GridHelper(14, 56, 0x2c3a4a, 0x1c2531); scene.add(grid); R.toneMapping = THREE.NoToneMapping;
+}
+
+const az = {front: .66, rear: Math.PI + .72, side: Math.PI / 2, cockpit: 0}[view], el = view === 'side' ? .05 : .15;
+const target = new THREE.Vector3(0, v.centre * .98, 0), fit = Math.max(v.length * 1.02, v.height * 1.75), dist = fit / (2 * Math.tan(cam.fov * Math.PI / 360)) * Math.max(1, 1.5 / cam.aspect) * .9;
+cam.position.set(Math.sin(az) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist); cam.lookAt(target);
+if (view === 'cockpit' && v.cockpit) { cam.fov = v.cockpit.fov; cam.near = .03; cam.position.set(...v.cockpit.eye); target.set(...v.cockpit.look); cam.updateProjectionMatrix(); cam.lookAt(target); M.glass.opacity = .13; M.glass.envMapIntensity = .25; const l = new THREE.PointLight(0xfff1de, 1.1, 4, 1.6); l.position.set(0, 1.72, -.1); scene.add(l); }
+document.querySelector('#cap b').textContent = v.name;
+document.querySelector('#cap span').textContent = v.sub + ' — ' + {front: 'front three-quarter', rear: 'rear three-quarter', side: 'side', cockpit: 'cockpit'}[view] + (wire ? ' — wireframe, ' + Math.round(tris / 1000) + ' thousand triangles' : ' — finished model');
+if (clean) { R.render(scene, cam); if (q.has('save')) {   // hand the finished picture, with its caption, to a local file receiver
+  const c = document.createElement('canvas'); c.width = 1600; c.height = Math.round(1600 / cam.aspect); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(R.domElement, 0, 0, c.width, c.height);
+  g.fillStyle = '#f4efe2'; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8; g.font = '700 34px Arial'; g.fillText(v.name, 34, c.height - 58); g.font = '19px Arial'; g.fillText(document.querySelector('#cap span').textContent, 35, c.height - 28);
+  await fetch('http://localhost:8791/' + q.get('save'), {method: 'POST', body: c.toDataURL('image/jpeg', .93)}); document.title = 'saved ' + q.get('save'); } }
+else { const c = new OrbitControls(cam, R.domElement); c.target.copy(target); c.update(); R.setAnimationLoop(() => R.render(scene, cam)); addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight); }); }
+</script>
+</body>
+</html>
