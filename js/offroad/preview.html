@@ -26,7 +26,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {baseMats, grain, canvasTex, rnd} from './kit.js';
 
 const q = new URLSearchParams(location.search), car = q.get('car') || 'lr', view = q.get('view') || 'front', mode = q.get('mode') || 'solid', clean = q.has('shot'), wire = mode === 'wire';
-const FILES = {lr: './landrover.js', h1: './h1.js', sherp: './sherp.js', lm: './lm002.js'};
+const FILES = {lr: './landrover.js', h1: './h1.js', sherp: './sherp.js', lm: './lm002.js', m1: './m1.js'};
 if (!clean) for (const [k, v, list] of [['car', car, Object.keys(FILES)], ['view', view, ['front', 'rear', 'side', 'cockpit']], ['mode', mode, ['solid', 'wire']]])
   for (const o of list) { const a = document.createElement('a'), p = new URLSearchParams(location.search); p.set(k, o); a.href = '?' + p; a.textContent = o.toUpperCase(); if (o === v) a.className = 'on'; document.getElementById('bar').append(a); }
 
@@ -61,19 +61,19 @@ scene.environment = env; scene.environmentIntensity = .9;
 
 if (!wire) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 32), skyMat); scene.add(sky);
-  const sand = grain('#b99b74', ['rgba(235,215,180,.35)', 'rgba(105,80,55,.35)', 'rgba(150,125,95,.45)', 'rgba(70,55,40,.3)'], 9000, 2.4, {repeat: [70, 70]});
+  const road = car === 'm1', sand = grain(road ? '#6f6c68' : '#b99b74', road ? ['rgba(190,186,178,.3)', 'rgba(40,40,40,.35)', 'rgba(120,116,108,.4)'] : ['rgba(235,215,180,.35)', 'rgba(105,80,55,.35)', 'rgba(150,125,95,.45)', 'rgba(70,55,40,.3)'], 9000, 2.4, {repeat: [70, 70]});
   const ground = new THREE.Mesh(new THREE.CircleGeometry(170, 96).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({map: sand, bumpMap: sand, bumpScale: 2, roughness: 1, envMapIntensity: .45})); ground.receiveShadow = true; scene.add(ground);
   scene.fog = new THREE.Fog(0xd9c4a6, 30, 150);
   const stone = new THREE.IcosahedronGeometry(1, 0), stones = new THREE.InstancedMesh(stone, new THREE.MeshStandardMaterial({color: 0x9a7f62, roughness: 1, flatShading: true}), 2600), mat = new THREE.Matrix4(), rot = new THREE.Quaternion(), e = new THREE.Euler();
   for (let i = 0; i < 2600; i++) { const a = rnd() * 6.283, r = .3 + rnd() ** 1.6 * 22, s = .006 + rnd() ** 5 * .045; rot.setFromEuler(e.set(rnd() * 6, rnd() * 6, rnd() * 6)); stones.setMatrixAt(i, mat.compose(new THREE.Vector3(Math.cos(a) * r, s * .15, Math.sin(a) * r), rot, new THREE.Vector3(s, s * .6, s * (1 + rnd())))); }
-  stones.receiveShadow = stones.castShadow = true; scene.add(stones);
+  stones.receiveShadow = stones.castShadow = true; if (!road) scene.add(stones);
 } else scene.background = new THREE.Color(0x0d1117);
 
 const sun = new THREE.DirectionalLight(0xfff0da, 2.5); sun.position.set(view === 'rear' ? -6 : 5, 8, view === 'rear' ? -4 : 6); sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30}); sun.shadow.bias = -.0002; sun.shadow.normalBias = .012; sun.shadow.radius = 3; scene.add(sun);
 const fill = new THREE.DirectionalLight(0xbcd0f0, .55); fill.position.set(-7, 3, 3); scene.add(fill);
 
-const mod = await import(FILES[car]), M = baseMats(), v = mod.build(M, {paint: q.get('paint') || 'red'});
+const mod = await import(FILES[car]), M = baseMats(), v = mod.build(M, {paint: q.get('paint') || (car === 'm1' ? 'orange' : 'red')});
 scene.add(v.root); v.root.updateMatrixWorld(true);
 if (!wire) { // soft contact shadow under the body
   const bb = new THREE.Box3().setFromObject(v.root), sz = bb.getSize(new THREE.Vector3()),
