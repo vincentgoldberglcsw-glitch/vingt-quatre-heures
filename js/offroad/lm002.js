@@ -181,7 +181,7 @@ export function build(M, {paint = 'red'} = {}) {
   box(.17, .012, .12, M.chrome, -.02, 1.182, -.2, .004); box(.145, .012, .095, M.dark, -.02, 1.186, -.2, .003);
   for (const [x, c] of [[.11, M.amber], [.06, blk], [-.09, blk], [-.14, blk]]) box(.032, .014, .045, c, x, 1.18, -.34, .004);
   // the wheel: leather rim, three drilled black spokes, the gold shield on the boss
-  { const w = new THREE.Group(); w.position.set(.45, 1.22, .36); w.rotation.x = .34; K.root.add(w); torus(.19, .018, blk, 0, 0, 0, 'z', w, 72);
+  const helm = new THREE.Group(); { const w = helm; w.position.set(.45, 1.22, .36); w.rotation.x = .34; K.root.add(w); torus(.19, .018, blk, 0, 0, 0, 'z', w, 72);
     for (const a of [0, PI, -PI / 2]) { const s = box(.17, .042, .014, blk, Math.cos(a) * .095, Math.sin(a) * .095, 0, .005, w); s.rotation.z = a; for (const t of [.075, .125]) add(new THREE.CircleGeometry(.008, 12), M.dark, Math.cos(a) * t, Math.sin(a) * t, -.0082, w).rotation.y = PI; }
     cyl(.058, .058, .035, blk, 0, 0, -.004, 'z', 32, w); const s = add(new THREE.CircleGeometry(.026, 5), phys({color: 0xc79b34, metalness: 1, roughness: .3}), 0, 0, -.023, w); s.rotation.set(0, PI, PI);
     cyl(.03, .03, .22, M.black, 0, 0, .11, 'z', 20, w); tube([[.02, 0, .12], [.2, .03, .08]], .01, M.black, {par: w}); }
@@ -197,7 +197,8 @@ export function build(M, {paint = 'red'} = {}) {
   for (const z of [ZF, ZR]) { add(new THREE.SphereGeometry(.15, 24, 16), M.iron, 0, TR + .08, z); tube([[0, TR + .1, z - Math.sign(z) * .1], [0, .6, .2]], .035, M.black); }
 
   const w = wheel(M, K);
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
-  return {root: K.root, name: 'LAMBORGHINI LM002', sub: '1986 · V12 · ' + (white ? 'desert white, red leather' : 'red, cream leather'), length: 5.15, height: 2.05, centre: .98,
-    cockpit: {eye: [.46, 1.7, -.42], look: [.2, 1.14, .62], fov: 68}};
+  const wheels = [];
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  return {root: K.root, wheels, steer: helm, name: 'LAMBORGHINI LM002', sub: '1986 · V12 · ' + (white ? 'desert white, red leather' : 'red, cream leather'), length: 5.15, height: 2.05, centre: .98,
+    cockpit: {eye: [.45, 1.7, -.38], fov: 74}};
 }

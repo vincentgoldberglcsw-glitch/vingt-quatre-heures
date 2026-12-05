@@ -5,11 +5,13 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {baseMats, DETAIL} from './kit.js';
 import {build as m1} from './m1.js';
 import {build as sherp} from './sherp.js';
+import {build as lm002} from './lm002.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 export const OFFROAD = {
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
+  lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
 };
 
 const IDENT = new THREE.Matrix4();
