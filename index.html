@@ -162,6 +162,9 @@
     #title.lm{right:auto;max-width:calc(100vw - 280px - 9vw)}#title.lm h2{display:none}
   }
 
+/* the track is chosen once, on the first screen: after it, Le Mans shows only the cars; Alameda the cars and where to start */
+#title:not(.home) #trk1,#title:not(.home) #trk2{display:none}
+#title.lm:not(.home) #trk{display:none}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
