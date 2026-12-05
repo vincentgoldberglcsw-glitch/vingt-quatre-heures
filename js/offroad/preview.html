@@ -27,8 +27,8 @@ import {baseMats, grain, canvasTex, rnd} from './kit.js';
 
 const q = new URLSearchParams(location.search), car = q.get('car') || 'lr', view = q.get('view') || 'front', mode = q.get('mode') || 'solid', clean = q.has('shot'), wire = mode === 'wire';
 const FILES = {lr: './landrover.js', h1: './h1.js', sherp: './sherp.js', lm: './lm002.js', m1: './m1.js', b507: './b507.js'};
-const ROAD = ['m1', 'b507'], PAINT = {m1: 'orange', b507: 'silver'};
-if (!clean) for (const [k, v, list] of [['car', car, Object.keys(FILES)], ['view', view, ['front', 'rear', 'side', 'cockpit']], ['mode', mode, ['solid', 'wire']]])
+const ROAD = ['m1', 'b507'], PAINT = {m1: 'orange', b507: 'navy'}, PAINTS = {b507: ['navy', 'turquoise', 'silver']};
+if (!clean) for (const [k, v, list] of [['car', car, Object.keys(FILES)], ['view', view, ['front', 'rear', 'side', 'cockpit']], ['mode', mode, ['solid', 'wire']], ['paint', q.get('paint') || PAINT[car], PAINTS[car] || []]])
   for (const o of list) { const a = document.createElement('a'), p = new URLSearchParams(location.search); p.set(k, o); a.href = '?' + p; a.textContent = o.toUpperCase(); if (o === v) a.className = 'on'; document.getElementById('bar').append(a); }
 
 const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
