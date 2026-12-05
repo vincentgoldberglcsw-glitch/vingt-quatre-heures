@@ -1,6 +1,7 @@
 // Three more macro sets for the heartbeat cuts, photographed by studio.js: the big public clock on its gantry seen from
 // below, the starter's silk tricolour, and the noses of two cars on the line with the crowd soft behind them.
 import * as THREE from 'three';
+import { limb, hand, setHand } from './people.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -31,6 +32,32 @@ function crowd(scene, { n, x0, x1, z0, z1, y, rise, k = 1, seed = 12 }) {
     });
   }
 }
+
+// an onlooker near enough to read: shirt, tie, white cross-belt, folded or gloved hands, face and cap
+function onlooker(scene, o, x, y, z, k = 1, turn = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(k); g.rotation.y = turn; scene.add(g);
+  const m = (c, ro = .8) => new THREE.MeshStandardMaterial({ color: c, roughness: ro }), add = adder(scene);
+  const top = m(o.top), legs = m(o.legs || '#23262f'), skin = m(o.skin || '#bd8466', .65), white = m('#e8e5dc', .7), black = m('#141416', .45), glove = o.gloves ? white : skin;
+  for (const s of [-1, 1]) { limb([s * .11, .94, 0], [s * .12, .06, .01], .105, .062, legs, g); add(new THREE.BoxGeometry(.11, .08, .25), black, s * .12, .04, .06, g); }
+  const body = add(new THREE.LatheGeometry([[0, .9], [.17, .91], [.175, 1.02], [.165, 1.1], [.2, 1.3], [.225, 1.42], [.19, 1.51], [.07, 1.56], [0, 1.57]].map(p => new THREE.Vector2(...p)), 28), top, 0, 0, 0, g); body.scale.z = .66;
+  add(new THREE.CylinderGeometry(.176, .176, .075, 28), o.belt ? white : black, 0, .99, 0, g).scale.z = .68;
+  if (o.tie) add(new THREE.BoxGeometry(.045, .34, .012), black, 0, 1.33, .143, g).rotation.x = .16;
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(.075, .018, .018), white, s * .055, 1.535, .085, g).rotation.z = s * .7;
+  if (o.belt) { add(new THREE.BoxGeometry(.04, .66, .014), white, .01, 1.25, .147, g).rotation.set(.07, 0, .52); add(new THREE.BoxGeometry(.13, .15, .07), white, .17, .9, .13, g); }
+  if (o.buttons !== false) for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(.011, 8, 6), o.belt ? white : black, -.05, 1.1 + i * .11, .15, g);
+  const hands = o.hands || [[-.035, 1.03, .2], [.035, 1.0, .21]];
+  hands.forEach((h, i) => { const s = i ? 1 : -1, sh = V3(s * .21, 1.43, 0), el = V3(s * .29, (1.43 + h[1]) / 2 - .06, .04), wr = V3(...h);
+    limb(sh, el, .062, .047, top, g); limb(el, wr, .047, .031, o.sleeves ? skin : top, g);
+    const hd = hand(glove, { curl: .8, mirror: i === 0 }); setHand(hd, [wr.x, wr.y, wr.z], [-s * .8, -.35, .35], [s * .2, .3, 1]); hd.scale.setScalar(1.15); g.add(hd); });
+  limb([0, 1.54, 0], [0, 1.66, .01], .05, .048, skin, g);
+  add(new THREE.SphereGeometry(.108, 24, 18), skin, 0, 1.72, .01, g).scale.set(.92, 1.14, 1);
+  add(new THREE.SphereGeometry(.022, 10, 8), skin, 0, 1.705, .118, g);
+  for (const s of [-1, 1]) { add(new THREE.SphereGeometry(.011, 8, 6), black, s * .035, 1.735, .106, g).scale.set(1.4, .6, .5); add(new THREE.SphereGeometry(.025, 10, 8), skin, s * .103, 1.715, 0, g); }
+  add(new THREE.SphereGeometry(.113, 20, 10, 0, 6.2832, 0, 1.25), m(o.hair || '#33231a', .9), 0, 1.735, -.012, g).scale.set(.95, 1.14, 1.04);
+  if (o.cap) { add(new THREE.CylinderGeometry(.115, .104, .09, 28), m(o.cap), 0, 1.86, 0, g); add(new THREE.CylinderGeometry(.075, .075, .012, 20, 1, false, -1.57, 3.14), black, 0, 1.815, .075, g).rotation.x = .18; add(new THREE.TorusGeometry(.106, .006, 6, 36), o.band ? m(o.band) : white, 0, 1.825, 0, g).rotation.x = Math.PI / 2; }
+  return g;
+}
+const GENDARME = { top: '#5878ac', tie: 1, belt: 1, gloves: 1, cap: '#1b2340', legs: '#1b2340' };
 
 // ---------------------------------------------------------------- the big clock on its gantry
 export function buildBigClock(env) {
@@ -145,6 +172,13 @@ export function buildFlag(env) {
   for (const y of [-H / 2 - .14, H / 2 + .14]) add(new THREE.CylinderGeometry(.2, .2, .2, 24), thread, -W / 2 - .06, y, 0, flag);
   add(new THREE.SphereGeometry(.26, 20, 16), thread, -W / 2 - .06, 4.9, 0, flag);
   for (let i = 0; i < 14; i++) add(new THREE.TorusGeometry(.162, .016, 6, 24), thread, -W / 2 - .06, -H / 2 - .26 - i * .035, 0, flag).rotation.x = Math.PI / 2;
+  // the starter at the left edge, as in the still: a dark-suited arm and his fist round the staff, the rest of him out of frame
+  { const suit = new THREE.MeshStandardMaterial({ color: 0x14151b, roughness: .85 }), cuff = new THREE.MeshStandardMaterial({ color: 0xe6e3da, roughness: .8 }), skin = new THREE.MeshPhysicalMaterial({ color: 0xb47a5e, roughness: .6 }), X = -W / 2 - .06;
+    const fist = setHand(hand(skin, { curl: 1.35 }), [X - .5, -2.45, .1], [1, .04, .06], [0, .25, 1]); fist.scale.setScalar(7.6); flag.add(fist);
+    limb([X - .78, -2.52, .12], [X - .46, -2.46, .12], .27, .25, cuff, flag); limb([X - 2.7, -4.3, .35], [X - .72, -2.54, .12], .5, .3, suit, flag); limb([X - 4.1, -4.75, .3], [X - 2.7, -4.3, .35], .8, .55, suit, flag); limb([X - 4.7, -10, -.1], [X - 4.2, -4.9, .2], 1.9, 1.15, suit, flag); }
+  { const q = seeded(813), Q = (a, b) => a + q() * (b - a), TOP = ['#e6e2d6', '#d9661f', '#a52a22', '#2b3558', '#c9c2ae', '#8fa6c4', '#3a3d44', '#e6e2d6'];
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 17; i++) { const x = -19 + i * 2.35 + Q(-.7, .7) + row * .8; const cap = q() < .55 ? ['#ece9e0', '#ece9e0', '#c63a20', '#e07a1c', '#1b2340'][q() * 5 | 0] : null;
+      onlooker(scene, q() < .12 ? GENDARME : { top: TOP[q() * TOP.length | 0], cap, band: cap, tie: q() < .3 }, x, -10.4 + row * 3.1 + Q(-.5, .5), -13 - row * 3.2, 3.1, Q(-.35, .35)); } }
   // far behind: the packed stand, lost in the lens
   crowd(scene, { n: 420, x0: -34, x1: 34, z0: -19, z1: -34, y: -11, rise: 17, k: 3.3, seed: 66 });
   const camera = new THREE.PerspectiveCamera(30, 16 / 9, 1, 120);
@@ -179,6 +213,57 @@ function wiper(car, pivotX, tipX, back, twin) {
   run(.34, 1.04, .028, .022, .014); run(.42, .96, .045, .036, .006);    // the blade lying along it, and its backing
   const p = path(pivotX, pivotX, z0, z0, .02)[0] || path(pivotX, mx, z0, mz, .02)[0]; if (p) { const b = new THREE.Mesh(new THREE.SphereGeometry(.028, 14, 10), mat); b.position.copy(p); car.add(b); }
 }
+// a painted panel or sticker wrapped onto the bodywork: a grid dropped onto whatever lies under it, w across and l along the car
+function sticker(car, tex, x, z, w, l, lift = .008, glossy = .3) {
+  car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); car.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), under = []; car.traverseVisible(m => { if (m.isMesh && !m.userData.sticker) under.push(m); });
+  const N = 24, P = [], U = [], I = [], Y = [];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const px = x - w / 2 + i / N * w, pz = z + l / 2 - j / N * l; ray.set(V3(px, 4, pz), V3(0, -1, 0)); const h = ray.intersectObjects(under, false)[0]; const y = h && h.point.y > .08 ? h.point.y : null; Y.push(y); P.push(px, (y || 0) + lift, pz); U.push(i / N, j / N); }
+  const ok = (...k) => k.every(n => Y[n] != null) && Math.max(...k.map(n => Y[n])) - Math.min(...k.map(n => Y[n])) < .16;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; if (ok(a, b, c)) I.push(a, b, c); if (ok(b, d, c)) I.push(b, d, c); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, depthWrite: false, roughness: glossy, clearcoat: .8, clearcoatRoughness: .1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 - lift * 500 }));
+  m.userData.sticker = true; m.renderOrder = lift * 1000; car.add(m); return m;
+}
+const round = (g, x, y, w, h, rad) => { g.beginPath(); g.roundRect(x, y, w, h, rad); };
+function art() {
+  const font = (px, f = 'Arial', wt = 900, it = '') => `${it} ${wt} ${px}px ${f}`, mid = g => { g.textAlign = 'center'; g.textBaseline = 'middle'; };
+  return {
+    lid: canvasTex(512, 512, g => { g.fillStyle = '#eeebe2'; round(g, 10, 4, 492, 504, 60); g.fill(); g.strokeStyle = 'rgba(40,40,45,.55)'; g.lineWidth = 4; round(g, 44, 118, 424, 330, 34); g.stroke(); mid(g); g.fillStyle = '#111114'; g.font = font(340, '"Century Gothic",Futura,Arial', 700); g.fillText('25', 256, 290, 400); }),
+    stripe: canvasTex(128, 512, g => { g.fillStyle = '#b92019'; g.beginPath(); g.moveTo(34, 0); g.lineTo(96, 0); g.lineTo(124, 512); g.lineTo(8, 512); g.fill(); }),
+    cat: canvasTex(512, 256, g => { g.fillStyle = '#efece3'; g.beginPath(); g.ellipse(256, 128, 252, 124, 0, 0, 7); g.fill();
+      g.fillStyle = '#101014'; g.beginPath(); g.moveTo(80, 36); g.lineTo(116, 70); g.lineTo(166, 68); g.lineTo(204, 32); g.lineTo(214, 138); g.lineTo(70, 138); g.fill(); g.fillStyle = '#f0c61a'; for (const x of [112, 172]) { g.beginPath(); g.ellipse(x, 100, 21, 13, 0, 0, 7); g.fill(); } g.fillStyle = '#101014'; for (const x of [112, 172]) g.fillRect(x - 4, 89, 8, 22);
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#101014' : '#fff'; g.fillRect(236 + i * 31, 44 + j * 23 + i * 5, 31, 23); }
+      g.fillStyle = '#f0c61a'; g.fillRect(36, 148, 440, 62); mid(g); g.fillStyle = '#16204a'; g.font = font(46); g.fillText('S.E.V. MARCHAL', 256, 182, 420); }),
+    lamp: canvasTex(256, 512, g => { g.fillStyle = '#e9e6dc'; round(g, 6, 6, 244, 500, 110); g.fill(); g.fillStyle = '#191b20'; round(g, 24, 28, 208, 456, 96); g.fill();
+      for (const [x, y, r] of [[128, 150, 82], [128, 340, 88]]) { const q = g.createRadialGradient(x - r * .25, y - r * .3, 4, x, y, r); q.addColorStop(0, '#fffdf0'); q.addColorStop(.3, '#cfd3d4'); q.addColorStop(.62, '#6d747c'); q.addColorStop(.9, '#d9dcdc'); q.addColorStop(1, '#3a3d42'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,44,52,.4)'; g.lineWidth = 3; for (let i = -r; i < r; i += 15) { g.beginPath(); g.moveTo(x + i, y - Math.sqrt(r * r - i * i)); g.lineTo(x + i, y + Math.sqrt(r * r - i * i)); g.stroke(); } }
+      g.fillStyle = 'rgba(210,225,245,.28)'; g.beginPath(); g.moveTo(50, 70); g.quadraticCurveTo(108, 36, 116, 52); g.lineTo(58, 420); g.quadraticCurveTo(34, 300, 50, 70); g.fill(); g.fillStyle = '#eeebe2'; g.save(); g.translate(60, 420); g.rotate(-.5); g.fillRect(-18, -40, 30, 110); g.restore(); }),
+    six: canvasTex(512, 512, g => { g.fillStyle = '#f1eee4'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill(); mid(g); g.fillStyle = '#111114'; g.font = font(330, '"Century Gothic",Futura,Arial', 700); g.fillText('6', 256, 280); }),
+    carello: canvasTex(512, 128, g => { g.fillStyle = '#f2c81c'; round(g, 4, 12, 504, 104, 52); g.fill(); mid(g); g.fillStyle = '#121214'; g.font = font(76, 'Arial', 900, 'italic'); g.fillText('CARELLO', 256, 68, 430); }),
+    script: canvasTex(512, 128, g => { mid(g); g.fillStyle = '#f4f1e8'; g.font = font(104, '"Times New Roman",Georgia,serif', 700, 'italic'); g.fillText('Firestone', 256, 68, 500); }),
+    rect: canvasTex(256, 150, g => { g.fillStyle = '#151517'; round(g, 2, 2, 252, 146, 22); g.fill(); const q = g.createLinearGradient(0, 16, 90, 134); q.addColorStop(0, '#f4f6f2'); q.addColorStop(.5, '#9aa2a6'); q.addColorStop(1, '#dfe2de'); g.fillStyle = q; round(g, 18, 16, 220, 118, 12); g.fill(); g.strokeStyle = 'rgba(50,54,60,.45)'; g.lineWidth = 3; for (let x = 36; x < 236; x += 20) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x, 132); g.stroke(); } }),
+    shell: canvasTex(256, 160, g => { g.fillStyle = '#efece3'; round(g, 4, 4, 248, 152, 16); g.fill(); mid(g); g.fillStyle = '#16161a'; g.font = font(104, 'Arial', 900, 'italic'); g.fillText('Shell', 128, 86, 230); }),
+  };
+}
+function dressNoses(a, b) {
+  const A = art();
+  // take off the stock lamp fairings: the covered twin lamps go in their place
+  for (const car of [a, b]) { const off = []; car.traverse(m => { if (!m.isMesh || m === car.canopy || m.parent !== car) return; m.geometry.computeBoundingBox(); const s = m.geometry.boundingBox.getSize(V3()).multiply(m.scale); if (Math.abs(m.position.x) > .36 && Math.abs(m.position.x) < .78 && m.position.z > 1.25 && Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)) < .8) off.push(m); }); for (const m of off) m.visible = false; }
+  // the long-tail: red along the fenders, the big 25 on the nose lid, cat-and-chequers on the wings, twin lamps under covers
+  for (const s of [-1, 1]) { sticker(a, A.stripe, s * .43, 1.62, .17, 1.12, .008); sticker(a, A.lamp, s * .62, 1.8, .26, .46, .016, .05); sticker(a, A.cat, s * .52, 1.38, .4, .25, .026); }
+  sticker(a, A.lid, 0, 1.52, .64, .72, .012);
+  // the Ferrari: the big white disc, yellow lamp-maker's stickers on the wings, script across the nose
+  sticker(b, A.six, 0, 1.43, .64, .66, .014);
+  for (const s of [-1, 1]) { sticker(b, A.carello, s * .55, 1.12, .34, .1, .02); sticker(b, A.lamp, s * .63, 1.7, .22, .46, .014, .05); sticker(b, A.rect, s * .34, 1.98, .17, .1, .02, .05); }
+  sticker(b, A.script, 0, 1.87, .46, .13, .018); sticker(b, A.shell, .54, 2.04, .2, .12, .022);
+  const rim = new THREE.MeshStandardMaterial({ color: 0x151516, roughness: .5 }), red = new THREE.MeshPhysicalMaterial({ color: 0xc0150f, roughness: .15, clearcoat: 1, emissive: 0x4a0400 });
+  const ray = new THREE.Raycaster(), add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.userData.sticker = true; b.add(m); };
+  b.position.set(0, 0, 0); b.rotation.set(0, 0, 0); b.updateMatrixWorld(true);
+  // and the red beacon on its roof
+  ray.set(V3(0, 4, .42), V3(0, -1, 0)); const top = ray.intersectObject(b.canopy, true)[0];
+  if (top) { const y = top.point.y; add(new THREE.CylinderGeometry(.035, .05, .09, 20), rim, 0, y + .035, .42); add(new THREE.CylinderGeometry(.07, .075, .075, 24), red, 0, y + .115, .42); add(new THREE.SphereGeometry(.07, 24, 12, 0, 6.2832, 0, 1.57), red, 0, y + .152, .42); }
+}
+
 export function buildNoses(env, makeCars) {
   const scene = new THREE.Scene(); scene.environment = env; scene.environmentIntensity = .9;
   const add = adder(scene), r = seeded(2506), R = (a, b) => a + r() * (b - a);
@@ -197,17 +282,21 @@ export function buildNoses(env, makeCars) {
     for (const m of off) m.visible = false;
     car.canopy.traverse(m => { if (m.isMesh && m.material.transparent) { m.material = m.material.clone(); m.material.opacity = Math.max(m.material.opacity, .86); m.material.envMapIntensity = 1.7; m.material.roughness = .04; } }); }
   wiper(a, .02, -.34, .62, true); wiper(b, .22, -.3, .4, false); wiper(c, .1, -.3, .5, false);
+  dressNoses(a, b);
   a.position.set(-.95, 0, .15); a.rotation.y = .06; b.position.set(1.5, 0, -.75); b.rotation.y = -.04; c.position.set(4.0, 0, -1.7); c.rotation.y = -.08;
   for (const car of [a, b, c]) car.traverse(m => { if (m.isMesh && m.material && !m.material.transparent) m.castShadow = m.receiveShadow = true; });
   // the pit counter and the people pressed along it
   const paint = new THREE.MeshStandardMaterial({ color: 0xd9d6cc, roughness: .6 });
   add(new THREE.BoxGeometry(30, .75, .25), paint, 0, .37, -5.6); add(new THREE.BoxGeometry(30, .07, .36), new THREE.MeshStandardMaterial({ color: 0x9a2a22, roughness: .5 }), 0, .78, -5.6);
   crowd(scene, { n: 130, x0: -11, x1: 13, z0: -6, z1: -8.4, y: .72, rise: .95, seed: 31 });
-  crowd(scene, { n: 22, x0: -7, x1: 9, z0: -5.15, z1: -5.35, y: .62, rise: 0, seed: 8 });
+  // the front rank, as in the stills: gendarmes in blue shirts and white gloves, marshals in red, mechanics in white
+  { const WHITE = { top: '#e4e1d8', legs: '#d8d5cc', sleeves: 0 }, RED = { top: '#a92018', legs: '#2a2c33' }, ORANGE = { top: '#c8641c' }, SHIRT = { top: '#d9d4c4', sleeves: 1, legs: '#3b4152' }, SUIT = { top: '#262b3c', tie: 1 };
+    [[RED, -5.3], [WHITE, -4.65], [SHIRT, -3.95], [WHITE, -3.2], [RED, -2.5], [SUIT, -1.8], [GENDARME, -1.05], [ORANGE, -.35], [SUIT, .4], [GENDARME, 1.05], [GENDARME, 1.75], [WHITE, 2.5], [SUIT, 3.2], [SHIRT, 3.9], [GENDARME, 4.6], [RED, 5.3], [WHITE, 6.05], [SUIT, 6.8]]
+      .forEach(([o, x], i) => onlooker(scene, o, x + R(-.1, .1), 0, -4.05 - R(0, .55) - (i % 2) * .25, R(.82, .9), R(-.3, .3))); }
   crowd(scene, { n: 160, x0: -16, x1: 18, z0: -9, z1: -13, y: 1.5, rise: 2, seed: 77 });
   const camera = new THREE.PerspectiveCamera(22, 16 / 9, .3, 80);
   const SH = [   // [from, look, to, look, fov, roll, aperture]
-    [[-2.25, 2.12, 6.4], [-.08, .66, .7], [-1.85, 2.02, 5.9], [0, .66, .7], 19, .04, .013],
+    [[-2.3, 1.86, 6.6], [-.16, .6, .92], [-1.9, 1.78, 6.1], [-.08, .6, .92], 20, .04, .013],
     [[-2.55, 1.95, 5.2], [-.82, .68, .95], [-2.15, 1.85, 4.8], [-.76, .68, .95], 17.5, -.08, .018],
     [[-.75, 1.9, 4.9], [1.4, .62, .15], [-.35, 1.82, 4.5], [1.47, .62, .15], 18, .08, .019],
   ];
@@ -215,7 +304,7 @@ export function buildNoses(env, makeCars) {
     const s = SH[v % SH.length], L = (p, q) => V3(lerp(p[0], q[0], u), lerp(p[1], q[1], u), lerp(p[2], q[2], u)), p = L(s[0], s[2]), l = L(s[1], s[3]);
     if (aspect < 1.5) p.sub(l).multiplyScalar(1.5 / Math.max(.6, aspect)).add(l);
     camera.fov = s[4]; camera.aspect = aspect; camera.position.copy(p); drift(camera, t, .002); camera.up.set(Math.sin(s[5]), Math.cos(s[5]), 0); camera.lookAt(l); camera.updateProjectionMatrix();
-    return { scene, camera, focus: p.distanceTo(l), aperture: s[6], exposure: .92, maxr: .045, far2: 6, from2: p.distanceTo(l) + 2.1 };
+    return { scene, camera, focus: p.distanceTo(l), aperture: s[6], exposure: .92, maxr: .022, far2: 3.5, from2: p.distanceTo(l) + 2.6 };
   }
   return { frame };
 }

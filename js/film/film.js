@@ -20,8 +20,8 @@ export function makeFilm(c) {
   const pass = new ShaderPass(filmShader()); pass.enabled = false; composer.addPass(pass);
   const studioGrade = new THREE.ShaderMaterial({ ...filmShader(), depthTest: false, depthWrite: false });
   const studio = makeStudio(renderer, c.swFace, () => [
-    c.mk({ base: '#eeeae0', nose: '#c4281c', edge: '#c4281c', stripe: '#c4281c', num: '25', soot: .2, empty: 1, helmet: '#b3241c', model: 'lh' }),
-    c.mk({ base: '#b3201a', band: '#f3efe2', num: '6', soot: .25, empty: 1, helmet: '#d8d2c0', rim: 'gold', model: 'f512' }),
+    c.mk({ base: '#eeeae0', nose: '#eeeae0', edge: '#c4281c', stripe: '#c4281c', num: '25', soot: .2, empty: 1, helmet: '#b3241c', model: 'lh' }),
+    c.mk({ base: '#b3201a', band: '#b3201a', num: '6', soot: .25, empty: 1, helmet: '#d8d2c0', rim: 'gold', model: 'f512' }),
     c.mk({ ...c.GULF20, model: 'k', empty: 1 })]);   // its own three cars for the close shot of the noses
   let run = null;
 

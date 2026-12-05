@@ -222,7 +222,9 @@ function buildEyes(renderer, env) {
     for (let x = 0; x < 256; x += 8) { g.fillStyle = 'rgba(225,225,225,.75)'; g.fillRect(x + 1, 0, 3, 256); g.fillStyle = 'rgba(30,30,30,.55)'; g.fillRect(x + 6, 0, 2, 256); }
     for (let i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? 'rgba(240,240,240,.5)' : 'rgba(20,20,20,.4)'; g.fillRect(r() * 256, r() * 256, 2 + r() * 4, 1.5); } }, false);
   knit.wrapS = knit.wrapT = THREE.RepeatWrapping; knit.repeat.set(9, 6);
-  const hood = new THREE.MeshStandardMaterial({ color: 0xc9c4b8, bumpMap: knit, bumpScale: 3.4, roughness: .93, side: THREE.DoubleSide, envMapIntensity: .55 });
+  const rib = canvasTex(256, 256, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256); const r = seeded(51); for (let x = 0; x < 256; x += 8) { g.fillStyle = 'rgba(86,74,58,.26)'; g.fillRect(x + 5, 0, 3, 256); } for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(110,94,72,${.05 + r() * .17})`; g.fillRect(r() * 256, r() * 256, 1.5 + r() * 3, 1.5 + r() * 2); } });
+  rib.wrapS = rib.wrapT = THREE.RepeatWrapping; rib.repeat.copy(knit.repeat);
+  const hood = new THREE.MeshStandardMaterial({ color: 0xc9c4b8, map: rib, bumpMap: knit, bumpScale: 6.5, roughness: .93, side: THREE.DoubleSide, envMapIntensity: .55 });
   const hem = x => -1.78 + 1.02 * Math.exp(-((x / 1.35) ** 2)) + .016 * x * x + .05 * Math.sin(x * 1.7);
   const lie = (x, y) => H(x, y) + .34 + .1 * Math.sin(x * 2.3 + y * 1.4) * Math.sin(y * 2.1 - x * .5) * sm(hem(x) - y, .3, 1.6) + .07 * Math.sin((hem(x) - y) * 7 + x * .6) * Math.exp(-(((hem(x) - y - 1.1) / .9) ** 2));
   const cloth = new THREE.PlaneGeometry(13, 1, 300, 110), cp = cloth.attributes.position;
@@ -230,6 +232,9 @@ function buildEyes(renderer, env) {
   cloth.computeVertexNormals(); scene.add(new THREE.Mesh(cloth, hood));
   const hemPts = d => { const pts = []; for (let i = 0; i <= 80; i++) { const x = -6.5 + i / 80 * 13, y = hem(x) - d; pts.push(V3(x, y, lie(x, y) + .03)); } return new THREE.CatmullRomCurve3(pts); };
   scene.add(new THREE.Mesh(new THREE.TubeGeometry(hemPts(.03), 320, .09, 10), hood), new THREE.Mesh(new THREE.TubeGeometry(hemPts(.34), 320, .028, 6), hood));
+  { const thread = new THREE.MeshStandardMaterial({ color: 0x8d8272, roughness: .9 }), dash = new THREE.CylinderGeometry(.017, .017, .13, 5);   // two rows of stitching under the hem, and the seam down over the nose
+    for (const d of [.2, .47]) { const c = hemPts(d), Y = V3(0, 1, 0); for (let i = 0; i < 74; i++) { const m = new THREE.Mesh(dash, thread); c.getPointAt((i + .5) / 74, m.position); m.position.z += .012; m.quaternion.setFromUnitVectors(Y, c.getTangentAt((i + .5) / 74)); scene.add(m); } }
+    const seam = []; for (let i = 0; i <= 30; i++) { const y = hem(0) - .1 - i / 30 * 4.2; seam.push(V3(0, y, lie(0, y) + .015)); } scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam), 120, .045, 6), hood)); }
   // the helmet: padded black lining round the face, the painted shell outside it, and the edge of the visor across the top
   const cut = (mat, w, extra) => { mat.onBeforeCompile = s => {
     s.vertexShader = 'varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;');
@@ -254,7 +259,8 @@ function buildEyes(renderer, env) {
   edge(0, 0, .075, new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, roughness: .12, clearcoat: 1, envMapIntensity: .9 })); edge(1.55, .05, .05, rubber);
   const snap = new THREE.MeshStandardMaterial({ color: 0xb9bcc2, metalness: 1, roughness: .28 });
   for (const x of [-4.9, 5.1]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 18, 12), snap), y = brim(x) + .95; m.position.set(x, y, roofZ(x, y)); m.scale.z = .55; scene.add(m); }
-  for (const [x, m] of [[6.45, trim], [6.72, new THREE.MeshPhysicalMaterial({ color: 0xa01812, roughness: .3, clearcoat: 1 })]]) { const q = new THREE.Mesh(new THREE.BoxGeometry(.2, 2.6, .08), m); q.position.set(x, 1.7, 3.15); q.rotation.z = -.14; scene.add(q); }
+  // the red-and-white tag stitched to the helmet, upper right, as in the still
+  for (const [y, w, hh, m] of ((red, white) => [[2.82, .74, .46, red], [2.38, .74, .4, white], [2.82, .44, .08, white], [2.38, .48, .07, rubber]])(new THREE.MeshPhysicalMaterial({ color: 0xb4160f, roughness: .35, clearcoat: 1 }), new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: .6 }))) { const q = new THREE.Mesh(new THREE.BoxGeometry(w, hh, .07), m), x = 4.45 - (y - 2.6) * .14; q.position.set(x, y, roofZ(x, y) + (w < .6 ? .12 : .09)); q.rotation.z = -.12; scene.add(q); }
   // the glint: sun caught on the edge of the visor
   const star = canvasTex(256, 256, g => { blob(g, 128, 128, 46, '255,255,255', 1); blob(g, 128, 128, 120, '150,180,255', .3); blob(g, 150, 150, 34, '190,110,255', .35);
     for (const [a, l, w] of [[0, 124, .045], [1.5708, 70, .05], [.75, 44, .07], [-.8, 52, .07]]) { g.save(); g.translate(128, 128); g.rotate(a); blob(g, 0, 0, l, '235,242,255', .95, w); g.restore(); } });
