@@ -31,10 +31,10 @@ function wheel(M, K, rubber) {
   return g;
 }
 
-export function build(M) {
+export function build(M, {paint = '#34363a'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, plate, prism, slab, window: win, rivets, label, offset} = K;
   const scuff = grain('#e8e8e8', ['rgba(255,255,255,.5)', 'rgba(120,120,120,.25)', 'rgba(160,150,135,.2)'], 700, 7);
-  const skin = phys({color: 0x34363a, metalness: .5, roughness: .5, roughnessMap: scuff, clearcoat: .22, clearcoatRoughness: .35, envMapIntensity: 1.35}),
+  const skin = phys({color: paint, metalness: .5, roughness: .5, roughnessMap: scuff, clearcoat: .22, clearcoatRoughness: .35, envMapIntensity: 1.35}),
     frame = phys({color: 0x16171a, metalness: .45, roughness: .4, clearcoat: .3}),
     head = phys({color: 0x2a2c30, metalness: .4, roughness: .55}),
     rubber = M.rubber.clone(); rubber.color.set(0x4a463f); rubber.roughness = .72; rubber.envMapIntensity = .8;
@@ -168,6 +168,8 @@ export function build(M) {
   tube([[-.9, 1.52, .17], [-.9, 2.34, .17], [-.7, 2.47, .17], [.7, 2.47, .17], [.9, 2.34, .17], [.9, 1.52, .17]], .025, M.iron, {bend: .1});
   // tyres
   const w = wheel(M, K, rubber);
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(z * .07 + sd * .04); K.root.add(c); }
-  return {root: K.root, name: 'SHERP', sub: 'amphibious off-roader · matte black', length: 4.25, height: 2.76, centre: 1.35};
+  const wheels = [];
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(z * .07 + sd * .04); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  return {root: K.root, wheels, name: 'SHERP', sub: 'amphibious off-roader · matte black', length: 4.25, height: 2.76, centre: 1.35,
+    cockpit: {eye: [.24, 2.15, .72], fov: 78}};
 }

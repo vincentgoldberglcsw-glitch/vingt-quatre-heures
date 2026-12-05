@@ -197,7 +197,7 @@ export function build(M, {paint = 'orange'} = {}) {
   // the silver pinstripe along each side of the black car
   if (paint === 'noir') for (const sd of [-1, 1]) for (const [a, b] of [[2.1, -2.1]]) line(onSide(sd, run(a, b, 90).map(z => [z, STRIP(z) + .052]), .002), .0045, M.alloy);
   return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · rebuilt from your photos · ' + paint, length: 4.5, height: 1.45, centre: .55, road: true,
-    cockpit: {eye: [.38, 1.02, -.3], look: [.38, .8, .6], fov: 72}};
+    cockpit: {eye: [.38, 1.02, -.3], fov: 72}};
 }
 let RT = null;
 function roundel() {

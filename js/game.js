@@ -2875,7 +2875,7 @@ const MODELS={
   lp400:{cls:1,name:'Lamborghini Countach LP400',year:'1974',desc:'Periscopio. A flat, sharp wedge with a periscope in the roof. The fastest of the classics, and twitchy with it.',CL:4.14,B:[.42,.46,.46,.43,.39,.35,.32,.28,.23,.17,.1],W:[.95,.98,.99,.99,.98,.96,.95,.95,.93,.88,.76],rb:.12,fb:.06,top:84,grip:.9,acc:.9,twitch:1,lamp:'rect',wh:'dial',road:.85,int:{dash:0x121212,panel:0x1a1a1a,rim:0x101010,spoke:0x2a2a2a,hub:0x141414}},
   f400:{cls:1,name:'Ferrari 400 Superamerica',year:'1962',desc:'Coupé aerodinamico: a long nose with covered lamps and a fastback tail. Smooth, stable and quick.',CL:4.7,B:[.4,.5,
 .56,.60,.60,.58,.57,.56,.54,.48,.30],W:[.66,.84,.91,.93,.93,.92,.92,.92,.91,.86,.64],rb:.07,fb:.12,top:77,grip:.88,acc:.78,twitch:0,cy:1.45,cw:.9,cz:-.55,cs:1.3,wh:'wire',road:.62,int:{dash:0x2a1a12,panel:0x3a3a3c,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
-  sherp:{cls:1,name:'Sherp N 1200',year:'2015',desc:'A box cab on four huge low-pressure balloon tyres, steered by braking one side like a tank. Slow, but it grips and goes where it is pointed.',CL:3.4,B:[1.7,1.75,1.76,1.76,1.76,1.76,1.76,1.76,1.75,1.73,1.68],W:[.9,.93,.94,.94,.94,.94,.94,.94,.94,.93,.91],rb:.001,fb:.001,top:36,grip:1.08,acc:.55,twitch:0,cy:1,lamp:'none',plain:1,hs:.8,camY:2.6,road:.9,int:{dash:0x2a2a2a,panel:0x1a1a1a,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // sherp: everything visible is built in makeCar's sherp branch; the body profile above is hidden
+  sherp:{cls:1,name:'Sherp N 1200',year:'2015',desc:'A box cab on four huge low-pressure balloon tyres, steered by braking one side like a tank. Slow, but it grips and goes where it is pointed.',CL:3.4,B:[1.7,1.75,1.76,1.76,1.76,1.76,1.76,1.76,1.75,1.73,1.68],W:[.9,.93,.94,.94,.94,.94,.94,.94,.94,.93,.91],rb:.001,fb:.001,top:36,grip:1.08,acc:.55,twitch:0,cy:1,lamp:'none',plain:1,hs:.8,camY:2.6,road:.9,int:{dash:0x2a2a2a,panel:0x1a1a1a,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // sherp: everything visible is the model in js/offroad/sherp.js; the body profile above is hidden
   lr:{cls:1,name:'Land Rover Series II pickup',year:'1958',desc:'A boxy red pickup with a white cab roof, a flat upright windscreen and a spare wheel on the bonnet. Slow, but tough and sure-footed: bumps, knocks and other cars hardly bother it.',CL:4.1,B:[1.7,1.75,1.76,1.76,1.76,1.76,1.76,1.76,1.75,1.73,1.68],W:[.9,.93,.94,.94,.94,.94,.94,.94,.94,.93,.91],rb:.001,fb:.001,top:33,grip:1.05,acc:.5,twitch:0,cy:1,lamp:'none',plain:1,camY:2.15,road:.9,tough:1,int:{dash:0x8a1c16,panel:0x1a1a1a,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // Bay drive only; everything visible is built in makeCar's lr branch
   p911:{cls:1,name:'Porsche 911 Carrera',year:'1973',desc:'The early-seventies rear-engined coupé: round lamps up on the wings, a ducktail on the engine lid. Light, nimble and quick, and a bit twitchy at the back: lift off or turn in hard and the tail steps out, but it can be caught.',CL:4.15,B:[.56,.62,.66,.68,.66,.62,.6,.6,.58,.53,.42],W:[.82,.88,.9,.9,.88,.86,.86,.87,.86,.82,.7],rb:.22,fb:.24,top:74,grip:.95,acc:.85,twitch:1,cy:1.42,cw:.9,cz:-.2,cs:1.12,lamp:'none',road:.75,int:{dash:0x141414,panel:0x1c1c1c,rim:0x141414,spoke:0x2a2a2a,hub:0x141414}},   // Bay drive only, like the Sherp
   bz:{cls:1,name:'Bizzarrini 5300 Strada',year:'1965',desc:'A Corvette V8 under a very low, very long nose, and a short fastback cut off square. Fast and lively.',CL:4.37,B:[.48,.52,.53,.52,.48,.42,.36,.3,.24,.17,.09],W:[.84,.89,.91,.91,.9,.88,.88,.89,.88,.82,.66],rb:.1,fb:.1,top:82,grip:.9,acc:.87,twitch:0,cy:1.25,cw:.92,cz:-.45,cs:1.02,lamp:'none',road:.75,int:{dash:0x1c1c1e,panel:0x2a2a2c,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
@@ -3251,59 +3251,6 @@ function makeCar(o){
       add(new THREE.Mesh(new THREE.BoxGeometry(.06,.09,.24),dark),sd*.9,.46,.72,false);for(const y of[-.025,0,.025])add(new THREE.Mesh(new THREE.BoxGeometry(.065,.008,.24),chrome),sd*.9,.46+y,.72,false);
       const tl2=add(new THREE.Mesh(cyl(.045,.045,.03,14),std({color:0x5a0d08,emissive:0xff2a12,emissiveIntensity:1.8})),sd*.44,.14+M.B[0]*.62,zR+.02,false);tl2.rotation.x=Math.PI/2;}}
   const bx=(sx,sy,sz,m,x,y,z)=>add(new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m),x,y,z,false);
-  if(o.model==='sherp'){   // Sherp N 1200 (second pass, from the Paddock Model Preview): a bevelled hull and cab, raked split windscreen, roof rack with jerrycans and a light bar,
-    // winch, tow bar, mirrors, grab rails, tailgate, exhaust stack; balloon tyres with chevron lugs, bead-lock rings and the air hoses to the hull. Built in the preview's own frame
-    // (x forward, z across) inside a group turned to the game's frame and sized so the tyres match the old .85 m ones; the generic car parts are hidden at the end of makeCar
-    const sh=m=>{m.userData.sh=1;return m;},SS=1.0625,SG=sh(new THREE.Group());SG.rotation.y=-Math.PI/2;SG.scale.setScalar(SS);car.add(SG);
-    const V3=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new THREE.Vector2(x,y),PI=Math.PI;
-    const pm=o=>new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,roughness:.5,...o}),yel=pm({color:o.base,roughness:.4,clearcoat:.6,clearcoatRoughness:.2}),dk=pm({color:0x26282b,roughness:.6,clearcoat:.3}),
-      glass=pm({color:0x0c1318,roughness:.04,metalness:.25,clearcoat:1}),blk=pm({color:0x111214,roughness:.6}),steel=pm({color:0x3a3d40,roughness:.35,metalness:.7}),chr=pm({color:0xc4c8cc,roughness:.2,metalness:1}),
-      olive=pm({color:0x4f5a2e,roughness:.55,clearcoat:.3}),lampM=pm({color:0xf6f3e8,emissive:0xfff3d0,emissiveIntensity:.55,roughness:.1,metalness:.4});
-    const Mx=(geo,m,par=SG)=>{const me=new THREE.Mesh(geo,m);me.castShadow=me.receiveShadow=true;par.add(me);return me;};
-    const RB=(w,h,d,r)=>{const g=new THREE.BoxGeometry(w-2*r,h-2*r,d-2*r,1,1,1),q=g.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i);q.setXYZ(i,x+Math.sign(x)*r,y+Math.sign(y)*r,z+Math.sign(z)*r);}g.computeVertexNormals();return g;};   // a box with slightly softened corners (cheap stand-in for RoundedBoxGeometry)
-    const rs=(pts,r)=>{const sp=new THREE.Shape(),n=pts.length;for(let i=0;i<n;i++){const q=pts[i],a=pts[(i-1+n)%n],b=pts[(i+1)%n],rr=Math.min(Array.isArray(r)?r[i]:r,q.distanceTo(a)/2.1,q.distanceTo(b)/2.1),
-      p1=q.clone().addScaledVector(a.clone().sub(q).normalize(),rr),p2=q.clone().addScaledVector(b.clone().sub(q).normalize(),rr);if(i===0)sp.moveTo(p1.x,p1.y);else sp.lineTo(p1.x,p1.y);sp.quadraticCurveTo(q.x,q.y,p2.x,p2.y);}sp.closePath();return sp;};
-    const tb=(pts,m,r,closed=false,segs=0,par=SG)=>Mx(new THREE.TubeGeometry(pts instanceof THREE.Curve?pts:pts.length===2?new THREE.LineCurve3(pts[0],pts[1]):new THREE.CatmullRomCurve3(pts,closed),segs||Math.max(2,(pts.length||8)*8),r,8,closed),m,par);
-    const ex=(pts,r,depth,bev,m)=>{const geo=new THREE.ExtrudeGeometry(rs(pts.map(q=>V2(...q)),r),{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.9,bevelSegments:5,curveSegments:10});geo.translate(0,0,-depth/2);return Mx(geo,m);};
-    ex([[-1.62,.5],[1.2,.42],[1.62,.8],[1.62,1.05],[-1.62,1.05]],.16,1.06,.08,dk);                                                                 // lower hull, dark
-    ex([[-1.62,1.07],[1.62,1.07],[1.62,1.22],[1.16,2.18],[-1.5,2.26],[-1.62,2.1]],[.06,.06,.12,.3,.18,.08],1.12,.09,yel);                          // cab, raked screen
-    {const n=V2(.96,.46).normalize(),mid=V2(1.39,1.70).addScaledVector(n,.088),ang=Math.atan2(.46,.96),up=V3(-n.y,n.x,0);                       // split windscreen in black frames, wipers
-      for(const z of[-.29,.29]){const f=Mx(RB(.03,.86,.56,.012),blk);f.position.set(mid.x-n.x*.012,mid.y-n.y*.012,z);f.rotation.z=ang;
-        const q=Mx(RB(.03,.8,.5,.01),glass);q.position.set(mid.x,mid.y,z);q.rotation.z=ang;
-        const pv=V3(mid.x+n.x*.02,mid.y+n.y*.02,z).addScaledVector(up,-.36);tb([pv,pv.clone().addScaledVector(up,.55).add(V3(0,0,-.12*Math.sign(z)))],blk,.007);}}
-    for(const pts of[[[-.06,1.5],[1.29,1.5],[1.03,2.05],[-.06,2.05]],[[-1.36,1.5],[-.22,1.5],[-.22,2.05],[-1.36,2.05]]]){const geo=new THREE.ExtrudeGeometry(rs(pts.map(q=>V2(...q)),.08),{depth:.016,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:2});
-      for(const sd of[-1,1]){const w=Mx(geo.clone(),glass);w.position.z=sd>0?.645:-.661;}}                                                       // side windows
-    for(const sd of[-1,1])for(let k=0;k<4;k++){const b=Mx(RB(.8-k*.1,.035,.012,.004),blk);b.position.set(-.95+k*.05,1.2+k*.075,sd*.656);}         // black stripes on the rear flanks
-    for(const z of[-.42,.42]){const c=Mx(new THREE.CylinderGeometry(.1,.11,.08,28),blk);c.rotation.z=PI/2;c.position.set(1.71,1.0,z);const l=Mx(new THREE.CircleGeometry(.085,28),lampM);l.rotation.y=PI/2;l.position.set(1.752,1.0,z);}   // headlamps
-    {const rr=[];for(let k=0;k<48;k++){const a=k/48*PI*2,c=Math.cos(a),sn=Math.sin(a);rr.push(V3(-.2+Math.sign(c)*Math.abs(c)**.25*1.12,2.5,Math.sign(sn)*Math.abs(sn)**.25*.5));}tb(rr,blk,.028,true,140);}   // roof rails
-    for(const x of[-1.2,-.2,.8])for(const z of[-.5,.5])tb([V3(x,2.34,z),V3(x,2.5,z)],blk,.022);
-    for(const x of[-1.15,-.95,-.75,-.55,-.35,-.15])tb([V3(x,2.5,-.5),V3(x,2.5,.5)],blk,.016);                                                          // slatted rack
-    for(const z of[-.24,.24]){const j=Mx(RB(.36,.17,.46,.03),olive);j.position.set(-.72,2.605,z);tb([V3(-.84,2.69,z-.12),V3(-.84,2.72,z),V3(-.84,2.69,z+.12)],olive,.012);   // jerrycans
-      const cp=Mx(new THREE.CylinderGeometry(.03,.03,.03,14),olive);cp.position.set(-.6,2.7,z+.16);}
-    for(let k=0;k<4;k++){const b=Mx(RB(.1,.08,.14,.02),lampM);b.position.set(.95,2.36,-.27+k*.18);}                                              // light bar
-    {const h=Mx(RB(.5,.05,.5,.02),yel);h.position.set(.35,2.29,0);}                                                                               // roof hatch
-    tb([V3(1.72,.62,-.5),V3(1.82,.64,-.3),V3(1.82,.64,.3),V3(1.72,.62,.5)],steel,.035);                                                            // tow bar
-    {const d=Mx(new THREE.CylinderGeometry(.075,.075,.46,24),steel);d.rotation.x=PI/2;d.position.set(1.8,.84,0);for(const z of[-.25,.25]){const f=Mx(new THREE.CylinderGeometry(.1,.1,.02,24),blk);f.rotation.x=PI/2;f.position.set(1.8,.84,z);}
-      tb([V3(1.8,.84,.05),V3(1.9,.8,.05),V3(1.92,.72,.05)],steel,.008);const hk=Mx(new THREE.TorusGeometry(.028,.009,8,18,PI*1.5),steel);hk.position.set(1.93,.69,.05);}   // winch and hook
-    for(const sd of[-1,1]){tb([V3(1.45,1.6,sd*.64),V3(1.52,1.68,sd*.8)],blk,.012);const m=Mx(RB(.04,.17,.12,.015),blk);m.position.set(1.52,1.74,sd*.84);   // mirrors
-      tb([V3(-1.2,1.42,sd*.69),V3(.85,1.42,sd*.69)],steel,.015);for(const x of[-1.2,-.2,.85])tb([V3(x,1.42,sd*.65),V3(x,1.42,sd*.69)],steel,.012);}   // grab rails
-    tb(new THREE.CatmullRomCurve3([V3(-1.72,1.16,-.4),V3(-1.72,1.16,.4),V3(-1.72,2.0,.36),V3(-1.72,2.0,-.36)],true,'catmullrom',.1),blk,.008,true,80);   // tailgate outline
-    tb([V3(-1.72,1.6,.3),V3(-1.76,1.6,.3)],chr,.012);
-    tb([V3(-1.52,1.15,-.67),V3(-1.52,2.35,-.67),V3(-1.5,2.45,-.66)],blk,.044);{const c=Mx(new THREE.CylinderGeometry(.05,.05,.015,18),steel);c.position.set(-1.49,2.48,-.66);c.rotation.z=.4;}   // exhaust stack
-    const hoseM=pm({color:0x151515,roughness:.5});
-    for(const ax of[-.86,.86])for(const sd of[-1,1])tb([V3(ax,.8,sd*1.31),V3(ax*.97,.98,sd*1.33),V3(ax*.88,1.12,sd*1.2),V3(ax*.78,1.08,sd*.7)],hoseM,.016,false,24);   // air hoses from the hubs to the hull
-    // balloon tyres: one shared lathe, 72 chevron lugs and 16 bead-lock bolts each as instanced meshes; each tyre sits in the game's knuckle/holder so it turns like the old ones
-    const rub=pm({color:0x1c1c1d,roughness:.85}),prof=[];for(let k=0;k<=30;k++){const a=-PI/2+PI*k/30;prof.push(V2(.42+.38*Math.pow(Math.cos(a),.55),.31*Math.sin(a)));}
-    const tyreG=new THREE.LatheGeometry(prof,64),rimG=new THREE.LatheGeometry([V2(.001,.24),V2(.13,.24),V2(.17,.26),V2(.36,.26),V2(.43,.21),V2(.43,-.21),V2(.36,-.25)],40),ringG=new THREE.TorusGeometry(.395,.022,8,56).rotateX(PI/2),
-      lugG=RB(.06,.25,.085,.02),boltG=new THREE.CylinderGeometry(.013,.013,.03,6),nutG=new THREE.CylinderGeometry(.022,.022,.04,6),hubG=new THREE.CylinderGeometry(.05,.05,.06,14);
-    car.sherpTyres=[];const R=.8*SS,dd=new THREE.Object3D();
-    for(const z of[.86,-.86])for(const sd of[-1,1]){const kn=sh(new THREE.Group()),holder=new THREE.Group(),t=new THREE.Group();kn.position.set(sd*1.0*SS,R,z*SS);holder.rotation.z=-sd*PI/2;t.scale.setScalar(SS);
-      Mx(tyreG,rub,t);Mx(rimG,steel,t);Mx(ringG,steel,t).position.y=.265;
-      const im=new THREE.InstancedMesh(lugG,rub,72);dd.rotation.order='YXZ';let k=0;for(let i=0;i<36;i++){const f=i/36*PI*2;for(const sg of[-1,1]){dd.position.set(.79*Math.cos(f),sg*.12,.79*Math.sin(f));dd.rotation.set(sg*.5,-f,0);dd.updateMatrix();im.setMatrixAt(k++,dd.matrix);}}
-      im.castShadow=true;t.add(im);
-      const bi=new THREE.InstancedMesh(boltG,chr,16);dd.rotation.set(0,0,0);for(let i=0;i<16;i++){const a=i/16*PI*2;dd.position.set(Math.cos(a)*.395,.29,Math.sin(a)*.395);dd.updateMatrix();bi.setMatrixAt(i,dd.matrix);}t.add(bi);
-      for(let i=0;i<8;i++){const b=Mx(nutG,steel,t),a=i/8*PI*2;b.position.set(Math.cos(a)*.1,.26,Math.sin(a)*.1);}Mx(hubG,chr,t).position.y=.28;
-      t.userData.dir=sd*.33/(R*M.hs);holder.add(t);kn.add(holder);car.add(kn);car.sherpTyres.push([t,kn]);}}   // dir: spun at the speed a .33 m wheel would turn, scaled to this tyre's size
   if(o.model==='lr'){   // Land Rover Series II style pickup: flat panels, flat-topped front wings, a mesh grille panel with the round lamps between the wings, a flat bonnet with the spare wheel on it,
     // an upright flat windscreen, a cab with a white roof, a short pickup bed with a tailgate. Built here; the generic body is hidden after the wheels go on
     can.scale.setScalar(.001);const sh=m=>{m.userData.sh=1;m.castShadow=true;return m;},B=(sx,sy,sz,m,x,y,z)=>sh(bx(sx,sy,sz,m,x,y,z)),rd=paint,wh=paintOf(o.roof||'#efece2'),
@@ -3430,15 +3377,12 @@ function makeCar(o){
     B(.95,.012,.025,dark,-.05,C.ye(.88)+.025,.86).rotation.y=.12;}   // the single big wiper
   if(T87)dressT87(M,o,{THREE,FL,car,add,body,can,paint:bodyPaint(bodyMat,o),chrome,dark,tailM,std,canvas,env:reflEnv(),REFL,zR});
   if(o.model==='p911'||o.model==='lr'||CNT)for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool&&!car.corners.includes(c))c.visible=false;   // 911: only its own body and the wheels
-  if(car.sherpTyres){   // Sherp: hide the generic body, cockpit, mirrors and wheels; its own tyres turn instead (no steered wheels: it skid-steers)
-    for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool)c.visible=false;
-    for(const sd of[-1,1])add(new THREE.Mesh(new THREE.BoxGeometry(.11,.16,.04),tailM),sd*.51,1.33,-1.86,false);   // tail lamps on the back of the hull (they light up under braking)
-    car.wheels=car.sherpTyres.map(a=>a[0]);car.corners=car.sherpTyres.map(a=>a[1]);car.knuckles=[];}
   if(OFFROAD[o.model]){   // the modelled vehicles (js/offroad): everything generic is hidden and the model, with its own wheels, goes in its place
     car.remove(can);for(const c of car.children)if(!c.isSprite&&c!==pool)c.visible=false;
     const D=car.gm=dressOffroad(o.model,o,{shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});car.add(D.root);car.tail=D.tail;car.wheels=[];car.corners=[];car.knuckles=[];
     for(const w of D.wheels){const sd=Math.sign(w.at.x),kn=new THREE.Group(),holder=new THREE.Group(),t=new THREE.Group(),un=new THREE.Group();kn.position.copy(w.at);holder.rotation.z=-sd*Math.PI/2;un.rotation.z=sd*Math.PI/2;un.add(w.node);t.add(un);holder.add(t);kn.add(holder);car.add(kn);t.userData.dir=sd*.33/(w.r*(M.hs||1));car.wheels.push(t);car.corners.push(kn);if(w.front)car.knuckles.push(kn);}
-    let k=0;for(const c of car.children)if(c.isSprite)c.position.set((k++?1:-1)*D.lamp[0],D.lamp[1],D.lamp[2]);}
+    let k=0;for(const c of car.children)if(c.isSprite)c.position.set((k++?1:-1)*D.lamp[0],D.lamp[1],D.lamp[2]);
+    if(o.model==='sherp'){car.sherpTyres=car.wheels.map((t,i)=>[t,car.corners[i]]);car.knuckles=[];}}   // the Sherp skid-steers (no steered wheels) and keeps its own bouncy ride and engine voice
   car.bodyMat=bodyMat;car.canopy=can;car.M=M;car.o=o;scene.add(car);return car;
 }
 function bodyPaint(src,o){const m=src.clone();m.vertexColors=false;m.map=null;m.color.set(o.base);if(src.envMap)REFL.add(m);return m;}   // the body's own gloss, for the T87's added panels
@@ -3465,7 +3409,7 @@ const LIVS={   // each car has its own set of colours
   b507:[{name:'GRAPHITE',d:'Dark metallic grey, chrome and painted wheels.',base:'#3b3f44',num:'57',helmet:'#e6e1d0'},{name:'SILBER',d:'Silver.',base:'#b8bcbe',num:'58',helmet:'#2a3a5a'},{name:'WEISS',d:'White.',base:'#e8e6dc',num:'59',helmet:'#b3201a'},{name:'ROT',d:'Red.',base:'#a81f1c',num:'60',helmet:'#e6e1d0'}],
   t87:[{name:'SILVER GREY',d:'Silver-grey, as on the motor-show stands.',base:'#7c858b',num:'87',helmet:'#4a3a28'},{name:'BLACK',d:'Deep gloss black with bright trim.',base:'#101113',num:'88',helmet:'#4a3a28'},{name:'BORDEAUX',d:'Dark wine red.',base:'#4e1016',num:'89',helmet:'#4a3a28'},{name:'NIGHT BLUE',d:'Dark blue.',base:'#14223c',num:'90',helmet:'#4a3a28'},{name:'IVORY',d:'Warm ivory.',base:'#d9d0b4',num:'86',helmet:'#4a3a28'}],
   ac:[{name:'GREIGE MATTE',d:'Warm matte grey-beige, black wheels.',base:'#a9a393',num:'101',helmet:'#e6e1d0',rim:'black'},{name:'NERO',d:'Satin black.',base:'#1a1b1d',num:'102',helmet:'#c9cbc8',rim:'black'},{name:'ROSSO',d:'Deep red.',base:'#a5201c',num:'103',helmet:'#e6e1d0',rim:'black'},{name:'BLEU',d:'Dark blue.',base:'#1f2f55',num:'104',helmet:'#e6e1d0',rim:'black'}],
-  sherp:[{name:'YELLOW',d:'Expedition yellow with black stripes.',base:'#e8b52a',num:'1',helmet:'#e6e1d0'},{name:'OLIVE',d:'Military olive drab.',base:'#5e6438',num:'2',helmet:'#e6e1d0'},{name:'ORANGE',d:'Rescue orange.',base:'#e0602a',num:'3',helmet:'#e6e1d0'}]};
+  sherp:[{name:'MATTE BLACK',d:'Matte black riveted panels.',base:'#34363a',num:'4',helmet:'#e6e1d0'},{name:'YELLOW',d:'Expedition yellow with black frames.',base:'#e8b52a',num:'1',helmet:'#e6e1d0'},{name:'OLIVE',d:'Military olive drab.',base:'#5e6438',num:'2',helmet:'#e6e1d0'},{name:'ORANGE',d:'Rescue orange.',base:'#e0602a',num:'3',helmet:'#e6e1d0'}]};
 const LIV=()=>{const a=LIVS[G.model];return a[G.liv%a.length];};
 const RIV=[
   {base:'#a8231b',band:'#f3efe2',num:'6',soot:.9,helmet:'#d8d2c0',rim:'gold',model:'f512',name:'J. AUBERT'},
