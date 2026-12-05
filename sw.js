@@ -1,6 +1,6 @@
 // Keeps the game on the device after the first visit, so it starts quickly and can be driven with no connection.
-const V = 'vqh-2026-12-04h';
-const CORE = ['./', 'index.html', 'js/game.js', 'js/touch.js', 'js/film/film.js', 'js/film/look.js', 'js/film/studio.js', 'js/film/sets.js', 'js/film/sound.js', 'js/menu.js', 'js/boot.js', 'js/sim/vehicle.js', 'js/world/terrain.js', 'assets/bay-dem.png'];
+const V = 'vqh-2026-12-04i';
+const CORE = ['./', 'index.html', 'js/game.js', 'js/touch.js', 'js/film/film.js', 'js/film/look.js', 'js/film/studio.js', 'js/film/sets.js', 'js/film/sound.js', 'js/film/people.js', 'js/film/props.js', 'js/menu.js', 'js/boot.js', 'js/sim/vehicle.js', 'js/world/terrain.js', 'assets/bay-dem.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

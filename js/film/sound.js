@@ -1,5 +1,5 @@
 // The film's sound, all synthesised: an original dreamy French waltz (accordion, celesta, strings, bass, brushes in a
-// long room) set against live engine voices that follow the cars on screen, plus crowd, rain, heart and watch.
+// long room) set against live engine voices that follow the cars on screen, plus radio static, crowd, fire, switches and heart.
 export function makeSound(T) {   // T: the film's cue times
   let ac; try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
   if (ac.state === 'suspended') ac.resume();
@@ -19,7 +19,7 @@ export function makeSound(T) {   // T: the film's cue times
     s.start(t0 + t); s.stop(t0 + t + dur + .05); };
   const noise = (t, dur, vol, type, f, o = {}) => { const s = ac.createBufferSource(); s.buffer = nb; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t0 + t); if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t0 + t + dur); fl.Q.value = o.q ?? .7; s.connect(fl); fl.connect(env(t, dur, vol, o.a ?? .05, o.r ?? .2, o.dest || comp)); s.start(t0 + t, Math.random()); s.stop(t0 + t + dur + .05); };
 
-  // ---- the waltz (original)
+  // ---- the waltz (original): it comes in when the radio's static clears (A7), dies with the crash, returns on the grid
   const BEAT = .6, BAR = BEAT * 3;
   const CH = { F: [41, 57, 60, 64, 67], Dm: [38, 53, 57, 60, 64], Bb: [46, 57, 62, 64, 65], C: [36, 58, 62, 65, 69], Am: [45, 55, 60, 64, 67], Ab: [44, 56, 59, 62, 65], Gm: [43, 58, 62, 65, 69], C9: [36, 58, 62, 64, 70] };
   const PROG = ['F', 'F', 'Dm', 'Dm', 'Bb', 'Bb', 'C', 'C', 'Am', 'Ab', 'Gm', 'C9', 'F', 'Dm', 'Bb', 'C'];
@@ -28,36 +28,50 @@ export function makeSound(T) {   // T: the film's cue times
   const pad = (t, d, notes, v) => { for (const m of notes) for (const det of [-8, 7]) osc(t, d, v, 'sawtooth', hz(m), { det, lp: 950, a: Math.min(.7, d * .4), r: Math.min(.8, d * .4) }); };
   const bell = (t, m, v) => { osc(t, 1.7, v, 'sine', hz(m), { decay: 1 }); osc(t, .6, v * .28, 'sine', hz(m) * 3.01, { decay: 1 }); osc(t, .25, v * .16, 'sine', hz(m) * 5.4, { decay: 1 }); };
   const squeeze = (t, d, m, v) => { for (const det of [-11, 10]) osc(t, d, v, 'sawtooth', hz(m), { det, lp: 2100, a: .08, r: .16, vib: 9 }); osc(t, d, v * .55, 'square', hz(m - 12), { lp: 1300, a: .1, r: .16, vib: 7 }); };
-  for (let b = 0; b < PROG.length; b++) {
-    const t = .5 + b * BAR; if (t >= T.eyes - .2) break;
-    const c = CH[PROG[b]], d = Math.min(BAR, T.eyes + .5 - t), soft = t > T.rain - .5;
-    pad(t, d + .35, c.slice(1), .009);
-    osc(t, BEAT * 1.7, .11, 'triangle', hz(c[0]), { decay: 1 }); osc(t + BEAT * 2, BEAT * .9, .045, 'triangle', hz(c[0] + 7), { decay: 1 });
-    const arp = [c[1], c[2], c[3], c[4], c[3], c[2]];
-    for (let k = 0; k < 6; k++) if (t + k * BEAT / 2 < T.eyes) bell(t + k * BEAT / 2, arp[k] + 12, soft ? .026 : .017);
-    for (const k of [1, 2]) if (t + k * BEAT < T.eyes) noise(t + k * BEAT, .16, .016, 'highpass', 5200, { a: .03, r: .1, dest: music });
-    for (const [at, l, m] of MEL[b]) { const s = t + at * BEAT; if (s >= T.eyes - .1) continue; if (soft) bell(s, m + 12, .06); else squeeze(s, l * BEAT * .97, m, b > 7 ? .028 : .024); }
-  }
-  // under the eyes: one high unresolved chord, thinning
-  pad(T.eyes, T.silence - T.eyes, [69, 76, 83], .0055); osc(T.eyes, T.silence - T.eyes, .028, 'sine', hz(33), { a: 2, r: .05 });
-  // the heart, quickening, then stopping dead
-  T.beats.forEach((t, i) => { const gap = (T.beats[i + 1] ?? t + .4) - t, d = Math.min(.19, gap * .44); osc(t, .17, .55, 'sine', 64, { to: 34, a: .006, r: .12, dest: comp }); osc(t + d, .14, .36, 'sine', 54, { to: 33, a: .006, r: .1, dest: comp }); });   // on the film's own beats, so each push-in lands with one
+  const waltz = (from, to, first, soft) => {
+    for (let n = 0, t = from; t < to - .2; n++, t += BAR) {
+      const b = (first + n) % PROG.length, c = CH[PROG[b]], d = Math.min(BAR, to - t);
+      pad(t, Math.min(d + .35, to - t), c.slice(1), .009);
+      osc(t, Math.min(BEAT * 1.7, d), .11, 'triangle', hz(c[0]), { decay: 1 }); if (d > BEAT * 2.5) osc(t + BEAT * 2, BEAT * .9, .045, 'triangle', hz(c[0] + 7), { decay: 1 });
+      const arp = [c[1], c[2], c[3], c[4], c[3], c[2]];
+      for (let k = 0; k < 6; k++) if (t + k * BEAT / 2 < to - .3) bell(t + k * BEAT / 2, arp[k] + 12, soft ? .026 : .017);
+      for (const k of [1, 2]) if (t + k * BEAT < to - .2) noise(t + k * BEAT, .16, .016, 'highpass', 5200, { a: .03, r: .1, dest: music });
+      for (const [at, l, m] of MEL[b]) { const s = t + at * BEAT; if (s >= to - .4) continue; if (soft) bell(s, m + 12, .06); else squeeze(s, Math.min(l * BEAT * .97, to - s), m, b > 7 ? .028 : .024); }
+    }
+  };
+  // the road: a low, grey morning under the engine, and a few slow high notes
+  pad(.3, T.radio, [53, 57, 64], .006); [[1.2, 81], [4.6, 76], [8.4, 79], [12.9, 72], [17.6, 77]].forEach(([t, m]) => bell(t, m + 12, .03));
+  noise(0, T.radio, .035, 'lowpass', 520, { a: 1.5, r: .4 });
+  // the van coughing out its black smoke
+  noise(T.van + .5, 3.2, .4, 'lowpass', 190, { to: 80, a: .05, r: 2 }); for (let k = 0; k < 9; k++) noise(T.van + .6 + k * .23 + Math.random() * .08, .11, .5 - k * .04, 'lowpass', 240, { a: .004, r: .08 });
+  // the old man draws on his cigarette
+  noise(T.cab + 1.6, 1.1, .05, 'bandpass', 2600, { to: 1600, q: 1.4, a: .5, r: .35 }); noise(T.cab + 3.1, 1.2, .035, 'bandpass', 900, { to: 600, q: .8, a: .15, r: .7 });
+  // the radio: static and whistles as the knob turns (A6), clearing into the music and a far-off announcer (A7)
+  const tune = T.radio + .2, clear = T.music;
+  noise(tune, clear - tune + 1.1, .17, 'bandpass', 900, { to: 3900, q: 2, a: .05, r: 1.2 });
+  for (let t = tune + .3; t < clear; t += .55 + Math.random() * .35) { osc(t, .45, .04, 'sine', 600 + Math.random() * 2200, { to: 300 + Math.random() * 2400, dest: comp }); noise(t + .2, .12, .2, 'highpass', 2600, { a: .002, r: .08 }); }
+  const talk = (a, b, v) => { for (let t = a; t < b; t += .13 + Math.random() * .2) noise(t, .08 + Math.random() * .16, v, 'bandpass', 380 + Math.random() * 1100, { q: 7, a: .02, r: .07 }); };
+  talk(clear - .4, clear + 3.2, .09);
+  waltz(clear, T.set, 0);
+  // the circuit: the crowd and the public address, the cars rolled on their wheels
+  noise(T.grid, T.fire - T.grid, .06, 'bandpass', 750, { to: 950, q: .55, a: .8, r: .05 }); talk(T.grid + .5, T.set, .03);
+  noise(T.set - .1, T.fire - T.set, .05, 'bandpass', 1800, { to: 2400, q: 3, a: .05, r: .1 }); osc(T.set + .2, 1.8, .025, 'sine', 1900, { to: 700, dest: comp }); talk(T.set + .8, T.fire, .075);
+  // the flash of fire, then nothing
+  noise(T.fire, 2.0, .75, 'lowpass', 1500, { to: 110, a: .01, r: .5 }); osc(T.fire, 1.7, .4, 'sine', 70, { to: 28, dest: comp }); for (let k = 0; k < 24; k++) noise(T.fire + Math.random() * 1.6, .03, .22 * Math.random(), 'highpass', 2000, { a: .001, r: .02 });
+  // back among them: crowd, wheels on concrete, the waltz again
+  noise(T.back, T.silence - T.back, .065, 'bandpass', 760, { to: 980, q: .55, a: 1.4, r: .1 }); talk(T.back + 1, T.heart, .028);
+  waltz(T.back + .2, T.heart, 4, true);
+  for (let t = T.back + .3; t < T.back + 7.6; t += .21) noise(t, .09, .06, 'lowpass', 240, { a: .01, r: .06 });
+  // one high unresolved chord, thinning, under the heart; it quickens, then stops dead
+  pad(T.heart, T.silence - T.heart, [69, 76, 83], .0065); osc(T.heart, T.silence - T.heart, .03, 'sine', hz(33), { a: 2, r: .05 });
+  T.beats.forEach((t, i) => { const gap = (T.beats[i + 1] ?? t + .4) - t, d = Math.min(.19, gap * .44); osc(t, .17, .55, 'sine', 64, { to: 34, a: .006, r: .12, dest: comp }); osc(t + d, .14, .36, 'sine', 54, { to: 33, a: .006, r: .1, dest: comp }); });
   for (const t of T.flashes) { noise(t, .022, .2, 'highpass', 3800, { a: .001, r: .016 }); noise(t + .045, .03, .09, 'bandpass', 1900, { q: 3, a: .001, r: .022 }); }   // shutters
-  // the watch: five beats a second, loud when it fills the screen
-  for (const [a, b, v] of T.ticks) for (let t = a; t < b; t += .2) { noise(t, .016, v, 'bandpass', 5200, { q: 5, a: .001, r: .012 }); osc(t, .012, v * .18, 'square', 2900, { a: .001, r: .008, dest: comp }); }
-  noise(T.press, .05, .5, 'bandpass', 2400, { q: 3, a: .001, r: .04 }); osc(T.press, .09, .2, 'square', 190, { to: 90, a: .001, r: .06, dest: comp }); noise(T.press + .12, .04, .28, 'bandpass', 3600, { q: 4, a: .001, r: .03 });
-  // crowd and the public address murmur, then rain
-  noise(T.arrive, T.eyes - T.arrive, .05, 'bandpass', 750, { to: 950, q: .55, a: 2.5, r: .4 });
-  for (let t = T.roofs; t < T.rain; t += .17 + Math.random() * .4) noise(t, .1 + Math.random() * .25, .018 + Math.random() * .025, 'bandpass', 300 + Math.random() * 900, { q: 5, a: .05, r: .1 });
-  noise(T.rain, T.eyes - T.rain, .085, 'highpass', 2600, { a: .35, r: .25 }); noise(T.rain, T.eyes - T.rain, .07, 'lowpass', 420, { a: .5, r: .3 });
-  for (let t = T.rain; t < T.eyes; t += .05 + Math.random() * .09) noise(t, .012, .05 + Math.random() * .06, 'bandpass', 1500 + Math.random() * 3500, { q: 6, a: .001, r: .008 });
-  // the start: boots on the road, then the whole grid catching at once
-  for (let t = T.run + .35; t < T.run + 4.6; t += .09 + Math.random() * .08) noise(t, .07, .16, 'lowpass', 360 + Math.random() * 300, { a: .004, r: .05 });
-  noise(T.fire, 4, .55, 'lowpass', 260, { to: 1500, a: .06, r: 1.2 });
-  for (let i = 0; i < 12; i++) { const a = T.fire + Math.random() * .7, f = 42 + Math.random() * 38, d = T.field - a + .3; osc(a, .6, .09, 'square', f * .5, { to: f, lp: 500, dest: comp, a: .02 }); osc(a + .25, d - .25, .05, 'sawtooth', f, { to: f * (1.7 + Math.random()), lp: 1100 + Math.random() * 900, dest: comp, a: .15, r: .5, det: Math.random() * 30 }); }
-  noise(T.field, T.end - T.field, .14, 'lowpass', 600, { a: .1, r: 2.5 });
-  // after them, the waltz again, far off
-  pad(T.title, T.end - T.title, [57, 60, 64, 67], .016); [72, 76, 79, 81].forEach((m, i) => bell(T.title + .4 + i * BEAT, m + 12, .05)); osc(T.title, T.end - T.title, .09, 'triangle', hz(41), { a: .3, r: 1.5 });
+  // the switches, and the starter grinding
+  for (const k of [.06, .16, .3, .55]) { const t = T.switches + 3.6 * k + .1; noise(t, .035, .45, 'bandpass', 2600, { q: 3, a: .001, r: .028 }); osc(t, .07, .16, 'square', 180, { to: 90, a: .001, r: .05, dest: comp }); }
+  noise(T.switches + 2.35, .75, .1, 'bandpass', 320, { to: 950, q: 6, a: .05, r: .2 });
+  // the engines roar
+  noise(T.roar, T.end - T.roar, .5, 'lowpass', 260, { to: 1600, a: .08, r: 2 });
+  for (let i = 0; i < 12; i++) { const a = T.roar + Math.random() * .6, f = 42 + Math.random() * 38, d = T.end - a - .2; osc(a, .6, .09, 'square', f * .5, { to: f, lp: 500, dest: comp, a: .02 }); osc(a + .25, d - .25, .05, 'sawtooth', f, { to: f * (1.6 + Math.random()), lp: 1500, dest: comp, a: .3, r: 1.2 }); }
 
   // ---- engines: three live voices
   const shaper = new Float32Array(1024); for (let i = 0; i < 1024; i++) shaper[i] = Math.tanh((i / 512 - 1) * 3.4);
