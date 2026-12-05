@@ -1709,12 +1709,12 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     hg.position.set(H.x,0,H.z);hg.rotation.y=H.rot;scene.add(hg);hg.visible=false;
     const NC=ALM.dead.length,V_=ALM.dead.map((d,n)=>{const k=(n*9)%NC;d.x=-7-k*(28/NC);d.z=13.2+((k*5)%9)*.78;let live=d.live;if(!live){live=new THREE.Group();const c=d.o.clone();for(const s of c.children.filter(q=>q.isSprite))c.remove(s);c.position.set(0,.6*d.s,0);c.rotation.set(0,0,Math.PI);live.add(c);}live.position.set(d.x,0,d.z);hg.add(live);d.o.position.set(d.x,.04,d.z);d.o.visible=false;return{d,live,ht:-1};});
     const X0=-3.4,KF=[[0,3.3,.6],[2.4,5.7,.6],[3.4,6.9,.05],[5.8,10.4,.05]],ZS=17.2,path=u=>{let k=1;while(k<KF.length-1&&KF[k][0]<u)k++;const a=KF[k-1],c=KF[k],f=Math.max(0,Math.min(1,(u-a[0])/(c[0]-a[0])));return[a[1]+(c[1]-a[1])*f,a[2]+(c[2]-a[2])*f];};
-    const r={g:hg,said:0,tick(t){const near=Math.hypot(PL.x-H.x,PL.z-H.z);hg.visible=near<300;deadTick(t,H,near);if(!hg.visible){this.said=0;this.T=undefined;return;}
+    const r={g:hg,said:0,tick(t){this.on=0;this.R=R_;const near=Math.hypot(PL.x-H.x,PL.z-H.z);hg.visible=near<300;deadTick(t,H,near);if(!hg.visible){this.said=0;this.T=undefined;return;}
         /* owner 2026-12-04: he comes right out to the pavement and runs off down the street spraying; each critter keels over just after the smoke reaches it */
         if(near>300){this.T=undefined;}if(this.T===undefined&&near<190&&G.state==='race'){this.T=0;this.last=t;V_.forEach(v=>{v.ht=-1;v.live.visible=true;v.d.o.visible=false;v.d.st=0;v.d.o.position.set(v.d.x,.04,v.d.z);v.d.o.rotation.set(0,v.d.ry,0);});}
         if(this.T===undefined){R_.visible=false;return;}this.T+=clamp(t-this.last,0,.05);this.last=t;const u=this.T;R_.visible=true;
         let x=X0,z,y=.05,head=0,walk=1,on=0;if(u<5.8){[z,y]=path(u);walk=u>.15?1:0;}else if(u<7.6){const f=(u-5.8)/1.8;z=lerp(10.4,ZS,f);}else{const run=Math.min((u-7.6)*3.1,31);x=X0-run;z=ZS+Math.sin(run*.42)*1.7;head=-Math.PI/2*sst(u,7.6,8)-Math.cos(run*.42)*.5;on=u>7.8?1:0;walk=run<31?1:0;if(!walk)head=-Math.PI/2+Math.sin(u*1.4)*.7;}   /* owner 2026-12-05: Rafe runs right out into the street, weaving across it */
-        R_.position.set(x,y+(on&&walk?Math.abs(Math.sin(t*10))*.07:0),z);R_.rotation.y=head;b.rotation.y*=.9;b.rotation.x=on&&walk?.14:0;
+        R_.position.set(x,y+(on&&walk?Math.abs(Math.sin(t*10))*.07:0),z);R_.rotation.y=head;this.on=on;b.rotation.y*=.9;b.rotation.x=on&&walk?.14:0;
         const sw=walk?Math.sin(t*(on?10:7))*(on?.8:.45):0;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;
         for(let n=0;n<V_.length;n++){const v=V_[n],d=v.d;if(v.ht<0){const w=1.3+(n%5)*.28,ph=n*1.9,A=.9+(n%3)*.45,px=d.x+Math.sin(t*w+ph)*A,pz=d.z+Math.sin(t*w*.63+ph*2)*A*.8,vx=Math.cos(t*w+ph)*A*w,vz=Math.cos(t*w*.63+ph*2)*A*.8*w*.63;
             v.live.position.set(px,d.legs?Math.abs(Math.sin(t*w*7+ph))*.07:0,pz);v.live.rotation.y=Math.atan2(vx,vz);if(d.legs){const q=Math.sin(t*w*9+ph)*Math.min(.8,Math.hypot(vx,vz)*.5);d.legs.forEach((l,m)=>l.rotation.x=(m===1||m===2)?-q:q);}
@@ -4632,14 +4632,161 @@ function jazzSynth(rdt,on){if(!AC)return;if(!JZ.bus){const g=AC.createGain(),f=A
     if(Math.random()<.45){const sc=[62,64,65,67,69,72,74,76];tone('sawtooth',mf(sc[Math.random()*sc.length|0]+12),t+(Math.random()<.5?0:B*.66),B*R(.4,1.3),.13,JZ.bus,{a:.03,h:.6,lp:1500});}
     JZ.next+=B;}
   JZ.say-=rdt;if(JZ.say<=0){JZ.say=R(40,70);radioSay();}}
+/* ================= owner 2026-12-05 critters batch =================
+   Better-shaped animals: rounded bodies, real legs, heads, tails and fur or feathers. Every part shares one textured material tinted per vertex,
+   so however many pieces an animal is built from it draws as a handful of meshes (the body, each moving leg, the tail). Templates are built once and cloned. */
+const CRB={SG:new THREE.SphereGeometry(1,18,12)},CRC={},CR_PH=new THREE.MeshBasicMaterial();
+function crTex(kind){const key='t'+kind;if(CRB[key])return CRB[key];let s=kind==='fur'?7717:9931;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  const tx=canvas(256,256,(c,W,H)=>{c.fillStyle='#d4d4d4';c.fillRect(0,0,W,H);
+    if(kind==='fur'){c.lineWidth=1.2;for(let k=0;k<5200;k++){const x=r()*W,y=r()*H,l=4+r()*9,v=140+r()*115|0;c.strokeStyle=`rgb(${v},${v},${v})`;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+r()*2-1,y+l*.5,x+r()*3-1.5,y+l);c.stroke();}}   // fine hairs
+    else for(let row=0;row<17;row++)for(let col=0;col<17;col++){const x=(col+(row%2)*.5)*W/16,y=row*H/16,g=c.createRadialGradient(x,y-H/40,1,x,y,W/24);g.addColorStop(0,'#f4f4f4');g.addColorStop(.6,'#bdbdbd');g.addColorStop(.85,'#4a4a4a');g.addColorStop(1,'#2a2a2a');c.fillStyle=g;c.beginPath();c.ellipse(x,y,W/30,H/24,0,0,7);c.fill();}});   // overlapping feathers
+  tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return CRB[key]=tx;}
+function crMat(kind,rough=.92,met=0){const key='m'+kind+rough+met;return CRB[key]||(CRB[key]=std({map:crTex(kind),vertexColors:true,roughness:rough,metalness:met}));}
+function crBall(p,col,sx,sy,sz,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(CRB.SG,CR_PH);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.userData.col=col;p.add(o);return o;}
+// a tube along a curve whose thickness follows taper(u); ring(u) can colour it in bands (a raccoon's tail)
+function crTube(p,col,pts,r,taper,seg=14,rad=8,ring){const cu=new THREE.CatmullRomCurve3(pts.map(q=>new THREE.Vector3(...q))),g=new THREE.TubeGeometry(cu,seg,r,rad,false),pa=g.attributes.position,C=new THREE.Vector3(),cl=ring?new Float32Array(pa.count*3):null;
+  for(let i=0;i<=seg;i++){const u=i/seg;cu.getPointAt(u,C);const f=taper?taper(u):1,cc=ring?ring(u):null;for(let j=0;j<=rad;j++){const k=i*(rad+1)+j;pa.setXYZ(k,C.x+(pa.getX(k)-C.x)*f,C.y+(pa.getY(k)-C.y)*f,C.z+(pa.getZ(k)-C.z)*f);if(cl){cl[k*3]=cc.r;cl[k*3+1]=cc.g;cl[k*3+2]=cc.b;}}}
+  if(cl)g.setAttribute('color',new THREE.BufferAttribute(cl,3));g.computeVertexNormals();const o=new THREE.Mesh(g,CR_PH);o.userData.col=col;p.add(o);return o;}
+function crMerge(root,mat){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),parts=[],M=new THREE.Matrix4();
+  root.traverse(o=>{if(!o.isMesh||o.material!==CR_PH)return;for(let p=o.parent;p&&p!==root;p=p.parent)if(p.userData.keep)return;parts.push(o);});if(!parts.length)return null;
+  let n=0;const gs=parts.map(o=>{const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));n+=g.attributes.position.count;return[g,new THREE.Color(o.userData.col)];});
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),col=new Float32Array(n*3);let k=0;
+  for(const[g,c]of gs){const P_=g.attributes.position,N_=g.attributes.normal,U=g.attributes.uv,C_=g.attributes.color;
+    for(let i=0;i<P_.count;i++,k++){pos[k*3]=P_.getX(i);pos[k*3+1]=P_.getY(i);pos[k*3+2]=P_.getZ(i);nor[k*3]=N_.getX(i);nor[k*3+1]=N_.getY(i);nor[k*3+2]=N_.getZ(i);if(U){uv[k*2]=U.getX(i);uv[k*2+1]=U.getY(i);}
+      if(C_){col[k*3]=C_.getX(i);col[k*3+1]=C_.getY(i);col[k*3+2]=C_.getZ(i);}else{col[k*3]=c.r;col[k*3+1]=c.g;col[k*3+2]=c.b;}}g.dispose();}
+  for(const o of parts){o.parent.remove(o);if(o.geometry!==CRB.SG)o.geometry.dispose();}
+  const G_=new THREE.BufferGeometry();G_.setAttribute('position',new THREE.BufferAttribute(pos,3));G_.setAttribute('normal',new THREE.BufferAttribute(nor,3));G_.setAttribute('uv',new THREE.BufferAttribute(uv,2));G_.setAttribute('color',new THREE.BufferAttribute(col,3));G_.computeBoundingSphere();
+  const m=new THREE.Mesh(G_,mat);m.castShadow=true;root.add(m);return m;}
+function crFinish(root,mat){const ks=[];root.traverse(o=>{if(o!==root&&o.userData.keep)ks.push(o);});for(const o of ks)crMerge(o,mat);crMerge(root,mat);}
+function crPick(g){const o={g,b:g.getObjectByName('b'),tp:g.getObjectByName('tp'),hd:g.getObjectByName('hd'),legs:[]};for(let n=0;n<6;n++){const L=g.getObjectByName('L'+n);if(L)o.legs.push(L);}return o;}
+// legs: a trot for four (diagonal pairs together), an alternating tripod for six
+function crGait(legs,ph,amp){if(legs.length===6){for(let n=0;n<6;n++)legs[n].rotation.y=amp*.6*Math.sin(ph+(((n>>1)+n)%2)*Math.PI);return;}for(let n=0;n<legs.length;n++)legs[n].rotation.x=amp*Math.sin(ph+(n===0||n===3?0:Math.PI));}
+// skunk, possum, raccoon, rat: about a metre nose to rump at scale 1, nose along +z, feet on y=0
+function critTemplate(kind){if(CRC[kind])return CRC[kind];
+  const[FU,BE,HD,EA,NO,PA,LL]={rat:[0x5e4c3c,0x8c7a64,0x5e4c3c,0xc98a84,0xd08a86,0xd09a90,.75],skunk:[0x121114,0x121114,0x121114,0x121114,0x0a0a0a,0x0d0d0d,.8],possum:[0x9a958c,0xd8d2c6,0xeeeae2,0x1e1c1c,0xd89a9a,0xd8b0a8,.8],raccoon:[0x77726a,0x9a958a,0x8a857a,0x4a453e,0x111111,0x2a2826,1]}[kind];
+  const g=new THREE.Group(),b=new THREE.Group();b.name='b';g.add(b);const lg=.26*LL,y=lg+.08,arch=kind==='skunk'||kind==='raccoon'?.04:0,sn=kind==='possum'?.66:kind==='rat'?.62:.57;
+  crBall(b,FU,.165,.16,.43,0,y+arch*.5,-.03);crBall(b,FU,.165,.17,.2,0,y+arch,-.22);crBall(b,FU,.14,.145,.17,0,y,.16);crBall(b,BE,.13,.1,.32,0,y-.06,0);   // barrel, haunches, shoulders, belly
+  crBall(b,FU,.11,.11,.12,0,y+.03,.3);crBall(b,HD,.1,.095,.12,0,y+.05,.39);   // neck and head
+  crTube(b,kind==='raccoon'?0xd8d4cc:HD,[[0,y+.04,.43],[0,y+.02,.5],[0,y-.005,sn]],.062,u=>1-.6*u,8,8);crBall(b,NO,.022,.02,.02,0,y-.005,sn+.005);   // the snout and nose
+  for(const s of[-1,1]){crBall(b,0x060606,.019,.019,.017,s*.056,y+.075,.465);crBall(b,0xffffff,.006,.006,.004,s*.062,y+.085,.48);   // glossy black eyes
+    const er=kind==='rat'?1.35:kind==='possum'?1.1:kind==='raccoon'?1.05:.8;crBall(b,EA,.045*er,.05*er*(kind==='raccoon'?1.3:1),.014,s*.065,y+.14,.37,0,0,-s*.35);
+    if(kind==='raccoon')crBall(b,0xe8e6e0,.05*er,.065*er*1.3,.01,s*.065,y+.14,.364,0,0,-s*.35);
+    if(kind==='possum')crBall(b,0x2a2626,.03,.028,.02,s*.05,y+.075,.455);
+    for(let q=0;q<3;q++)crTube(b,0xe8e8e8,[[s*.03,y+.005-q*.008,sn-.04],[s*.15,y+.02-q*.03,sn-.06]],.0025,null,2,3);}   // whiskers
+  if(kind==='skunk'){for(const s of[-1,1])crBall(b,0xf2f0ea,.04,.02,.36,s*.055,y+.15+arch*.6,-.06,-.04);crBall(b,0xf2f0ea,.025,.02,.1,0,y+.145,.43,-.2);}   // the two white stripes and the blaze
+  if(kind==='raccoon'){crBall(b,0x141414,.105,.035,.065,0,y+.07,.45);crBall(b,0xe8e6e0,.09,.02,.05,0,y+.115,.455);}   // the black mask, white brows
+  [[-1,.2],[1,.2],[-1,-.24],[1,-.24]].forEach(([s,z],n)=>{const L=new THREE.Group();L.name='L'+n;L.userData.keep=1;L.position.set(s*.1,lg+.02,z);b.add(L);const fr=z>0;
+    crBall(L,FU,.055,.085,.065,0,-.03,0);crTube(L,FU,[[0,-.06,0],[0,-lg*.55,fr?.012:-.025],[0,-lg+.02,.01]],.03,u=>1-.35*u,6,6);crBall(L,PA,.035,.02,.05,0,-lg,.025);});
+  const tp=new THREE.Group();tp.name='tp';tp.userData.keep=1;tp.position.set(0,y+.04,-.4);b.add(tp);
+  if(kind==='skunk'){crTube(tp,FU,[[0,0,0],[0,.12,-.14],[0,.34,-.2],[0,.5,-.1],[0,.56,.03]],.12,u=>.45+.75*Math.sin(Math.PI*(.12+.8*u)),16,10);crTube(tp,0xf2f0ea,[[0,.04,-.05],[0,.15,-.2],[0,.37,-.27],[0,.56,-.15],[0,.63,0]],.07,u=>.4+.6*Math.sin(Math.PI*(.12+.8*u)),16,8);}   // the big plume, white down its back
+  else if(kind==='raccoon'){const a=new THREE.Color(0x1a1816),c=new THREE.Color(0xa8a296);crTube(tp,FU,[[0,0,0],[0,-.06,-.2],[0,-.1,-.42],[0,-.1,-.6]],.075,u=>.85+.25*Math.sin(Math.PI*u)-.3*u*u,16,9,u=>(u*5.5)%1<.5?a:c);}   // ringed and bushy
+  else crTube(tp,kind==='rat'?0xc8968c:0xe0b0a8,[[0,0,0],[0,-.08,-.2],[.05,-.2,-.42],[-.02,-.25,-.65]],kind==='rat'?.022:.03,u=>1-.8*u,14,6);   // long and bare
+  crFinish(b,crMat('fur'));return CRC[kind]=g;}
+function crInst(kind){return crPick(critTemplate(kind).clone());}
+// goats: real size (shoulder about 0.75 m), three coats: white, brown with a black head, tan with a dark stripe
+function goatTemplate(n){n%=3;const key='goat'+n;if(CRC[key])return CRC[key];const[CO,HE,DK]=[[0xe6e0d2,0xece6da,0xb8b0a0],[0x5a3a24,0x1c1816,0x2a1c12],[0xb08450,0xd8c8a8,0x3a2a1a]][n];
+  const g=new THREE.Group(),b=new THREE.Group();b.name='b';g.add(b);
+  crBall(b,CO,.22,.25,.44,0,.82,0);crBall(b,CO,.2,.24,.22,0,.86,.3);crBall(b,CO,.2,.22,.2,0,.86,-.34);crBall(b,CO,.17,.12,.3,0,.68,-.02);   // barrel, chest, rump, belly
+  if(n===2)crBall(b,DK,.04,.03,.5,0,1.07,-.02);crTube(b,CO,[[0,.95,-.5],[0,1.02,-.56],[0,1.06,-.58]],.035,u=>1-.6*u,6,6);   // dorsal stripe, the short upturned tail
+  const hd=new THREE.Group();hd.name='hd';hd.userData.keep=1;hd.position.set(0,.92,.36);b.add(hd);
+  crTube(hd,n===1?DK:CO,[[0,0,0],[0,.14,.14],[0,.27,.22]],.11,u=>1-.35*u,10,10);crBall(hd,HE,.085,.095,.12,0,.3,.27);crTube(hd,HE,[[0,.29,.33],[0,.24,.42],[0,.2,.47]],.065,u=>1-.3*u,8,8);crBall(hd,0x2a2422,.03,.022,.02,0,.2,.48);   // neck, skull, muzzle, nose
+  for(const s of[-1,1]){crBall(hd,0xc8a040,.02,.02,.016,s*.07,.33,.33);crBall(hd,0x0a0a0a,.012,.005,.006,s*.083,.33,.338);   // amber eyes, slot pupils
+    crBall(hd,HE,.09,.025,.04,s*.11,.33,.25,0,s*.3,-s*.4);crTube(hd,0x6a5a48,[[s*.035,.38,.26],[s*.05,.47,.2],[s*.07,.52,.1],[s*.09,.49,0]],.026,u=>1-.85*u,10,6);}   // ears, swept-back horns
+  crTube(hd,DK,[[0,.18,.42],[0,.1,.4],[0,.04,.38]],.025,u=>1-.6*u,6,6);   // the beard
+  [[-1,.3],[1,.3],[-1,-.34],[1,-.34]].forEach(([s,z],k)=>{const L=new THREE.Group(),fr=z>0;L.name='L'+k;L.userData.keep=1;L.position.set(s*.12,.72,z);b.add(L);
+    crBall(L,CO,.075,.16,.09,0,-.04,fr?.01:-.02);crTube(L,n===1&&fr?DK:CO,[[0,-.14,0],[0,-.42,fr?.02:-.05],[0,-.64,0]],.033,u=>1-.3*u,8,6);crBall(L,0x2a221c,.036,.035,.046,0,-.685,.012);});   // legs and hooves
+  crFinish(b,crMat('fur'));return CRC[key]=g;}
+function goatInst(n){return crPick(goatTemplate(n).clone());}
+// a big glossy street bug, the kind Rafe sprays (about half a metre)
+function roachTemplate(){if(CRC.roach)return CRC.roach;const g=new THREE.Group(),b=new THREE.Group();b.name='b';g.add(b);const BR=0x5a2c12,DK=0x24120a,LT=0x9a6030;
+  crBall(b,DK,.13,.06,.22,0,.12,-.1);crBall(b,BR,.075,.035,.25,-.055,.16,-.1,0,.06);crBall(b,BR,.075,.035,.25,.055,.16,-.1,0,-.06);   // abdomen and the two wing cases
+  crBall(b,LT,.12,.04,.085,0,.15,.13);crBall(b,DK,.07,.035,.05,0,.157,.13);crBall(b,DK,.045,.04,.04,0,.11,.21);   // the shield, its dark centre, the head
+  for(const s of[-1,1]){crTube(b,DK,[[s*.02,.12,.24],[s*.1,.16,.4],[s*.18,.14,.58],[s*.24,.1,.7]],.006,null,10,4);crTube(b,DK,[[s*.03,.13,-.3],[s*.06,.15,-.38]],.008,u=>1-.6*u,3,4);}   // antennae, cerci
+  [[.12,.5],[.02,.15],[-.1,-.4]].forEach(([z,a],n)=>{for(const s of[-1,1]){const L=new THREE.Group();L.name='L'+(n*2+(s>0?1:0));L.userData.keep=1;L.position.set(s*.06,.12,z);b.add(L);crTube(L,DK,[[0,0,0],[s*.12,.07,a*.12],[s*.24,-.115,a*.3]],.013,u=>1-.5*u,8,5);}});   // six spiny legs
+  crFinish(b,CRB.gloss||(CRB.gloss=std({vertexColors:true,roughness:.3,metalness:.15})));return CRC.roach=g;}
+function roachInst(){return crPick(roachTemplate().clone());}
+// wild turkeys: a heavy bronze body, bare blue-grey head, red snood and wattle, a beard, barred wings; toms strut with the tail fanned, hens carry it folded
+function turkeyTemplate(tom){const key=tom?'tom':'hen';if(CRC[key])return CRC[key];const g=new THREE.Group(),BZ=0x4a3220,BZ2=0x3a2618,RD=0xc0201a;
+  crBall(g,BZ,.28,.29,.42,0,.62,-.02,-.15);crBall(g,BZ2,.25,.27,.24,0,.64,.2);crBall(g,BZ,.24,.22,.3,0,.6,-.25);
+  crTube(g,0x8fa7b8,[[0,.74,.28],[0,.88,.35],[0,1,.37]],.055,u=>1-.3*u,8,8);crBall(g,0x9ab4c8,.06,.065,.085,0,1.05,.39);crBall(g,0xe6e8f0,.045,.03,.05,0,1.1,.38);
+  crTube(g,0xc8b894,[[0,1.04,.46],[0,1.03,.5],[0,1.01,.53]],.018,u=>1-.8*u,4,6);crTube(g,RD,[[0,1.09,.46],[.01,1.07,.5],[.015,1,.53],[.01,.95,.53]],.012,u=>1-.3*u,8,6);crBall(g,0xb81e18,.035,.07,.035,0,.95,.4);
+  for(let q=0;q<4;q++)for(const s of[-1,1])crBall(g,RD,.02,.02,.02,s*.03,.82+q*.04,.37);for(const s of[-1,1])crBall(g,0x0a0a0a,.013,.013,.013,s*.045,1.07,.43);
+  if(tom)crTube(g,0x141010,[[0,.72,.43],[0,.6,.46],[0,.5,.45]],.022,u=>1-.4*u,6,6);
+  for(const s of[-1,1]){crTube(g,0xb88a80,[[s*.1,.42,0],[s*.1,.22,.03],[s*.1,.03,.02]],.022,u=>1-.2*u,8,6);for(const a of[-.5,0,.5])crTube(g,0xb88a80,[[s*.1,.02,.02],[s*.1+Math.sin(a)*.09,.012,.02+Math.cos(a)*.11]],.01,u=>1-.5*u,3,5);crTube(g,0xb88a80,[[s*.1,.02,.01],[s*.1,.012,-.06]],.01,null,2,5);}
+  const tg=new THREE.Group();g.add(tg);if(tom){tg.position.set(0,.74,-.38);tg.rotation.x=-.3;}else{tg.position.set(0,.62,-.4);tg.rotation.x=-1.75;}
+  const n=tom?15:9,sp=tom?1.3:.35,L=tom?.5:.36;
+  for(let q=0;q<n;q++){const a=-sp+q*2*sp/(n-1),sa=Math.sin(a),ca=Math.cos(a);crBall(tg,q%2?0x5a3a22:0x4a3020,.06,L*.5,.014,sa*L*.5,ca*L*.5,0,0,0,-a);crBall(tg,0x1a1210,.058,.02,.015,sa*L*.88,ca*L*.88,-.002,0,0,-a);crBall(tg,0xc89a62,.055,.035,.016,sa*L*.96,ca*L*.96,-.003,0,0,-a);}
+  for(const s of[-1,1]){const p=new THREE.Group();p.name='w'+(s>0?0:1);p.userData.keep=1;p.position.set(s*.2,.66,0);g.add(p);p.rotation.z=-s*1.3;p.scale.x=.8;crBall(p,BZ,.3,.05,.22,s*.25,0,-.05);for(const z of[-.1,-.2])crBall(p,0xe0d8c8,.25,.04,.018,s*.26,.008,z);}
+  crFinish(g,crMat('feather',.5,.25));return CRC[key]=g;}
+function turkeyInst(tom){const g=turkeyTemplate(tom).clone();g.w=[g.getObjectByName('w0'),g.getObjectByName('w1')];return g;}
+// the giant red rooster of the Marina Green: deep red plumage, a golden hackle, an arching glossy green-black tail, a serrated comb, spurs; about fourteen metres tall
+function roosterTemplate(){if(CRC.roo)return CRC.roo;const g=new THREE.Group(),RED=0x9a2412,DRK=0x2a0c08,GLD=0xd0661c,SIC=0x0c1a14,YL=0xd8a838;
+  crBall(g,RED,.15,.16,.3,0,.45,-.05,-.55);crBall(g,DRK,.13,.16,.14,0,.45,.12,-.35);crBall(g,GLD,.12,.07,.2,0,.56,-.15,-.6);crBall(g,0x5a1408,.1,.1,.12,0,.34,-.18);
+  for(const s of[-1,1]){crBall(g,RED,.045,.12,.22,s*.13,.46,-.05,-.5);crBall(g,SIC,.035,.07,.17,s*.16,.38,-.12,-.3);crBall(g,DRK,.07,.1,.08,s*.08,.3,0);
+    crTube(g,YL,[[s*.08,.24,0],[s*.08,.13,.02],[s*.08,.02,.03]],.022,u=>1-.15*u,8,6);crTube(g,YL,[[s*.08,.12,-.01],[s*.08,.11,-.07]],.012,u=>1-.85*u,4,5);
+    for(const a of[-.45,0,.45])crTube(g,YL,[[s*.08,.015,.03],[s*.08+Math.sin(a)*.1,.008,.03+Math.cos(a)*.1]],.011,u=>1-.5*u,4,5);crTube(g,YL,[[s*.08,.015,.02],[s*.08,.008,-.05]],.01,null,3,5);}
+  for(let q=0;q<9;q++){const x=(q-4)*.02,h=1-Math.abs(q-4)*.08;crTube(g,SIC,[[x,.52,-.24],[x*1.2,.52+.22*h,-.34],[x*1.5,.56+.3*h,-.5],[x*1.8,.46+.26*h,-.66],[x*2,.3+.18*h,-.72]],.028,u=>1-.75*u,16,6);}   // the arched sickle feathers
+  for(let q=0;q<6;q++){const x=(q-2.5)*.03;crTube(g,0x7a2a10,[[x,.5,-.22],[x*1.4,.62,-.34],[x*1.6,.6,-.46]],.035,u=>1-.6*u,8,6);}
+  const hd=new THREE.Group();hd.name='hd';hd.userData.keep=1;hd.position.set(0,.52,.14);g.add(hd);
+  crTube(hd,GLD,[[0,0,0],[0,.12,.04],[0,.23,.05]],.09,u=>1-.35*u,10,10);crBall(hd,0xa02a1a,.05,.058,.068,0,.26,.07);
+  for(let q=0;q<6;q++){const e=Math.sin(q/5*Math.PI);crBall(hd,0xd01c14,.016,.045+.02*e,.024,0,.31+.02*e,.02+q*.025);}
+  for(const s of[-1,1]){crBall(hd,0xc81a12,.02,.045,.02,s*.016,.19,.12);crBall(hd,0xf2eee2,.012,.018,.008,s*.045,.24,.06);crBall(hd,0xd8901a,.012,.012,.012,s*.042,.275,.1);crBall(hd,0x080808,.006,.006,.006,s*.051,.276,.104);}
+  crTube(hd,0xe2b444,[[0,.265,.125],[0,.255,.16],[0,.235,.18]],.016,u=>1-.85*u,4,6);
+  crFinish(g,CRB.roo||(CRB.roo=std({map:crTex('feather'),vertexColors:true,roughness:.45,metalness:.25})));return CRC.roo=g;}
+function sfxCock(v=1,lo=1){if(!AC)return;const t=AC.currentTime,o={lp:2400*lo,ft:'bandpass',q:2.5,a:.02,h:.6};tone('sawtooth',430*lo,t,.16,.12*v,master,{...o,to:560*lo});tone('sawtooth',560*lo,t+.18,.2,.12*v,master,{...o,to:620*lo});tone('sawtooth',640*lo,t+.4,.6,.14*v,master,{...o,to:520*lo});tone('sawtooth',500*lo,t+1.02,.35,.1*v,master,{...o,to:340*lo});}
+function sfxBleat(){if(!AC)return;const t=AC.currentTime;for(let k=0;k<5;k++)tone('sawtooth',R(380,430),t+k*.07,.08,.05,master,{to:R(320,360),a:.01,h:.5,lp:1800,ft:'bandpass',q:3});}
+const ROO={g:null,hd:null,t:0,said:0,ry:0};
+function roosterTick(rdt){if(!DRIVE||!Z.marina||!Z.gg0)return;const K=ROO,i=PL.idx,m_=x=>Math.round(x/SEG),near=i>Z.marina-m_(400)&&i<Z.gg0;
+  if(!K.g){if(!near)return;const g=roosterTemplate().clone();K.hd=g.getObjectByName('hd');const j=Z.marina+m_(MR*1.571+170);at(j*SEG,edgeAt[j]+15,.06,g.position);const W=at(j*SEG,0,0);K.ry=Math.atan2(W.x-g.position.x,W.z-g.position.z)+.5;g.rotation.y=K.ry;g.scale.setScalar(16);scene.add(g);K.g=g;}
+  K.g.visible=near;if(!near){K.said=0;return;}K.t+=rdt;const t=K.t,p=K.g.position,d=Math.hypot(p.x-PL.x,p.z-PL.z);
+  let look=d<170?Math.atan2(PL.x-p.x,PL.z-p.z)-K.ry:Math.sin(Math.floor(t*.8)*2.1)*.6;look=clamp(Math.atan2(Math.sin(look),Math.cos(look)),-1,1);   // a sharp look about; once the car is near, it watches you
+  K.hd.rotation.y+=(look-K.hd.rotation.y)*Math.min(1,rdt*(d<170?4:9));const u=t%5;K.hd.rotation.x=d>=170&&u<.6?Math.sin(u/.6*Math.PI)*1.1:(d<110?-.25:0);   // pecking at the grass; head back to crow
+  if(d<120&&!K.said){K.said=1;sfxCock(1.4,.55);say('COCORICO !','THE GIANT ROOSTER OF THE MARINA',2.2);}}
+/* Rafe's critters out on the streets of Alameda: rats, skunks, possums, raccoons and big bugs scurrying along both pavements and darting across the road,
+   and a few goats ambling about. They scatter from a car bearing down on them and from Rafe's spray; one the car catches is bounced up and lands running. */
+const SCRT={l:[],V:new THREE.Vector3(),W:new THREE.Vector3(),R:new THREE.Vector3()};
+const SC_SP={rat:[2.6,6.5,1.7],skunk:[1.3,3.6,1],possum:[1,3,1.05],raccoon:[1.5,4.2,1],roach:[2,5.5,1.1],goat:[.6,3,1]};   // walking and running speed (m/s), size
+function streetCritTick(rdt){const K=SCRT,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;const town=zoneArr[PL.idx]===1&&G.state==='race';
+  if(!K.l.length){if(!town)return;
+    ['rat','rat','rat','rat','rat','rat','rat','rat','rat','skunk','skunk','skunk','possum','possum','possum','raccoon','raccoon','roach','roach','roach','roach','roach','roach','roach','roach','roach','goat','goat','goat'].forEach((kd,n)=>{
+      const o=kd==='roach'?roachInst():kd==='goat'?goatInst(n):crInst(kd);o.kd=kd;o.sp=SC_SP[kd];o.g.scale.setScalar(o.sp[2]*R(.85,1.15));o.g.visible=false;scene.add(o.g);Object.assign(o,{st:0,s:0,lat:0,side:1,v:0,tl:0,vl:0,pz:0,t:R(0,9),y:0,air:null,fl:0,ry:0,ph:R(0,6),seen:0});K.l.push(o);});}
+  const v=Math.abs(pe.v),rf=ALM.rafe&&ALM.rafe[0],spray=rf&&rf.on&&rf.R?rf.R.getWorldPosition(K.R):null,V=K.V,W=K.W;
+  for(const k of K.l){let ds=wdiff(k.s-pe.s);
+    if(!k.st||ds<-35||ds>240){if(!town){if(k.st){k.st=0;k.g.visible=false;}continue;}   // left behind: it turns up again further ahead
+      const s=wrapS(pe.s+(k.seen?R(70,200):R(12,200))),j=wrapI(Math.floor(s/SEG));k.seen=1;if(zoneArr[j]!==1){k.st=0;k.g.visible=false;continue;}const w=RW+XW[j];
+      k.s=s;k.side=Math.random()<.5?-1:1;k.lat=k.side*(w+R(.5,2.7));k.tl=k.lat;k.st=1;k.v=k.sp[0]*R(.6,1.2)*(Math.random()<.5?-1:1);k.pz=0;k.air=null;k.y=0;k.g.rotation.set(0,0,0);k.g.visible=true;
+      if(k.kd!=='goat'&&Math.random()<.2){k.st=2;k.tl=-k.side*(w+R(.5,2.5));k.vl=k.sp[1]*R(.6,.95);}
+      ds=wdiff(k.s-pe.s);}
+    k.t+=rdt;const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],sp=k.sp,go=k.kd==='goat';
+    if(k.air){const a=k.air;a.vy-=16*rdt;k.y+=a.vy*rdt;k.s=wrapS(k.s+a.vs*rdt);k.lat+=a.vl*rdt;k.g.rotation.x+=a.sx*rdt;k.g.rotation.z+=a.sz*rdt;footAt(k.s,k.lat,V);   // knocked flying
+      if(k.y<=0&&a.vy<0){k.y=0;k.air=null;k.g.rotation.x=k.g.rotation.z=0;k.st=3;k.fl=R(1.5,2.5);k.tl=(Math.sign(k.lat)||1)*(w+R(1,2.6));k.vl=sp[1];k.v=sp[1]*.5*(Math.random()<.5?1:-1);}
+      V.y+=Math.max(0,k.y);k.g.position.copy(V);continue;}
+    if(k.st!==3&&ds>0&&ds<(go?12:18)&&v>4&&Math.abs(k.lat-pe.lat)<5){k.st=3;k.fl=R(1.2,2);k.tl=(Math.sign(k.lat-pe.lat)||k.side)*(w+R(1,2.8));k.vl=sp[1];k.v=sp[1]*.5*(Math.random()<.5?1:-1);if(go&&Math.random()<.5)sfxBleat();}   // a car bearing down: scatter
+    if(spray&&k.st!==3){const dx=k.g.position.x-spray.x,dz=k.g.position.z-spray.z;if(dx*dx+dz*dz<120){k.st=3;k.fl=R(1.5,2.5);k.v=(dx*T[j].x+dz*T[j].z>=0?1:-1)*sp[1];k.tl=(Math.sign(k.lat)||1)*(w+R(1.5,2.8));k.vl=sp[1]*.6;}}   // Rafe's spray: away from him
+    let ms=0,ml=0;
+    if(k.st===1){if(k.pz>0)k.pz-=rdt;else{ms=k.v;if(Math.random()<rdt*(go?.2:.3))k.pz=go?R(1.5,5):R(.3,1.4);if(Math.random()<rdt*.06)k.v=-k.v;}
+      if(!go&&ds>22&&Math.random()<rdt*(k.kd==='rat'||k.kd==='roach'?.14:.06)){k.st=2;k.tl=-Math.sign(k.lat||1)*(w+R(.5,2.6));k.vl=sp[1]*R(.6,.95);}}   // dart across the road
+    else{const d=k.tl-k.lat;if(Math.abs(d)>.05)ml=Math.sign(d)*Math.min(Math.abs(d)/Math.max(rdt,1e-3),k.vl);else if(k.st===2){k.st=1;k.pz=R(.2,1);}
+      if(k.st===3){ms=k.v;k.fl-=rdt;if(k.fl<=0){k.st=1;k.v=sp[0]*(Math.sign(k.v)||1);}}}
+    k.s=wrapS(k.s+ms*rdt);k.lat+=ml*rdt;footAt(k.s,k.lat,V);k.g.position.copy(V);const spd=Math.hypot(ms,ml);k.g.visible=ds<140;   /* only drawn near enough to see */
+    
+    if(spd>.05){at(k.s+ms/spd,k.lat+ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*12);}
+    k.g.rotation.set(0,k.ry,0);
+    if(Math.abs(ds)<110){k.ph+=rdt*spd*(k.kd==='roach'?14:go?5:9)/k.g.scale.x;crGait(k.legs,k.ph,spd>.05?Math.min(.75,.25+spd*.12):0);if(k.b)k.b.position.y=spd>.05&&k.kd!=='roach'?Math.abs(Math.sin(k.ph))*.02:0;if(k.tp)k.tp.rotation.y=Math.sin(k.t*3)*.25;
+      if(k.hd)k.hd.rotation.x+=((go&&k.pz>0&&k.st===1?1.1:0)-k.hd.rotation.x)*Math.min(1,rdt*3);}   // a goat stops to browse
+    if(v>3&&!PL.crash){const dx=V.x-PL.x,dz=V.z-PL.z,r=go?2.4:1.7;if(dx*dx+dz*dz<r*r){k.y=.01;k.air={vy:clamp(3+v*.12,4,go?7:9),vs:pe.v*.5+R(1,3),vl:(Math.sign(k.lat-pe.lat)||1)*R(1.5,4),sx:R(-10,10),sz:R(-8,8)};sfxBoing(.4);
+      if(go){sfxThump(.6);sfxBleat();G.shake=Math.max(G.shake,.25);PL.vx*=.96;PL.vz*=.96;}else if(k.kd!=='roach')sfxSqueak();}}}}   // caught by the car: bounced, never squashed
+/* animals never sink into what is under them (owner 2026-12-05): after every animal has moved, each one near the car is lifted, if need be, onto the road with its bank,
+   the raised pavement or the hills, sampled under its nose, its tail and both sides so none of its feet sink on a slope */
+function groundGuard(){if(!DRIVE)return;const L_=[TK,SKUNK.l,IGU.l,RIGI.l,IGF.l,IGC.l,WQK.l,EYEM&&EYEM.mil,CROWS,SCRT.l];
+  for(const L of L_){if(!L)continue;for(const k of L){const o=k.g||k.m;if(!o||!o.isObject3D||!o.visible||o.parent!==scene||o.userData.sw||k.ov)continue;const p=o.position,dx=p.x-PL.x,dz=p.z-PL.z;if(dx*dx+dz*dz>25600)continue;
+    const c=k.gc||(k.gc={});let f=footY(p.x,p.z,c);if(p.y>f+.6||p.y<f-1.5)continue;const r=.35*o.scale.x,sy=Math.sin(o.rotation.y)*r,cy=Math.cos(o.rotation.y)*r;
+    f=Math.max(f,footY(p.x+sy,p.z+cy,c),footY(p.x-sy,p.z-cy,c),footY(p.x+cy*.6,p.z-sy*.6,c),footY(p.x-cy*.6,p.z+sy*.6,c));if(p.y<f-.004)p.y=f;}}}
 // Wild turkeys wander the avenue in small groups. Hit one and it goes up in a cloud of feathers, gobbling; now and then one keeps going and flies off.
 function sfxGobble(){if(!AC)return;let t=AC.currentTime;const n=8+(Math.random()*5|0);for(let i=0;i<n;i++){const f=R(540,660)-i*20;tone('sawtooth',f,t,.075,.6,master,{to:f*.68,a:.005,h:.3,lp:2400,ft:'bandpass',q:4});t+=.056+i*.004;}}
 const TK=[];
 {const bm=std({color:0x3a2a1e,roughness:.9}),fm=std({color:0x6a4426,roughness:.9,side:THREE.DoubleSide}),rm=std({color:0xc02a20,roughness:.7}),hm=std({color:0x8fa3b0,roughness:.8}),lm=std({color:0x8a6a4a});
-  const mk=()=>{const g=new THREE.Group(),A=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
-    A(new THREE.SphereGeometry(.3,10,8),bm,0,.55,0).scale.set(.85,.9,1.2);A(new THREE.CircleGeometry(.52,12,0,Math.PI),fm,0,.6,-.32).rotation.x=-.35;A(cyl(.045,.06,.4,6),hm,0,.9,.3).rotation.x=.3;A(new THREE.SphereGeometry(.075,8,6),hm,0,1.1,.38);
-    A(new THREE.SphereGeometry(.045,6,5),rm,0,1,.44).scale.y=1.8;A(new THREE.ConeGeometry(.025,.09,5),lm,0,1.1,.47).rotation.x=Math.PI/2;for(const s of[-1,1])A(cyl(.02,.02,.32,5),lm,s*.1,.16,0);
-    g.w=[1,-1].map(s=>{const p=new THREE.Group();p.position.set(s*.2,.66,0);const w=new THREE.Mesh(new THREE.PlaneGeometry(.62,.42).rotateX(-Math.PI/2),fm);w.position.x=s*.31;p.add(w);g.add(p);return p;});for(const s of[-1,1]){A(new THREE.SphereGeometry(.17,9,7),fm,s*.23,.57,-.04).scale.set(.45,.85,1.5);A(new THREE.SphereGeometry(.018,6,5),std({color:0x0a0a0a,roughness:.3}),s*.065,1.13,.43);for(let q=-1;q<2;q++)A(new THREE.BoxGeometry(.018,.014,.11),lm,s*.1+q*.035,.012,.045).rotation.y=q*.45;}for(let q=0;q<9;q++){const a=.12+q*(Math.PI-.24)/8,f=A(new THREE.ConeGeometry(.045,.24,5),q%2?fm:bm,Math.cos(a)*.56,.6+Math.sin(a)*.53,-.34-Math.sin(a)*.18);f.rotation.set(-.35,0,a-Math.PI/2);}wireSkin(g,.96,.28);g.scale.setScalar(1.25);scene.add(g);return g;};
+  const mk=()=>{const g=turkeyInst(Math.random()<.5);g.scale.setScalar(1.25);scene.add(g);return g;};   // owner 2026-12-05: the better-shaped turkeys (turkeyTemplate)
   const tm_=x=>Math.round(x/SEG);   // free drive: a few flocks in Alameda, and Richmond is overrun with them
   for(const ci of DRIVE?[Z.start+tm_(150),Z.central+tm_(120),Z.central+tm_(420),Z.bv+tm_(400),Z.rb1+tm_(120),Z.richmond+tm_(120),Z.shane-tm_(200),Z.shane-tm_(60),Z.shane+tm_(80),Z.shane+tm_(220),Z.shane+tm_(380),Z.refinery-tm_(400),Z.refinery-tm_(220)]:[])for(let k=0;k<2;k++)TK.push({m:mk(),ci,lat:R(-11,11),ds:R(-9,9),tl:R(-11,11),td:R(-9,9),tt:R(1,5),st:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,h:R(0,6),sp:0});}
 // newspapers in the tubes: loose sheets that skitter along the floor in the draught, tumble in the air, and are flung up behind a passing car. A small pool, kept ahead of the player.
@@ -4765,7 +4912,7 @@ function ibisMk(){const g=new THREE.Group(),M=(c,r=.75)=>std({color:c,roughness:
   g.traverse(o=>{o.castShadow=true;});g.scale.setScalar(2.3);g.rotation.order='YXZ';g.visible=false;scene.add(g);return g;}
 function sfxIbis(v){if(!AC||v<.03)return;const t=AC.currentTime;for(let k=0;k<4;k++)tone('square',R(520,600),t+k*.17,.09,.09*v,master,{to:R(400,450),a:.008,h:.4,lp:2200});}   // the hard, tinny honking call
 function ibisTick(rdt){if(!DRIVE||G.state!=='race')return;const I=IBIS,pe=ents.find(e=>e.player);if(!pe)return;const i=PL.idx,here=zoneArr[i]===1||(Z.rb1>0&&i>Z.rb1+Math.round(60/SEG)&&i<Z.richmond+Math.round(900/SEG));
-  if(!I.on){if(!here)return;I.cd-=rdt;if(I.cd>0)return;if(!I.l.length)for(let k=0;k<3;k++)I.l.push({g:ibisMk(),ph:k*1.9,ds:k*3.4,dl:k?(k===1?-2.6:2.8):0,dh:k?R(.4,1.6):0});I.on=1;I.t=0;I.cd=R(10,22);I.dir=Math.random()<.5?-1:1;I.T=R(3.2,4.2);I.n=Math.random()<.45?1:2+(Math.random()<.4?1:0);sfxIbis(.7);I.hk=0;}
+  if(!I.on){if(!here)return;I.cd-=rdt;if(I.cd>0)return;if(!I.l.length)for(let k=0;k<6;k++)I.l.push({g:ibisMk(),ph:k*1.3,ds:k*2.6+R(0,1.2),dl:k?(k%2?-1:1)*Math.ceil(k/2)*2.4:0,dh:k?R(.3,1.8):0});I.on=1;I.t=0;I.cd=R(7,15);I.dir=Math.random()<.5?-1:1;I.T=R(3.2,4.2);I.n=3+(Math.random()*4|0);   /* owner 2026-12-05: small flocks, three to six */sfxIbis(.7);I.hk=0;}
   I.t+=rdt;const u=I.t/I.T;if(u>=1){I.on=0;for(const b of I.l)b.g.visible=false;return;}
   if(!I.hk&&u>.45){I.hk=1;sfxIbis(1);}
   I.l.forEach((b,n)=>{if(n>=I.n)return;const pos=(u,o)=>{const e=2*u-1;at(pe.s+lerp(62,4,u)+b.ds,I.dir*lerp(-22,24,u)+b.dl,1.9+b.dh+10*e*e,o);};pos(u,I.V);pos(Math.min(1,u+.03),I.W);
@@ -4848,21 +4995,10 @@ function partyTick(rdt,pe){const P=PARTY,H0=Z.home;if(!DRIVE||!H0||G.state!=='ra
 function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;partyTick(rdt,pe);
   if(!K.l.length){const blk=std({color:0x121214,roughness:1}),wht=std({color:0xf4f4ee,roughness:1}),gry=std({color:0x9a968c,roughness:1}),pf=std({color:0xece6da,roughness:1}),pk=std({color:0xd9a0a0,roughness:.8}),rg=std({color:0x6e6a62,roughness:1}),rh=std({color:0x9a958a,roughness:1});
     // kind 0 a skunk, 1 a possum (grizzled grey, white face, long bare pink tail), 2 a raccoon (grey, black mask, ringed bushy tail)
-    const mk=(sc,kd)=>{let kn=null;const g=new THREE.Group(),b=new THREE.Group();g.add(b);const S=(r,mm,sx,sy,sz,x,y,z,p=b)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mm);o.scale.set(sx,sy,sz);o.position.set(x,y,z);p.add(o);return o;};
-      const bm=[blk,gry,rg][kd],hm=[blk,pf,rh][kd];
-      S(1,bm,kd===2?.22:.2,kd===2?.19:.17,kd===1?.38:.34,0,.24,0);
-      if(kd===0){for(const x of[-.06,.06]){const st=new THREE.Mesh(new THREE.BoxGeometry(.05,.035,.6),wht);st.position.set(x,.4,-.02);b.add(st);}const bz=new THREE.Mesh(new THREE.BoxGeometry(.03,.02,.16),wht);bz.position.set(0,.33,.38);b.add(bz);}   // the two white stripes down the back
-      S(.11,hm,1,.9,kd===1?1.7:1.3,0,.24,kd===1?.4:.36);
-      if(kd===1){S(.03,pk,1,1,1,0,.23,.58);for(const x of[-.06,.06])S(.035,blk,1,1,.4,x,.34,.36);}   // pink nose, dark round ears
-      if(kd===2){kn=new THREE.Group();kn.position.set(.1,.3,.4);kn.visible=false;b.add(kn);const bl=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,.22),std({color:0xd8dce0,metalness:.6,roughness:.3}));bl.position.z=.12;kn.add(bl);const hd2=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.08),blk);kn.add(hd2);const mask=new THREE.Mesh(new THREE.BoxGeometry(.23,.05,.1),blk);mask.position.set(0,.27,.44);b.add(mask);S(.03,blk,1,1,1,0,.22,.5);for(const x of[-.07,.07])S(.04,rg,1,1.2,.5,x,.35,.34);}
-      for(const[x,z]of[[-.11,.2],[.11,.2],[-.11,-.2],[.11,-.2]]){const lg=new THREE.Mesh(new THREE.BoxGeometry(.06,.14,.06),kd===1?pf:blk);lg.position.set(x,.07,z);b.add(lg);}
-      {const hz=kd===1?.4:.36;for(const x of[-.055,.055]){S(.022,wht,1,1,.7,x,.28,hz+(kd===1?.14:.12));S(.012,blk,1,1,1,x,.28,hz+(kd===1?.156:.136));if(kd===0)S(.035,blk,1,1.2,.5,x*1.3,.35,hz-.04);for(const q of[-1,1]){const wk=new THREE.Mesh(new THREE.BoxGeometry(.13,.004,.004),wht);wk.position.set(x*1.7,.22+q*.014,hz+(kd===1?.17:.13));wk.rotation.z=q*.2*Math.sign(x);b.add(wk);}}for(const[x,z]of[[-.11,.2],[.11,.2],[-.11,-.2],[.11,-.2]])S(.042,kd===1?pk:blk,1,.55,1.4,x,.02,z+.02);S(.15,bm,.9,.95,1,0,.25,-.17);S(.13,bm,.95,.95,1,0,.26,.18);}
-      const tp=new THREE.Group();tp.position.set(0,.3,-.3);b.add(tp);
-      if(kd===0){S(1,blk,.16,.15,.36,0,0,-.3,tp);S(1,wht,.1,.08,.3,0,.11,-.3,tp);}
-      else if(kd===1){const tl=new THREE.Mesh(cyl(.012,.035,.55,6),pk);tl.rotation.x=Math.PI/2;tl.position.z=-.28;tp.add(tl);}
-      else for(let q=0;q<5;q++)S(.075,q%2?blk:rh,1,1,1.1,0,-.02*q,-.08-q*.1,tp);
-      wireSkin(g,.96,.28);g.scale.setScalar(sc);g.visible=false;scene.add(g);return{g,b,tp,kn,ks:0,kd,st:0,t:0,s:0,lat:0,side:1,tg:0,ry:0,mv:0,sp:0,ma:null,n:0,baby:sc<1};};
-    for(let kd=0;kd<3;kd++){for(let n=0;n<6;n++)K.l.push(mk(1.5,kd));for(let n=0;n<10;n++)K.l.push(mk(.85,kd));}}
+    const mk=(sc,kd)=>{const o=crInst(['skunk','possum','raccoon'][kd]),g=o.g,b=o.b,tp=o.tp;let kn=null;tp.children[0].rotation.x=-[.55,.1,.2][kd];   // the fur-bodied models (critTemplate); the tail is drawn in its resting pose at the old raise
+      if(kd===2){kn=new THREE.Group();kn.position.set(.1,.32,.42);kn.visible=false;b.add(kn);const bl=new THREE.Mesh(new THREE.BoxGeometry(.02,.03,.22),std({color:0xd8dce0,metalness:.6,roughness:.3}));bl.position.z=.12;kn.add(bl);kn.add(new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.08),blk));}
+      g.scale.setScalar(sc);g.visible=false;scene.add(g);return{g,b,tp,kn,legs:o.legs,ks:0,kd,st:0,t:0,s:0,lat:0,side:1,tg:0,ry:0,mv:0,sp:0,ma:null,n:0,baby:sc<1};};
+    for(let kd=0;kd<3;kd++){for(let n=0;n<6;n++)K.l.push(mk(1,kd));for(let n=0;n<10;n++)K.l.push(mk(.55,kd));}}
   const town=zoneArr[PL.idx]===1&&G.state==='race',v=Math.abs(pe.v),act=K.l.filter(o=>o.st&&!o.baby).length;
   if(PL.idx>Z.tu1&&PL.idx<Z.wt1)K.spN=0;   // the spray count starts again for the way home
   if(town){K.cd-=rdt;if(K.cd<=0){K.cd=R(5,9);const rr=Math.random(),kd=rr<.2?0:rr<.6?1:2,k=K.l.find(o=>!o.st&&!o.baby&&o.kd===kd);   // fewer of them, and skunks the rarest
@@ -4873,7 +5009,7 @@ function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;p
       else{k.lat=k.side*(w+1.6);k.tg=k.side*(w-R(2,5));}
       k.ks=kd===2&&Math.random()<.45?1:0;if(k.kn)k.kn.visible=!!k.ks;if(k.ks){k.cross=false;k.lat=k.side*(w+1.6);k.tg=k.lat;}   /* a raccoon with a knife stands at the kerb and stabs at the car */
       const up=kd===0?.55:kd===1?.1:.2;k.g.visible=true;k.tp.rotation.x=up;
-      if(fam||pair){const nb=pair?1:2+(Math.random()*3|0);let c=0;for(const b of K.l){if(c>=nb)break;if(b.baby&&!b.st&&b.kd===kd){b.st=1;b.ma=k;b.n=c++;b.t=R(0,1);b.s=k.s+R(-.35,.35);b.lat=k.lat+k.side*(b.n+1)*.55;b.g.scale.setScalar(pair?1.45:.85);b.g.visible=true;b.tp.rotation.x=up+.15;}}}}}}
+      if(fam||pair){const nb=pair?1:2+(Math.random()*3|0);let c=0;for(const b of K.l){if(c>=nb)break;if(b.baby&&!b.st&&b.kd===kd){b.st=1;b.ma=k;b.n=c++;b.t=R(0,1);b.s=k.s+R(-.35,.35);b.lat=k.lat+k.side*(b.n+1)*.55;b.g.scale.setScalar(pair?1:.55);b.g.visible=true;b.tp.rotation.x=up+.15;}}}}}}
   for(const k of K.l){if(!k.st)continue;k.t+=rdt;
     if(k.air){const a=k.air;a.vy-=18*rdt;k.y+=a.vy*rdt;k.s+=a.vs*rdt;k.lat+=a.vl*rdt;a.vs*=Math.exp(-1.2*rdt);k.g.rotation.x+=a.sx*rdt;k.g.rotation.z+=a.sz*rdt;   // knocked flying: up in a little arc, tumbling...
       if(k.y<=0){k.y=0;k.air=null;k.g.rotation.x=k.g.rotation.z=0;k.b.rotation.x=0;if(!k.baby){const w=RW+XW[wrapI(Math.floor(k.s/SEG))];k.st=3;k.t=0;k.sp=1;k.tg=(Math.sign(k.lat)||1)*(w+9);k.mv=R(4.5,6);}}   // ...lands on its feet and runs off the road
@@ -4883,7 +5019,7 @@ function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;p
       const dir=Math.sign(m.tg-m.lat)||-m.side,want=m.lat-dir*(k.n+1)*.55,d=want-k.lat;k.lat+=Math.sign(d)*Math.min(Math.abs(d),(m.mv+1)*rdt);k.s+=(m.s+(k.n-1)*.25-k.s)*clamp(rdt*3,0,1);
       footAt(k.s,k.lat,K.V);k.g.position.copy(K.V);const mov=Math.abs(d)>.03;
       if(mov){at(k.s,k.lat+Math.sign(d),0,K.W);k.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}k.g.rotation.y=k.ry;
-      k.b.rotation.z=mov?Math.sin(k.t*26)*.14:0;k.b.position.y=mov?Math.abs(Math.sin(k.t*26))*.03:0;continue;}
+      k.b.rotation.z=mov?Math.sin(k.t*26)*.04:0;if(k.legs)crGait(k.legs,k.t*20,mov?.7:0);k.b.position.y=mov?Math.abs(Math.sin(k.t*26))*.03:0;continue;}
     const ds=wdiff(k.s-pe.s);
     if(ds<-40||ds>260||(!town&&k.st!==3)){k.st=0;k.g.visible=false;continue;}
     let mv=0,face=Math.sign(k.tg-k.lat)||-k.side;
@@ -4895,7 +5031,7 @@ function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;p
     footAt(k.s,k.lat,K.V);k.g.position.copy(K.V);
     if(face){at(k.s,k.lat+face,0,K.W);k.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}else k.ry=Math.atan2(K.V.x-PL.x,K.V.z-PL.z)+(k.ks?Math.PI:0);   /* spraying: back to the car; the knife raccoon faces it */
     if(k.ks&&k.kn){const q=Math.max(0,Math.sin(k.t*9));k.kn.position.z=.4+.22*q;k.kn.rotation.x=-.9+1.5*q;k.b.position.z=.1*q;}
-    k.g.rotation.y=k.ry;const wd=mv&&Math.abs(k.tg-k.lat)>.05?1:0;k.b.rotation.z=wd*Math.sin(k.t*22)*.12;k.b.position.y=wd*Math.abs(Math.sin(k.t*22))*.035;}}
+    k.g.rotation.y=k.ry;const wd=mv&&Math.abs(k.tg-k.lat)>.05?1:0;k.b.rotation.z=wd*Math.sin(k.t*22)*.04;if(k.legs)crGait(k.legs,k.t*16,wd*.7);k.b.position.y=wd*Math.abs(Math.sin(k.t*22))*.035;}}
 function skunkSpray(k){const K=SKUNK;at(k.s,k.lat,.55,K.V);const dx=PL.x-K.V.x,dz=PL.z-K.V.z,d=Math.hypot(dx,dz)||1;   // only when the car hits a skunk
   for(let n=0;n<22;n++)puff(K.V,dx/d*R(3,9)+R(-1.8,1.8),R(.3,2.4),dz/d*R(3,9)+R(-1.8,1.8),.9,R(5,10),R(2.5,4.5),.7,n%3?0xc2d24e:0x8fb02a);
   for(let n=0;n<10;n++)puff(K.V,R(-1.2,1.2),R(.2,.9),R(-1.2,1.2),1.4,R(6,11),R(3.5,5.5),.45,0xd4dc7a);say('PHEW! SKUNK!','',2);sfxHiss();}
@@ -5330,14 +5466,17 @@ function fwIguTick(rdt){const Q=FWI,pe=ents.find(e=>e.player);if(!pe||!DRIVE||!(
 const TUBI={g:null,l:[]};
 function tubeIguTick(rdt){const T_=TUBI;if(!DRIVE)return;
   if(!T_.g){T_.g=new THREE.Group();T_.g.position.copy(P[Z.tu0]);T_.g.position.y+=17;   /* on the ledge in front of the new tower */T_.g.rotation.y=yaw(Z.tu0);scene.add(T_.g);
-    for(let n=0;n<7;n++){const{g,b,segs,legs}=lizMk();g.visible=true;g.scale.setScalar(.8);T_.g.add(g);const k={g,b,segs,legs,ph:0,x:R(-4.6,4.6),z:R(.3,2.7),tx:0,tz:0,st:0,w:R(0,2),t:R(0,5),v:0};g.position.set(k.x,0,k.z);g.rotation.y=R(0,6.28);T_.l.push(k);}}
+    for(let n=0;n<7;n++){const{g,b,segs,legs}=lizMk();g.visible=true;g.scale.setScalar(.8);T_.g.add(g);const k={g,b,segs,legs,ph:0,x:R(-4.6,4.6),z:R(.3,2.7),tx:0,tz:0,st:0,w:R(0,2),t:R(0,5),v:0};g.position.set(k.x,0,k.z);g.rotation.y=R(0,6.28);T_.l.push(k);}T_.goats=[0,1,2].map(n=>{const o=goatInst(n);T_.g.add(o.g);return Object.assign(o,{x:-3.2+n*3.1,z:1.5,tx:0,tz:0,st:0,w:R(1,4),t:R(0,5),ry:R(0,6.28)});});}   /* owner 2026-12-05: goats up on the roof too */
   const near=PL.idx>Z.tu0-Math.round(500/SEG)&&PL.idx<Z.tu0+5;T_.g.visible=near;if(!near)return;
   for(const k of T_.l){k.t+=rdt;
     if(k.st===0){k.w-=rdt;const bob=Math.max(0,Math.sin(k.t*7))*(Math.sin(k.t*.9+k.x)>0?1:0);k.b.rotation.set(-bob*.2,0,0);k.b.position.y=bob*.03;
       if(k.w<=0){k.st=1;k.tx=clamp(k.x+R(-3,3),-4.6,4.6);k.tz=clamp(k.z+R(-3,3),.3,2.7);k.v=R(2.5,4.5);k.g.rotation.y=Math.atan2(k.tx-k.x,k.tz-k.z);}}
     else{const dx=k.tx-k.x,dz=k.tz-k.z,d=Math.hypot(dx,dz),st=k.v*rdt;if(d<=st){k.x=k.tx;k.z=k.tz;k.st=0;k.w=R(.6,3);}else{k.x+=dx/d*st;k.z+=dz/d*st;}
       k.b.position.y=0;k.b.rotation.set(0,0,0);lizWig(k,k.v,rdt);}
-    k.g.position.set(k.x,0,k.z);}}
+    k.g.position.set(k.x,0,k.z);}
+  for(const k of T_.goats){k.t+=rdt;if(k.st===0){k.w-=rdt;crGait(k.legs,0,0);if(k.w<=0){k.st=1;k.tx=R(-4.2,4.2);k.tz=R(.9,2.1);}}   // the roof goats: stand and nibble, then amble to another spot
+    else{const dx=k.tx-k.x,dz=k.tz-k.z,d=Math.hypot(dx,dz),st=.8*rdt;if(d<=st){k.st=0;k.w=R(2,6);}else{k.x+=dx/d*st;k.z+=dz/d*st;const a=Math.atan2(dx,dz);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*3);}crGait(k.legs,k.t*7,.45);}
+    k.hd.rotation.x+=((k.st===0&&Math.sin(k.t*.7+k.x)>-.3?1.1:0)-k.hd.rotation.x)*Math.min(1,rdt*3);k.g.position.set(k.x,0,k.z);k.g.rotation.y=k.ry;}}
 // Richmond's iguanas: big ones (the San Antonio model at twice-plus size) scurrying up and down both pavements from the San Rafael bridge through Shane Drive to I-80, stopping now and then
 // to bob their heads. Every so often one darts out across the road ahead of the car; one the car hits is flung up, lands and runs on to the kerb. Never a crash, no slowdown (RIGI, rigiTick).
 const RIGI={l:[],cd:4,V:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),SC:1};
@@ -5499,7 +5638,7 @@ function turkeysTick(rdt){const v=Math.hypot(PL.vx,PL.vz);for(const k of TK){con
     if(k.st===0){k.tt-=rdt;if(k.tt<=0){k.tt=R(2,7);{const a=R(0,6.283),d=R(3,12);k.tl=clamp(k.lat+Math.cos(a)*d,-13,13);k.td=clamp(k.ds+Math.sin(a)*d*1.6,-22,22);}}
       at(k.ci*SEG+k.ds,k.lat,0,V);const near=(V.x-PL.x)**2+(V.z-PL.z)**2,sc=near<260&&v>5?3.2:.75;if(sc>1&&Math.abs(k.tl-k.lat)<1)k.tl=clamp(k.lat+(k.lat>=0?9:-9),-14,14);   // they scuttle aside when a car comes
       const dl=k.tl-k.lat,dd=k.td-k.ds,d=Math.hypot(dl,dd);if(d>.2){k.lat+=dl/d*sc*rdt;k.ds+=dd/d*sc*rdt;k.h=Math.atan2(Nn[k.ci].x*dl+T[k.ci].x*dd,Nn[k.ci].z*dl+T[k.ci].z*dd);}
-      footAt(k.ci*SEG+k.ds,k.lat,m.position);m.position.y+=d>.2?Math.abs(Math.sin(tmNow()*9+k.ci+k.tl))*.04:0;m.rotation.set(0,k.h,0);m.w[0].rotation.z=m.w[1].rotation.z=0;m.w[0].scale.x=m.w[1].scale.x=.25;
+      footAt(k.ci*SEG+k.ds,k.lat,m.position);m.position.y+=d>.2?Math.abs(Math.sin(tmNow()*9+k.ci+k.tl))*.04:0;m.rotation.set(0,k.h,0);m.w[0].rotation.z=-1.3;m.w[1].rotation.z=1.3;m.w[0].scale.x=m.w[1].scale.x=.8;
       if(near<3.2&&v>3&&!PL.crash){k.st=1;crackScreen();k.x=m.position.x;k.z=m.position.z;k.y=m.position.y;k.vx=PL.vx*.55+R(-4,4);k.vz=PL.vz*.55+R(-4,4);k.vy=R(6.5,10.5);k.sp=R(-9,9);k.fly=Math.random()<.35;sfxGobble();G.shake=Math.max(G.shake,.25);
         for(let i=0;i<9;i++)puff(V.set(k.x,k.y+.6,k.z),R(-3,3)+PL.vx*.2,R(1,4),R(-3,3)+PL.vz*.2,.15,.5,R(.6,1.3),.8,i%2?0x6a4426:0xe8e0d0);}
       continue;}
@@ -5520,7 +5659,7 @@ function driveTick(rdt){const zn=zoneOf(PL.idx);
   leavesTick(rdt,zn!=='tunnel'&&zn!=='bridge'&&zn!=='freeway');G.tun=lerp(G.tun,zn==='tunnel'?1:0,clamp(rdt*3.5,0,1));G.brg=lerp(G.brg,zn==='bridge'&&PL.idx>=Z.gg0&&PL.idx<Z.gg1?clamp(.3+.6*Math.sin(PL.idx*.0105+tmNow()*.035),0,.8):0,clamp(rdt*.7,0,1));   /* fog banks roll through the Golden Gate only */jazzTick(rdt,(G.state==='race'||G.state==='finish')&&!G.paused&&!QS.has('mute'));   // on the bridge you drive through banks of fog and out into the sun again
   if(G.state!=='race'||G.paused)return;
   // the driver, once per pass through Emeryville (after the place name, so the place banner never covers it)
-  {const pl=placeOf(PL.idx);if(pl[1]!==DA.zn){DA.zn=pl[1];say(pl[1],pl[2],2.6);}}{const dE=PL.idx-(Z.emeryville+Math.round(250/SEG));if(dE<-200||dE>Math.round(1500/SEG))DA.emy=0;else if(dE>=0&&!DA.emy){DA.emy=1;say('"THIS IS THE WORST TRAFFIC I HAVE EVER SEEN"','',3.2);speak('This is the worst traffic I have ever seen',.9,.8);}}turkeysTick(rdt);shopTick(rdt);vanTick(rdt);bbQuakeTick(rdt);conesTick(rdt);bearsTick(rdt);rsrTick(rdt);smTick(rdt);bitsTick(rdt);dustTick(rdt);sfSmokeTick(rdt);litterTick(rdt);rtkTick(rdt);stormTick(rdt);tollSeaTick(rdt);bayTick(rdt);crowsTick(rdt);birdsTick(rdt);owlsTick(rdt);skunksTick(rdt);tumbleTick(rdt);iguanaTick(rdt);bigIguTick(rdt);woodIguTick(rdt);wcIguTick(rdt);catTick(rdt);fwIguTick(rdt);tubeIguTick(rdt);rigiTick(rdt);nudgeTick(rdt);iguMoreTick(rdt);spillTick(rdt);toxTick(rdt);tubeMilTick(rdt);chopTick(rdt);mosqTick(rdt);lakeRailTick(rdt);beetleTick(rdt);eyeMonTick(rdt);dadBeetleTick(rdt);bigfootTick(rdt);seaMonTick(rdt);sfBldTick(rdt);sfPyrTick(rdt);clayTick(rdt);hydMosqTick(rdt);hydIguTick(rdt);tnkTick(rdt);pennyTick(rdt);cargoTick(rdt);shootTick(rdt);snapTick(rdt);millTick(rdt);craneTick(rdt);refTick(rdt);planesTick(rdt);pedsTick(rdt);exhaustTick(rdt);papersTick(rdt);ducksTick(rdt);debrisTick(rdt);sweepTick(rdt);for(const f of FLARES){const q=tmNow()*6+f.ph,k=.85+Math.sin(q)*.08+Math.sin(q*2.7)*.06;f.sp.scale.set(26*k,52*k*(1+Math.sin(q*1.9)*.08),1);f.sp.position.y=f.b+Math.sin(q*1.3)*1.2;}quakeTick(rdt);cityQuakeTick(rdt);fqTick(rdt);centTick(rdt);wqTick(rdt);ggqTick(rdt);marinTick(rdt);extrasTick(rdt);almTick(rdt);sqHydTick(rdt);if(!MAR.hold)marinaTick(rdt);ggCloudTick(rdt);
+  {const pl=placeOf(PL.idx);if(pl[1]!==DA.zn){DA.zn=pl[1];say(pl[1],pl[2],2.6);}}{const dE=PL.idx-(Z.emeryville+Math.round(250/SEG));if(dE<-200||dE>Math.round(1500/SEG))DA.emy=0;else if(dE>=0&&!DA.emy){DA.emy=1;say('"THIS IS THE WORST TRAFFIC I HAVE EVER SEEN"','',3.2);speak('This is the worst traffic I have ever seen',.9,.8);}}turkeysTick(rdt);shopTick(rdt);vanTick(rdt);bbQuakeTick(rdt);conesTick(rdt);bearsTick(rdt);rsrTick(rdt);smTick(rdt);bitsTick(rdt);dustTick(rdt);sfSmokeTick(rdt);litterTick(rdt);rtkTick(rdt);stormTick(rdt);tollSeaTick(rdt);bayTick(rdt);crowsTick(rdt);birdsTick(rdt);owlsTick(rdt);skunksTick(rdt);tumbleTick(rdt);iguanaTick(rdt);bigIguTick(rdt);woodIguTick(rdt);wcIguTick(rdt);catTick(rdt);fwIguTick(rdt);tubeIguTick(rdt);rigiTick(rdt);nudgeTick(rdt);iguMoreTick(rdt);spillTick(rdt);toxTick(rdt);tubeMilTick(rdt);chopTick(rdt);mosqTick(rdt);lakeRailTick(rdt);beetleTick(rdt);eyeMonTick(rdt);dadBeetleTick(rdt);bigfootTick(rdt);seaMonTick(rdt);sfBldTick(rdt);sfPyrTick(rdt);clayTick(rdt);hydMosqTick(rdt);hydIguTick(rdt);tnkTick(rdt);pennyTick(rdt);cargoTick(rdt);shootTick(rdt);snapTick(rdt);millTick(rdt);craneTick(rdt);refTick(rdt);planesTick(rdt);pedsTick(rdt);exhaustTick(rdt);papersTick(rdt);ducksTick(rdt);streetCritTick(rdt);roosterTick(rdt);groundGuard();debrisTick(rdt);sweepTick(rdt);for(const f of FLARES){const q=tmNow()*6+f.ph,k=.85+Math.sin(q)*.08+Math.sin(q*2.7)*.06;f.sp.scale.set(26*k,52*k*(1+Math.sin(q*1.9)*.08),1);f.sp.position.y=f.b+Math.sin(q*1.3)*1.2;}quakeTick(rdt);cityQuakeTick(rdt);fqTick(rdt);centTick(rdt);wqTick(rdt);ggqTick(rdt);marinTick(rdt);extrasTick(rdt);almTick(rdt);sqHydTick(rdt);if(!MAR.hold)marinaTick(rdt);ggCloudTick(rdt);
   {const sp=Math.hypot(PL.vx,PL.vz);howlTick((zn==='bridge'?1:zn==='freeway'?clamp(H[PL.idx]/9,0,1):0)*clamp(sp/45,.4,1)*(PL.crash?.3:1));
     if(zn==='town'){DA.caw=(DA.caw??5)-rdt;if(DA.caw<=0){DA.caw=R(7,16);sfxCaw();}}
     G.smk=clamp((G.smk||0)+(zn==='tunnel'?rdt/15:-rdt/2.5),0,1);
@@ -6856,16 +6995,16 @@ function wbullTick(rdt,pe){const B=WBULL;if(B.cd>0)B.cd-=rdt;if(!B.act)return;B.
   if(Math.random()<rdt*22)herdDust({x:V0.x,y:V0.y,z:V0.z},2,2.4,3.5,-Math.sin(B.hy||0)*4,-Math.cos(B.hy||0)*4);
   for(const o of PRIS.l){if(o.sq||o.fly||o.st<1)continue;if(Math.hypot(wdiff(o.s-B.s),o.lat-B.lat)<2.7){o.sq=3.2;sfxSquelch();sfxThump(.5);herdDust({x:V0.x,y:V0.y,z:V0.z},5,3,3);}}
   if(pe&&!B.hit&&!PL.crash&&Math.hypot(V0.x-PL.x,V0.z-PL.z)<3.6){B.hit=1;PL.vx*=.72;PL.vz*=.72;VS.r+=R(-.4,.4);G.shake=Math.max(G.shake,.55);sfxCrunch(.9);sfxBoing(.5);}}
-/* owner 2026-12-05: before the tube a giant longhorn runs across Wilma Chan Way from the right and nudges the car with its horns. Where it is depends on how close the car is, so they always meet */
+/* owner 2026-12-05: before the tube a giant longhorn runs across Wilma Chan Way from the right and rams the car (owner 2026-12-05: a real charge out of the roadside just before the tunnel, every run: a hard jolt and bounce and a shove sideways, never a wreck). Where it is depends on how close the car is, so they always meet */
 const WCH={g:null,st:0,p:0,t:0,hit:0,toss:0,V:new THREE.Vector3(),W:new THREE.Vector3()};
-function wchTick(rdt,pe){const B=WCH;if(!pe||!Z.tu0||!HERD.length)return;const s0=Z.tu0*SEG-300,ds=wdiff(s0-pe.s),w=RW+XW[wrapI(Math.floor(wrapS(s0)/SEG))];
+function wchTick(rdt,pe){const B=WCH;if(!pe||!Z.tu0||!HERD.length)return;const s0=Z.tu0*SEG-170,ds=wdiff(s0-pe.s),w=RW+XW[wrapI(Math.floor(wrapS(s0)/SEG))];
   if(G.state!=='race'||ds>260||ds<-260){if(B.st){B.st=0;B.g.visible=false;}return;}
   if(!B.st){if(ds<20||ds>90||PL.crash)return;
     if(!B.g){const src=HERD[0].pair[0].g,trail=o=>{const a=[];while(o&&o!==src){a.unshift(o.parent.children.indexOf(o));o=o.parent;}return a;},pl=src.legs.map(trail),ph=trail(src.hd);B.g=src.clone();const walk=a=>a.reduce((o,k)=>o.children[k],B.g);B.legs=pl.map(walk);B.hd=walk(ph);B.g.scale.setScalar(2.4);scene.add(B.g);}
     B.st=1;B.p=0;B.t=0;B.hit=0;B.toss=0;B.s=s0;B.lat=-(w+9);B.hy=null;B.g.visible=true;say('LONGHORN !','',1.5);sfxThump(1.1);}
   if(B.st===3)return;B.t+=rdt;const was=B.lat;
-  if(B.st===1){const want=clamp(1-(ds-2)/(Math.max(40,B.d0||75)),0,1);B.p=Math.min(1,Math.max(B.p+rdt*.12,Math.min(want,B.p+rdt*1.5)));const meet=clamp(pe.lat,-w+1.5,w-1.5)-3.3;B.lat=lerp(-(w+9),meet,B.p);
-    if(!B.hit&&!PL.crash&&Math.hypot(wdiff(pe.s-B.s),pe.lat-B.lat)<4.4){B.hit=1;B.toss=.7;B.st=2;at(pe.s,pe.lat,0,B.V);at(pe.s,pe.lat+1,0,B.W);const lx=B.W.x-B.V.x,lz=B.W.z-B.V.z,k=4+Math.min(3,Math.abs(pe.v)*.08);PL.vx=PL.vx*.9+lx*k;PL.vz=PL.vz*.9+lz*k;PL.x+=lx*.6;PL.z+=lz*.6;VS.r+=(Math.random()<.5?-1:1)*.3;G.shake=Math.max(G.shake,.65);sfxCrunch(.55);sfxThump(.9);sfxBoing(.45);say('NUDGED BY THE HORNS !','',1.6);}
+  if(B.st===1){const want=clamp(1-(ds-2)/(Math.max(40,B.d0||75)),0,1);B.p=Math.min(1,Math.max(B.p+rdt*.12,Math.min(want,B.p+rdt*3)));const meet=clamp(pe.lat,-w+1.5,w-1.5)-3.3;B.lat=lerp(-(w+9),meet,B.p);
+    if(!B.hit&&!PL.crash&&Math.hypot(wdiff(pe.s-B.s),pe.lat-B.lat)<4.4){B.hit=1;B.toss=.7;B.st=2;at(pe.s,pe.lat,0,B.V);at(pe.s,pe.lat+1,0,B.W);const lx=B.W.x-B.V.x,lz=B.W.z-B.V.z,k=7+Math.min(5,Math.abs(pe.v)*.1);PL.vx=PL.vx*.82+lx*k;PL.vz=PL.vz*.82+lz*k;PL.x+=lx*1.1;PL.z+=lz*1.1;VS.r+=(Math.random()<.5?-1:1)*.45;PL.bump=Math.max(PL.bump||0,1.2);G.shake=Math.max(G.shake,1.1);sfxCrunch(.9);sfxThump(1.5);sfxBoing(.5);boof('WHAM!');say('RAMMED BY THE LONGHORN !','',1.8);}
     else if(ds<-6||B.p>=1&&B.t>6)B.st=2;}
   else{B.lat+=(B.toss>0?3:12)*rdt;if(B.lat>w+4){B.st=3;B.g.visible=false;return;}}
   B.toss=Math.max(0,B.toss-rdt);const g=B.g,V0=B.V;at(B.s,B.lat,0,V0);at(B.s,B.lat+1,0,B.W);const hy=Math.atan2(B.W.x-V0.x,B.W.z-V0.z),ph=B.t*15,b=Math.abs(Math.sin(ph*.5));B.hy=hy;
@@ -9183,7 +9322,7 @@ function autopilot(n){let crashes=0,was=false,off=0,vmax=0;const pe=ents.find(e=
 signFlush();
 // batches of instanced pieces that are only placed when first needed (waves and the like) sat as one dark box at the world origin, in the road by the house: hide them until then
 scene.traverse(o=>{if(!o.isInstancedMesh||o.count<2)return;const e=o.instanceMatrix.array;for(let k=0;k<o.count*16;k++)if(e[k]!==(k%16%5?0:1))return;e.fill(0);for(let k=15;k<e.length;k+=16)e[k]=1;o.instanceMatrix.needsUpdate=true;});
-window.__test={WCH,film:t=>{window.TEASER.seek(t);frame(true);},SIGNK,signTick:()=>signTick(ents.find(e=>e.player)),brkTick:d=>brkTick(d),propArt,gfPiece,personGait,PRIS,PEDS,pedsTick:d=>pedsTick(d),mkPerson,prisTick:d=>prisTick(d),SQX:()=>SQX,ents,RUN:{runners,at:(k,dt)=>runStart(k,dt===undefined?1:dt),RD,RA},RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
+window.__test={SCRT,ROO,groundGuard,crInst,goatInst,roachInst,turkeyInst,roosterTemplate,WCH,film:t=>{window.TEASER.seek(t);frame(true);},SIGNK,signTick:()=>signTick(ents.find(e=>e.player)),brkTick:d=>brkTick(d),propArt,gfPiece,personGait,PRIS,PEDS,pedsTick:d=>pedsTick(d),mkPerson,prisTick:d=>prisTick(d),SQX:()=>SQX,ents,RUN:{runners,at:(k,dt)=>runStart(k,dt===undefined?1:dt),RD,RA},RIV,mkCar:r=>mk(r),scene,LMFARM,GPA,OXC,TRAF,RAGE,rage:(t)=>rageStart(t,1),SHP,lmStart:()=>lmStart(ents.find(e=>e.player)),PRIS,WBULL,HERD,get RAFE(){return ALM.rafe&&ALM.rafe[0]},get SIGNS(){return signFlush.log},get CABLE(){return CABLE},HYD,EYEM,eyeTick:d=>eyeMonTick(d),PL,Z,WQK,wqTick:d=>wqTick(d),BTL,DIVB,beetleStart:(k,b)=>beetleStart(k,b),beetleTick:d=>beetleTick(d),startDive:(s,v,i)=>startDive(s,v,i),diveTick:d=>diveTick(d,ents.find(e=>e.player)),diveScene:t=>diveScene(t),frame:()=>frame(true),IBIS,PENNY,birdsTick:d=>birdsTick(d),pennyTick:d=>pennyTick(d),LMS,MEM,memTick:d=>memTick(d),lmSignTick:d=>lmSignTick(d),baleTick:d=>baleTick(d),wallTick:d=>wallTick(d,ents.find(e=>e.player)),DUSTD,TUMB,lotW,lotHas,OBST,HERD,draw:()=>renderer.render(scene,camera),ALM,footY,footAt,sweep:()=>sweepForce(),SWP,swc:()=>swCands().map(([o])=>Math.round(Math.hypot(o.position.x-PL.x,o.position.z-PL.z))),BRK,POLES,FEN,milMk,centMk,lizMk,CARGO,PKC,PKM,OBST,crash:(v,w)=>crashPlayer(v,w),ARM,BALE,RDB,LMBANK,BK,armcoHit:(b,s,v)=>armcoHit(b,s,v),camAt:(x,y,z)=>camP.set(x,y,z),FOLK,buildHero:m=>buildHero(m),rsrIn:()=>rsrSplash(1,12,PL.idx),CLAY,DHOU,RAD,WCIG,boof:t=>boof(t),CENT,WQK,EYEB,LAKE,LKR,lakeIn:()=>{const n=Nn[PL.idx];lakeRailBreak(PL.idx);lakeStart({src:"rail",x:PL.x,y:(PL.cy||H[PL.idx])+.3,z:PL.z,vx:n.x*10,vz:n.z*10,vy:3,rs:(PL.idx-15)*SEG});},BIGI,WIGU,CATP,FWI,fwIgu:()=>{const pe=ents.find(e=>e.player);fwIguStart(pe.s+60);},TUBI,RIGI,NUDG,nudge:()=>nudgeStart(),IGF,IGC,IGCL,igFam:()=>{IGF.cd=0;},rigiCross:()=>{RIGI.cd=0;},mosq:()=>mosqStart(2.3),PRIS,TOX,TDR,SQX,MOSQ,BEETLE:BTL,beetle:k=>beetleStart(k||"bb"),EYEM,eyeMon:(d)=>eyeMonPlace(d||300),DADB,dadBeetle:(d)=>dadBeetlePlace(d||450),DSTK,dadStacks:()=>DSTK.forEach((s,j)=>{s.n=5+j*3;}),BIGF,bigfoot:()=>bigfootStart(),BAYM,seaMon:b=>seaMonStart(b),SFB,HMQ,HYI,beetleCrush:p=>beetleCrush(p),TNK,tankerSmash:()=>tnkStart(),CRIT,MQ,GULL,CLF,LOGT,CROWS,BIRDS,SKUNK,PENNY,SFX,SNAP,BRH,BK,TFL,MILL,AIR,tml:()=>tubeMilTick.S,chop:()=>chopTick.S,ooze:()=>oozeSplash(),GGQ,DUCK,DEB,CQ,FQ,CRACKS,fqArm,frame:()=>frame(true),Terrain,hills,VS,VE,VI,rst:u=>resetVehicle(VS,hero.M.dyn,u),dyn:()=>hero.M.dyn,vc,vcp,edgeAt,wallAt,G,PL,ents,keys,wx,wrecks,LT,ANN,struck,boltTo,intro:()=>INTRO,Z,NS,zoneOf,startDrive,startDive,EYES:()=>EYES,OILB,OILX,TRAF,BURN,QK,CABLE,H,SEG,P,scene,camera,THREE,kS,XW,
   jumpTo:k=>jumpTo(JUMPS[k]?JUMPS[k][0]:k),JUMPS,
   goto:i=>{i=wrapI(i);PL.idx=i;PL.x=P[i].x-Nn[i].x*3;PL.z=P[i].z-Nn[i].z*3;PL.h=G.camH=yaw(i);PL.vx=Math.sin(PL.h)*30;PL.vz=Math.cos(PL.h)*30;resetVehicle(VS,hero.M.dyn,30);ents.find(e=>e.player).s=i*SEG;first=true;},
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
