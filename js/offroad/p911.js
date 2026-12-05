@@ -1,7 +1,7 @@
 // Porsche 911 Carrera RS 2.7 (1973), built from the owner's photos (preview stage). One lofted skin: torpedo front wings with the bonnet
 // lying between them, the unbroken fastback roof and the swelling rear haunches; ducktail, side script and tail lettering added on top.
 import * as THREE from 'three';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, sidewallText, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .318, ZF = 1.22, ZR = -1.05, RA = .383, NOSE = 2.05, TAIL = -1.98;
 
@@ -81,7 +81,6 @@ function wheel(M, K, accent, half) {
   lathe([[.064, x0 - .02], [.056, x0 - .012], [.04, x0 - .012], [.036, x0 + .006], [.026, x0 + .014], [.001, x0 + .016]], polished);
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + PI / 5; K.cyl(.0095, .0095, .016, M.black, x0 - .008, Math.cos(a) * .05, Math.sin(a) * .05, 'x', 12, g); }
   K.add(new THREE.CircleGeometry(.158, 48), M.dark, x0 - .06, 0, 0, g).rotation.y = PI / 2; K.torus(.105, .018, M.iron, x0 - .056, 0, 0, 'x', g);
-  sidewallText(K, g, .232, .282, half * 1.065, [['PIRELLI  CINTURATO', 0], [half > .1 ? '215/60 VR 15' : '185/70 VR 15', 180]], 'rgba(130,127,120,.7)', .36);
   return g;
 }
 

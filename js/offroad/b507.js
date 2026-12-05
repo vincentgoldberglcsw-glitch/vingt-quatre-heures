@@ -1,7 +1,7 @@
 // BMW 507 (1957) with its hardtop on (preview stage). One lofted skin: long low bonnet between raised wings, the dip at the door,
 // the swelling rear haunch and a falling tail; the glass and the side vents are cut from the same surface so they sit flush.
 import * as THREE from 'three';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, sidewallText, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .342, ZF = 1.36, ZR = -1.12, RA = .405, NOSE = 2.17, TAIL = -2.17;
 
@@ -77,7 +77,6 @@ function wheel(M, K, disc) {
   lathe([[.122, .069], [.115, .082], [.106, .086], [.098, .083], [.088, .092], [.068, .106], [.045, .115], [.02, .119], [.001, .12]], M.chrome);
   for (let i = 0; i < 4; i++) { const s = K.torus(.155, .0105, M.dark, .0765, 0, 0, 'x', g, 24, .85); s.rotation.x = i / 4 * PI * 2; s.scale.x = .3; s.position.x = .0765; }
   K.add(new THREE.CircleGeometry(.035, 36), roundel(), .1213, 0, 0, g).rotation.y = PI / 2;
-  sidewallText(K, g, .246, .3, .0985, [['CONTINENTAL', 0], ['6.00 H 16', 180]], 'rgba(130,127,120,.7)', .36);
   return g;
 }
 

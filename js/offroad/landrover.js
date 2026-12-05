@@ -1,10 +1,10 @@
 // Land Rover Series I, 80 inch (1950): bronze green panels, canvas tilt, spare on the bonnet, lamps behind the mesh, galvanised cappings and bumper.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, sidewallText, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
 
 const TR = .39, WX = .645, ZF = 1.016, ZR = -1.016;
 
-function wheel(M, K, green) {
+export function wheel(M, K, green) {
   const g = new THREE.Group();
   const T = tyreParts([[-.062, .215], [-.088, .25], [-.098, .3], [-.087, .342], [-.068, .365], [-.03, .37], [.03, .37], [.068, .365], [.087, .342], [.098, .3], [.088, .25], [.062, .215]]);
   K.add(T.carcass, M.rubber, 0, 0, 0, g);
@@ -27,7 +27,6 @@ function wheel(M, K, green) {
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + .93; K.cyl(.012, .012, .024, M.iron, .062, Math.cos(a) * .105, Math.sin(a) * .105, 'x', 6, g); K.cyl(.017, .017, .005, green, .052, Math.cos(a) * .105, Math.sin(a) * .105, 'x', 16, g); }
   lathe([[.07, .042], [.066, .085], [.05, .1], [.02, .108], [.001, .11]], green);
   K.torus(.068, .005, M.iron, .052, 0, 0, 'x', g);
-  sidewallText(K, g, .245, .345, .104, [['DUNLOP  TRAKGRIP', 0], ['6.00 — 16', 180]], 'rgba(120,116,106,.7)', .36);
   return g;
 }
 

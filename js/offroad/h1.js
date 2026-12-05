@@ -1,6 +1,6 @@
 // Hummer H1 wagon, lifted: pale sand-silver metallic, black brush guard and roof frame with light bars, mud tyres on black bead-ring wheels.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, sidewallText, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
 
 const TR = .535, WX = .985, ZF = 1.62, ZR = -1.68;
 
@@ -38,7 +38,6 @@ function wheel(M, K) {
   lathe([[.112, .02], [.108, .092], [.092, .1], [.07, .1], [.064, .135], [.045, .148], [.001, .15]], gloss);
   for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * PI * 2; K.cyl(.012, .012, .024, M.chrome, .106, Math.cos(a) * .088, Math.sin(a) * .088, 'x', 6, g); }
   K.torus(.048, .004, machined, .148, 0, 0, 'x', g);
-  sidewallText(K, g, .34, .43, .193, [['NITRO GRAPPLER', 0], ['40 × 13.50 R20', 180]], 'rgba(135,132,125,.8)', .42);
   return g;
 }
 
