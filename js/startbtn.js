@@ -1,9 +1,9 @@
 // owner 2026-12-04: a push-to-start button for the start screens, modelled on the switch panel of the owner's Porsche 917
-// cockpit photos: black crackle-painted panel, a toggle switch, white label plates, a round black push button, a red tag.
+// cockpit photos: black crackle-painted panel, white label plates, and (owner 2026-12-05) one big red enamel push button in a chrome collar.
 // The button and the "Enter to start" line both send an ordinary Enter press, so the game does exactly what the key does.
 (() => {
   const enter = () => { for (const t of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(t, { code: 'Enter', key: 'Enter', bubbles: true })); };
-  const W = 272, H = 84, S = 2, BX = 126, BY = 42;   // panel size and the push button's centre
+  const W = 228, H = 98, S = 2, BX = 54, BY = 49;   // panel size and the push button's centre
   let sd = 917; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; const g = c.getContext('2d'); g.scale(S, S); return [c, g]; };
   const disc = (g, x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -23,46 +23,54 @@
     for (let i = 0; i < 26; i++) { const x = rnd() * W, y = rnd() * H, a = rnd() * 6.3, l = 3 + rnd() * 14; g.strokeStyle = 'rgba(200,196,186,' + (.06 + rnd() * .12).toFixed(2) + ')'; g.lineWidth = .4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
     g.restore(); g.strokeStyle = 'rgba(210,208,200,.38)'; g.lineWidth = 1; g.beginPath(); g.roundRect(1.5, 1.5, W - 3, H - 3, 5); g.stroke();
     for (const x of [9, W - 9]) for (const y of [9, H - 9]) screw(g, x, y);
-    // the toggle switch: hex nut, threaded bush, and a bat lever thrown up, with its label
-    const tx = 46, ty = 38; shadow(g, 1); g.fillStyle = chrome(g, tx, ty, 13); g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * 1.047 + .3; g[k ? 'lineTo' : 'moveTo'](tx + Math.cos(a) * 12.5, ty + Math.sin(a) * 12.5); } g.closePath(); g.fill(); shadow(g, 0);
-    disc(g, tx, ty, 8.5, '#3b3c3e'); disc(g, tx, ty, 7.4, chrome(g, tx, ty, -7.4)); disc(g, tx, ty, 4.6, '#141414');
-    shadow(g, 1); g.fillStyle = grad(g, tx - 5, 0, tx + 6, 0, ['#6c6e70', '#f6f5ee', '#a5a6a3', '#4d4f52']); g.beginPath(); g.moveTo(tx - 2.6, ty); g.lineTo(tx - 4.6, ty - 21); g.quadraticCurveTo(tx - 1, ty - 28, tx + 3.6, ty - 22); g.lineTo(tx + 2.8, ty); g.closePath(); g.fill(); shadow(g, 0);
-    plate(g, tx, 66, 46, 12, 'ZÜNDUNG', 8.5, -.025);
     // the seat of the push button: a drilled recess and a knurled chrome collar
-    disc(g, BX, BY, 31, 'rgba(0,0,0,.55)'); shadow(g, 1); disc(g, BX, BY, 28, chrome(g, BX, BY, 28)); shadow(g, 0);
-    for (let k = 0; k < 80; k++) { const a = k / 80 * 6.2832; g.strokeStyle = k % 2 ? 'rgba(20,20,22,.55)' : 'rgba(255,255,255,.4)'; g.lineWidth = .8; g.beginPath(); g.moveTo(BX + Math.cos(a) * 24.5, BY + Math.sin(a) * 24.5); g.lineTo(BX + Math.cos(a) * 28, BY + Math.sin(a) * 28); g.stroke(); }
-    disc(g, BX, BY, 23.5, chrome(g, BX, BY, -23.5)); disc(g, BX, BY, 21, '#030303');
-    plate(g, 197, 34, 68, 25, 'START', 18, .014); plate(g, 197, 62, 46, 11, 'ENTER', 8.5, -.018);
-    // the red pull tag on its eye
-    g.strokeStyle = '#b9bab6'; g.lineWidth = 1.6; g.beginPath(); g.arc(247, 23, 4.5, 0, 7); g.stroke(); disc(g, 247, 18, 3.2, chrome(g, 247, 18, 3.2));
-    g.save(); g.translate(247, 28); g.rotate(-.07); shadow(g, 1); g.fillStyle = grad(g, -7, 0, 7, 0, ['#d63a2c', '#b01f16', '#7e130e']); g.beginPath(); g.roundRect(-7, -2, 14, 38, 2.5); g.fill(); shadow(g, 0); disc(g, 0, 2.5, 2, '#1a0504');
-    g.fillStyle = '#f1e9da'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 7px Arial'; g.translate(0, 20); g.rotate(-1.5708); g.fillText('NOT AUS', 0, .5); g.restore();
+    disc(g, BX, BY, 41, 'rgba(0,0,0,.6)'); shadow(g, 1); disc(g, BX, BY, 38, chrome(g, BX, BY, 38)); shadow(g, 0);
+    for (let k = 0; k < 110; k++) { const a = k / 110 * 6.2832; g.strokeStyle = k % 2 ? 'rgba(20,20,22,.55)' : 'rgba(255,255,255,.4)'; g.lineWidth = .8; g.beginPath(); g.moveTo(BX + Math.cos(a) * 33.5, BY + Math.sin(a) * 33.5); g.lineTo(BX + Math.cos(a) * 38, BY + Math.sin(a) * 38); g.stroke(); }
+    disc(g, BX, BY, 32.5, chrome(g, BX, BY, -32.5)); disc(g, BX, BY, 29.5, '#030303');
+    plate(g, 158, 39, 104, 30, 'START', 22, .012); plate(g, 158, 71, 78, 13, 'ENTER  ↵', 9.5, -.015);
     return c; }
-  // the cap: black, slightly domed, polished by fifty years of thumbs
-  function cap() { const R = 20, [c, g] = canvas(R * 2, R * 2); const q = g.createRadialGradient(R - 6, R - 8, 1, R, R, R);
-    for (const [p, col] of [[0, '#77777a'], [.22, '#3a3a3d'], [.62, '#151517'], [.9, '#060607'], [1, '#2c2c2f']]) q.addColorStop(p, col); disc(g, R, R, R - .5, q);
-    for (let i = 0; i < 260; i++) { const a = rnd() * 6.3, r = Math.sqrt(rnd()) * (R - 2); g.fillStyle = rnd() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.3)'; g.fillRect(R + Math.cos(a) * r, R + Math.sin(a) * r, .8, .8); }
-    g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; g.beginPath(); g.arc(R, R, 13.5, 0, 7); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 1.3; g.lineCap = 'round'; g.beginPath(); g.arc(R, R, 17.5, 3.5, 4.6); g.stroke(); return c; }
+  // the cap: glossy red enamel, slightly domed, a window's reflection across the top and the enamel worn thin at the rim
+  function cap() { const R = 28, [c, g] = canvas(R * 2, R * 2); const q = g.createRadialGradient(R - 8, R - 10, 1, R, R, R);
+    for (const [p, col] of [[0, '#ff9a80'], [.16, '#e8432c'], [.55, '#b81d12'], [.86, '#6e0c07'], [1, '#3a0503']]) q.addColorStop(p, col); disc(g, R, R, R - .5, q);
+    for (let i = 0; i < 360; i++) { const a = rnd() * 6.3, r = Math.sqrt(rnd()) * (R - 2); g.fillStyle = rnd() < .5 ? 'rgba(255,220,200,.06)' : 'rgba(40,0,0,.22)'; g.fillRect(R + Math.cos(a) * r, R + Math.sin(a) * r, .8, .8); }
+    g.strokeStyle = 'rgba(60,0,0,.5)'; g.lineWidth = 1; g.beginPath(); g.arc(R, R, 20, 0, 7); g.stroke();
+    g.save(); g.beginPath(); g.ellipse(R - 2, R - 11, 15, 8, -.25, 0, 7); g.clip(); g.fillStyle = grad(g, 0, R - 19, 0, R - 4, ['rgba(255,255,255,.55)', 'rgba(255,255,255,0)']); g.fillRect(0, 0, R * 2, R * 2); g.restore();
+    g.strokeStyle = 'rgba(255,235,220,.5)'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.arc(R, R, 25, 3.4, 4.7); g.stroke(); return c; }
 
   const css = document.createElement('style');
-  css.textContent = `.sbtn{display:block;position:relative;width:${W}px;height:${H}px;margin:10px 0 2px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
-  .sbtn canvas{position:absolute;display:block}.sbtn .pn{left:0;top:0;width:${W}px;height:${H}px}.sbtn .cp{left:${BX - 20}px;top:${BY - 20}px;width:40px;height:40px;transition:transform .06s;filter:drop-shadow(1px 3px 2px rgba(0,0,0,.8))}
-  .sbtn:hover .cp{filter:drop-shadow(1px 3px 2px rgba(0,0,0,.8)) brightness(1.3)}.sbtn:active .cp,.sbtn.dn .cp{transform:translateY(1.5px) scale(.94);filter:none}.sbtn:focus-visible{outline:2px solid #e9a13a}
-  #title .go,#res .go,#trkH{cursor:pointer}#title .go:hover,#res .go:hover,#trkH:hover{filter:brightness(1.3)}
-  #title .go{margin-top:12px}#sbHome{display:none}#title.home #sbHome{display:block}#title:not(.home) #sbHome,#title.home #sbTitle{display:none}
+  css.textContent = `.sbtn{display:block;position:relative;width:${W}px;height:${H}px;margin:12px 0 4px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+  .sbtn canvas,.sbtn .ins{position:absolute;display:block}.sbtn .pn{left:0;top:0;width:${W}px;height:${H}px}
+  .sbtn .cp,.sbtn .ins{left:${BX - 28}px;top:${BY - 28}px;width:56px;height:56px;border-radius:50%;transition:transform .07s,filter .2s,opacity .07s}
+  .sbtn .cp{filter:drop-shadow(1px 4px 3px rgba(0,0,0,.85))}.sbtn .ins{pointer-events:none;opacity:0;box-shadow:inset 0 5px 9px rgba(0,0,0,.75),inset 0 0 0 2px rgba(20,0,0,.45)}
+  .sbtn:hover .cp{filter:drop-shadow(1px 4px 3px rgba(0,0,0,.85)) drop-shadow(0 0 9px rgba(255,74,40,.7)) brightness(1.08)}
+  .sbtn:active .cp,.sbtn.dn .cp,.sbtn:active .ins,.sbtn.dn .ins{transform:translateY(3px) scale(.95)}.sbtn:active .cp,.sbtn.dn .cp{filter:brightness(.7)}.sbtn:active .ins,.sbtn.dn .ins{opacity:1}
+  .sbtn:focus-visible{outline:2px solid #e9a13a}
+  #res .go,#trkH{cursor:pointer}#res .go:hover,#trkH:hover{filter:brightness(1.3)}
+  #title .go{display:none}#sbHome{display:none}#title.home #sbHome{display:block}#title:not(.home) #sbHome,#title.home #sbTitle{display:none}
+  #title #teaserBtn{background:none;border:0;padding:4px 0;font-size:10px;opacity:.55}#title #teaserBtn:hover{opacity:1;color:#efe9d6;text-decoration:underline}
   #res .sbtn{margin-top:8px}
   #title:not(.lm):not(.home) #sbTitle,#title.home #sbHome{position:fixed;right:3vw;bottom:11vh;margin:0}
-  @media (max-height:820px){.sbtn{zoom:.82;margin-top:6px}}
+  @media (max-height:820px){.sbtn{zoom:.86;margin-top:8px}}
   @media (max-height:520px){.sbtn{zoom:.72}}`;
   document.head.appendChild(css);
 
+  // a short mechanical clack as the button bottoms out
+  let ac = null;
+  function clack() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const t = ac.currentTime + .01, out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination);
+    const n = ac.createBuffer(1, ac.sampleRate * .04, ac.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 7);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = n; f.type = 'bandpass'; f.frequency.value = 2300; f.Q.value = 1.4; s.connect(f); f.connect(out); s.start(t);
+    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(65, t + .06); g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .08); o.connect(g); g.connect(out); o.start(t); o.stop(t + .1); } catch (e) {} }
+
+  const btns = [];
   function add(after, id, label, line) { if (!after) return; sd = 917; const b = document.createElement('button'); b.type = 'button'; b.className = 'sbtn'; b.id = id; b.tabIndex = -1; b.setAttribute('aria-label', label);
-    const p = panel(), k = cap(); p.className = 'pn'; k.className = 'cp'; b.append(p, k); after.after(b);
-    const press = () => { b.blur(); b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 120); enter(); };   // blurred first, so a later Enter key cannot press it a second time
+    const p = panel(), k = cap(), ins = document.createElement('i'); p.className = 'pn'; k.className = 'cp'; ins.className = 'ins'; b.append(p, k, ins); after.after(b); btns.push(b);
+    // pressed in first, with its clack, then the start: an ordinary Enter press. Blurred, so a later Enter key cannot press it again
+    const press = () => { if (b.busy) return; b.busy = 1; b.blur(); b.classList.add('dn'); clack(); setTimeout(() => { b.classList.remove('dn'); b.busy = 0; enter(); }, 160); };
     b.addEventListener('click', press); if (line) line.addEventListener('click', press); }
   const go = document.querySelector('#title .go'), rgo = document.querySelector('#res .go');
   add(go, 'sbTitle', 'Start', go);
   add(document.getElementById('trk'), 'sbHome', 'Confirm', document.getElementById('trkH'));
   add(rgo, 'sbRes', 'Start again', rgo);
+  // the real Enter key presses the button on screen too
+  addEventListener('keydown', e => { if (e.code !== 'Enter' || !e.isTrusted || e.repeat) return; for (const b of btns) if (b.offsetParent) { b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 160); } }, true);
 })();
