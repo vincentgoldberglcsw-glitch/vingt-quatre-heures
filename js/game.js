@@ -139,7 +139,11 @@ const LEN=curve.getLength(), NS=Math.floor(LEN/2), SEG=LEN/NS;
 const BK=new Float32Array(NS+1),bkY=(i,o)=>{const b=BK[i];if(!b)return 0;const s=b>0?1:-1,q=s>0?Math.max(-7,Math.min(11,o)):Math.min(7,Math.max(-11,o));const v=(q+7*s)*b;return DRIVE?v:v*clamp((22-o*s)/9.5,0,1);};   // banked curves: BK is the rise per metre across the road (+ raises the left-hand side). The road tilts up from its low edge (7 m out on the inside of the bend), so nothing sinks below the ground; anything built along it tilts too, out to 11 m   /* Le Mans: past 12.5 m out the raised verge runs down a grass bank to the fields, level again at 22 m */
 const P=[],T=[],Nn=[];
 for(let i=0;i<=NS;i++){const u=(i%NS)/NS;const p=curve.getPointAt(u),t=curve.getTangentAt(u);P.push(p);T.push(t);Nn.push(new THREE.Vector3(t.z,0,-t.x));}
+// Le Mans: the road climbs the pit straight to the tyre footbridge (LMBR) on the crest of a 17 m hill and drops away fast after it. The straight runs along +x there, so a point at x lies beside road index x/SEG; the land is level with the road out to 55 m and runs down to the fields by 200 m
+const LMBR=345,LMH=17,lmH=i=>LMH*sst(i,185,LMBR)*(1-sst(i,LMBR+7,495)),lmLand=(x,z)=>x<340||x>1100||Math.abs(z)>200?0:lmH(x/SEG)*(1-sst(Math.abs(z),55,200));
+if(!DRIVE)for(let i=0;i<=NS;i++)P[i].y=lmH(i%NS);
 const yaw=i=>Math.atan2(T[i].x,T[i].z);
+const lmPitch=i=>Math.atan((P[wrapI(i+1)].y-P[wrapI(i-1)].y)/(2*SEG));   // the road's climb at point i (+ uphill)
 const off=(i,o,y=0,out=new THREE.Vector3())=>out.set(P[i].x+Nn[i].x*o,y+P[i].y+bkY(i,o),P[i].z+Nn[i].z*o);   // y is height above the road at that point
 const IGCL={h:[],c:[]};   // houses and parked cars the iguanas can climb on (iguMoreTick)
 const PKP=[];let PKG=null,PKS=null;   // pieces knocked off in parked-car hits (bumpers, panels, hubcaps, mirrors, trim): they fly, tumble, bounce and lie in the street for a while
@@ -190,6 +194,7 @@ const LKR={im:null,p:[],fly:[]},LAKE={g:null,wy:0,col:new THREE.Color(0x35401e)}
 const BRH=[];   // the suspension spans (where the hanging cables are) and the height of the main cable along them, for the quakes' snapping cables
 // Free drive only: H is the height of the road at each point (Wilma Chan's overpass, the freeway viaducts, the climbs onto the bridges, Hyde Street, the Marin headlands, Shane Drive), XW is extra half-width (avenues, freeways, the toll plaza).
 const XW=new Float32Array(NS+1),H=new Float32Array(NS+1);
+if(!DRIVE)for(let i=0;i<=NS;i++)H[i]=P[i].y;   // Le Mans: the car's physics, wrecks and resets read the road height from H, as in free drive
 if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SEG),z=Z,xwT=new Float32Array(NS),WL=Math.min(z.tu0-z.wilma,m(464));
   for(let i=0;i<NS;i++){const c=zoneArr[i];xwT[i]=c===1?2.2:c===3?(i<z.tu0?1.4:2.4):c===4?1.8:c===5?1.2:c===8?.6:0;if((i>z.tu0-m(220)&&i<z.tu1+m(220))||(i>z.wt1-m(220)&&i<z.wt0+m(220)))xwT[i]=0;}
   for(let i=0;i<NS;i++){let s=0;for(let j=-25;j<=25;j++)s+=xwT[wrapI(i+j)];XW[i]=s/51+4.6*bump(i,z.toll+m(70),z.toll+m(120),z.toll+m(240),z.toll+m(290))+1.3*bump(i,z.detour+m(170),z.detour+m(260),z.toll+m(110),z.toll+m(170))+2.4*bump(i,z.hyde-m(20),z.hyde+m(40),z.marina-m(70),z.marina-m(10));   /* the approach to the toll plaza is a little wider, with lane lines */
@@ -274,7 +279,7 @@ const ARMS=DRIVE?null:(()=>{const OF=9.7,want=new Uint8Array(NS*2),put=(i0,i1,sd
   let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[wrapI(i-1)]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;put(i-14,i+58,-Math.sign(kS[i]));}}
   let run=0,nr=0;for(let i=250;i<NS-14;i++){run=Math.abs(kS[i])<.0012?run+1:0;if(run===140){run=0;if(nr++%2===0){put(i-100,i-40,1);put(i-100,i-40,-1);}}}
   const sec=[],map=new Int32Array(NS*2).fill(-1);
-  for(const sd of[-1,1])for(let i=250;i<NS-14;i+=2){const q=sd>0?1:0;if(!want[i*2+q]||!want[(i+1)*2+q])continue;const A=off(i,sd*OF,0),B=off(i+2,sd*OF,0);sec.push({i,sd,A,yw:Math.atan2(B.x-A.x,B.z-A.z),L:A.distanceTo(B),m:null,dmg:0});map[i*2+q]=map[(i+1)*2+q]=sec.length-1;}
+  for(const sd of[-1,1])for(let i=250;i<NS-14;i+=2){const q=sd>0?1:0;if(!want[i*2+q]||!want[(i+1)*2+q])continue;const A=off(i,sd*OF,0),B=off(i+2,sd*OF,0);sec.push({i,sd,A,pt:-Math.asin((B.y-A.y)/A.distanceTo(B)),yw:Math.atan2(B.x-A.x,B.z-A.z),L:A.distanceTo(B),m:null,dmg:0});map[i*2+q]=map[(i+1)*2+q]=sec.length-1;}
   return{sec,map,OF};})();
 if(!DRIVE)for(const o of [-9.7,9.7]){const q=o>0?1:0,rs=[];let a=0;for(let i=0;i<NS;i++)if(ARMS.map[i*2+q]>=0){if(i>a)rs.push([a,i]);while(i<NS&&ARMS.map[i*2+q]>=0)i++;a=i;}  rs.push([a,NS]);
   const RS=o>0?rs:rs.flatMap(([i0,i1])=>[[i0,Math.min(i1,PIT0)],[Math.max(i0,PIT1),i1]]).filter(([i0,i1])=>i1>i0);   /* no rail in front of the pit wall */
@@ -290,6 +295,8 @@ if(!DRIVE&&LMBANK.length){const gt=grassTex.clone();gt.repeat.set(1,1);gt.needsU
   for(const c of LMBANK){const a=Math.max(0,c.a-12),b=Math.min(NS,c.b+12),sd=Math.sign(BK[wrapI((c.a+c.b)>>1)])||1;ribbon(sd*9.55,sd*12.5,.004,.004,gm,8,a,b).receiveShadow=true;ribbon(sd*12.5,sd*22,.004,.004,gm,8,a,b).receiveShadow=true;}}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),groundMat);
 ground.rotation.x=-Math.PI/2;ground.position.set(170,0,220);ground.receiveShadow=true;scene.add(ground);
+if(!DRIVE){const ax=(a,b,lo,hi,st)=>{const v=[a];for(let q=lo;q<=hi;q+=st)v.push(q);v.push(b);return v;},xs=ax(-3330,3670,336,1104,6),zs=ax(-3280,3720,-208,208,8),g=new THREE.PlaneGeometry(1,1,xs.length-1,zs.length-1),p=g.attributes.position,uv=g.attributes.uv;
+  let k=0;for(const z of zs)for(const x of xs){const h=lmLand(x,z);p.setXYZ(k,x-170,220-z,h-Math.min(h,.004));uv.setXY(k++,(x-170)/7000+.5,.5-(z-220)/7000);}g.computeVertexNormals();ground.geometry.dispose();ground.geometry=g;}
 const START_I=DRIVE?Z.start:120,S0=START_I*SEG;
 if(!DRIVE){const chk=canvas(256,32,(g,w,h)=>{for(let x=0;x<32;x++)for(let y=0;y<4;y++){g.fillStyle=(x+y)%2?'#e8e2d0':'#1b1b1b';g.fillRect(x*8,y*8,8,8);}});
  const m=new THREE.Mesh(new THREE.PlaneGeometry(13.2,1.2),std({map:chk,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.set(-Math.PI/2,0,yaw(START_I));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,yaw(START_I),0);m.position.copy(P[START_I]).setY(.025);scene.add(m);}
@@ -302,6 +309,7 @@ for(let i=0;i<NS;i++){const k=gk(Math.floor(P[i].x/GC),Math.floor(P[i].z/GC));le
 function nearIdx(x,z,r,fn){const c0=Math.floor((x-r)/GC),c1=Math.floor((x+r)/GC),d0=Math.floor((z-r)/GC),d1=Math.floor((z+r)/GC);for(let cx=c0;cx<=c1;cx++)for(let cz=d0;cz<=d1;cz++){const a=GRID.get(gk(cx,cz));if(a)for(const i of a)if(fn(i)===false)return false;}return true;}
 const farFromRoad=(x,z,min)=>nearIdx(x,z,min,i=>((P[i].x-x)**2+(P[i].z-z)**2<min*min)?false:undefined);
 let groundAt=()=>0,groundNear=(x,z)=>groundAt(x,z);const LANDM=[],CULL=[];   /* CULL: scenery tiles drawn only within a few km of the camera */   // free drive: height of the land at a point (it rises with the road on real hills); the land materials, for snow
+if(!DRIVE)groundAt=lmLand;
 // Merge static scenery: every plain mesh is baked into world space and grouped by material and by a 350 m square, so a huge world costs few draw calls.
 function bakeStatic(objs,keep){const buckets=new Map(),rm=[],skip=o=>{for(let p=o;p;p=p.parent)if(keep.has(p))return true;return false;};
   for(const o of objs){if(keep.has(o))continue;o.updateMatrixWorld(true);
@@ -346,13 +354,13 @@ const barkTex=canvas(64,256,(g,w,h)=>{g.fillStyle='#4a3b2e';g.fillRect(0,0,w,h);
 const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.2,.36,1,8),std({map:barkTex,roughness:1}),NT);
 const boughs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.13,1,5),std({map:barkTex,roughness:1}),NT*3);
 leaves.castShadow=cores.castShadow=trunks.castShadow=true;leaves.receiveShadow=true;
-treePos.forEach(([x,z],i)=>{const hsl=[rr(.2,.29),rr(.24,.4),rr(.19,.28)];const pop=rnd()<.55;
+treePos.forEach(([x,z],i)=>{const hsl=[rr(.2,.29),rr(.24,.4),rr(.19,.28)];const pop=rnd()<.55,gy=DRIVE?0:lmLand(x,z);
   const H=pop?rr(17,26):rr(10,16),W=pop?rr(1.6,2.3):rr(3.4,5.4),th=pop?3.2:H*.36,cy=pop?(th+H)/2:th+(H-th)*.5,ry=pop?(H-th)/2:(H-th)*.55;
-  TREEH[i]=H;M4.compose(V.set(x,(th+1.5)/2,z),Q.identity(),S.set(pop?1:1.3,th+1.5,pop?1:1.3));trunks.setMatrixAt(i,M4);
-  for(let b=0;b<3;b++){E.set(rr(.5,1.1),rr(0,6.3),0,'YXZ');Q.setFromEuler(E);const L=pop?2:W*.9;V.set(0,L/2,0).applyQuaternion(Q).add(S.set(x,th+b*.9,z));M4.compose(V,Q,S.set(1,L,1));boughs.setMatrixAt(i*3+b,M4);}
-  for(let b=0;b<2;b++){M4.compose(V.set(x+rr(-.4,.4),cy+(b?ry*.35:-ry*.25),z+rr(-.4,.4)),Q.setFromAxisAngle(YAX,rr(0,6)),S.set(W*(b?.36:.48),ry*(b?.45:.55),W*(b?.36:.48)));cores.setMatrixAt(i*2+b,M4);cores.setColorAt(i*2+b,C.setHSL(hsl[0],hsl[1],hsl[2]*.16));}
+  TREEH[i]=H;M4.compose(V.set(x,gy+(th+1.5)/2,z),Q.identity(),S.set(pop?1:1.3,th+1.5,pop?1:1.3));trunks.setMatrixAt(i,M4);
+  for(let b=0;b<3;b++){E.set(rr(.5,1.1),rr(0,6.3),0,'YXZ');Q.setFromEuler(E);const L=pop?2:W*.9;V.set(0,L/2,0).applyQuaternion(Q).add(S.set(x,gy+th+b*.9,z));M4.compose(V,Q,S.set(1,L,1));boughs.setMatrixAt(i*3+b,M4);}
+  for(let b=0;b<2;b++){M4.compose(V.set(x+rr(-.4,.4),gy+cy+(b?ry*.35:-ry*.25),z+rr(-.4,.4)),Q.setFromAxisAngle(YAX,rr(0,6)),S.set(W*(b?.36:.48),ry*(b?.45:.55),W*(b?.36:.48)));cores.setMatrixAt(i*2+b,M4);cores.setColorAt(i*2+b,C.setHSL(hsl[0],hsl[1],hsl[2]*.16));}
   for(let c=0;c<CARDS;c++){const a=rr(0,6.283),yy=rr(-.85,1),rad=Math.sqrt(1-yy*yy*.8)*rr(.35,1.02);
-    V.set(x+Math.cos(a)*rad*W,cy+yy*ry,z+Math.sin(a)*rad*W);E.set(rr(-.9,.9),rr(0,6.283),rr(-.6,.6));Q.setFromEuler(E);
+    V.set(x+Math.cos(a)*rad*W,gy+cy+yy*ry,z+Math.sin(a)*rad*W);E.set(rr(-.9,.9),rr(0,6.283),rr(-.6,.6));Q.setFromEuler(E);
     const sc=pop?rr(2.8,4):rr(3.8,5.8);M4.compose(V,Q,S.set(sc,sc,1));leaves.setMatrixAt(i*CARDS+c,M4);
     leaves.setColorAt(i*CARDS+c,C.setHSL(hsl[0]+rr(-.025,.025),hsl[1]*(pop?.85:1),hsl[2]*(.72+(yy+1)*.3)*(pop?.8:1)+rr(-.03,.03)));}});
 scene.add(leaves,cores,trunks,boughs);
@@ -396,7 +404,7 @@ if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.Doub
  for(const sd of[-1,1])for(const[i0,i1]of(sd<0?[[0,PIT0],[PIT1,NS]]:[[0,NS]])){ribbon(sd*10.9,sd*10.9,0,2.2,a,16,i0,i1);ribbon(sd*12.3,sd*12.3,0,2.35,b,13.3,i0,i1);}
  // 2026-11-23: the people bunch up where the action is: the start straight, round the tyre footbridge and at the real corners (a thin scatter elsewhere)
  const e=mk(61,.55),cl=(sd,i0,i1)=>{i0=Math.max(0,i0|0);i1=Math.min(NS,i1|0);if(i1-i0>4){ribbon(sd*11.6,sd*11.6,0,2.3,e,14.6,i0,i1);LMCL.push([sd,i0,i1]);}};
- cl(-1,20,PIT0);cl(-1,PIT1,232);cl(1,20,GS0-2);cl(-1,196,236);cl(1,196,236);
+ cl(-1,20,PIT0);cl(-1,PIT1,232);cl(1,20,GS0-2);cl(-1,232,LMBR+45);cl(1,196,LMBR+45);
  let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[(i-1+NS)%NS]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20)continue;cl(-Math.sign(kS[i]),i-25,i+55);}}
  [16,13.3,17.1,14.2,15.3,12.4].forEach((vs,k)=>k>2&&ribbon(15.5+k*1.5,15.5+k*1.5,.7+k*.6,2.75+k*.6,k%2?c:d,vs,GS0,GS1));}
 
@@ -429,7 +437,7 @@ if(!DRIVE){ // grandstand
     const f=new THREE.Mesh(fg,std({map:FLG[((i-GS0+24)/4|0)%FLG.length],side:THREE.DoubleSide,roughness:.9}));off(i,13.8,12.9,f.position);f.position.addScaledVector(T[i],-1.08);f.rotation.y=yaw(i)+Math.PI/2;f.castShadow=true;scene.add(f);}
 }
 if(!DRIVE){ // the tyre bridge: a footbridge shaped like half a giant racing tyre arching over the road, lettered on both sidewalls
-  const i=215,RA=17.5,RT=2.7,g=new THREE.Group();
+  const i=LMBR,RA=17.5,RT=2.7,g=new THREE.Group();
   const tex=canvas(4096,512,(c,w,h)=>{c.fillStyle='#121212';c.fillRect(0,0,w,h);speck(c,w,h,9000,['rgba(60,60,60,.3)','rgba(0,0,0,.4)'],4);
     // tread blocks on the crown (the top and bottom edges of this strip meet on the outside of the tyre)
     c.fillStyle='#050505';for(let x=0;x<w;x+=44){for(const[y0,y1]of[[0,62],[h-62,h]]){c.save();c.translate(x,(y0+y1)/2);c.rotate(.5);c.fillRect(-5,-44,10,88);c.restore();}}
@@ -493,7 +501,8 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
   const ivy=(par,x,y,z,nx,nz,s,n=4)=>{for(let k=0;k<n;k++){const u=cR(-1,1)*s,v=cR(-1,1)*s*1.3;mk(par,BLOB,pick(IV),x+(nz?u:nx*.1),Math.max(.5,y+v),z+(nx?u:nz*.1),nx?.22:cR(.5,1)*s,cR(.6,1.2)*s,nz?.22:cR(.5,1)*s);}};
   const rubble=(par,x,z,n,sp)=>{for(let k=0;k<n;k++){const r=cR(.15,.55);mk(par,cr()<.75?ROCK:BX,cr()<.8?RK:cr()<.5?WD:BR,x+cR(-sp,sp),r*.4,z+cR(-sp*.5,sp*.5),r*cR(.8,1.6),r,r*cR(.8,1.4),cR(0,3),cR(0,3),cR(0,3));}};
   // a slab of ground: gravel, dirt track, ploughed soil, stubble
-  const slab=(m,x,z,ry,w,d)=>mk(scene,BX,m,x,groundAt(x,z)+.04,z,w,.02,d,0,ry,0);
+  const slab=(m,x,z,ry,w,d)=>{const y0=groundAt(x,z),r=Math.hypot(w,d)/2;if(x+r<340||x-r>1100||Math.abs(z)-r>200)return mk(scene,BX,m,x,y0+.04,z,w,.02,d,0,ry,0);
+    const g=new THREE.PlaneGeometry(w,d,Math.ceil(w/5),Math.ceil(d/5)).rotateX(-Math.PI/2).rotateY(ry),p=g.attributes.position;for(let k=0;k<p.count;k++)p.setY(k,groundAt(x+p.getX(k),z+p.getZ(k))-y0);g.computeVertexNormals();return mk(scene,g,m,x,y0+.07,z,1,1,1);};
   const track=(x0,z0,x1,z1,w=3.2)=>{const L=Math.hypot(x1-x0,z1-z0);slab(DRT,(x0+x1)/2,(z0+z1)/2,Math.atan2(x1-x0,z1-z0),w,L);};
   // a house: walls, roof, windows with surrounds, shutters (some hanging off one hinge or gone), chimneys. ruin 0..1. Front is -z
   const house=(par,o)=>{const{L,D,fl}=o,H=fl*3+.4,rh=o.rh||D*.45,ru=o.ruin||0;mk(par,BX,o.wall,0,H/2,0,L,H,D);
@@ -716,7 +725,7 @@ if(!DRIVE){ // hay bales
   const idx=[];for(let i=0;i<NS;i++)if(Math.sin(i*.034+1)>.5)idx.push(i);
   const bales=new THREE.InstancedMesh(new THREE.BoxGeometry(.56,.5,1.9),std({map:straw,roughness:1}),idx.length*3);bales.castShadow=bales.receiveShadow=true;let k=0;
   BALE={im:bales,at:[],act:[]};
-  for(const i of idx){const sd=Math.sin(i*.01)>0?1:-1;for(const[o,y]of[[9.05,.25],[9.45,.25],[9.25,.75]]){if(y>.5&&rnd()<.4)continue;Q.setFromAxisAngle(YAX,yaw(i)+rr(-.06,.06));M4.compose(off(i,sd*o,y,V),Q,S.set(1,1,1));bales.setMatrixAt(k,M4);const ky=i*2+(sd>0?1:0);(BALE.at[ky]=BALE.at[ky]||[]).push({k,p:V.clone(),q:Q.clone(),g:V.y-y,v:new THREE.Vector3(),w:new THREE.Vector3(),s:1,hit:0});k++;}}
+  for(const i of idx){const sd=Math.sin(i*.01)>0?1:-1;for(const[o,y]of[[9.05,.25],[9.45,.25],[9.25,.75]]){if(y>.5&&rnd()<.4)continue;Q.setFromAxisAngle(YAX,yaw(i)+rr(-.06,.06)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-lmPitch(i)));M4.compose(off(i,sd*o,y,V),Q,S.set(1,1,1));bales.setMatrixAt(k,M4);const ky=i*2+(sd>0?1:0);(BALE.at[ky]=BALE.at[ky]||[]).push({k,p:V.clone(),q:Q.clone(),g:V.y-y,v:new THREE.Vector3(),w:new THREE.Vector3(),s:1,hit:0});k++;}}
   bales.count=k;scene.add(bales);
 }
 if(!DRIVE){ // advertising boards
@@ -725,8 +734,8 @@ if(!DRIVE){ // advertising boards
     g.strokeStyle=sg[2];g.lineWidth=8;g.strokeRect(10,10,w-20,h-20);speck(g,w,h,700,['rgba(90,80,60,.14)'],7);})}));
   const bg=new THREE.BoxGeometry(.1,1.5,10),pg=new THREE.BoxGeometry(.12,3,.12);
   for(let k=0;k<44;k++){const i=(k*NS/44+rr(0,14))|0,sd=k%2?1:-1;if(sd>0&&i>GS0-6&&i<GS1+6)continue;
-    const b=new THREE.Mesh(bg,mats[k%mats.length]);off(i,sd*10.05,2.2,b.position);b.rotation.y=yaw(i)+(sd>0?Math.PI:0);b.castShadow=true;scene.add(b);
-    for(const dz of[-4.5,0,4.5]){const post=new THREE.Mesh(pg,wood);post.position.copy(b.position).addScaledVector(T[i],dz).addScaledVector(Nn[i],sd*.12);post.position.y=1.5;scene.add(post);}}
+    const b=new THREE.Mesh(bg,mats[k%mats.length]);off(i,sd*10.05,2.2,b.position);b.rotation.order='YXZ';b.rotation.y=yaw(i)+(sd>0?Math.PI:0);b.rotation.x=(sd>0?1:-1)*lmPitch(i);b.castShadow=true;scene.add(b);
+    for(const dz of[-4.5,0,4.5]){const post=new THREE.Mesh(pg,wood);post.position.copy(b.position).addScaledVector(T[i],dz).addScaledVector(Nn[i],sd*.12);post.position.y=b.position.y-.7+dz*Math.tan(lmPitch(i));scene.add(post);}}
 }
 
 // owner 2026-12-04: the small trackside signs at Le Mans (the braking boards and a lot of little notices on the verge) can be knocked flying: they spin off, bounce and lie where they fall, and stand up again once you are well away
@@ -779,15 +788,15 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
     (g,w,h)=>{g.fillStyle='#b8261e';g.fillRect(0,0,w,h);g.strokeStyle='#f2ede0';g.lineWidth=8;g.strokeRect(14,14,w-28,h-28);F(g,'FREINEX',w/2,h/2+4,96,'#f2ede0');}];   // brake linings
   const BM=DR.map(fn=>std({roughness:.8,map:canvas(1024,160,(g,w,h)=>{fn(g,w,h);speck(g,w,h,600,['rgba(90,80,60,.14)'],7);})}));
   const wd=wood;let bn=0;
-  const board=(i,o,y,len,ht,face)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.1,ht,len),BM[bn++%BM.length]);off(i,o,y,b.position);b.rotation.y=yaw(i)+(face?Math.PI:0);b.castShadow=true;scene.add(b);return b;};
+  const board=(i,o,y,len,ht,face)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.1,ht,len),BM[bn++%BM.length]);off(i,o,y,b.position);b.rotation.order='YXZ';b.rotation.y=yaw(i)+(face?Math.PI:0);b.rotation.x=(face?1:-1)*lmPitch(i);b.castShadow=true;scene.add(b);return b;};
   // pit straight, opposite the stands: big boards up on legs above the hoarding wall
   const lg=new THREE.BoxGeometry(.16,1,.16);
-  for(let i=26;i<228;i+=15){if(i>PIT0-8&&i<PIT1+8)continue;const b=board(i,-13.4,4.1,12,2.4,0);for(const dz of[-5,5]){const p=new THREE.Mesh(lg,wd);p.position.copy(b.position).addScaledVector(T[i],dz);p.scale.y=5.3;p.position.y=b.position.y-1.45;scene.add(p);}}
+  for(let i=26;i<228;i+=15){if(i>PIT0-8&&i<PIT1+8)continue;const b=board(i,-13.4,4.1,12,2.4,0);for(const dz of[-5,5]){const p=new THREE.Mesh(lg,wd);p.position.copy(b.position).addScaledVector(T[i],dz);p.scale.y=5.3;p.position.y=b.position.y-1.45+dz*Math.tan(lmPitch(i));scene.add(p);}}
   // along the front of the grandstand, under the first row
   for(let i=GS0+3;i<GS1-3;i+=6)board(i,14.15,.65,9,1.1,1);
   // the tyre footbridge: a banner hung under the arch on each face, and a big board either side
-  {const i=215,c=canvas(1024,160,(g,w,h)=>{DR[0](g,w,h);});const ban=new THREE.Mesh(new THREE.PlaneGeometry(15,2.3),std({map:c,side:THREE.DoubleSide,roughness:.85}));ban.position.copy(P[i]);ban.position.y+=10.4;ban.rotation.y=yaw(i);scene.add(ban);
-    for(const[j,sd]of[[207,-1],[207,1],[223,-1],[223,1]])board(j,sd*12.2,2.4,10,2,sd>0);}
+  {const i=LMBR,c=canvas(1024,160,(g,w,h)=>{DR[0](g,w,h);});for(const r of[0,Math.PI]){const ban=new THREE.Mesh(new THREE.PlaneGeometry(15,2.3),std({map:c,roughness:.85}));ban.position.copy(P[i]).addScaledVector(T[i],r?-.03:.03);ban.position.y+=10.4;ban.rotation.y=yaw(i)+r;scene.add(ban);}   // one face each way, so it reads from both sides
+    for(const[j,sd]of[[-8,-1],[-8,1],[8,-1],[8,1]])board(i+j,sd*12.2,2.4,10,2,sd>0);}
   // the corners: low boards on the outside, along the Armco
   let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[wrapI(i-1)]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20)continue;const sd=-Math.sign(kS[i]);
     for(let j=i+4;j<i+48&&j<NS;j+=9)board(j,sd*10.6,.95,8,1.1,sd>0);}}
@@ -869,13 +878,13 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
 const ARM=DRIVE?null:(()=>{const OF=ARMS.OF,pr=[[0,0],[.065,.06],[.065,.11],[0,.155],[.065,.2],[.065,.25],[0,.31]],shp=y0=>{const s=new THREE.Shape();s.moveTo(pr[0][0],pr[0][1]+y0);for(let k=1;k<pr.length;k++)s.lineTo(pr[k][0],pr[k][1]+y0);for(let k=pr.length-1;k>=0;k--)s.lineTo(pr[k][0]+.012,pr[k][1]+y0);return s;},mkG=n=>new THREE.ExtrudeGeometry([shp(.33),shp(.66)],{depth:1,steps:n,bevelEnabled:false});
   const{sec,map}=ARMS;
   const mat=std({color:0xc4c9cd,metalness:.65,roughness:.34,side:THREE.DoubleSide}),im=new THREE.InstancedMesh(mkG(1),mat,Math.max(1,sec.length)),posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.1,1,.14).translate(0,.5,0),std({color:0x8e9296,metalness:.4,roughness:.55}),Math.max(1,sec.length*2));
-  const QZ=new THREE.Quaternion(),ZA=new THREE.Vector3(0,0,1),place=(s,k)=>{Q.setFromAxisAngle(YAX,s.yw);M4.compose(s.A,Q,S.set(s.sd,1,s.L));im.setMatrixAt(k,M4);},
+  const QZ=new THREE.Quaternion(),ZA=new THREE.Vector3(0,0,1),XA=new THREE.Vector3(1,0,0),place=(s,k)=>{Q.setFromAxisAngle(YAX,s.yw).multiply(QZ.setFromAxisAngle(XA,s.pt));M4.compose(s.A,Q,S.set(s.sd,1,s.L));im.setMatrixAt(k,M4);},
     post=(pk,i,sd,yw,tl)=>{Q.setFromAxisAngle(YAX,yw).multiply(QZ.setFromAxisAngle(ZA,-sd*tl));M4.compose(off(i,sd*(OF+.12),0),Q,S.set(1,.97,1));posts.setMatrixAt(pk,M4);};
   let pc=0;sec.forEach((s,k)=>{place(s,k);s.k=k;s.pk=pc;post(pc++,s.i,s.sd,s.yw,0);if(map[(s.i+2)*2+(s.sd>0?1:0)]<0){s.pe=pc;post(pc++,s.i+2,s.sd,s.yw,0);}});
   posts.count=pc;im.count=sec.length;for(const o of[im,posts]){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=o===posts;scene.add(o);}
   const pool=[];for(let n=0;n<10;n++){const g=mkG(16),m=new THREE.Mesh(g,mat);m.visible=false;m.castShadow=true;m.frustumCulled=false;scene.add(m);const b=Float32Array.from(g.attributes.position.array);pool.push({m,b,s:null,at:0});}
   const bend=(s,u0,d,snap)=>{let p=s.m;if(!p){p=pool.find(p=>!p.s)||pool.reduce((a,b)=>a.at<b.at?a:b);if(p.s){place(p.s,p.s.k);p.s.m=null;p.s.dmg=0;p.s.snap=0;}
-      p.s=s;s.m=p;const a=p.m.geometry.attributes.position.array;for(let j=0;j<a.length;j+=3){a[j]=p.b[j];a[j+1]=p.b[j+1];a[j+2]=p.b[j+2]*s.L;}p.m.position.copy(s.A);p.m.rotation.set(0,s.yw,0);p.m.scale.set(s.sd,1,1);p.m.visible=true;M4.makeScale(0,0,0);im.setMatrixAt(s.k,M4);}
+      p.s=s;s.m=p;const a=p.m.geometry.attributes.position.array;for(let j=0;j<a.length;j+=3){a[j]=p.b[j];a[j+1]=p.b[j+1];a[j+2]=p.b[j+2]*s.L;}p.m.position.copy(s.A);p.m.rotation.set(s.pt,s.yw,0,'YXZ');p.m.scale.set(s.sd,1,1);p.m.visible=true;M4.makeScale(0,0,0);im.setMatrixAt(s.k,M4);}
     im.instanceMatrix.needsUpdate=true;p.at=performance.now();const t=p.m.geometry.attributes.position.array,L=s.L;d=Math.min(d,.75-s.dmg);s.dmg+=Math.max(d,0);
     if(d>0)for(let j=0;j<t.length;j+=3){const z=t[j+2],e=Math.exp(-(((z/L-u0)*L/1.4)**2)),n=Math.sin(z*19+t[j+1]*31);t[j]+=d*e*(1+.35*n);t[j+1]=Math.max(.02,t[j+1]-d*e*.2*(.6+.4*n));t[j+2]+=d*e*.06*n;}
     if(snap&&(s.snap||0)<snap){s.snap=snap;const zc=u0*L,a1=snap>1?R(1.05,1.4):R(.45,.85),a2=snap>1?R(.85,1.25):R(.3,.7);for(let j=0;j<t.length;j+=3){const x=t[j],z=t[j+2];if(z<zc){const c=Math.cos(a1),sn=Math.sin(a1);t[j]=x*c+z*sn;t[j+2]=z*c-x*sn;t[j+1]=Math.max(.02,t[j+1]-z*sn*.3);}else{const r=L-z,c=Math.cos(a2),sn=Math.sin(a2);t[j]=x*c+r*sn;t[j+2]=L-(r*c-x*sn);t[j+1]=Math.max(.02,t[j+1]-r*sn*.3);}}}
@@ -4075,7 +4084,7 @@ function setupGrid(){for(const k in SHOWC)SHOWC[k].visible=false;for(const r of[
     if(id==='p'){ents.push({player:true,car:hero,s,lat,v:0,dist:s-S0,name:'S. McQUEEN',num:LIV().num,out:0});at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-(DRIVE?0:GRID_A);G.camH=yaw(PL.idx);PL.vx=PL.vz=0;PL.steer=0;resetVehicle(VS,hero.M.dyn,0);PL.crash=null;PL.auto=null;PL.safe=0;PL.lapN=0;if(hero.body&&hero.M&&hero.body.geometry!==hero.M.geo){hero.body.geometry.dispose();hero.body.geometry=hero.M.geo;}PL.last=PL.best=0;}
     else{const r=(MKEYS===CLASSICS?RIVC:RIV)[id];if(!r.car)r.car=mk(r);r.car.visible=true;if(r.car.body.geometry!==r.car.M.geo){r.car.body.geometry.dispose();r.car.body.geometry=r.car.M.geo;}ents.push({car:r.car,s,lat,v:0,dist:s-S0,skill:.93+id*.01+rnd()*.015,vmax:MODELS[r.model].top*.94,off:rr(-1,1),pass:0,out:0,doom:0,ang:-GRID_A,name:r.name,num:r.num});}});
   G.raceT=0;G.doomT=30;G.stopT=0;G.finT=0;endSkid();placeAll(0);}
-function placeAll(dt){for(const e of ents){if(e.player||e.car.wreck)continue;const i=wrapI(Math.floor(e.s/SEG));at(e.s,e.lat,0,e.car.position);e.car.rotation.set(0,yaw(i)+(e.doom?e.doom*.45:0)+e.ang,DRIVE?0:Math.atan(BK[i]));if(e.v>2)e.ang*=Math.exp(-1.6*dt);
+function placeAll(dt){for(const e of ents){if(e.player||e.car.wreck)continue;const i=wrapI(Math.floor(e.s/SEG));at(e.s,e.lat,0,e.car.position);e.car.rotation.set(DRIVE?0:-lmPitch(i)*Math.cos(e.ang),yaw(i)+(e.doom?e.doom*.45:0)+e.ang,DRIVE?0:Math.atan(BK[i]),DRIVE?'XYZ':'YXZ');if(e.v>2)e.ang*=Math.exp(-1.6*dt);
     for(const w of e.car.wheels)w.rotation.y+=w.userData.dir*e.v*dt/.33;e.car.tail.emissiveIntensity=e.braking?7:1.8;}
   if(!hero.wreck&&!(PL.crash&&PL.crash.dive)){hero.position.x=PL.x;hero.position.z=PL.z;hero.rotation.y=PL.h;}}
 const accelOf=(f,M)=>Math.max(0,13.5*M.acc*(1-f/M.top));
@@ -8958,7 +8967,7 @@ function frame(manual){
   else if(G.state==='finish'&&G.finT<4.4&&!DRIVE){at(S0-15,-(RW-3.4),1.05,camera.position);camera.fov=lerp(camera.fov,34,.2);look.lerp(V.copy(hero.position).setY(.6),first?1:.25);}   // low by the line as the flag falls
   else if(G.cam===0||G.cam===4){ // chase: the camera swings round a little behind the car, so you see it turn in. Mode 4 (raised chase): 9 m back and 3.75 m up, looking down about 14 degrees, the car sitting well up in the frame
     const hi=G.cam===4;let dh=((PL.h-G.camH+Math.PI*3)%(Math.PI*2))-Math.PI;G.camH+=dh*clamp(rdt*4.5,0,1);if(first)G.camH=PL.h;
-    const gy=PL.cy||0,sl=PL.air?0:PL.slope||0,mq=MOSQ.lift?clamp((PL.cy-PL.gy)/12,0,1):0,cd=(hi?9:7.4)+mq*4;camera.position.set(PL.x-Math.sin(G.camH)*cd+jx,(hi?3.75:hero.M.camY||1.75)+gy-sl*7.4+jy+mq*4.5+Math.sin(tm*31)*.008*f/60,PL.z-Math.cos(G.camH)*cd);camera.fov=hi?lerp(58,68,clamp(f/105,0,1)):lerp(56,74,clamp(f/105,0,1));look.set(PL.x+fx*(hi?4:9),(hi?.5:.85)+gy+sl*9-mq*3.5,PL.z+fz*(hi?4:9));
+    const gy=PL.cy||0,sl=(PL.air?0:PL.slope||0)*(DRIVE?1:.2),mq=MOSQ.lift?clamp((PL.cy-PL.gy)/12,0,1):0,cd=(hi?9:7.4)+mq*4;camera.position.set(PL.x-Math.sin(G.camH)*cd+jx,(hi?3.75:hero.M.camY||1.75)+gy-sl*7.4+jy+mq*4.5+Math.sin(tm*31)*.008*f/60,PL.z-Math.cos(G.camH)*cd);camera.fov=hi?lerp(58,68,clamp(f/105,0,1)):lerp(56,74,clamp(f/105,0,1));look.set(PL.x+fx*(hi?4:9),(hi?.5:.85)+gy+sl*9-mq*3.5,PL.z+fz*(hi?4:9));
     if(!DRIVE&&G.panT!=null&&G.panT<6.8&&G.state==='race'){const u=G.panT;G.panT+=rdt;   // Le Mans opening: from high and wide over the grid, down into a low view just behind the 917's rear wheel, then over to the chase camera (control is live throughout)
       const sx=Math.cos(PL.h),sz=-Math.sin(PL.h),a=sst(u,0,4.2),ah=sst(u,0,3.4),b=sst(u,4.2,6.8);
       V.set(lerp(PL.x-fx*28+sx*11,PL.x-fx*3.3-sx*1.35,a),gy+lerp(16,.42,ah),lerp(PL.z-fz*28+sz*11,PL.z-fz*3.3-sz*1.35,a)).lerp(camera.position,b);camera.position.copy(V);

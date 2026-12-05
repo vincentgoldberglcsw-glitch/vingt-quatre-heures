@@ -76,7 +76,7 @@ export function makeFilm(c) {
   const wet = on => extras.forEach(e => { e.cape.visible = on; if (e.umb) e.umb.visible = on; });
 
   // ---------------------------------------------------------------- the shots
-  const PIT = 2, S0 = c.S0, BAY22 = 111 * c.SEG, BAY20 = 123 * c.SEG, ROAD = 2840, BRIDGE = 215 * c.SEG;
+  const PIT = 2, S0 = c.S0, BAY22 = 111 * c.SEG, BAY20 = 123 * c.SEG, ROAD = 2840, BRIDGE = 345 * c.SEG;
   const cam = (s, lat, h, ls, llat, lh, fov) => { at(s, lat, h, camera.position); at(ls, llat, lh, look); camera.fov = fov; };
   const shake = a => { const t = run.t; look.x += (Math.sin(t * 37) + Math.sin(t * 61)) * a; look.y += (Math.sin(t * 43) + Math.sin(t * 29)) * a * .7; camera.position.y += Math.sin(t * 53) * a * .12; };
   const FIELD = [['c22', 0, -1.9], ['c20', -5, 2.1], ['c21', -11.5, -2.3], ['c6', -15, 1.6], ['c25', -22, -.8], ['c3', -28, 2.4], ['c8', -33, -2.4], ['c44', -40, .6]];
