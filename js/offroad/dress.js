@@ -12,7 +12,6 @@ import {build as p911} from './p911.js';
 import {build as p904} from './p904.js';
 import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
-import {build as d130} from './d130.js';
 import {build as lp400} from './lp400.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
@@ -26,7 +25,6 @@ export const OFFROAD = {
   p904: {build: p904, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'silver33'), lamp: [.6, .5, 1.85]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
-  d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
   lp400: {build: lp400, paint: o => o.mp || 'rosso', lamp: [.55, .46, 1.98]},
 };
 
