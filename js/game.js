@@ -3839,6 +3839,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
+   float sn(vec2 r,float f1,float f2){float L=length(r)+1e-4;return mix(n(vec2(atan(-r.y,-r.x)*L*f1+5.,L*f2)),n(vec2(atan(r.y,r.x)*L*f1,L*f2)),smoothstep(-.5,.5,r.x/L));}
    void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hz,zn,pow(y,.42));
    float s=max(dot(v,sun),0.);c+=vec3(1.,.72,.42)*(pow(s,6.)*.18+pow(s,60.)*.8+pow(s,1500.)*30.)*dayk*(1.-cov*.9);
    c+=step(.9972,h(floor(v.xz/(v.y+.25)*150.)))*night*(1.-cov)*smoothstep(0.,.15,v.y)*1.4;
@@ -3846,12 +3847,14 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float sh=fbm(q+sun.xz*.12+vec2(2.,7.));vec3 cc=mix(vec3(.62,.64,.7),vec3(1.2,1.14,1.04),smoothstep(.35,.7,cl-sh*.25+.2));
    cc=mix(cc,vec3(.6,.61,.63)*(.75+.35*cl),cov*.75)*mix(.06,1.,dayk);cc*=1.-dk*(.25+.4*smoothstep(.35,.85,cl+sh*.3));
    c=mix(c,cc,m*.88);
-   if(past>0.){float yy=y+(fbm(v.xz/(y+.3)*1.7+5.)-.5)*.1;
-    vec3 p=mix(vec3(.96,.50,.27),vec3(.84,.33,.37),smoothstep(.015,.11,yy));p=mix(p,vec3(.46,.33,.60),smoothstep(.1,.27,yy));p=mix(p,vec3(.17,.27,.56),smoothstep(.24,.7,yy));
-    vec2 w=v.xz/(y+.2)*vec2(1.05,1.5);w+=vec2(fbm(w*.8+4.)-.5,fbm(w*.8+9.)-.5)*1.05;vec2 k=w*vec2(.7,2.1);
-    float b1=smoothstep(.47,.7,fbm(k)),b2=smoothstep(.5,.72,fbm(k*1.35+17.)),b3=smoothstep(.52,.74,fbm(k*.8+31.)),lo=smoothstep(.0,.05,y);
-    p=mix(p,vec3(1.08,.68,.46),b1*.78*lo);p=mix(p,vec3(.76,.29,.50),b2*.62*lo);p=mix(p,vec3(.36,.60,.66),b3*.5*smoothstep(.07,.2,y));p=mix(p,vec3(.33,.25,.52),smoothstep(.58,.76,fbm(k*1.9+47.))*.45*lo);
-    p=mix(p,vec3(dot(p,vec3(.3,.55,.15)))*vec3(1.08,1.,1.02),.12);p=mix(p,vec3(.80,.62,.60),.2);p*=1.+(n(w*vec2(5.,17.))-.5)*.05*lo;p+=vec3(1.,.74,.45)*(pow(s,7.)*.22+pow(s,70.)*.5+pow(s,1200.)*6.);
+   if(past>0.){float yy=y+(fbm(v.xz/(y+.3)*1.7+5.)-.5)*.08,lo=smoothstep(0.,.05,y);   /* owner 2026-12-06: lap 2 is a Van Gogh sky in oranges and golds: rolling brush-stroke bands and swirling eddies, as in The Starry Night */
+    vec3 p=mix(vec3(1.,.40,.08),vec3(1.,.63,.16),smoothstep(0.,.1,yy));p=mix(p,vec3(.95,.47,.11),smoothstep(.1,.3,yy));p=mix(p,vec3(.56,.21,.07),smoothstep(.28,.85,yy));
+    vec2 w=v.xz/(y+.22)*1.15;w+=vec2(fbm(w*.6+4.)-.5,fbm(w*.6+9.)-.5)*.45;float L=length(w);
+    vec2 g=w/2.6,ci=floor(g),r=(fract(g)-.5-(vec2(h(ci),h(ci+7.3))-.5)*.35)*2.6;float rl=length(r),vm=exp(-rl*rl/.28)*smoothstep(.02,.11,y),tw=5.5*exp(-rl*rl/.22),ca=cos(tw),sa=sin(tw);vec2 rr=mat2(ca,-sa,sa,ca)*r;
+    float bv=mix(sin(L*5.5+fbm(w*.9+2.)*4.),sin(rl*14.+fbm(rr*2.)*2.5),vm),st=mix(sn(w,2.2,26.),sn(rr,4.,34.),vm),st2=n(w*vec2(9.,13.)+11.);
+    vec3 b=mix(vec3(.62,.19,.05),vec3(1.,.55,.1),smoothstep(-.9,.1,bv));b=mix(b,vec3(1.08,.82,.34),smoothstep(.2,.85,bv));b=mix(b,vec3(1.12,.98,.64),smoothstep(.7,1.,bv)*st);
+    p=mix(p,b,(.65+.35*vm)*lo*smoothstep(.15,.55,st+.15));p*=.8+.38*st2*lo;
+    float sa2=acos(clamp(dot(v,sun),-1.,1.));p+=vec3(1.,.78,.35)*(pow(s,6.)*.3+pow(s,60.)*.6+pow(s,1200.)*5.)+vec3(1.,.85,.45)*max(sin(sa2*70.-fbm(v.xz*20.)*2.),0.)*exp(-sa2*7.)*.35;
     c=mix(c,p,past);}
    c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,16),skyMat);scene.add(sky);
@@ -4526,9 +4529,9 @@ function setTime(h,tm){
   sun.target.position.copy(hero.position);sun.position.copy(hero.position).addScaledVector(V,200);
   hemi.intensity=lerp(.34,1.1,d)*lerp(1,.82,wx.cov);hemi.color.copy(cHemiN).lerp(cHemiD,d);
   if(DRIVE&&G.gold>.01){const k=G.gold*d;u.hz.value.lerp(cGLD[0],k*.75);u.zn.value.lerp(cGLD[1],k*.45);scene.fog.color.lerp(cGLD[2],k*.6);hemi.color.lerp(cGLD[2],k*.35);if(el>.02){sun.color.lerp(cGLD[3],k);sun.intensity*=1+.3*k;}}   // the golden glow over the bay
-  const past=DRIVE?0:(G.past||0)*(1-wx.wet*.55);u.past.value=past;   /* owner 2026-12-05: the second lap of Le Mans is run under a soft pastel dusk, not a black sky */
-  if(past>.01){scene.fog.color.lerp(cT.setRGB(.66,.39,.43),past*.9);u.hz.value.lerp(cT.setRGB(.9,.46,.32),past);u.zn.value.lerp(cT.setRGB(.2,.28,.55),past);hemi.color.lerp(cT.setRGB(.66,.55,.82),past*.8);hemi.intensity=lerp(hemi.intensity,1.9,past);
-    if(el>.02){sun.color.lerp(cT.setRGB(1,.55,.38),past*.8);sun.intensity=lerp(sun.intensity,2.3*wx.sunK,past);}}
+  const past=DRIVE?0:(G.past||0)*(1-wx.wet*.55);u.past.value=past;   /* owner 2026-12-05: the second lap of Le Mans is run under an orange Van Gogh dusk, not a black sky */
+  if(past>.01){scene.fog.color.lerp(cT.setRGB(.82,.46,.22),past*.9);u.hz.value.lerp(cT.setRGB(1,.5,.16),past);u.zn.value.lerp(cT.setRGB(.56,.22,.08),past);hemi.color.lerp(cT.setRGB(.95,.68,.45),past*.8);hemi.intensity=lerp(hemi.intensity,1.9,past);
+    if(el>.02){sun.color.lerp(cT.setRGB(1,.6,.28),past*.8);sun.intensity=lerp(sun.intensity,2.3*wx.sunK,past);}}
   if(LT.flash>.01){hemi.intensity+=LT.flash*1.5;scene.fog.color.lerp(cT.setRGB(.8,.85,1),LT.flash*.3);}u.fl.value=LT.flash;
   if(DRIVE){const b=G.brg,tn=G.tun;   // the bridge sits in thick bay fog whatever the weather; the tube is lit only by its own lamps
     scene.fog.near=lerp(scene.fog.near,10,b);scene.fog.far=lerp(scene.fog.far,200,b);u.cov.value=lerp(wx.cov,1,b);scene.fog.color.lerp(cT.setRGB(.6,.63,.66).multiplyScalar(lerp(.1,1,d)),b*.85);sun.intensity*=(1-b*.65)*(1-tn);
