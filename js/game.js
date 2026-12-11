@@ -67,14 +67,14 @@ const WARP={c:null,s:null};
 function xoverBuild(){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
   const door=(a,b,base,lat,to,title,sub,arrive)=>{const i=Math.round((a+b)/2),w=wallAt[i];for(let k=-6;k<=6;k++){if(!wallR[i+k])wallR[i+k]=wallAt[i+k];wallAt[i+k]=base+1.3;edgeAt[i+k]=Math.max(edgeAt[i+k],base+1.3);}
     const tx=canvas(1024,164,(g,W,Hh)=>{for(let x=-Hh;x<W;x+=44){g.fillStyle=(x/44|0)%2?'#141210':'#f2c230';g.beginPath();g.moveTo(x,0);g.lineTo(x+44,0);g.lineTo(x+44+30,Hh);g.lineTo(x+30,Hh);g.fill();}g.fillStyle='#0c0a08';g.fillRect(26,22,W-52,Hh-22);const q=g.createRadialGradient(W/2,Hh,20,W/2,Hh,W*.5);q.addColorStop(0,'rgba(255,236,170,.95)');q.addColorStop(.55,'rgba(230,160,60,.55)');q.addColorStop(1,'rgba(40,20,6,0)');g.fillStyle=q;g.fillRect(26,22,W-52,Hh-22);
-      g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 62px Impact,"Arial Black",Arial';g.lineWidth=9;g.strokeStyle='#141210';g.strokeText('CROSSOVER',W/2,72);g.fillText('CROSSOVER',W/2,72);g.font='900 30px Arial Black,Arial';g.strokeText(title,W/2,128);g.fillText(title,W/2,128);});
+      });   // owner 2026-12-11: no CROSSOVER lettering on it any more, just the lit doorway
     const p=new THREE.Mesh(new THREE.PlaneGeometry(24,3.85),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide,fog:false}));off(i,lat,1.95,p.position);p.rotation.y=Math.atan2(-Nn[i].x,-Nn[i].z);scene.add(p);
     XOVER.d.push({i,lat:base+.15,to,arrive});};
   const p=Math.round((Z.tu0+Z.tu1)/2),w=Math.round((Z.wt1+Z.wt0)/2);
   door(Z.tu0,Z.tu1,5.8,6.26,w+m_(50),'TO THE WEBSTER TUBE · HOME','KEEP LEFT · TO ALAMEDA','WEBSTER TUBE · HEADING HOME');
   door(Z.wt1,Z.wt0,5.4,5.86,p+m_(50),'TO THE POSEY TUBE · OAKLAND','KEEP LEFT · TO OAKLAND','POSEY TUBE · TO OAKLAND');}
 function xoverTick(rdt,pe){const X=XOVER;if(!X.go){if(G.state!=='race'||PL.crash||FADE.go||Math.hypot(PL.vx,PL.vz)<3)return;for(const d of X.d)if(Math.abs(PL.idx-d.i)<=6&&pe.lat>d.lat){X.go=1;X.t=0;X.D=d;X.v=Math.max(Math.abs(pe.v),14);$('fade').style.background='#ffe6ae';sfxThump(.4);break;}if(!X.go)return;}
-  X.t+=rdt;if(X.go===1&&X.t>=.45){X.go=2;const v=X.v;jumpTo(X.D.to);resetVehicle(VS,hero.M.dyn,v);PL.vx=Math.sin(PL.h)*v;PL.vz=Math.cos(PL.h)*v;pe.v=v;say('CROSSOVER',X.D.arrive,2.2);}
+  X.t+=rdt;if(X.go===1&&X.t>=.45){X.go=2;const v=X.v;jumpTo(X.D.to);resetVehicle(VS,hero.M.dyn,v);PL.vx=Math.sin(PL.h)*v;PL.vz=Math.cos(PL.h)*v;pe.v=v;say(X.D.arrive,'',2.2);}
   const k=X.go===1?X.t/.4:1-(X.t-.55)/.6;$('fade').style.opacity=clamp(k,0,1).toFixed(3);if(X.go===2&&X.t>1.2){X.go=0;$('fade').style.opacity='0';$('fade').style.background='';}}
 function warpDraw(w){if(!WARP.c){const c=document.createElement('canvas');c.width=480;c.height=270;c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none';document.body.appendChild(c);WARP.c=c;WARP.s=Array.from({length:110},()=>({a:Math.random()*6.283,r:Math.random(),v:.5+Math.random()}));}
   const c=WARP.c;if(w===null||Math.abs(w)>=1){c.style.display='none';return;}c.style.display='block';const g=c.getContext('2d'),W=c.width,Hh=c.height,cx=W/2,cy=Hh/2,k=Math.abs(w),build=w>0;
@@ -4859,15 +4859,13 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
       const root=(k.st===1||k.st===2)&&spd<.2;k.hd.rotation.x+=((root?.5+Math.sin(k.t*6)*.12:k.st===5?.3:0)-k.hd.rotation.x)*Math.min(1,rdt*4);
       if(root&&Math.random()<rdt*2.5){W.set(0,.1,1.05*k.sc).applyAxisAngle(YAX,k.ry).add(V);puff(W,R(-.4,.4),R(.3,.9),R(-.4,.4),.15,.6,R(.6,1.1),.6,0x5a4630);}}   // earth thrown up by the snout
     if(!k.g.userData.sw&&(!PL.crash&&v>1.5||k.st===5)){const dx=V.x-PL.x,dz=V.z-PL.z,r=1.5+.55*k.sc;if(dx*dx+dz*dz<r*r)hogRam(k,pe,k.st===5);}}}
-/* owner 2026-12-07: animals in the Posey Tube: a few warthogs (now and then a feral pig or two) and, most runs, a longhorn run along the bore, weaving across the lanes in your way;
+/* owner 2026-12-07: animals in the Posey Tube: a few warthogs (now and then a feral pig or two) run along the bore, weaving across the lanes in your way;
    a new mix, number and place every run. Hit one and it bounces forward along the tunnel, lands, and can be hit again */
 const TUBA={l:[],on:0,V:new THREE.Vector3(),W:new THREE.Vector3()};
 function tubeAnTick(rdt){const K=TUBA,pe=ents.find(e=>e.player);if(!pe||!DRIVE||!Z.tu0||!Z.tu1||Z.tu1<=Z.tu0)return;const i=PL.idx,m_=x=>Math.round(x/SEG),s0=Z.tu0*SEG,s1=Z.tu1*SEG,V=K.V,W=K.W,v=Math.abs(pe.v);
   if(i<Z.tu0-m_(400)||i>Z.tu1+m_(60)||G.state!=='race'){if(K.on){K.on=0;for(const k of K.l){k.on=0;k.g.visible=false;}}return;}
   if(!K.on){if(i<Z.tu0-m_(150)||i>=Z.tu0)return;K.on=1;
-    if(!K.l.length){for(let n=0;n<6;n++){const wt=n<4,o=crPick(hogTemplate(wt).clone());o.kind=wt?'wt':'pig';o.sc=R(1.25,1.55);o.g.scale.setScalar(o.sc);o.g.visible=false;scene.add(o.g);K.l.push(o);}
-      if(HERD.length){const src=HERD[0].pair[0].g,trail=o=>{const a=[];while(o&&o!==src){a.unshift(o.parent.children.indexOf(o));o=o.parent;}return a;},pl=src.legs.map(trail),ph=trail(src.hd),g=src.clone(),walk=a=>a.reduce((o,k)=>o.children[k],g);
-        g.scale.setScalar(1.3);g.visible=false;scene.add(g);K.l.push({g,legs:pl.map(walk),hd:walk(ph),kind:'lh',sc:1.3});}}
+    if(!K.l.length){for(let n=0;n<6;n++){const wt=n<4,o=crPick(hogTemplate(wt).clone());o.kind=wt?'wt':'pig';o.sc=R(1.25,1.55);o.g.scale.setScalar(o.sc);o.g.visible=false;scene.add(o.g);K.l.push(o);}}   // owner 2026-12-11: no longhorn running inside the tube any more (only the one that rams you at the portal)
     const nW=2+Math.floor(Math.random()*3),nP=Math.random()<.45?1+Math.floor(Math.random()*2):0,lh=Math.random()<.8,L=s1-s0;let w=0,p=0;
     for(const k of K.l){const go=k.kind==='wt'?w++<nW:k.kind==='pig'?p++<nP:lh;k.on=go?1:0;k.g.visible=false;if(!go)continue;
       Object.assign(k,{s:s0+R(70,Math.max(80,L-90)),lat:R(-1,1)*(RW-1.2),dir:Math.random()<.5?-1:1,vr:k.kind==='lh'?R(6,9):R(5,8.5),sp:0,run:0,wa:0,tl:0,y:0,air:null,cd:0,t:R(0,9),ph:R(0,6),ry:0,ml:0});}}
