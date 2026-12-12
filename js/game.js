@@ -7427,13 +7427,17 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),lr=(()=>{let s=4471;return()=>(s=(s*1680
   // the sea wall: a plain concrete wall just beyond the lamps, with the water lapping high against it
   const concM=std({color:0x8c8a84,roughness:.95,side:D2}),w0=i=>-(edgeAt[i]+.6),w1=i=>-(edgeAt[i]+1.3);
   add(ribbon(w0,w0,0,1.05,concM,8,a,b));add(ribbon(w0,w1,1.05,1.05,concM,8,a,b));add(ribbon(w1,w1,-1,1.05,concM,8,a,b));
-  // the sea: a dark, choppy grey swell rolling in towards the wall; it is lifted to just under the top of the wall (the land beside the Marina is at road level), and drops to the bay at its far edge
-  {const LAT=[0,-2,-6,-12,-21,-34,-52,-76,-105,-140,-180,-222,-272],nc=LAT.length,rows=[];for(let i=a;i<=b;i+=3)rows.push(i);if(rows[rows.length-1]!==b)rows.push(b);
-   const nr=rows.length,pos=new Float32Array(nr*nc*3),col=new Float32Array(nr*nc*3),la=new Float32Array(nr*nc),sa=new Float32Array(nr*nc),idx=[];
-   rows.forEach((i,r)=>{for(let c=0;c<nc;c++){const lat=c===nc-1?LAT[c]:w1(i)+LAT[c],p=off(i,lat,0),q=r*nc+c;pos[q*3]=p.x;pos[q*3+1]=c===nc-1?-45:.7;pos[q*3+2]=p.z;la[q]=lat;sa[q]=i*SEG;
+  // the sea: owner 2026-12-12 wanted it to look like liquid - a smooth, glossy swell with fine ripples running across it, rolling in towards the wall; it is lifted to just under the top of the wall (the land beside the Marina is at road level), and drops to the bay at its far edge
+  {const LAT=[0,-1.5,-3.5,-6,-9,-12.5,-17,-22,-28,-35,-43,-52,-63,-76,-91,-108,-128,-152,-182,-222,-272],nc=LAT.length,rows=[];for(let i=a;i<=b;i+=2)rows.push(i);if(rows[rows.length-1]!==b)rows.push(b);
+   const nr=rows.length,pos=new Float32Array(nr*nc*3),col=new Float32Array(nr*nc*3),la=new Float32Array(nr*nc),sa=new Float32Array(nr*nc),uv=new Float32Array(nr*nc*2),idx=[];
+   rows.forEach((i,r)=>{for(let c=0;c<nc;c++){const lat=c===nc-1?LAT[c]:w1(i)+LAT[c],p=off(i,lat,0),q=r*nc+c;pos[q*3]=p.x;pos[q*3+1]=c===nc-1?-45:.7;pos[q*3+2]=p.z;la[q]=lat;sa[q]=i*SEG;uv[q*2]=lat/17;uv[q*2+1]=i*SEG/17;
      if(r<nr-1&&c<nc-1)idx.push(q,q+nc,q+1,q+1,q+nc,q+nc+1);}});
-   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-   const m=new THREE.Mesh(g,std({vertexColors:true,roughness:.32,metalness:.3,flatShading:true,side:D2}));m.receiveShadow=true;m.frustumCulled=false;G1.add(m);MAR.sea={g,pos,col,la,sa,nc};}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+   const rip=(()=>{const N=128,c=document.createElement('canvas');c.width=c.height=N;const x2=c.getContext('2d'),im=x2.createImageData(N,N),K=[[1,2,0,.5],[3,1,1.7,.3],[-2,3,4.1,.28],[4,4,2.3,.16],[-5,2,.6,.14],[6,-3,5,.1],[2,-7,3.3,.08]];
+     for(let y=0;y<N;y++)for(let x=0;x<N;x++){let dx=0,dy=0;for(const[kx,ky,ph,am]of K){const d=Math.cos(6.2832*(kx*x+ky*y)/N+ph)*am/Math.hypot(kx,ky);dx+=d*kx;dy+=d*ky;}
+       const nx=-dx*.55,ny=-dy*.55,L=Math.hypot(nx,ny,1),q=(y*N+x)*4;im.data[q]=128+127*nx/L;im.data[q+1]=128+127*ny/L;im.data[q+2]=128+127/L;im.data[q+3]=255;}
+     x2.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;})();
+   const m=new THREE.Mesh(g,std({vertexColors:true,roughness:.12,metalness:.45,normalMap:rip,normalScale:new THREE.Vector2(.55,.55),side:D2}));m.receiveShadow=true;m.frustumCulled=false;G1.add(m);MAR.sea={g,pos,col,la,sa,nc,rip};}
   // breakwaters of dark rock at each end, so the sea has edges
   {const rk=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),std({color:0x3c3a38,roughness:1,flatShading:true}),120),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(),V=new THREE.Vector3();let k=0;
    for(const i of[a,b])for(let lat=-(edgeAt[i]+2.2);lat>-232&&k<120;lat-=LR(3,4.5)){off(i+Math.round(LR(-1,1)),lat,LR(.2,1.4),V);E.set(LR(0,3),LR(0,3),LR(0,3));Q.setFromEuler(E);const s=LR(1.6,2.8);M.compose(V,Q,S.set(s,s*LR(.6,.9),s));rk.setMatrixAt(k++,M);}
@@ -7534,26 +7538,26 @@ function marinaTick(rdt){if(!DRIVE||!MAR.g)return;const LW=40;
     MAR.on=on;MAR.bk=BK;MAR.g.visible=on&&!BK;MAR.gw.visible=on;if(on&&!BK){for(const W of MAR.whs||[])W.armed=1;for(let k=0;k<30;k++){const s=MAR.a*SEG+R(-40,330),i=wrapI(Math.floor(s/SEG)),e=edgeAt[i]-.7,d=marSpawn(false,s,R(-e,e),'skel');if(d)d.life=R(400,900);}}   /* the Marina opens with a scatter of fish skeletons on the road */}
   if(!on)return;MAR.t+=rdt;const t=MAR.t;
   // the swell
-  if(!BK){const S=MAR.sea,n=S.la.length,nc=S.nc;for(let q=0;q<n;q++){const c=q%nc;if(c===nc-1)continue;const l=S.la[q],s=S.sa[q],sw=.42*Math.sin(.11*l-1.25*t+.02*s)+.28*Math.sin(.045*s-.7*t+.03*l)+.15*Math.sin(.29*l+.21*s-2.1*t),
-     k=c===0?.4:.62,y=.52+sw*k;S.pos[q*3+1]=y;const f=sst(sw,.2,.55),dk=.075+.03*Math.sin(.013*s+.02*l);S.col[q*3]=dk+f*.6;S.col[q*3+1]=dk+.018+f*.6;S.col[q*3+2]=dk+.03+f*.6;}
-   S.g.attributes.position.needsUpdate=true;S.g.attributes.color.needsUpdate=true;}
+  if(!BK){const S=MAR.sea,n=S.la.length,nc=S.nc;S.rip.offset.set((t*.085)%1,(Math.sin(t*.23)*.25+t*.028)%1);for(let q=0;q<n;q++){const c=q%nc;if(c===nc-1)continue;const l=S.la[q],s=S.sa[q],
+     sw=.34*Math.sin(.11*l-1.25*t+.02*s+1.3*Math.sin(.031*s+.17*t))+.22*Math.sin(.045*s-.7*t+.03*l)+.14*Math.sin(.27*l+.19*s-1.7*t)+.07*Math.sin(.37*s-.23*l-2.3*t),k=c===0?.4:.62,y=.68+sw*k;S.pos[q*3+1]=y;const f=sst(sw,.36,.72)*.22,h=sst(sw,-.5,.5),dk=.05+.035*h+.012*Math.sin(.013*s+.02*l);S.col[q*3]=dk*.7+f;S.col[q*3+1]=dk+.034+f;S.col[q*3+2]=dk+.052+f;}
+   S.g.attributes.position.needsUpdate=true;S.g.attributes.color.needsUpdate=true;S.g.computeVertexNormals();}
   // a new wave every few seconds: often timed to break just as the car gets there
   MAR.next-=rdt;let wh=null,sw=0;
   if(!BK&&MAR.whs&&MAR.t>1&&!MAR.waves.some(q=>q.wh&&q.t>=0&&!q.hit)){sw=pe.s+Math.max(pe.v,8)*3.2+R(30,45);const f=(wrapI(Math.floor(sw/SEG))-MAR.a)/(MAR.b-MAR.a),[A,B]=MAR.whs;   /* the first whale early on the Marina, the big one further on toward the bridge */
     if(A.armed&&!A.st&&f<.8)wh=A;else if(B.armed&&!B.st&&!A.armed&&f>.45&&(!A.st||sw-A.s>80))wh=B;}
-  if(MAR.next<=0||wh){if(!wh)MAR.next=BK?R(1.6,3.4):R(2.5,6);const w=MAR.waves.find(q=>q.t<0);
-    if(w){const s0=wh?sw:pe.s+(Math.random()<.5?Math.max(pe.v,8)*2.6+R(-8,8):R(50,220)),i=wrapI(Math.floor(s0/SEG));w.wh=0;   /* a whale's wave goes out as soon as it is due, already rolling in, and breaks far enough ahead that the whale has landed before the car gets there */
+  if(MAR.next<=0||wh){if(!wh)MAR.next=BK?R(1.6,3.4):R(9,16);const w=MAR.waves.find(q=>q.t<0);
+    if(w){const s0=wh?sw:pe.s+(Math.random()<(BK?.5:.2)?Math.max(pe.v,8)*2.6+R(-8,8):R(50,220)),i=wrapI(Math.floor(s0/SEG));w.wh=0;   /* a whale's wave goes out as soon as it is due, already rolling in, and breaks far enough ahead that the whale has landed before the car gets there */
       if(i>(BK?MAR.ba:MAR.a)+12&&i<(BK?MAR.bb:MAR.b)-12){w.s0=s0;w.ed=edgeAt[i];w.hy=BK?H[i]:0;w.t=wh?1:0;w.hit=w.deb=false;w.g.position.copy(P[i]);w.g.rotation.y=yaw(i);w.g.visible=true;w.wh=wh;}}}
   let wet=false;const V=new THREE.Vector3();
   for(const w of MAR.waves){if(w.t<0)continue;w.t+=rdt;const u=w.t,ed=w.ed,near=Math.abs(wdiff(w.s0-pe.s));
-    if(u<2.2){const k=u/2.2,hy=w.hy||0,h=lerp(.6,5.4+hy*.12,k*k),cx=lerp(-75,-(ed+1.8),k),cy=.5-hy*(1-k*(2-k));w.crest.visible=true;w.crest.position.set(cx,cy,0);w.crest.scale.set(lerp(9,3.2+hy*.08,k),h,1);w.lip.visible=k>.35;w.lip.position.set(cx+.4*k,cy+h,0);   /* hy: on the I-80 viaduct the wave rises out of the bay below and climbs the side to break over the road */w.lip.rotation.z=-k*.7;}
+    if(u<2.2){const k=u/2.2,hy=w.hy||0,h=lerp(.6,(BK?5.4:3.2)+hy*.12,k*k),cx=lerp(-75,-(ed+1.8),k),cy=.5-hy*(1-k*(2-k));w.crest.visible=true;w.crest.position.set(cx,cy,0);w.crest.scale.set(lerp(9,3.2+hy*.08,k),h,1);w.lip.visible=k>.35;w.lip.position.set(cx+.4*k,cy+h,0);   /* hy: on the I-80 viaduct the wave rises out of the bay below and climbs the side to break over the road */w.lip.rotation.z=-k*.7;}
     else w.crest.visible=w.lip.visible=false;
-    if(u>=2.2&&!w.hit){w.hit=true;if(near<320){for(let q=0;q<40;q++){at(w.s0+R(-LW/2,LW/2),-(ed+.9),R(1,2.5),V);puff(V,R(-1,1),R(6,13),R(-1,1),2,R(6,11),R(1.4,2.4),.85,0xe8eef0);}}
+    if(u>=2.2&&!w.hit){w.hit=true;if(near<320){for(let q=0;q<(BK?40:12);q++){at(w.s0+R(-LW/2,LW/2),-(ed+.9),R(1,2.5),V);puff(V,R(-1,1),BK?R(6,13):R(3,7),R(-1,1),2,BK?R(6,11):R(3,6),R(1.4,2.4),BK?.85:.6,0xe8eef0);}}
       if(near<170)sfxSplash();if(near<60)G.shake=Math.max(G.shake,.3*(1-near/60));
       if(w.wh&&w.wh.armed&&!w.wh.st){const dd=wdiff(w.s0-pe.s);if(dd>20)marWhale(w.wh,w,pe,dd);}}   /* once a pass each, a wave brings in a whale skeleton */
-    if(u>=2.2&&u<4.8){const q=(u-2.2)/2.6;w.spray.visible=true;w.spray.position.x=-(ed+.95);w.spray.position.y=-(w.hy||0);w.spray.scale.y=(w.hy||0)+.5+15*Math.sin(Math.min(q*3,1)*Math.PI/2)-q*q*3;w.sprayM.opacity=Math.min(1,1.6*(1-q));}else w.spray.visible=false;
+    if(u>=2.2&&u<4.8){const q=(u-2.2)/2.6;w.spray.visible=true;w.spray.position.x=-(ed+.95);w.spray.position.y=-(w.hy||0);w.spray.scale.y=(w.hy||0)+.5+(BK?15:5.5)*Math.sin(Math.min(q*3,1)*Math.PI/2)-q*q*(BK?3:1.2);w.sprayM.opacity=Math.min(1,1.6*(1-q))*(BK?1:.6);}else w.spray.visible=false;
     if(u>=2.35&&u<7.2){const q=clamp((u-2.35)/1.3,0,1),fr=lerp(-(ed+1.2),ed+2.5,1-(1-q)*(1-q)),bk=-(ed+1.2)+Math.max(0,u-4.6)*3.2;w.fr=fr;w.bk=bk;w.foam.visible=true;w.foam.position.x=bk;w.foam.scale.x=Math.max(.01,fr-bk);
-      w.foamM.opacity=u<5?.92:.92*Math.max(0,1-(u-5)/2.2);w.ft.offset.x=-u*.25;w.ft.offset.y=u*.05;
+      w.foamM.opacity=(BK?.92:.6)*(u<5?1:Math.max(0,1-(u-5)/2.2));w.ft.offset.x=-u*.25;w.ft.offset.y=u*.05;
       if(u<5.4&&Math.abs(wdiff(pe.s-w.s0))<LW/2+1.5&&pe.lat<fr+.8&&pe.lat>bk-1)wet=true;}else w.foam.visible=false;
     if(u>=3&&!w.deb){w.deb=true;const n=8+(Math.random()*8|0);for(let k=0;k<n;k++){const kd=Math.random()<.5?['crab','star','jelly','lobster'][Math.random()*4|0]:MARK[Math.random()*MARK.length|0],c=['crab','star','jelly','lobster'].includes(kd)?2:kd==='fish'?1:2+(Math.random()<.5?1:0);for(let j=0;j<c;j++){const lat=R(-ed+.6,Math.min(w.fr,ed)-.6);marSpawn(false,w.s0+R(-LW/2+2,LW/2-2),lat,kd);}}   /* squid and seaweed come in two or three times as thick as the fish */
       if(!BK&&Math.random()<.35){const lat=Math.random()<.5?R(-ed+1.5,-5):R(5,ed-1.5);marSpawn(true,w.s0+R(-LW/2+4,LW/2-4),lat);}}
