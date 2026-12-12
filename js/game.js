@@ -5076,7 +5076,9 @@ function hogTrike(k,ck){ck.pigD=1;const sl=Math.sign(k.lat-ck.lat)||1,spill=Math
   sfxThump(.8);sfxBell();sfxBoing(.4);sfxSqueal(1);sfxGrunt();G.shake=Math.max(G.shake,.1);const p=ck.g.position;NOGY=1;for(let q=0;q<8;q++)puff(HOG.W.set(p.x+R(-1,1),p.y+.2,p.z+R(-1,1)),R(-3,3),R(.5,1.5),R(-3,3),.8,R(2,4),R(.6,1.1),.5,0xb59a72);NOGY=0;
   CARGO.vc=0;const L=spill?[["My groceries!",'"MY GROCERIES!"'],["Oh, you silly pig!",'"OH, YOU SILLY PIG!"']]:[["Whoa! Get out of the road!",'"WHOA! GET OUT OF THE ROAD!"'],["Shoo! Go on, shoo!",'"SHOO! GO ON, SHOO!"']];cargoSay(...L[Math.random()<.5?0:1]);
   k.y=.01;k.bk=0;k.b.rotation.set(0,0,0);k.air={vy:R(3,4.5),vs:ck.dir*R(2,4),vl:sl*R(2.5,4.5),sx:R(-4,4),sz:R(-3,3)};k.st=3;}
-function hogRam(k,pe,charge){const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;if(!charge&&v>7&&wdiff(k.s-pe.s)>.3&&Math.random()<.45){hogRoll(k,pe,v);return;}at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?2.2+Math.min(1.2,v*.03):.8;
+// owner 2026-12-12: hit a warthog and it goes OOOF
+function hogOof(k){const t=tmNow();if(t-(hogOof.t||0)<.8)return;hogOof.t=t;bubble(k.g,'"OOOF!"');BUB.up=3.2;speakLow('Oof!');}
+function hogRam(k,pe,charge){hogOof(k);const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;if(!charge&&v>7&&wdiff(k.s-pe.s)>.3&&Math.random()<.45){hogRoll(k,pe,v);return;}at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?2.2+Math.min(1.2,v*.03):.8;
   PL.vx=PL.vx*.95+lx*f;PL.vz=PL.vz*.95+lz*f;PL.x+=lx*(charge?.25:.1);PL.z+=lz*(charge?.25:.1);VS.r+=(Math.random()<.5?-1:1)*(charge?.12:.05);PL.bump=Math.max(PL.bump||0,charge?.35:.2);G.shake=Math.max(G.shake,charge?.3:.18);
   sfxThump(charge?.8:.5);sfxCrunch(charge?.3:.15);sfxGrunt();sfxSqueal(.8);if(charge){say(k.wt?'RAMMED BY A WARTHOG !':'RAMMED BY A WILD BOAR !','',1.7);}
   k.bk=0;k.b.rotation.set(0,0,0);k.y=.01;k.air={vy:R(3.5,5.5),vs:pe.v*(charge?.15:.45)+R(-1,1),vl:-sg*R(3,6),sx:R(-3,3),sz:R(-4,4)};k.st=3;}
@@ -5143,7 +5145,7 @@ function tubeAnTick(rdt){const K=TUBA,pe=ents.find(e=>e.player);if(!pe||!DRIVE||
       else{k.g.rotation.set(0,k.ry,0);k.ph+=rdt*sp*3.2/k.sc;crGait(k.legs,k.ph,sp>.05?Math.min(.7,.2+sp*.07):0);k.b.position.y=sp>2?Math.abs(Math.sin(k.ph))*.04:0;k.hd.rotation.x=.15;}}
     if(!k.air&&!(k.cd>0)&&!k.hits&&!PL.crash&&v>2){const dx=k.g.position.x-PL.x,dz=k.g.position.z-PL.z,r=big?3.4:1.5+.55*k.sc;if(dx*dx+dz*dz<r*r){   // hit: it bounces on ahead of the car
       k.air={vy:big?R(3,4):R(4,5.5),vs:Math.max(0,pe.v)*(big?1:1.12)+R(3,6),vl:(Math.sign(k.lat-pe.lat)||1)*R(.5,1.5),sx:big?R(-.8,.8):R(-4,4),sz:big?R(-.8,.8):R(-3,3)};k.y=.01;k.run=1;k.dir=1;
-      k.hits=(k.hits||0)+1;PL.vx*=.95;PL.vz*=.95;PL.bump=Math.max(PL.bump||0,.25);G.shake=Math.max(G.shake,.2);sfxThump(.6);sfxCrunch(.15);sfxGrunt();sfxSqueal(.8);}}}}
+      k.hits=(k.hits||0)+1;hogOof(k);PL.vx*=.95;PL.vz*=.95;PL.bump=Math.max(PL.bump||0,.25);G.shake=Math.max(G.shake,.2);sfxThump(.6);sfxCrunch(.15);sfxGrunt();sfxSqueal(.8);}}}}
 /* owner 2026-12-12: the dead critters are in various states of decay. By turns: freshly sprayed, swollen and going grey-green, rotting with ribs showing through, or picked down to a skeleton.
    The turn comes from the critter's place in the heap, so no random numbers are used up */
 const DK={m:{},g:null};
