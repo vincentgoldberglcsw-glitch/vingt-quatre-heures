@@ -4617,7 +4617,56 @@ function spillTick(rdt){const K=SPILL,pe=ents.find(e=>e.player);if(!pe||!DRIVE||
     if(K.st===3&&Math.random()<rdt*5)puff(V.set(K.V.x,2.5,K.V.z),R(-.5,.5),R(1,3),R(-.5,.5),.8,2.5,R(.8,1.5),.35,0xaab8aa);
     if(ds<-420||ds>900){K.st=0;K.gr.visible=false;K.pm.visible=false;}}
   const tg=K.st===3&&Math.hypot(PL.x-K.pc.x,PL.z-K.pc.z)<K.R?.3:1;K.g+=(tg-K.g)*clamp(rdt*6,0,1);}
-function crashPlayer(sev,atWall){if(PL.crash||PL.safe>0)return;if(hero.M&&hero.M.tough&&!atWall&&sev<16){G.shake=Math.max(G.shake,.6);sfxCrunch(.5);PL.vx*=.85;PL.vz*=.85;PL.safe=Math.max(PL.safe,.6);return;}   /* the tough pickup shrugs off a knock that would wreck another car */if(SAFEZ()){PL.vx*=.8;PL.vz*=.8;G.shake=Math.max(G.shake,.4);return;}   /* no crashing before the Posey Tube: a hit only bounces and slows */ohNo();const pe=ents.find(e=>e.player);PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s};startWreck(pe,PL.vx,PL.vz,sev,atWall);PL.vx=PL.vz=0;pe.v=0;G.slow=.3;G.slowT=2.6;say('ACCIDENT','No. '+LIV().num+' · McQUEEN',3);endSkid();announce('Accident ! La Porsche de McQueen est sortie de la piste !');}
+function crashPlayer(sev,atWall){if(PL.crash||PL.safe>0)return;if(hero.M&&hero.M.tough&&!atWall&&sev<16){G.shake=Math.max(G.shake,.6);sfxCrunch(.5);PL.vx*=.85;PL.vz*=.85;PL.safe=Math.max(PL.safe,.6);return;}   /* the tough pickup shrugs off a knock that would wreck another car */if(SAFEZ()){PL.vx*=.8;PL.vz*=.8;G.shake=Math.max(G.shake,.4);return;}   /* no crashing before the Posey Tube: a hit only bounces and slows */ohNo();const pe=ents.find(e=>e.player);if(!DRIVE){PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s,cine:{t:0,sev,atWall,vx:PL.vx,vz:PL.vz}};PL.vx=PL.vz=0;pe.v=0;G.slow=.06;G.slowT=99;endSkid();return;}   PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s};startWreck(pe,PL.vx,PL.vz,sev,atWall);PL.vx=PL.vz=0;pe.v=0;G.slow=.3;G.slowT=2.6;say('ACCIDENT','No. '+LIV().num+' · McQUEEN',3);endSkid();announce('Accident ! La Porsche de McQueen est sortie de la piste !');}
+// owner 2026-12-12, Le Mans: when a crash is certain, the driver's own moment first: his eyes, widening; then what is in front of him, in slow motion; a split second of black; then the helicopter shot
+const CINE={on:0,k:null,cv:null,base:null};
+// his eyes, painted: the band of face that shows between the helmet and the balaclava. w: 0 narrowed in concentration, 1 wide with fright
+function cineEyes(w,t){let c=CINE.cv;if(!c){c=CINE.cv=document.createElement('canvas');c.width=1200;c.height=500;c.style.cssText='position:fixed;left:0;width:100vw;top:calc(50% - 20.8vw);height:41.67vw;z-index:7;pointer-events:none;display:none';document.body.appendChild(c);}
+  if(!CINE.base){const b=CINE.base=document.createElement('canvas');b.width=1200;b.height=500;const g=b.getContext('2d');let q=991;const r=()=>(q=(q*16807)%2147483647)/2147483647;
+    const sk=g.createLinearGradient(0,0,1200,120);sk.addColorStop(0,'#c9926b');sk.addColorStop(.32,'#b57a56');sk.addColorStop(.62,'#8a5540');sk.addColorStop(1,'#4a2c22');g.fillStyle=sk;g.fillRect(0,0,1200,500);
+    const soft=(x,y,rx,ry,col)=>{g.save();g.translate(x,y);g.scale(rx,ry);const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();};
+    soft(360,250,230,150,'rgba(70,30,18,.55)');soft(840,250,230,150,'rgba(40,18,12,.62)');soft(565,330,60,230,'rgba(255,214,176,.34)');soft(645,340,70,220,'rgba(45,20,14,.6)');soft(230,420,220,110,'rgba(255,205,170,.28)');soft(600,70,330,110,'rgba(255,214,180,.22)');
+    for(let i=0;i<26000;i++){g.fillStyle=r()<.5?'rgba(60,26,16,.13)':'rgba(255,220,190,.09)';g.fillRect(r()*1200,r()*500,1+r()*2.4,1+r()*2.4);}
+    g.strokeStyle='rgba(70,34,22,.16)';g.lineWidth=3;for(const y of[58,88]){g.beginPath();g.moveTo(300,y+10);g.bezierCurveTo(460,y-8,720,y-6,900,y+12);g.stroke();}
+    CINE.r=r;}
+  const g=c.getContext('2d');c.style.display='block';g.drawImage(CINE.base,0,0);const push=1+.05*sst(t,0,1.6),jt=w*2.2;g.save();g.translate(600+Math.sin(t*47)*jt,250+Math.cos(t*53)*jt);g.scale(push,push);g.translate(-600,-250);
+  for(const m of[1,-1]){const cx=600-m*250,cy=262,open=lerp(30,70,w),low=lerp(20,42,w),HW=128,inx=cx+m*HW,outx=cx-m*HW;
+    const lids=()=>{g.beginPath();g.moveTo(outx,cy-4);g.bezierCurveTo(cx-m*70,cy-open*1.3,cx+m*55,cy-open*1.34,inx,cy+12);g.bezierCurveTo(cx+m*55,cy+low*1.22,cx-m*65,cy+low*1.3,outx,cy-4);g.closePath();};
+    g.save();lids();g.clip();const wh=g.createRadialGradient(cx,cy,20,cx,cy,150);wh.addColorStop(0,'#e9ded2');wh.addColorStop(.6,'#c9b3a4');wh.addColorStop(1,'#7d5246');g.fillStyle=wh;g.fillRect(cx-150,cy-110,300,220);
+    g.strokeStyle='rgba(160,50,40,.3)';g.lineWidth=1.4;for(const[x0,y0,x1,y1]of[[outx,cy,cx-m*52,cy+8],[outx+m*10,cy+12,cx-m*56,cy+20],[inx,cy+10,cx+m*56,cy-4]]){g.beginPath();g.moveTo(x0,y0);g.quadraticCurveTo((x0+x1)/2,(y0+y1)/2-9,x1,y1);g.stroke();}
+    const ix=cx+Math.sin(t*9)*1.5*w,iy=cy-4,IR=47,ir=g.createRadialGradient(ix,iy,6,ix,iy,IR);ir.addColorStop(0,'#1c3550');ir.addColorStop(.42,'#5f93bd');ir.addColorStop(.72,'#3a6c99');ir.addColorStop(1,'#0e2236');g.fillStyle=ir;g.beginPath();g.arc(ix,iy,IR,0,7);g.fill();
+    g.lineWidth=1.3;for(let k=0;k<90;k++){const a=k*.0698+Math.sin(k*7.3)*.04,r0=14+((k*37)%11),r1=30+((k*53)%15);g.strokeStyle=k%3?'rgba(190,222,240,.33)':'rgba(8,24,44,.4)';g.beginPath();g.moveTo(ix+Math.cos(a)*r0,iy+Math.sin(a)*r0);g.lineTo(ix+Math.cos(a)*r1,iy+Math.sin(a)*r1);g.stroke();}
+    g.fillStyle='#050608';g.beginPath();g.arc(ix,iy,lerp(19,10,w),0,7);g.fill();g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.ellipse(ix-17,iy-16,9,7,-.6,0,7);g.fill();g.fillStyle='rgba(255,230,200,.5)';g.beginPath();g.arc(ix+17,iy+15,4,0,7);g.fill();
+    const sh=g.createLinearGradient(0,cy-open,0,cy-open+48);sh.addColorStop(0,'rgba(40,14,8,.7)');sh.addColorStop(1,'rgba(40,14,8,0)');g.fillStyle=sh;g.fillRect(cx-150,cy-110,300,220);g.restore();
+    // rims, crease, lashes
+    g.lineCap='round';g.strokeStyle='#2c140d';g.lineWidth=8;g.beginPath();g.moveTo(outx,cy-4);g.bezierCurveTo(cx-m*70,cy-open*1.3,cx+m*55,cy-open*1.34,inx,cy+12);g.stroke();
+    g.strokeStyle='rgba(120,62,44,.85)';g.lineWidth=4;g.beginPath();g.moveTo(inx,cy+12);g.bezierCurveTo(cx+m*55,cy+low*1.22,cx-m*65,cy+low*1.3,outx,cy-4);g.stroke();
+    g.strokeStyle='rgba(78,36,24,.6)';g.lineWidth=6;g.beginPath();g.moveTo(outx-m*8,cy-24);g.bezierCurveTo(cx-m*66,cy-open*1.3-34,cx+m*56,cy-open*1.34-30,inx+m*4,cy-14);g.stroke();
+    g.strokeStyle='rgba(78,36,24,.35)';g.lineWidth=3;g.beginPath();g.moveTo(outx+m*26,cy+low+14);g.quadraticCurveTo(cx,cy+low+40,inx-m*8,cy+low);g.stroke();
+    g.strokeStyle='#1d0d08';for(let k=0;k<26;k++){const u=(k+.5)/26,v=1-u,px=v*v*v*outx+3*v*v*u*(cx-m*70)+3*v*u*u*(cx+m*55)+u*u*u*inx,py=v*v*v*(cy-4)+3*v*v*u*(cy-open*1.3)+3*v*u*u*(cy-open*1.34)+u*u*u*(cy+12),L=(9+13*v)*(.8+.4*((k*29)%7)/7);g.lineWidth=2.2;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px-m*L*.25,py-L*.75,px-m*L*.8,py-L*.95);g.stroke();}
+    // the brow, lifting as the eyes go wide
+    const by=cy-108-30*w;let q=77+m;const r=()=>(q=(q*16807)%2147483647)/2147483647;for(let k=0;k<520;k++){const u=r(),x=lerp(outx-m*14,inx+m*14,u),y=by+22*(u-.6)*(u-.6)*2-10*Math.sin(u*3.1)+(r()-.5)*(12+10*u)+w*14*u*u*-1,L=10+r()*14;g.strokeStyle=r()<.5?'rgba(92,58,30,.75)':'rgba(146,106,62,.65)';g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x-m*L,y-L*(.15+.4*u));g.stroke();}}
+  g.restore();
+  // the helmet's rim above, the balaclava at the sides and below, shadow and film grain
+  g.fillStyle='#d9d5ca';g.beginPath();g.moveTo(0,0);g.lineTo(1200,0);g.lineTo(1200,100);g.bezierCurveTo(900,8,300,4,0,96);g.fill();g.strokeStyle='#16110e';g.lineWidth=13;g.beginPath();g.moveTo(1200,102);g.bezierCurveTo(900,10,300,6,0,98);g.stroke();
+  for(const[x,d]of[[0,1],[1200,-1]]){g.fillStyle=d>0?'#cfcabd':'#6d695f';g.beginPath();g.moveTo(x,90);g.bezierCurveTo(x+d*120,190,x+d*150,360,x+d*330,500);g.lineTo(x,500);g.fill();g.strokeStyle='rgba(40,28,20,.5)';g.lineWidth=7;g.stroke();}
+  const vg=g.createRadialGradient(560,250,240,600,250,700);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.82)');g.fillStyle=vg;g.fillRect(0,0,1200,500);
+  for(const[a,b]of[[0,26],[474,500]]){const e=g.createLinearGradient(0,a,0,b);e.addColorStop(a?0:0,a?'rgba(0,0,0,0)':'#000');e.addColorStop(1,a?'#000':'rgba(0,0,0,0)');g.fillStyle=e;g.fillRect(0,a,1200,b-a);}
+  for(let i=0;i<2600;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.16)':'rgba(255,240,215,.08)';g.fillRect(Math.random()*1200,Math.random()*500,2,2);}}function cineHud(hide){for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.toggle('hide',hide);}
+function cineBlack(v){let k=CINE.k;if(!k){k=CINE.k=document.createElement('div');k.style.cssText='position:fixed;inset:0;background:#000;z-index:6;pointer-events:none;display:none';document.body.appendChild(k);}k.style.display=v?'block':'none';}
+function cineOff(){if(!CINE.on)return;CINE.on=0;cineBlack(0);if(CINE.cv)CINE.cv.style.display='none';cineHud(false);}
+function cineCam(rdt){const C=PL.crash.cine;C.t+=rdt;const t=C.t,EYES_T=1.6,AHEAD_T=3.1,END=3.45;if(!CINE.on){CINE.on=1;cineHud(true);}
+  C.face=t<EYES_T;const sp=Math.hypot(C.vx,C.vz)||1,ux=C.vx/sp,uz=C.vz/sp;
+  if(C.face)cineEyes(sst(t,.6,1),t);else if(CINE.cv)CINE.cv.style.display='none';
+  // the view ahead: the car covers its last few metres, very slowly
+  const u=clamp((t-EYES_T)/(AHEAD_T-EYES_T),0,1),back=7*(1-u)*(1-u*.4);hero.position.x=PL.x-ux*back;hero.position.z=PL.z-uz*back;hero.updateMatrixWorld(true);
+  const ck=hero.gm&&hero.gm.cockpit,ey=hero.M.eye||0,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;hero.canopy.visible=false;interior.visible=true;if(hero.gm)hero.gm.view(true,PL.steer*1.5);
+  V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.set(V.x+R(-1,1)*.006*u,V.y+R(-1,1)*.006*u,V.z);camera.fov=(ck?ck.fov:74)-12*u;look.set(V.x+ux*30,V.y-2.2,V.z+uz*30);
+  cineBlack(C.face||t>=AHEAD_T);
+  if(t>=END){const pe=ents.find(e=>e.player),c=PL.crash;c.cine=null;cineOff();hero.position.x=PL.x;hero.position.z=PL.z;if(hero.gm)hero.gm.view(false,0);hero.canopy.visible=true;interior.visible=false;
+    G.slow=.3;G.slowT=2.6;startWreck(pe,C.vx,C.vz,C.sev,C.atWall);if(C.thru&&hero.wreck){hero.wreck.thru=C.thru;hero.wreck.brake=10;}c.quick=1;
+    camera.position.set(PL.x-ux*9,(hero.position.y||0)+11,PL.z-uz*9);look.copy(hero.position).setY(hero.position.y+1);camera.fov=40;
+    say('ACCIDENT','No. '+LIV().num+' · McQUEEN',3);announce('Accident ! La Porsche de McQueen est sortie de la piste !');}}
 function fallOff(sd,vn,bi){const n=Nn[bi],h=H[bi],vx=PL.vx,vz=PL.vz;crashPlayer(vn,true);const w=hero.wreck;if(!w)return;const out=Math.max(vn,7);   // through the barrier and down to the ground below
   w.free=1;w.y=h;w.vy=2;w.x+=n.x*sd*2.4;w.z+=n.z*sd*2.4;w.vx=vx*.8+n.x*sd*out;w.vz=vz*.8+n.z*sd*out;w.wr=sd*R(2.5,4.5);w.fire=R(1.9,2.6);PL.crash.cam=1;camP.set(PL.x+n.x*sd*26+T[bi].x*20,2.4,PL.z+n.z*sd*26+T[bi].z*20);say('OVER THE EDGE','No. '+LIV().num+' - McQUEEN',3);}
 function HRL(bi){return DRIVE&&((bi>Z.tu1&&bi<Z.b0)||(bi>=Z.i80&&bi<Z.berkeley+Math.round(400/SEG)));}   // where the freeway rail holds the car up to 150 mph: I-880, and I-80 towards Berkeley
@@ -4727,7 +4776,7 @@ function gpaDrive(dt,pe){const H_=GPA.g;if(!H_||!DRIVE)return false;const away=w
 function gpaCam(rdt){const H_=GPA.g;if(!GPA.cam||!H_)return;const close=GPA.ph===3&&GPA.t>3&&GPA.t<6.6,boom=GPA.ph===3&&GPA.t>=6.6,wide=GPA.ph>=4?[7,9,27,-3,5,2]:boom?[-1,8.6,27,4.2,7.4,-3]:[2.5,8.4,22,-.5,6.4,-4],c=close?[.35,6.6,7.5,-1.75,5.7,2.3]:wide,a=H_.localToWorld(new THREE.Vector3(c[0],c[1],c[2])),b=H_.localToWorld(new THREE.Vector3(c[3],c[4],c[5]));
   if(!GPA.cp){GPA.cp=camera.position.clone();GPA.cl=look.clone();}const k=1-Math.exp(-(rdt||.016)*2.6);GPA.cp.lerp(a,k);GPA.cl.lerp(b,k);camera.position.copy(GPA.cp);camP.copy(GPA.cp);look.copy(GPA.cl);camera.fov=close?36:boom?52:40;}
 function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt||0)*.1),racing=G.state==='race';
-  if(PL.crash){PL.crash.t+=dt/Math.max(G.slow,.3);return;}
+  if(PL.crash){if(!PL.crash.cine)PL.crash.t+=dt/Math.max(G.slow,.3);return;}
   if(DRIVE&&NUDG.on&&nudgeCarry(dt,pe))return;   // pushed back onto the road by a giant iguana (nudgeTick)
   if(MOSQ.lift&&mosqCarry(dt,pe))return;   // held up by the giant mosquito: driving paused, the car carried along the road (mosqCarry)
   if(DRIVE&&gpaDrive(dt,pe))return;   /* Grandpa's driveway */
@@ -4775,7 +4824,7 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
     if(!RUB&&racing&&DRIVE&&zoneArr[bi]===3&&H[bi]>6&&PL.safe<=0&&spd>67&&vn>6){pe.lat=lat;fallOff(sd,vn,bi);return;}   // owner 2026-12-12: anywhere on the elevated freeway the rail holds the car; only at 150 mph (67 m/s) or faster do you crash over the edge
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]+15&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;lakeCrash(sd,vn,bi,pe);return;}   // Marin: a hard hit breaks the timber rail above the lake, and over the edge into it
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;fallOff(sd,vn,bi);say('OFF THE CLIFF','No. '+LIV().num+' - McQUEEN',3);return;}   // Marin: through the rail and off the cliff into the rocks
-    if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>67.06&&vn>(hero.M.tough?11:7)&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}return;}
+    if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>67.06&&vn>(hero.M.tough?11:7)&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}else if(PL.crash&&PL.crash.cine)PL.crash.cine.thru=sd;return;}
     if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?67.06:HRL(bi)||zoneArr[bi]===3?67:50)&&vn>(hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
     PL.x-=Nn[bi].x*sd*(Math.abs(lat)-WLL);PL.z-=Nn[bi].z*sd*(Math.abs(lat)-WLL);lat=WLL*sd;
     if(!DRIVE&&racing&&!BZ&&vn>2.5&&spd>=44.7){armcoHit(bi,sd,vn);dentHero(bi,sd,vn);sfxThump(clamp(vn/9,.35,1.3));}   // Le Mans, 100 to 150 mph: the barrier and the car both take a dent, with a dull thud under the scrape
@@ -10826,7 +10875,8 @@ function frame(manual){
     else{if(!D.camS){const j=wrapI(D.idx),n=Nn[j],tg=T[j],dl=(D.wx-P[j].x)*n.x+(D.wz-P[j].z)*n.z,lat=D.sd*Math.max(Math.abs(dl)+9,12)-dl;   // on the surface: out to the side, clear of the bridge and its piers, a little ahead
         D.camS=[D.wx+n.x*lat+tg.x*5,D.wz+n.z*lat+tg.z*5];}
       V.set(D.camS[0],-43.3,D.camS[1]);camP.lerp(V,D.camW?clamp(rdt*2,0,1):1);D.camW=1;camera.position.copy(camP);camera.fov=lerp(camera.fov,30,.1);look.lerp(V2.set(D.wx,-44.7,D.wz),.2);}}
-  else if(PL.crash&&!DRIVE&&hero.wreck&&PL.crash.t>2.2){const c=PL.crash,hw=hero.wreck;   // Le Mans: after a beat, a slow helicopter shot from high up, arcing round the wreck, the fire and the black smoke
+  else if(PL.crash&&PL.crash.cine)cineCam(rdt);
+  else if(PL.crash&&!DRIVE&&hero.wreck&&(PL.crash.t>2.2||PL.crash.quick)){const c=PL.crash,hw=hero.wreck;   // Le Mans: after a beat, a slow helicopter shot from high up, arcing round the wreck, the fire and the black smoke
     if(!c.heli){c.heli=1;c.hu=0;c.ha=Math.atan2(camera.position.x-hw.x,camera.position.z-hw.z);c.hp=camera.position.clone();}c.hu+=rdt;const u=c.hu,k=sst(u,0,4.5),a=c.ha+u*.15,r=lerp(30,52,k),y=lerp(12,34,k)+Math.sin(tm*.6)*.5;
     V.set(hw.x+Math.sin(a)*r+Math.sin(tm*.37)*.6,y,hw.z+Math.cos(a)*r);camP.copy(c.hp).lerp(V,sst(u,0,2.4));camera.position.copy(camP);camera.fov=lerp(camera.fov,lerp(34,44,k),.05);look.lerp(V2.set(hw.x,1.2+k*3.5,hw.z),clamp(rdt*2.5,0,1));}
   else if(PL.crash){if(!PL.crash.cam){PL.crash.cam=1;at(PL.crash.s+55,-PL.crash.sd*5.5,1.6,camP);look.copy(hero.position);}camera.position.copy(camP);camera.position.x+=jx;camera.position.y+=jy;
@@ -10863,7 +10913,7 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
+  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
