@@ -4984,6 +4984,7 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
     else if(k.st===5){k.fl-=rdt;const dS=wdiff(pe.s+pe.v*.35-k.s),dL=pe.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=11;k.ms=dS/d*sp;k.ml=dL/d*sp;if(k.fl<=0||ds<-4){k.st=3;k.fl=1.5;}}
     else if(k.st===6){k.fl-=rdt;if(!ckOK||k.fl<=0){k.st=3;k.fl=1;}else{const dS=wdiff(ck.s+ck.dir*ck.v*.45-k.s),dL=ck.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=run*1.3;k.ms=dS/d*sp;k.ml=dL/d*sp;}}   // bolting across her path
     else if(k.st===7){k.fl-=rdt;const p=k.pt;if(!p||!p.st||p.kd||k.fl<=0){k.st=3;k.fl=1.2;k.pt=null;}else{const dS=wdiff(p.s+p.dir*p.v*.3-k.s),dL=p.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=run*1.45;k.ms=dS/d*sp;k.ml=dL/d*sp;if(d<1+.4*k.sc)pedHit(p,k);}}   // charging a person on Central (pedsTick picks them)
+    else if(k.st===8){k.fl-=rdt;const p=k.pt;if(!p||!p.st||p.kd||k.fl<=0){k.st=3;k.fl=1.2;k.pt=null;}else{const dS=wdiff(p.s+.2+p.v*.3-k.s),dL=p.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=run*1.45;k.ms=dS/d*sp;k.ml=dL/d*sp;if(d<1.1+.4*k.sc)pennyHit(p,k);}}   // charging the penny-farthing's big wheel (pennyTick picks him)
     k.s=wrapS(k.s+k.ms*rdt);k.lat=clamp(k.lat+k.ml*rdt,-(w+3.4),w+3.4);footAt(k.s,k.lat,V);if(k.bk)V.y+=k.y;k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
     if(spd>.05&&!k.bk){at(k.s+k.ms/spd,k.lat+k.ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*(spd>3?7:3));}
     k.g.rotation.set(0,k.ry,0);
@@ -5434,9 +5435,9 @@ const TUMB={l:[],cd:2,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Ve
 const PENNY={rs:1,l:[],cd:6,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),K:new THREE.Vector3()};
 // the rider's joints: feet follow the pedals round the hub of the big wheel, knees and elbows found from the two lengths; the body rocks with each push
 function pennyIK(A,B,l1,l2,bx,by,bz,out){const d=PENNY.W.subVectors(B,A),L=Math.min(d.length(),(l1+l2)*.999);d.normalize();const a=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-a*a));out.set(bx,by,bz).addScaledVector(d,-(bx*d.x+by*d.y+bz*d.z)).normalize();return out.multiplyScalar(h).add(A).addScaledVector(d,a);}
-function pennyPose(k,cr){const P_=PENNY,A=P_.A,B=P_.B,K=P_.K,w=Math.sin(cr),push=Math.abs(w),sway=Math.sin(k.t*.9);
+function pennyPose(k,cr,cc){const P_=PENNY,A=P_.A,B=P_.B,K=P_.K,w=Math.sin(cr),push=Math.abs(w),sway=Math.sin(k.t*.9);
   k.tor.position.set(w*.022,1.72+Math.abs(Math.cos(cr))*.014,-.05);k.tor.rotation.set(.04*push+.03*sway,w*.07,-w*.055);
-  for(const L of k.legs){const a=cr+(L.s>0?Math.PI:0);B.set(L.s*.135,.76+Math.cos(a)*.17,.2+Math.sin(a)*.17);L.cr.position.y=0;A.set(L.s*.075,.76,.2);cargoTube(L.cr,A,B);L.cr.scale.x=L.cr.scale.z=1;L.ft.position.set(B.x,B.y+.075,B.z);L.ft.rotation.x=.22*Math.sin(a+1)+.05;
+  for(const L of k.legs){const a=cr+(L.s>0?Math.PI:0),c=(cc===undefined?cr:cc)+(L.s>0?Math.PI:0);B.set(L.s*.135,.76+Math.cos(c)*.17,.2+Math.sin(c)*.17);L.cr.position.y=0;A.set(L.s*.075,.76,.2);cargoTube(L.cr,A,B);L.cr.scale.x=L.cr.scale.z=1;B.set(L.s*.135,.76+Math.cos(a)*.17,.2+Math.sin(a)*.17);L.ft.position.set(B.x,B.y+.075,B.z);L.ft.rotation.x=.22*Math.sin(a+1)+.05;
     A.set(L.s*.098+k.tor.position.x,k.tor.position.y-.01,-.04);B.set(L.s*.14,L.ft.position.y+.055,L.ft.position.z-.02);pennyIK(A,B,.53,.52,L.s*.22,.15,1,K);cargoTube(L.th,K,A);cargoTube(L.sh,B,K);L.kn.position.copy(K);}
   for(const R_ of k.arms){const s=R_.s,y=k.tor.position.y;A.set(s*.195+k.tor.position.x+w*s*.006,y+.47+s*w*.012,.055-s*w*.014);B.set(s*.3,1.625,.05);pennyIK(A,B,.29,.28,s*(.75+.2*sway),-.5,-.35,K);cargoTube(R_.up,K,A);cargoTube(R_.lo,B,K);R_.el.position.copy(K);}
   k.hd.position.set(k.tor.position.x*1.2,2.36+(k.tor.position.y-1.72),.1);k.hd.rotation.set(Math.sin(k.t*.7)*.07-.02,Math.sin(k.t*.43)*.45+Math.sin(k.t*1.1)*.12,-w*.04);}
@@ -5467,19 +5468,49 @@ function pennyTick(rdt){const P_=PENNY,pe=ents.find(e=>e.player);if(!pe||!DRIVE)
       const legs=[-1,1].map(s=>({s,th:mkL(.088,.06,tr),sh:mkL(.06,.038,n%2?tr:std({color:0x2c2a30,roughness:1})),kn:add(ball,tr,0,0,0,b,.062),ft:new THREE.Group()}));for(const L of legs){b.add(L.ft);add(ball,boot,0,0,.035,L.ft,.055,.045,.12);add(ball,boot,0,.04,-.025,L.ft,.046,.06,.052);add(new THREE.BoxGeometry(.11,.022,.07),blk,0,-.052,.02,L.ft);
         L.cr=add(new THREE.CylinderGeometry(.012,.012,1,8),chr,0,0,0);}
       const arms=[-1,1].map(s=>({s,up:mkL(.057,.04,coat),lo:mkL(.042,.029,coat),el:add(ball,coat,0,0,0,b,.043),hand:add(ball,sk,s*.3,1.625,.062,b,.032,.032,.046)}));
-      g.visible=false;scene.add(g);const o={g,b,big,sm,legs,arms,tor,hd,hat,tip:0,st:0,s:0,lat:0,v:0,y:0,vy:0,wob:0,bt:0,t:R(0,6),puff:R(.85,1.15)};pennyPose(o,R(0,6));P_.l.push(o);}}
+      const ro=new THREE.Group(),ri=new THREE.Group();g.add(ro);ro.add(ri);for(const q of[tor,hd,hat,...legs.flatMap(L=>[L.th,L.sh,L.kn,L.ft]),...arms.flatMap(A_=>[A_.up,A_.lo,A_.el,A_.hand])])ri.add(q);   // the rider, apart from the bike, so a boar can throw him off
+      g.visible=false;scene.add(g);const o={g,b,ro,ri,big,sm,legs,arms,tor,hd,hat,tip:0,st:0,s:0,lat:0,v:0,y:0,vy:0,wob:0,bt:0,t:R(0,6),puff:R(.85,1.15)};pennyPose(o,R(0,6));P_.l.push(o);}}
   const i=PL.idx,zn=zoneArr[i],on=G.state==='race'&&(zn===1||zn===5||zn===7)&&!(zn===5&&i>Z.hyde-20&&i<Z.marina);
   if(on){P_.cd-=rdt;if(P_.cd<=0){P_.cd=R(5,11);const k=P_.l.find(o=>!o.st),act=P_.l.filter(o=>o.st).length;
-    if(k&&act<3){const s=pe.s+Math.max(60,Math.abs(pe.v)*4)+R(0,60),j=wrapI(Math.floor(s/SEG)),w=RW+XW[j];k.st=1;k.s=s;k.lat=-(w-1.6)*(Math.random()<.8?1:-1)*PENNY.rs;k.v=R(3.5,5.5);k.y=0;k.vy=0;k.wob=0;k.bt=0;k.t=R(0,6);k.g.visible=true;}}}
-  for(const k of P_.l){if(!k.st)continue;k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-60||ds>400){k.st=0;k.g.visible=false;continue;}
+    if(k&&act<3){const s=pe.s+Math.max(60,Math.abs(pe.v)*4)+R(0,60),j=wrapI(Math.floor(s/SEG)),w=RW+XW[j];k.st=1;k.s=s;k.lat=-(w-1.6)*(Math.random()<.8?1:-1)*PENNY.rs;k.v=R(3.5,5.5);k.y=0;k.vy=0;k.wob=0;k.bt=0;k.t=R(0,6);k.vt=k.v;pennyUp(k);k.g.visible=true;}}}
+  P_.hc=(P_.hc??R(6,12))-rdt;
+  if(on&&P_.hc<=0&&HOG.l.length){P_.hc=R(2,4);const zn=hogZoneAt(PL.idx),c=P_.l.filter(k=>{const d=wdiff(k.s-pe.s);return k.st&&!k.kd&&!(k.bt>0)&&d>25&&d<110;});   // owner 2026-12-11: now and then a boar goes for the penny-farthing
+    if(zn&&c.length&&Math.random()<.5){const p=c[Math.random()*c.length|0];let k=HOG.l.find(k=>k.st>=1&&k.st<=4&&!k.air&&!k.rl&&!k.bk&&!k.g.userData.sw&&Math.abs(wdiff(k.s-p.s))<30);
+      if(!k&&HOG.l.filter(k=>k.st).length<Math.round(9*clamp(zn.dens,0,1.5))-1&&(k=HOG.l.find(k=>!k.st))){const j=wrapI(Math.floor(p.s/SEG));k.b.position.y=0;k.b.rotation.set(0,0,0);   // none near: one trots out of the verge, within the same numbers
+        Object.assign(k,{s:wrapS(p.s+R(6,16)),lat:(Math.sign(p.lat)||1)*(Math.random()<.6?1:-1)*(RW+XW[j]+R(1,2.5)),air:null,rl:null,pv:0,bk:0,y:0,ms:0,ml:0,wa:0,fl:0,ry:R(0,6.3)});k.g.rotation.set(0,k.ry,0);k.g.visible=true;}
+      if(k){k.st=8;k.pt=p;k.fl=6;P_.hc=R(14,26);if(Math.random()<.6)sfxGrunt();}}}
+  for(const k of P_.l){if(!k.st)continue;k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-60||ds>400){k.st=0;pennyUp(k);k.g.visible=false;continue;}
+    if(k.kd){pennyKnock(k,rdt);continue;}
+    if(k.vt&&k.v<k.vt&&!(k.bt>0))k.v=Math.min(k.vt,k.v+rdt*1.2);   // pedalling back up to speed after a fall
     k.s=wrapS(k.s+k.v*rdt);k.vy-=16*rdt;k.y=Math.max(0,k.y+k.vy*rdt);if(k.y===0)k.vy=0;if(k.bt>0)k.bt-=rdt;
     at(k.s,k.lat,k.y,PENNY.V);k.g.position.copy(PENNY.V);const j=wrapI(Math.floor(k.s/SEG));k.g.rotation.set(0,yaw(j),0);
     k.big.rotation.x+=k.v*rdt/.76;k.sm.rotation.x+=k.v*rdt/.2;pennyPose(k,k.big.rotation.x);
-    k.wob=Math.max(0,k.wob-rdt*.7);k.b.rotation.z=Math.sin(k.t*1.7)*.04+Math.sin(k.t*9)*k.wob*.35;
+    k.wob=Math.max(0,k.wob-rdt*.7);k.b.rotation.z=Math.sin(k.t*1.7)*.04+Math.sin(k.t*9)*k.wob*.35;k.ro.rotation.z=k.b.rotation.z;
     const dx=PENNY.V.x-PL.x,dz=PENNY.V.z-PL.z;
     {const near=dx*dx+dz*dz<16*16&&Math.abs(ds)<20?1:0;k.tip+=(near-k.tip)*clamp(rdt*5,0,1);const tp=k.tip*(.75+.25*Math.sin(k.t*7));k.hat.position.set(0,2.47+tp*.2,.1);k.hat.rotation.z=tp*.7*(k.lat>0?-1:1);}   // tips his hat to the passing car
     if(dx*dx+dz*dz<2.6*2.6&&!(k.bt>0)&&!PL.crash){k.bt=.8;k.vy=R(3,4.5);k.wob=1;k.s+=2;k.v=Math.max(k.v,Math.abs(pe.v)+R(2,4));PL.vx*=.97;PL.vz*=.97;G.shake=Math.max(G.shake,.15);sfxBoing(.7);if(!(P_.said>tmNow())){P_.said=tmNow()+4;speakGB('I beg your pardon!');say('I BEG YOUR PARDON!','',1.8);}}   // boing: bounced on ahead, never run over
     else if(k.bt<=0&&k.v>5.5)k.v=Math.max(R(3.5,5.5),k.v-rdt*3);}}
+/* owner 2026-12-11: a wild boar now and then rams the penny-farthing's big wheel: it wobbles and topples, the rider is thrown off, tumbles and lands, lies a moment,
+   gets up, walks back, rights the bike, climbs on and rides on; the boar runs on or turns away */
+function pennyUp(k){k.kd=null;k.b.position.y=0;k.ri.position.set(0,0,0);k.ro.position.set(0,0,0);k.ro.rotation.set(0,0,0);k.b.rotation.z=0;}
+function pennyHit(p,k){const sp=Math.hypot(k.ms,k.ml)||1,sl=Math.sign(k.ml)||-(Math.sign(p.lat)||1),vy=R(1.6,2.6);
+  p.kd={t:0,ph:0,sl,cr:p.big.rotation.x,x:0,y:1.4,z:0,vx:sl*R(1,2),vy,vz:R(1.8,3)+p.v*.4,T:(vy+Math.sqrt(vy*vy+37.8))/16,rf:Math.random()<.5?1.55:6.283-1.55,rz:R(-.4,.4),lie:R(1,2.4),wc:0,fz:-sl*1.38,b0:p.b.rotation.z};
+  p.ri.position.set(0,-1.4,0);p.ro.position.set(0,1.4,0);p.ro.rotation.order='YXZ';p.ro.rotation.set(0,0,p.b.rotation.z);p.hat.position.set(0,2.47,.1);p.hat.rotation.z=0;p.y=p.vy=0;p.bt=0;
+  sfxThump(.8);sfxGrunt();sfxSqueal(.7);NOGY=1;for(let q=0;q<6;q++)puff(at(p.s,p.lat,.3,HOG.W),R(-1.5,1.5),R(.3,1.2),R(-1.5,1.5),.3,1.6,R(.6,1),.5,0x8a7658);NOGY=0;
+  k.pt=null;k.st=3;k.fl=R(1.2,2.4);if(Math.random()<.45){const a=Math.atan2(k.ml,k.ms)+(Math.random()<.5?-1:1)*R(1.2,2.2);k.ms=Math.cos(a)*sp*.8;k.ml=Math.sin(a)*sp*.8;}else{k.ms*=.8;k.ml*=.8;}}   // the boar carries on, or turns away
+function pennyKnock(k,rdt){const d=k.kd,ro=k.ro,V=PENNY.V;d.t+=rdt;
+  k.v*=Math.exp(-3.5*rdt);if(k.v<.05)k.v=0;k.s=wrapS(k.s+k.v*rdt);at(k.s,k.lat,0,V);k.g.position.copy(V);k.g.rotation.set(0,yaw(wrapI(Math.floor(k.s/SEG))),0);k.big.rotation.x+=k.v*rdt/.76;k.sm.rotation.x+=k.v*rdt/.2;
+  const fu=clamp(d.t/.6,0,1);if(d.ph<4)k.b.rotation.z=lerp(d.b0+Math.sin(d.t*24)*.12*(1-fu),d.fz,fu*fu);if(fu>=1&&!d.bd){d.bd=1;sfxThump(.4);sfxCrunch(.25);}   // the wheel wobbles and the bike goes over
+  k.b.position.y=.32*Math.abs(k.b.rotation.z)/1.38;let cr=d.cr;   // lying on the road surface, not in it
+  if(d.ph===0){d.vy-=16*rdt;d.x+=d.vx*rdt;d.y+=d.vy*rdt;d.z+=d.vz*rdt;const u=Math.min(1,d.t/d.T);ro.rotation.x=d.rf*u;ro.rotation.z=d.rz*Math.sin(u*3.14);   // thrown off over the bars, tumbling
+    if(d.y<=.36&&d.vy<0){d.y=.36;d.ph=1;d.l=d.t;ro.rotation.x=d.rf;ro.rotation.z=0;sfxThump(.5);NOGY=1;for(let q=0;q<5;q++)puff(HOG.W.set(d.x,.2,d.z).applyAxisAngle(YAX,k.g.rotation.y).add(k.g.position),R(-1.2,1.2),R(.2,.8),R(-1.2,1.2),.3,1.4,R(.5,.9),.5,0x8a7658);NOGY=0;}}
+  else if(d.ph===1){const f=Math.exp(-6*rdt);d.vx*=f;d.vz*=f;d.x+=d.vx*rdt;d.z+=d.vz*rdt;if(d.t-d.l>d.lie){d.ph=2;d.l=d.t;d.ya=Math.atan2(-d.sl*.6-d.x,-d.z);}}   // lies there a moment
+  else if(d.ph===2){const u=sst(d.t-d.l,0,1);ro.rotation.x=lerp(d.rf,d.rf>3?6.283:0,u);ro.rotation.y=d.ya*u;d.y=lerp(.36,.86,u);if(u>=1){d.ph=3;d.l=d.t;ro.rotation.x=0;}}   // picks himself up
+  else if(d.ph===3){const tx=-d.sl*.6-d.x,tz=-d.z,L=Math.hypot(tx,tz),st=Math.min(L,1.3*rdt);d.wc+=rdt*5;cr=d.cr+d.wc;if(L>.02){const a=Math.atan2(tx,tz);d.x+=tx/L*st;d.z+=tz/L*st;ro.rotation.y+=Math.atan2(Math.sin(a-ro.rotation.y),Math.cos(a-ro.rotation.y))*Math.min(1,rdt*6);}
+    else{d.ph=4;d.l=d.t;d.ry=ro.rotation.y;}}   // walks back to the bike
+  else if(d.ph===4){const u=sst(d.t-d.l,0,1.1);k.b.rotation.z=d.fz*(1-u);ro.rotation.y=lerp(d.ry,0,sst(d.t-d.l,0,.5));if(u>=1){d.ph=5;d.l=d.t;}}   // rights it
+  else{const u=sst(d.t-d.l,0,.7);d.x=lerp(-d.sl*.6,0,u);d.y=lerp(.86,1.4,u);d.z=0;if(u>=1){pennyUp(k);k.v=.5;k.vt=k.vt||R(3.5,5.5);k.tip=0;pennyPose(k,k.big.rotation.x);return;}}   // and climbs back on
+  ro.position.set(d.x,d.y,d.z);pennyPose(k,cr,k.big.rotation.x);}
 // The cargo-bike rider on the Alameda streets: a woman with long auburn hair on a Dutch wooden box trike (plant, shopping and a baguette in the box) riding fast and weaving
 // unpredictably from side to side. She is solid: she and the car bump apart, never a crash. Sometimes a bent wheel, spilt groceries, a hop over the car, an oncoming wheelie jump; hyper speed on Wilma Chan Way.
 const CARGO={k:null,cd:1.5,gr:[],vc:0,fm:0,V:new THREE.Vector3(),W:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3(),C:new THREE.Vector3(),UP:new THREE.Vector3(0,1,0)};
