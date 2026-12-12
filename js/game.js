@@ -4091,41 +4091,41 @@ function updateMcq(tm,rdt){if(!mcq.visible)return;const sm=mcq.sm;if(tm<sm.t0||t
 await BOOT.step('LIGHTING THE SKY',.86);
 /* ================= SKY + LIGHT ================= */
 const sunDir=new THREE.Vector3(0,1,0);
-// the lap 2 sky, painted once as thousands of thick brush strokes, the way Van Gogh laid them on (owner 2026-12-12: "more painterly like a van gogh painting").
+// the lap 2 sky, painted once with loaded-brush strokes, after Van Gogh (owner 2026-12-12: subtle, the strokes looking painted). Only tone is painted here (red) and where the stars are (green);
+// the shader mixes the colours, so the same painting drifts slowly between a brownish yellow dusk and a muted blue starry night.
 // The picture is the sky dome seen from below: the middle is straight overhead, the rim of the circle is the horizon. Its own random numbers, so the scenery's are not disturbed.
 function paintVanGogh(g,S){let seed=1889;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,M=S/2,K=S/2048,TAU=Math.PI*2;
   const EDD=[];const eddy=(az,el,rad,dir,star)=>{const r=(1-el/90)*M;EDD.push({x:M+Math.cos(az)*r,y:M+Math.sin(az)*r,r:rad*K,dir,star});};
-  for(let i=0;i<9;i++)eddy(i*TAU/9+rnd()*.3,13+(i%3)*9+rnd()*5,i%2?95+rnd()*25:135+rnd()*45,i%4<2?1:-1,i%2===1);   // big rolling swirls, and between them stars in rings of light
-  for(let i=0;i<4;i++)eddy(i*TAU/4+.5,50+rnd()*15,110,i%2?1:-1,i%2===0);
-  const wave=(x,y)=>{const dx=x-M,dy=y-M,r=Math.hypot(dx,dy)+1e-3,a=Math.atan2(dy,dx);return{dx,dy,r,a,s:r+(Math.sin(a*5+r/(95*K))*46+Math.sin(a*11-r/(60*K))*17)*K};};
-  const near=(x,y)=>{let best=null,w=0;for(const e of EDD){const d=Math.hypot(x-e.x,y-e.y);if(d<e.r*1.5){const k=1-sst(d/e.r,.8,1.5);if(k>w){w=k;best={e,d};}}}return{w,best};};
-  const flow=(x,y)=>{const q=wave(x,y),tx=-q.dy/q.r,ty=q.dx/q.r,sl=Math.cos(q.a*5+q.r/(95*K))*.75+Math.cos(q.a*11-r0(q.r))*.3;let ux=tx-q.dx/q.r*sl,uy=ty-q.dy/q.r*sl;
-    const n=near(x,y);if(n.w>0){const e=n.best.e,d=n.best.d+1e-3;let cx=-(y-e.y)/d*e.dir-(x-e.x)/d*.16,cy=(x-e.x)/d*e.dir-(y-e.y)/d*.16;if(cx*ux+cy*uy<0&&n.w<.5){ux=-ux;uy=-uy;}ux=lerp(ux,cx,n.w);uy=lerp(uy,cy,n.w);}
+  for(let i=0;i<8;i++)eddy(i*TAU/8+rnd()*.35,14+(i%3)*10+rnd()*6,i%2?80+rnd()*25:150+rnd()*60,i%4<2?1:-1,i%2===1);
+  for(let i=0;i<3;i++)eddy(i*TAU/3+.5,50+rnd()*14,130,i%2?1:-1,i===0);
+  const near=(x,y)=>{let best=null,w=0;for(const e of EDD){const d=Math.hypot(x-e.x,y-e.y);if(d<e.r*1.6){const k=1-sst(d/e.r,.7,1.6);if(k>w){w=k;best={e,d};}}}return{w,best};};
+  const flow=(x,y)=>{const dx=x-M,dy=y-M,r=Math.hypot(dx,dy)+1e-3,a=Math.atan2(dy,dx),sl=Math.cos(a*4+r/(120*K))*.6+Math.cos(a*9-r/(75*K))*.3;let ux=-dy/r-dx/r*sl,uy=dx/r-dy/r*sl;
+    const n=near(x,y);if(n.w>0){const e=n.best.e,d=n.best.d+1e-3;let cx=-(y-e.y)/d*e.dir-(x-e.x)/d*.14,cy=(x-e.x)/d*e.dir-(y-e.y)/d*.14;if(cx*ux+cy*uy<0&&n.w<.5){ux=-ux;uy=-uy;}ux=lerp(ux,cx,n.w);uy=lerp(uy,cy,n.w);}
     const l=Math.hypot(ux,uy)+1e-6;return[ux/l,uy/l];};
-  function r0(r){return r/(60*K);}
-  // paints squeezed from the tube: [low sky, middle, overhead], each from dark to light
-  const PAL=[['#b9440c','#e8690f','#ff8a14','#ffab1e','#ffc93a','#ffe27a'],['#8c2c08','#b8400a','#e05c0c','#f77f12','#ffa51f','#ffd04a'],['#4a1506','#6e2208','#96300a','#bd4a0c','#e06a10','#f59a24']];
-  const STAR=['#fff6c8','#ffe680','#ffcb2e','#f9a414','#ffd85a','#e8740e'];
-  const col=(x,y)=>{const q=wave(x,y),el=1-q.r/M,n=near(x,y);
-    if(n.best){const{e,d}=n.best,t=d/e.r;if(e.star&&t<.95)return STAR[t<.18?0:(1+Math.floor(d/(17*K)+rnd()*.7))%6];
-      if(!e.star&&t<1){const P6=PAL[el>.45?1:0],arm=Math.sin(Math.atan2(y-e.y,x-e.x)*2*e.dir+d/(19*K));return P6[clamp(Math.floor((arm*.5+.5)*5.2+rnd()*1.2),0,5)];}}
-    const tier=el+(rnd()-.5)*.1<.2?0:el<.52?1:2,band=Math.sin(q.s/(27*K))*.7+Math.sin(q.s/(71*K)+q.a*3)*.45;
-    return PAL[tier][clamp(Math.floor((band*.5+.5)*5+rnd()*1.3),0,5)];};
-  const under=g.createRadialGradient(M,M,0,M,M,M);[[0,'#5a1c07'],[.5,'#9a350a'],[.8,'#d65a0d'],[1,'#ff8a18']].forEach(([p,c])=>under.addColorStop(p,c));g.fillStyle=under;g.fillRect(0,0,S,S);
-  const pts=[],step=12.5*K;for(let y=step/2;y<S;y+=step)for(let x=step/2;x<S;x+=step){const px=x+(rnd()-.5)*step,py=y+(rnd()-.5)*step;if(Math.hypot(px-M,py-M)<M*1.04)pts.push([px,py]);}
-  for(let i=pts.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=pts[i];pts[i]=pts[j];pts[j]=t;}
-  g.lineCap='round';g.lineJoin='round';
-  const line=(p,ox,oy,w,c,a)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(p[0]+ox,p[1]+oy);for(let i=2;i<p.length;i+=2)g.lineTo(p[i]+ox,p[i+1]+oy);g.stroke();};
-  for(const[x0,y0]of pts){const len=(30+rnd()*34)*K,w=(7+rnd()*7)*K,p=[];let[ux,uy]=flow(x0,y0),x=x0-ux*len/2,y=y0-uy*len/2;p.push(x,y);
-    for(let k=0;k<4;k++){let[vx,vy]=flow(x,y);if(vx*ux+vy*uy<0){vx=-vx;vy=-vy;}ux=vx;uy=vy;x+=ux*len/4;y+=uy*len/4;p.push(x,y);}
-    const c=col(x0,y0),nx=-uy*w*.3,ny=ux*w*.3;
-    line(p,nx,ny,w,'#3a1204',.55);line(p,0,0,w*.9,c,1);   // the ridge of shadow under the paint, then the paint itself
-    line(p,-nx,-ny,w*.22,'#fff0b0',.34);if(rnd()<.6)line(p,nx*.35,ny*.35,w*.14,'#7a2a06',.5);}   // the glint on top and a furrow left by a bristle
-  g.globalAlpha=1;}
+  const look=(x,y)=>{const dx=x-M,dy=y-M,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),el=1-r/M,n=near(x,y),s=r+(Math.sin(a*4+r/(120*K))*60+Math.sin(a*9-r/(75*K))*22)*K;
+    let t=.56-el*.22+Math.sin(s/(42*K))*.13+Math.sin(s/(103*K)+a*3)*.12,star=0;
+    if(n.best){const{e,d}=n.best,q=d/e.r;if(e.star){star=1-sst(q,.12,.95);t+=star*.3+Math.sin(d/(12*K))*.09*(1-sst(q,.6,1.2));}else t+=Math.sin(Math.atan2(y-e.y,x-e.x)*2*e.dir+d/(26*K))*.14*n.w;}
+    return[t,star];};
+  // one pull of a flat brush: a bundle of bristles side by side, each carrying a little more or less paint and lifting off at its own moment
+  const stroke=(x0,y0,len,w,nb,alpha,jit)=>{let[ux,uy]=flow(x0,y0),x=x0-ux*len/2,y=y0-uy*len/2;const p=[[x,y,ux,uy]];
+    for(let k=0;k<3;k++){let[vx,vy]=flow(x,y);if(vx*ux+vy*uy<0){vx=-vx;vy=-vy;}ux=vx;uy=vy;x+=ux*len/3;y+=uy*len/3;p.push([x,y,ux,uy]);}
+    const[t0,st]=look(x0,y0),base=t0+(rnd()-.5)*jit;
+    for(let b=0;b<nb;b++){const off=nb>1?(b/(nb-1)-.5)*w:0,t=clamp(base+(rnd()-.5)*jit*1.3+(b===0?.1:b===nb-1?-.1:0),0,1),a=rnd()*.22,z=1-rnd()*.22;
+      g.strokeStyle=`rgba(${t*255|0},${st*255|0},${t*255|0},${alpha*(.6+rnd()*.4)})`;g.lineWidth=nb>1?w/nb*(1.1+rnd()*.7):w;g.beginPath();
+      const at_=u=>{const i=Math.min(2,Math.floor(u*3)),f=u*3-i,q=p[i],r_=p[i+1];return[lerp(q[0],r_[0],f)-q[3]*off,lerp(q[1],r_[1],f)+q[2]*off];};
+      let pt=at_(a);g.moveTo(pt[0],pt[1]);for(let j=1;j<=4;j++){pt=at_(lerp(a,z,j/4));g.lineTo(pt[0]+(rnd()-.5)*1.6*K,pt[1]+(rnd()-.5)*1.6*K);}g.stroke();}};
+  const grid=(step,fn)=>{const pts=[];for(let y=step/2;y<S;y+=step)for(let x=step/2;x<S;x+=step){const px=x+(rnd()-.5)*step,py=y+(rnd()-.5)*step;if(Math.hypot(px-M,py-M)<M*1.04)pts.push([px,py]);}
+    for(let i=pts.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=pts[i];pts[i]=pts[j];pts[j]=t;}for(const[x,y]of pts)fn(x,y);};
+  g.fillStyle='rgb(120,0,120)';g.fillRect(0,0,S,S);g.lineCap='round';g.lineJoin='round';
+  grid(40*K,(x,y)=>stroke(x,y,(70+rnd()*60)*K,(48+rnd()*20)*K,1,.85,.12));            // the thinned first coat
+  grid(19*K,(x,y)=>stroke(x,y,(42+rnd()*44)*K,(17+rnd()*11)*K,6,.8,.22));             // the body of the paint
+  grid(52*K,(x,y)=>stroke(x,y,(24+rnd()*30)*K,(9+rnd()*8)*K,4,.55,.5));               // a few broken touches on top
+  // the weave of the canvas
+  for(let k=0;k<S*14;k++){g.fillStyle=rnd()<.5?'rgba(0,0,0,.09)':'rgba(255,0,255,.06)';g.fillRect(rnd()*S,rnd()*S,rnd()<.5?5*K:1.5*K,rnd()<.5?1.5*K:4*K);}}
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0},paint:{value:DRIVE?null:canvas(2048,2048,paintVanGogh)}},
+  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0},blue:{value:0},paint:{value:DRIVE?null:canvas(2048,2048,paintVanGogh,false)}},
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past;uniform sampler2D paint;
+  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past,blue;uniform sampler2D paint;
    float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
@@ -4136,11 +4136,14 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float sh=fbm(q+sun.xz*.12+vec2(2.,7.));vec3 cc=mix(vec3(.62,.64,.7),vec3(1.2,1.14,1.04),smoothstep(.35,.7,cl-sh*.25+.2));
    cc=mix(cc,vec3(.6,.61,.63)*(.75+.35*cl),cov*.75)*mix(.06,1.,dayk);cc*=1.-dk*(.25+.4*smoothstep(.35,.85,cl+sh*.3));
    c=mix(c,cc,m*.88);
-   if(past>0.){float lo=smoothstep(0.,.05,y);   /* owner 2026-12-06: lap 2 is a Van Gogh sky in oranges and golds; 2026-12-12: laid on in real brush strokes (paintVanGogh) */
-    vec2 uv=.5+v.xz/(length(v.xz)+1e-5)*(acos(clamp(y,0.,1.))/1.5708)*.5;
-    vec3 p=mix(vec3(1.,.44,.09),texture2D(paint,uv).rgb*1.06,.3+.7*lo);
-    float sa2=acos(clamp(dot(v,sun),-1.,1.));p+=vec3(1.,.78,.35)*(pow(s,6.)*.2+pow(s,60.)*.45+pow(s,1200.)*5.)+vec3(1.,.85,.45)*max(sin(sa2*70.-fbm(v.xz*20.)*2.),0.)*exp(-sa2*7.)*.3;
-    c=mix(c,p,past);}
+   if(past>0.){float lo=smoothstep(0.,.05,y);   /* owner 2026-12-12: lap 2 is a subtle painted Van Gogh sky that drifts between a brownish yellow and a muted starry blue */
+    vec2 uv=.5+v.xz/(length(v.xz)+1e-5)*(acos(clamp(y,0.,1.))/1.5708)*.5;vec4 tx=texture2D(paint,uv);
+    float t=clamp(.56+(tx.r-.56)*.5*(.4+.6*lo),0.,1.);
+    vec3 wm=mix(mix(vec3(.22,.14,.08),vec3(.46,.31,.13),smoothstep(.1,.45,t)),mix(vec3(.66,.49,.21),vec3(.82,.69,.42),smoothstep(.62,.95,t)),smoothstep(.4,.66,t));
+    vec3 bl=mix(mix(vec3(.07,.10,.18),vec3(.14,.21,.35),smoothstep(.1,.45,t)),mix(vec3(.26,.37,.52),vec3(.52,.61,.68),smoothstep(.62,.95,t)),smoothstep(.4,.66,t));
+    vec3 p=mix(wm,bl,blue);p=mix(p,mix(vec3(.9,.74,.36),vec3(.86,.82,.58),blue),tx.g*tx.g*mix(.45,.85,blue)*lo);
+    p=pow(p,vec3(2.2));p+=vec3(1.,.74,.4)*(pow(s,8.)*.1+pow(s,90.)*.22+pow(s,1200.)*2.5)*(1.-blue*.7);
+    c=mix(c,p,past*.95);}
    c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,16),skyMat);scene.add(sky);
 const hillTex=canvas(2048,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(const[c,b,a]of[['#9fb0ad',70,26],['#869a8c',92,20],['#6f8672',108,13]]){g.fillStyle=c;g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=8)g.lineTo(x,b-(Math.sin(x*.012+b)+Math.sin(x*.031+b*2)*.5+Math.sin(x*.0427+b)*.25)*a*.5);g.lineTo(w,h);g.fill();}});
@@ -4974,8 +4977,9 @@ function setTime(h,tm){
   hemi.intensity=lerp(.34,1.1,d)*lerp(1,.82,wx.cov);hemi.color.copy(cHemiN).lerp(cHemiD,d);
   if(DRIVE&&G.gold>.01){const k=G.gold*d;u.hz.value.lerp(cGLD[0],k*.75);u.zn.value.lerp(cGLD[1],k*.45);scene.fog.color.lerp(cGLD[2],k*.6);hemi.color.lerp(cGLD[2],k*.35);if(el>.02){sun.color.lerp(cGLD[3],k);sun.intensity*=1+.3*k;}}   // the golden glow over the bay
   const past=DRIVE?0:(G.past||0)*(1-wx.wet*.55);u.past.value=past;   /* owner 2026-12-05: the second lap of Le Mans is run under an orange Van Gogh dusk, not a black sky */
-  if(past>.01){scene.fog.color.lerp(cT.setRGB(.82,.46,.22),past*.9);u.hz.value.lerp(cT.setRGB(1,.5,.16),past);u.zn.value.lerp(cT.setRGB(.56,.22,.08),past);hemi.color.lerp(cT.setRGB(.95,.68,.45),past*.8);hemi.intensity=lerp(hemi.intensity,1.9,past);
-    if(el>.02){sun.color.lerp(cT.setRGB(1,.6,.28),past*.8);sun.intensity=lerp(sun.intensity,2.3*wx.sunK,past);}}
+  const blue=sst(.5-.5*Math.cos(tm*.058),.12,.88);u.blue.value=blue;
+  if(past>.01){const mx=(a,b,c,d,e,f)=>cT.setRGB(lerp(a,d,blue),lerp(b,e,blue),lerp(c,f,blue));scene.fog.color.lerp(mx(.4,.28,.14,.13,.18,.28),past*.9);u.hz.value.lerp(mx(.45,.3,.13,.14,.2,.32),past);u.zn.value.lerp(mx(.15,.09,.04,.02,.04,.1),past);hemi.color.lerp(mx(.92,.76,.54,.6,.69,.9),past*.8);hemi.intensity=lerp(hemi.intensity,1.9,past);
+    if(el>.02){sun.color.lerp(mx(1,.7,.4,.74,.78,.95),past*.8);sun.intensity=lerp(sun.intensity,2.3*wx.sunK,past);}}
   if(SFQ.k>.01){const k=SFQ.k;scene.fog.color.lerp(cT.setRGB(.2,.16,.115),k*.85);scene.fog.near=lerp(scene.fog.near,25,k);scene.fog.far=lerp(scene.fog.far,620,k);u.hz.value.lerp(cT.setRGB(.42,.3,.17),k*.85);u.zn.value.lerp(cT.setRGB(.035,.03,.03),k*.9);sun.color.lerp(cT.setRGB(1,.72,.4),k*.7);sun.intensity*=1-k*.25;hemi.intensity*=1-k*.3;}
   if(LT.flash>.01){hemi.intensity+=LT.flash*1.5;scene.fog.color.lerp(cT.setRGB(.8,.85,1),LT.flash*.3);}u.fl.value=LT.flash;
   if(DRIVE){const b=G.brg,tn=G.tun;   // the bridge sits in thick bay fog whatever the weather; the tube is lit only by its own lamps
@@ -4992,7 +4996,7 @@ function setTime(h,tm){
   const lights=clamp(1-d+wx.wet*.5+wx.snow*.3+past*.6,0,1);
   for(const e of ents){e.car.bodyMat.emissiveIntensity=3+lights*10;e.car.glow.opacity=lights*.3;e.car.pool.opacity=(1-d)*.3;}
   const dn=Math.max(1-d,past*.45);if(spot)spot.intensity=dn*1500;lampMat.emissiveIntensity=dn*6;POOLM.opacity=dn*.4;POOLM.visible=dn>.02;
-  hills.material.color.setScalar(lerp(.07,1,d)*lerp(1,.8,wx.cov));if(past>.01)hills.material.color.lerp(cT.setRGB(.74,.55,.82),past*.85);
+  hills.material.color.setScalar(lerp(.07,1,d)*lerp(1,.8,wx.cov));if(past>.01)hills.material.color.lerp(cT.setRGB(lerp(.66,.42,blue),lerp(.55,.5,blue),lerp(.6,.82,blue)),past*.85);
   // surfaces react to weather
   const sn=wx.snow*lerp(.12,1,d);roadMat.roughness=lerp(.72,.2,wx.wet);roadMat.color.setScalar(lerp(1,.6,wx.wet));roadMat.emissive.setScalar(sn*.36);
   groundMat.emissive.setScalar(sn*.8);for(const m of LANDM)m.emissive.setScalar(sn*.8);dirtMat.emissive.setScalar(sn*.7);leafMat.emissive.setScalar(sn*.3);tuftMat.emissive.setScalar(sn*.6);
