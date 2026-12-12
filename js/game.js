@@ -3546,9 +3546,23 @@ const mk=o=>makeCar({...o,rt:roundel(o.num)});
 let hero=null,interior=null,spot=null;
 const ents=[];
 function disposeCar(c){scene.remove(c);c.traverse(m=>{if(m.material&&m.material.map&&m.material!==wallMat&&!DEC.includes(m.material.map)&&m.material.map!==glowTex)m.material.map.dispose();});}
+// owner 2026-12-12: choosing a car was laggy, because every step along the grid threw the car away and built it again. Built cars are kept (HEROC, the newest 10),
+// and the next one along is built ahead of time while you look at this one.
+const HEROC=new Map();
+function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=10)break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
+function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
+    const was=[hero,interior,spot];heroMake(m,LIVS[m][0]);heroKeep(key);scene.remove(hero);[hero,interior,spot]=was;},450);}
 function buildHero(model){
-  if(hero)disposeCar(hero);
-  hero=mk({...LIV(),res:2,model});if(MODELS[model].hs)hero.scale.setScalar(MODELS[model].hs);   // hs: shrink a tall car (the van) so you can see past it$('hnum').textContent=LIV().num;$('hnumW').style.display=MODELS[model].cls?'none':'';
+  if(hero)scene.remove(hero);
+  const liv=LIV(),key=model+'|'+G.liv%LIVS[model].length,c=HEROC.get(key);
+  if(c){({hero,interior,spot}=c);scene.add(hero);hero.visible=true;interior.visible=false;hero.canopy.visible=true;HEROC.delete(key);HEROC.set(key,c);}
+  else{heroMake(model,liv);heroKeep(key);}
+  $('hnum').textContent=liv.num;$('hnumW').style.display=MODELS[model].cls?'none':'';
+  if(ents.length)ents.find(e=>e.player).car=hero;
+  $('mdl').textContent=MODELS[model].name;
+}
+function heroMake(model,liv){
+  hero=mk({...liv,res:2,model});if(MODELS[model].hs)hero.scale.setScalar(MODELS[model].hs);   // hs: shrink a tall car (the van) so you can see past it
   // cockpit interior (only shown in cockpit camera)
   interior=new THREE.Group();const IN=MODELS[model].int||{},dashM=std({color:IN.dash||0x141414,roughness:.7}),rimM=std({color:IN.rim||0x141414,roughness:IN.rim?.45:.7}),spokeM=IN.spoke?std({color:IN.spoke,metalness:.7,roughness:.35}):chrome,blk=std({color:0x141414,roughness:.7}),suit=std({color:0xe8e4d6,roughness:.9});
   const E24=model==='e24',own=new THREE.Group();   // the 635 has its own dashboard and wheel (e24.js): the generic ones are built into a group that is never shown
@@ -3582,8 +3596,6 @@ function buildHero(model){
   for(const sd of[-1,1]){const a=new THREE.Vector3(sd*.6,.52,1.02),b=new THREE.Vector3(sd*.46,1.0,.42),pl=new THREE.Mesh(new THREE.BoxGeometry(.022,.022,a.distanceTo(b)),blk);pl.position.copy(a).add(b).multiplyScalar(.5);pl.lookAt(b);if(!MODELS[model].open&&model!=='t87'&&!E24)interior.add(pl);}
   interior.visible=false;interior.position.y=MODELS[model].eye||0;hero.add(interior);if(hero.gm)for(const c of interior.children)c.visible=false;   // a modelled car brings its own cabin
   spot=new THREE.SpotLight(0xfff0cc,0,240,.44,.7,1.3);spot.position.set(0,.6,1.6);spot.target.position.set(0,-.2,40);hero.add(spot,spot.target);
-  if(ents.length)ents.find(e=>e.player).car=hero;
-  $('mdl').textContent=MODELS[model].name;
 }
 
 await BOOT.step('THE DRIVER',.84);
@@ -4684,7 +4696,7 @@ function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))ret
     if(m===G.model){pe.s=s;pe.dist=s-S0;at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-GRID_A;G.camH=yaw(PL.idx);hero.position.set(V.x,V.y,V.z);hero.rotation.set(0,PL.h,0);return;}
     let c=SHOWC[m];if(!c){c=SHOWC[m]=mk({...LIVS[m][0],model:m});c.showM=m;if(MODELS[m].hs)c.scale.setScalar(MODELS[m].hs);}c.visible=true;at(s,lat,0,c.position);c.rotation.set(0,yaw(i)-GRID_A,0);});}
 function pickModel(m){if(G.state!=='title')return;G.model=m;G.liv=0;buildHero(m);setupGrid();titleGrid();refreshTitle();G.titleClose=7;if(!DRIVE)G.blipAt=tm+.9;else{clearTimeout(pickModel.rv);pickModel.rv=setTimeout(()=>{if(G.state==='title')sfxBlip((ENG[G.model]||[0,6])[1]);},140);}}   /* owner 2026-12-04: picking a car in Alameda revs its engine */
-function stepModel(d){const i=MKEYS.indexOf(G.model);pickModel(MKEYS[(i+d+MKEYS.length)%MKEYS.length]);}
+function stepModel(d){const i=MKEYS.indexOf(G.model);pickModel(MKEYS[(i+d+MKEYS.length)%MKEYS.length]);heroAhead(d);}
 function pickLiv(j){if(G.state!=='title')return;G.liv=j;buildHero(G.model);setupGrid();titleGrid();refreshTitle();G.titleClose=7;}
 // a cold start on the grid: the starter grinds, the engine catches, revs once and settles to idle (pitch from the car's cylinder count)
 function sfxBlip(cy){if(!AC)return;const t=AC.currentTime+.02,f=r=>r/60*cy*.5;if(G.model==='t87'||G.model==='e24'){const v=(G.model==='e24'?soundE24:soundT87)(AC,master,noiseBuf(2));[[580,1500,.1],[780,6200,1],[1030,5000,.3],[1350,1200,0],[3000,1000,0]].forEach(([ms,r,th],i,a)=>setTimeout(()=>v(i<a.length-1,r,th),ms));}for(let i=0;i<5;i++){hit(t+i*.11,.07,.22,R(500,800),'bandpass',master);tone('square',36,t+i*.11,.08,.1,master,{lp:500});}

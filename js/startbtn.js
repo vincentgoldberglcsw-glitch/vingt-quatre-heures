@@ -66,7 +66,8 @@
     const p = panel(), k = cap(), ins = document.createElement('i'); p.className = 'pn'; k.className = 'cp'; ins.className = 'ins'; b.append(p, k, ins); after.after(b); btns.push(b);
     // pressed in first, with its clack, then the start: an ordinary Enter press. Blurred, so a later Enter key cannot press it again
     const press = () => { if (b.busy) return; b.busy = 1; b.blur(); b.classList.add('dn'); clack(); setTimeout(() => { b.classList.remove('dn'); b.busy = 0; enter(); }, 160); };
-    b.addEventListener('click', press); if (line) line.addEventListener('click', press); }
+    // owner 2026-12-12: it fires as the button goes down (a click was lost if the finger or mouse moved a little before letting go); a click with no pointer (keyboard) still works
+    b.addEventListener('pointerdown', e => { if (e.button === 0) press(); }); b.addEventListener('click', e => { if (!e.detail) press(); }); if (line) line.addEventListener('click', press); }
   const go = document.querySelector('#title .go'), rgo = document.querySelector('#res .go');
   add(go, 'sbTitle', 'Start', go);
   add(document.getElementById('trk'), 'sbHome', 'Confirm', document.getElementById('trkH'));
