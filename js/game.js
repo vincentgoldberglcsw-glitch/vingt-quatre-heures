@@ -125,7 +125,7 @@ function buildRoute(X80=-600){
   f.S(580,40).M('tu1')
    .S(260).L(12,500).M('i880').S(78.2,60).R(16,700).L(32,700).R(16,700).L(16,700).R(32,700).L(16,700).S(78.2,60).M('detour').S(380,60).L(78,420).M('toll').S(520,52).M('b0').S(2640,70).M('b1')
    .S(1451-SFCUT,35).M('downtown').R(90,100).M('hyde').S(655,30).M('marina').L(90,MR).S(101.866+SFCUT,34).L(35,220).R(125,195.0634).M('gg0').S(1560,60).M('gg1')
-   .S(260).R(25,500).M('woods').S(700,50).R(30,400).S(600,50).M('sq').R(35,300).S(700,50).M('rb0').S(1881,70).M('rb1')
+   .S(260).R(25,500).M('woods').S(50).L(42,110).R(84,110).L(42,110).S(61).R(42,110).L(84,110).R(42,110).R(30,400).S(600,50).M('sq').R(35,300).S(700,50).M('rb0').S(1881,70).M('rb1')
    .S(649,40).M('richmond').L(25,260).S(400,40).M('shane').S(300,40).R(25,260);
   f.S(X80-700-f.x,50).M('refinery').R(90,700).M('i80');   // a wide, gentle sweep onto I-80, banked for speed
   // the way home, driven backwards from the house so the two ends can be made to meet: east on San Antonio, north on Grand, west on Buena Vista, north through the Webster Tube, then up to the I-80 line
@@ -246,7 +246,7 @@ if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SE
       +15*bump(i,z.rb0-m(1150),z.rb0-m(750),z.rb0-m(480),z.rb0-m(15))   /* before the Richmond-San Rafael bridge: the road climbs to a headland over the bay, then comes gently down onto the deck */
       +78*bump(i,z.hyde+m(50),z.hyde+m(360),z.hyde+m(425),z.hyde+m(645))   /* Hyde St: a long, very steep climb, a short crest, then a sharp drop towards the Wharf */
       +26*bump(i,z.gg0-m(300),z.gg0-m(20),z.sq-m(650),z.sq-m(150))
-      +30*bump(i,z.sq-m(1500),z.sq-m(1100),z.sq-m(1050),z.sq-m(850))   /* out of the redwoods: a long, steeper climb to a crest, then a sharp drop */
+      +52*bump(i,z.sq-m(1750),z.sq-m(1100),z.sq-m(1030),z.sq-m(720))   /* out of the redwoods: a long, steeper climb to a crest, then a sharp drop */
       +9*Math.sin((i-z.gg1)*SEG/170)*bump(i,z.gg1+m(150),z.gg1+m(350),z.sq-m(900),z.sq-m(700))
       +16*bump(i,z.rb0+m(500),z.rb0+m(1000),z.rb0+m(1394),z.rb0+m(1769))
       +24*bump(i,z.richmond+m(80),z.shane-m(80),z.shane+m(150),z.refinery-m(300))
@@ -262,6 +262,7 @@ if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SE
   bankOn(z.rb1+m(80),z.richmond+m(60),.16);bankOn(z.rb0-m(1000),z.rb0-m(60),.16);bankOn(z.sq+m(40),z.rb0+m(20),.1);   // past San Quentin: a gentle banked curve through the badlands
   bankOn(z.richmond+m(40),z.shane,.08);   // Richmond's sloping bend
   bankOn(z.wind-m(40),z.wilma+m(40),.26);   // the winding road from Central to Wilma Chan Way: every bend steeply banked
+  bankOn(z.sq-m(1500),z.sq-m(850),.16);   // owner 2026-12-12: the winding climb out of Marin, banked
   bankOn(z.sq-m(830),z.sq-m(590),.22);   // the bend out of the redwoods into the prison field, for 150 mph
   bankOn(z.tu0-m(200),z.tu0-m(10),.2);   // into the Posey Tube
   bankOn(z.tu1+m(200),z.tu1+m(430),.2);   // out of the tube the road banks steeply into the bend up onto I-880
@@ -7743,14 +7744,14 @@ const CRIT={l:[],cd:6,V:new THREE.Vector3(),W:new THREE.Vector3()};
 function critTick(rdt,pe,on){const K=CRIT;
   if(!K.l.length){const br=std({color:0x8a5a34,roughness:1}),lt=std({color:0xe2d4b8,roughness:1}),dk=std({color:0x2a1d14,roughness:1}),gr=std({color:0x8a7a66,roughness:1}),wh=std({color:0xf2efe6,roughness:1});
     const Sp=(p,r,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);p.add(o);return o;},Bx=(p,w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
-    for(let n=0;n<11;n++){const deer=n<5,g=new THREE.Group(),b=new THREE.Group();g.add(b);
+    for(let n=0;n<22;n++){const deer=n<16,g=new THREE.Group(),b=new THREE.Group();g.add(b);
       if(deer){Sp(b,1,br,.3,.34,.75,0,1.05,0);Sp(b,.17,lt,1,1,.5,0,1.08,-.72);const nk=Bx(b,.15,.55,.18,br,0,1.4,.58);nk.rotation.x=.5;Sp(b,.13,br,1,1,1.6,0,1.68,.8);Sp(b,.045,dk,1,1,1,0,1.66,1.01);
         for(const x of[-.1,.1])Sp(b,.07,br,.5,1.4,.3,x,1.84,.72);
         if(n%2===0)for(const x of[-1,1]){const a=Bx(b,.03,.36,.03,lt,x*.1,1.98,.72);a.rotation.z=x*.4;const a2=Bx(b,.03,.18,.03,lt,x*.17,2.1,.78);a2.rotation.x=.6;}   // a buck: small antlers
         for(const[x,z]of[[-.14,.45],[.14,.45],[-.14,-.45],[.14,-.45]])Bx(b,.07,.8,.07,br,x,.4,z);}
       else{Sp(b,1,gr,.16,.15,.25,0,.18,0);Sp(b,.1,gr,1,1,1.1,0,.28,.2);for(const x of[-.04,.04]){const e=Sp(b,.04,gr,.4,1.7,.3,x,.44,.16);e.rotation.x=-.3;}Sp(b,.06,wh,1,1,1,0,.22,-.25);}   // a rabbit: long ears, white scut
       g.visible=false;scene.add(g);K.l.push({g,b,deer,st:0,s:0,lat:0,tg:0,mv:0,t:0,y:0,air:null});}}
-  if(on){const ci=(pe.s+Math.max(55,Math.abs(pe.v)*3.2))/SEG;if(CLF&&ci>CLF[0]-80&&ci<CLF[1]+50)K.cd=Math.max(K.cd,.5);K.cd-=rdt;if(K.cd<=0){K.cd=R(5,11);const deer=Math.random()<.5,free=K.l.filter(o=>!o.st&&o.deer===deer),n=Math.min(free.length,1+(Math.random()*(deer?3:4)|0));
+  if(on){const ci=(pe.s+Math.max(55,Math.abs(pe.v)*3.2))/SEG;if(CLF&&ci>CLF[0]-80&&ci<CLF[1]+50)K.cd=Math.max(K.cd,.5);K.cd-=rdt;if(K.cd<=0){const inM=PL.idx<Z.sq;K.cd=inM?R(2.5,5):R(5,11);const deer=Math.random()<(inM?.8:.5),free=K.l.filter(o=>!o.st&&o.deer===deer),n=Math.min(free.length,1+(Math.random()*(deer?(inM?5:3):4)|0));
       const s0=pe.s+Math.max(55,Math.abs(pe.v)*3.2)+R(0,40),sd=Math.random()<.5?-1:1,w=RW+XW[wrapI(Math.floor(s0/SEG))];
       for(let k=0;k<n;k++){const o=free[k];o.st=1;o.t=-k*R(.3,.7);o.s=s0+R(-4,4);o.lat=sd*(w+R(5,9));o.tg=-sd*(w+14);o.mv=deer?R(7,9.5):R(4,5.5);o.y=0;o.air=null;o.g.rotation.set(0,0,0);o.g.visible=true;}}}
   for(const o of K.l){if(!o.st)continue;o.t+=rdt;const ds=wdiff(o.s-pe.s);
