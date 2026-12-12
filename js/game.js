@@ -2252,13 +2252,14 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
       c.fillStyle='#e8c060';c.font='900 26px Georgia,serif';c.fillText('IMPERIAL · WEEK OF OCTOBER · FOR SIX DAYS',30,470,520);});
     board(Z.wilma+m(330),-(16+XW[Z.wilma+m(330)]),15,6.7,leaderPoster('WE LOVE THE LEADER','HE IS WATCHING OVER YOU','#5a0a0a',1),1,.35);
     board(Z.tu1+m(830),(16+XW[Z.tu1+m(830)]),15,6.7,leaderPoster('WE LOVE THE LEADER','HE IS WATCHING OVER YOU','#5a0a0a',1),1,.35);
-    board(Z.i80+m(380),-(16+XW[Z.i80+m(380)]),15,6.7,leaderPoster('WE LOVE THE LEADER','HE IS WATCHING OVER YOU','#5a0a0a',1),1,.35);}
+    board(Z.i80+m(380),-(16+XW[Z.i80+m(380)]),15,6.7,ruinBoard(leaderPoster('WE LOVE THE LEADER','HE IS WATCHING OVER YOU'),1,['DYLAN WAS HERE']),1,.35);
+    board(Z.i80+m(590),14+XW[Z.i80+m(590)],13,5.8,ruinBoard(leaderPoster('THE LEADER SEES ALL','SMILE · HE IS WATCHING'),2,['THEO SAYS','"RESIST AI"']),0,.35);}
   {// one silver robot standing in the flats beside I-880 (a tall, plain statue facing the road), and one sepia poster of it
     const i=Z.tu1+m(1100),g=rustGiant(18);off(i,-150,0,V);g.position.copy(V);g.rotation.y=Math.atan2(P[i].x-V.x,P[i].z-V.z);scene.add(g);
     board(Z.tu1+m(1110),12+XW[Z.tu1+m(1110)],9,4.5,agit('HE STANDS GUARD','SO THAT YOU MAY SLEEP',1024,512,'colossus'),0,.35);}
   {// one recruiting-poster billboard: a bespectacled chimp in a leather jacket points at you, "GO APE!" (invented sponsor "APE CORPS")
     const ap=agit('YOUR COUNTRY|NEEDS YOU','ENLIST AT THE PORT',1024,512,'wants');
-    board(Z.i80+m(800),12+XW[Z.i80+m(800)],9,4.5,ap,0,.35);}
+    board(Z.i80+m(800),14+XW[Z.i80+m(800)],13,5.8,ruinBoard(ap,3,["LET'S RISE UP",'AGAINST THE ROBOTS!']),0,.35);}
   // turn arrows: a yellow board before each corner, on the side the road bends to
   {const arrow=(d)=>canvas(256,256,(g,w,h)=>{g.fillStyle='#f2c230';g.fillRect(0,0,w,h);g.strokeStyle='#111';g.lineWidth=12;g.strokeRect(10,10,w-20,h-20);g.fillStyle='#111';g.beginPath();g.moveTo(w/2+d*86,h/2);g.lineTo(w/2+d*8,h/2-76);g.lineTo(w/2+d*8,h/2-30);g.lineTo(w/2-d*86,h/2-30);g.lineTo(w/2-d*86,h/2+30);g.lineTo(w/2+d*8,h/2+30);g.lineTo(w/2+d*8,h/2+76);g.closePath();g.fill();});
     // dir +1 = left turn (sign on the left, +lat); the board faces back along the road, so its canvas is drawn mirrored (left turn = arrow pointing +x on the canvas)
@@ -3060,7 +3061,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
     const RETRO=[['PEPPERMINT PETE\'S','Old-Time Candy · Since 1921','mint','#b3241c'],['TAFFY TOWN','Salt Water Taffy · 40 Flavors','taffy','#2a6aa8'],['CANDY CANE LANE','Penny Candy · Root Beer Barrels · Licorice','cane','#2f7a3a'],
       ['ROBO-POP','The Lollipop Made by Robots!','robo','#7a2a8a'],['ISLAND ROLLER RINK','Skate Every Night · Organ Music','skate','#c0601c'],['STARLITE DRIVE-IN','Two Features Tonight · Car Hop Service','film','#1c3a6a'],['BAY TIRE & BRAKE','We Stop for Nothing','tire','#3a3a3a'],['JAWBREAKER JIM\'S','Fudge · Brittle · Jawbreakers','jaw','#a8401c']];
     const rtex=a=>{const k=RETRO.indexOf(a),L=[['LEND YOUR HANDS','THE HARVEST CANNOT WAIT'],['AIRSHIPS FOR PEACE','SUBSCRIBE TODAY'],['STAND WITH HIM','ALAMEDA ANSWERS THE CALL'],['KEEP THEM ROLLING','REPAIR · REUSE · REPORT'],['THE BAY IS WATCHING','CONDUCT YOURSELF WELL'],['A BRIGHT TOMORROW','BEGINS WITH YOUR SHIFT'],['JOIN THE MARCH','SATURDAY AT NOON'],['SILENCE SAVES SHIPS','THINK BEFORE YOU SPEAK']];return agit(...L[(k+L.length)%L.length]);};
-    [[Z.i80+m(400),1],[Z.i80+m(1700),-1],[Z.berkeley+m(400),1]].forEach(([i,sd],v)=>{const t=rtex(RETRO[(v+4)%RETRO.length])   /* I-80 only: I-880 north has propaganda instead (below) */,g=new THREE.Group(),bd=new THREE.Mesh(new THREE.PlaneGeometry(13.5,6),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.3,roughness:.75}));bd.position.y=8;g.add(bd);
+    [[Z.i80+m(400),1],[Z.i80+m(1700),-1],[Z.berkeley+m(400),1]].forEach(([i,sd],v)=>{const t=ruinBoard(rtex(RETRO[(v+4)%RETRO.length]),v+4,[])   /* I-80 only: I-880 north has propaganda instead (below) */,g=new THREE.Group(),bd=new THREE.Mesh(new THREE.PlaneGeometry(13.5,6),new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.3,roughness:.75}));bd.position.y=8;g.add(bd);
       B(13.9,6.4,.3,mat('woodBoard',{color:0x5a4a38,roughness:.9}),0,8,-.17,0,g);const leg=8+(H[i]>2?H[i]:0);for(const x of[-4.5,0,4.5])B(.35,leg,.35,mat('woodPost',{color:0x6a5440,roughness:.9}),x,8-3-leg/2,-.35,0,g);for(const x of[-4,4]){const lm=B(.6,.25,.6,lampMat,x,11.6,.6,0,g);lm.castShadow=false;}   // gooseneck lamps over the top
       g.traverse(o=>{o.castShadow=true;});off(i,sd*(wallAt[i]+8),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.36;scene.add(g);});
     // past San Quentin: signs for the chemical works, and the first posters for the Leader; past the San Rafael bridge, Richmond is covered in WE LOVE THE LEADER boards
@@ -8352,7 +8353,7 @@ function sfxEyeStomp(k){if(!AC)return;const t=AC.currentTime;tone('sine',50,t,1,
 function gfGlyph(ch){const M={A:'062046 1434',B:'0006 003041423303 3344453606',C:'4130100105163645',D:'0006 002041452606',E:'40000646 0333',F:'400006 0333',G:'41301001051636454323',H:'0006 4046 0343',I:'1030 2026 1636',J:'1040 3035261605',K:'0006 400346',L:'000646',M:'0600234046',N:'06004640',
     O:'103041453616050110',P:'06003041423303',Q:'103041453616050110 2446',R:'06003041423303 2346',S:'413010010213334445361605',T:'0040 2026',U:'000516364540',V:'002640',W:'0016233640',X:'0046 4006',Y:'002340 2326',Z:'00400646',
     0:'103041453616050110',1:'112026 1636',2:'01103041420646',3:'004023334445361605',4:'36300444',5:'400003334445361605',6:'4130100105163645443303',7:'004016',8:'103041423313020110 1304051636454433',9:'43130201103041453616',
-    '.':'2526','!':'2024 2526',"'":'2021','-':'1333','=':'1232 1434','?':'01103041422324 2526','&':'4612112031320405162644'};
+    '"':'1011 3031','.':'2526','!':'2024 2526',"'":'2021','-':'1333','=':'1232 1434','?':'01103041422324 2526','&':'4612112031320405162644'};
   return(M[ch]||'').split(' ').filter(Boolean).map(st=>{const a=[0];for(let i=0;i+1<st.length;i+=2)a.push(+st[i]/4,+st[i+1]/6);return a;});}
 // writes txt by hand with its middle at (x,y), fs high as a font would be; o: q (random), maxW, w (line width), outline, drips, left
 function gfHand(g,txt,x,y,fs,col,o={}){const q=o.q||Math.random,chars=[...String(txt).toUpperCase()],adv=ch=>ch===' '?.42:/[1I.!' ]/.test(ch)?.38:/[MW]/.test(ch)?.8:.64;
@@ -9424,6 +9425,18 @@ function agit(title,sub,w=1024,h=460,style){const n=agit.n=(agit.n||0)+1;style=s
   const mg=U*.028;g.strokeStyle='#d9ccac';g.lineWidth=mg;g.strokeRect(mg/2,mg/2,w-mg,h-mg);set('STATE PRINTING WORKS · BAY DISTRICT · SHEET '+(n+1),w-mg*1.6,h-mg*.48,w*.5,mg*.8,'#3a2c1c','right','Georgia,serif');
   g.fillStyle='#6a5a40';for(let k=0;k<9;k++){const x=rnd()<.5?rnd()*w:(rnd()<.5?0:w),y=x>0&&x<w?(rnd()<.5?0:h):rnd()*h;g.beginPath();g.arc(x,y,mg*(.3+rnd()*.5),0,7);g.fill();}});}
 function leaderPoster(title,sub){return agit(title,sub);}
+// owner 2026-12-12: a Leader board gone to ruin: bleached and rain-streaked, sheets missing down to the plywood, shot through, and the resistance's words painted by hand across it
+function ruinBoard(t,k,lines){const g=t.image.getContext('2d'),w=t.image.width,h=t.image.height;let q_=557+k*131;const q=()=>(q_=(q_*16807)%2147483647)/2147483647,rn=(a,b)=>a+q()*(b-a);g.save();g.setTransform(1,0,0,1,0,0);
+  g.fillStyle='rgba(140,124,96,.4)';g.fillRect(0,0,w,h);
+  for(let n=0;n<90;n++){const x=rn(0,w),l=rn(h*.15,h*.9),y=rn(-30,h*.5),gr=g.createLinearGradient(0,y,0,y+l);gr.addColorStop(0,'rgba(62,38,18,.55)');gr.addColorStop(1,'rgba(62,38,18,0)');g.fillStyle=gr;g.fillRect(x,y,rn(2,13),l);}
+  const hole=(x,y,r)=>{const p=[];for(let j=0;j<14;j++){const a=j/14*6.283,d=r*rn(.45,1.4);p.push([x+Math.cos(a)*d*1.3,y+Math.sin(a)*d]);}g.save();g.beginPath();p.forEach(([a,b],j)=>j?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fillStyle='#4e3c28';g.fill();g.clip();
+    g.strokeStyle='rgba(20,12,6,.7)';g.lineWidth=3;for(let yy=y-r*2;yy<y+r*2;yy+=26){g.beginPath();g.moveTo(x-r*2,yy);g.lineTo(x+r*2,yy+rn(-4,4));g.stroke();}g.restore();g.strokeStyle='#e8dcc0';g.lineWidth=4;g.stroke();};
+  for(const[x,y]of[[0,0],[w,0],[0,h],[w,h],[w*rn(.3,.7),0],[w*rn(.3,.7),h],[w*rn(.1,.3),h*rn(.3,.6)],[w*rn(.75,.92),h*rn(.3,.7)]])hole(x,y,rn(38,h*.2));
+  for(let n=0;n<18;n++){const x=rn(30,w-30),y=rn(30,h-30),r=rn(5,11);g.fillStyle='rgba(225,218,200,.85)';g.beginPath();g.arc(x,y,r*1.6,0,7);g.fill();g.fillStyle='#070605';g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+  g.strokeStyle='#c81818';g.lineWidth=h*.03;g.lineCap='round';const ex=w*rn(.14,.24),ey=h*.4;g.beginPath();g.moveTo(ex-60,ey-60);g.lineTo(ex+60,ey+60);g.moveTo(ex+60,ey-60);g.lineTo(ex-60,ey+60);g.stroke();
+  const col=['#f4f2ea','#111111','#f2e13a'][k%3],two=lines.length>1;
+  lines.forEach((l,n)=>{g.save();g.translate(w/2+rn(-20,20),h*(two?.36+n*.36:.62));g.rotate(rn(-.07,.07));gfHand(g,l,0,0,two?h*.34:h*.36,col,{q,maxW:w*.94,w:h*(two?.038:.044),outline:col==='#111111'?'#f4f2ea':'#141210',drips:.3});g.restore();});
+  g.restore();t.needsUpdate=true;return t;}
 // the old colossus: the same giant, rusted through, dented, plates hanging off him
 function rustGiant(h){const tx=rustGiant.t||(rustGiant.t=canvas(1024,1024,(g,w,hh)=>{let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647,blot=(x,y,rad,col)=>{g.fillStyle=col;g.beginPath();for(let q=0;q<14;q++){const a=q/14*6.283,d=rad*(.5+r()*.8);g.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d*.8);}g.fill();};
     g.fillStyle='#9b9a94';g.fillRect(0,0,w,hh);for(let k=0;k<520;k++)blot(r()*w,r()*hh,6+r()*52,['rgba(122,62,26,.5)','rgba(160,88,34,.42)','rgba(80,42,24,.55)','rgba(200,196,186,.3)','rgba(60,54,46,.35)'][(r()*5)|0]);
