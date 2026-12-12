@@ -2035,7 +2035,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     // a picture cropped to [x,y,w,h] (pixels) on a canvas, small patches painted over with a nearby colour (phone badges)
     const pic=(f,cx,cy,cw,ch,patch=[],paint)=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.fillStyle='#222';g.fillRect(0,0,cw,ch);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;
       TL.load('assets/billboards/'+f,src=>{g.drawImage(src.image,cx,cy,cw,ch,0,0,cw,ch);for(const[x,y,w,h,sx,sy]of patch){const d=g.getImageData(sx-cx,sy-cy,1,1).data;g.fillStyle=`rgb(${d[0]},${d[1]},${d[2]})`;g.fillRect(x-cx,y-cy,w,h);}if(paint)paint(g,(x,y)=>{const d=g.getImageData(x,y,1,1).data;return`rgb(${d[0]},${d[1]},${d[2]})`;});t.needsUpdate=true;});return t;};
-    const pboard=(i,sd,panels,H=16)=>{const g=new THREE.Group(),gap=1,W=panels.reduce((a,[t,ar])=>a+H*ar,0)+gap*(panels.length-1),y0=4.5;let x=-W/2;SIGNK.push({g,w:W,h:H});
+    const pboard=(i,sd,panels,H=16,y0=4.5)=>{const g=new THREE.Group(),gap=1,W=panels.reduce((a,[t,ar])=>a+H*ar,0)+gap*(panels.length-1);let x=-W/2;SIGNK.push({g,w:W,h:H});
       for(const[t,ar]of panels){const w=H*ar,mm=std({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.55,roughness:.6});B(w,H,.3,[fr,fr,fr,fr,mm,fr],x+w/2,y0+H/2,0,0,g);x+=w+gap;}
       B(W+1.2,.6,.5,fr,0,y0-.3,0,0,g);B(W+1.2,.6,.5,fr,0,y0+H+.3,0,0,g);B(.6,H+1.2,.5,fr,-W/2-.3,y0+H/2,0,0,g);B(.6,H+1.2,.5,fr,W/2+.3,y0+H/2,0,0,g);   // the frame
       B(W+1.2,.15,1.6,steelM,0,y0-.65,.7,0,g);   // catwalk
@@ -2202,7 +2202,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     const wt=canvas(2048,1024,(c,w,h)=>{c.fillStyle='#3a2c20';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=94){c.fillStyle=`hsl(${24+q()*10},${24+q()*10}%,${15+q()*9}%)`;c.fillRect(0,y+2,w,90);for(let k=0;k<240;k++){c.fillStyle=`rgba(${q()<.5?'0,0,0':'180,150,110'},.12)`;c.fillRect(q()*w,y+q()*90,30+q()*150,1.5);}}
       [[s1,516,-.016],[s2,1532,.021]].forEach(([s,x,a])=>{c.save();c.translate(x,512);c.rotate(a);c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=18;c.shadowOffsetY=8;c.drawImage(s.image,-470,-485);c.shadowColor='transparent';
         for(const[tx,ty,ta]of[[-440,-470,-.7],[440,-468,.65],[-446,468,.75],[438,470,-.6]]){c.save();c.translate(tx,ty);c.rotate(ta);c.fillStyle='rgba(196,170,112,.72)';c.fillRect(-64,-19,128,38);c.restore();}c.restore();});});
-    PBOARD(Z.sq-m(640),-1,[[wt,2]],16);}   // before San Quentin, where the road comes out of the bend
+    PBOARD(Z.sq-m(640),-1,[[wt,2]],16,11);}   /* owner 2026-12-12: raised so the trees do not hide it */   // before San Quentin, where the road comes out of the bend
   {// a cereal-box billboard on Wilma Chan Way in the style of a 1990s box (original: invented "DANDY'S DONUT O's" with a smiling frosted-donut mascot holding a spoon, a bowl of donut-ring cereal)
     const cr=canvas(1536,768,(c,w,h)=>{const gr=c.createRadialGradient(560,300,60,560,330,900);gr.addColorStop(0,'#f2412c');gr.addColorStop(1,'#b8140e');c.fillStyle=gr;c.fillRect(0,0,w,h);
       c.fillStyle='#fff';c.font='italic 900 74px Georgia,serif';c.textAlign='left';c.textBaseline='alphabetic';c.lineWidth=10;c.strokeStyle='#8a0e0a';c.strokeText("Dandy's",60,100);c.fillText("Dandy's",60,100);
@@ -2724,7 +2724,7 @@ await BOOT.step('THE MARIN REDWOODS',.63);
   // ---- Marin: a redwood forest - tall red trunks and dark spires all round, ferns on the floor - then San Quentin by the water
   {const N=1500,bark=std({color:0x7a3e26,roughness:1,map:canvas(64,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<200;i++){g.fillStyle=Math.random()<.5?'rgba(40,16,8,.4)':'rgba(255,220,200,.25)';g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,20+Math.random()*60);}})});
     const trunk=new THREE.InstancedMesh(cyl(.35,1,1,9),bark,N),cone=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),std({color:0x24402a,roughness:1}),N*3);let k=0,c=0;
-    for(let i=Z.gg1+m(430);i<Z.sq-m(200)&&k<N;i+=2){for(let q=0;q<2&&k<N;q++){const sd=rnd()<.5?-1:1,lat=sd*(11.5+Math.pow(rnd(),1.4)*120);off(i,lat,0,V);if(i>=Z.sq-m(610)||!farFromRoad(V.x,V.z,10.5)||(sd>0&&i>CLF[0]-50&&i<CLF[1]+50))continue;V.y=groundNear(V.x,V.z);const wet=V.y<.3&&Terrain.landAt(V.x,V.z)<.2?0:1;
+    for(let i=Z.gg1+m(430);i<Z.sq-m(200)&&k<N;i+=2){for(let q=0;q<2&&k<N;q++){const sd=rnd()<.5?-1:1,lat=sd*(11.5+Math.pow(rnd(),1.4)*120);off(i,lat,0,V);if(i>=Z.sq-m(610)||(sd<0&&i>Z.sq-m(820)&&lat>-40)||!farFromRoad(V.x,V.z,10.5)||(sd>0&&i>CLF[0]-50&&i<CLF[1]+50))continue;V.y=groundNear(V.x,V.z);const wet=V.y<.3&&Terrain.landAt(V.x,V.z)<.2?0:1;
       const h=rr(45,85),r=rr(1,2.3);M4.compose(V2.set(V.x,V.y+h/2-2,V.z),Q.identity(),S.set(r,h,r).multiplyScalar(wet));trunk.setMatrixAt(k++,M4);
       for(let j=0;j<3;j++){const ch=h*rr(.25,.38),cy=V.y+h*(.55+j*.17);M4.compose(V2.set(V.x,cy,V.z),Q.setFromAxisAngle(YAX,rr(0,6)),S.set(r*rr(3.5,5)*(1-j*.22),ch,r*rr(3.5,5)*(1-j*.22)).multiplyScalar(wet));cone.setMatrixAt(c++,M4);}}}
     trunk.count=k;cone.count=c;trunk.castShadow=cone.castShadow=true;scene.add(trunk,cone);
