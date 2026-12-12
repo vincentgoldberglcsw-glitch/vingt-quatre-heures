@@ -3928,14 +3928,44 @@ function updateMcq(tm,rdt){if(!mcq.visible)return;const sm=mcq.sm;if(tm<sm.t0||t
 await BOOT.step('LIGHTING THE SKY',.86);
 /* ================= SKY + LIGHT ================= */
 const sunDir=new THREE.Vector3(0,1,0);
+// the lap 2 sky, painted once as thousands of thick brush strokes, the way Van Gogh laid them on (owner 2026-12-12: "more painterly like a van gogh painting").
+// The picture is the sky dome seen from below: the middle is straight overhead, the rim of the circle is the horizon. Its own random numbers, so the scenery's are not disturbed.
+function paintVanGogh(g,S){let seed=1889;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,M=S/2,K=S/2048,TAU=Math.PI*2;
+  const EDD=[];const eddy=(az,el,rad,dir,star)=>{const r=(1-el/90)*M;EDD.push({x:M+Math.cos(az)*r,y:M+Math.sin(az)*r,r:rad*K,dir,star});};
+  for(let i=0;i<9;i++)eddy(i*TAU/9+rnd()*.3,13+(i%3)*9+rnd()*5,i%2?95+rnd()*25:135+rnd()*45,i%4<2?1:-1,i%2===1);   // big rolling swirls, and between them stars in rings of light
+  for(let i=0;i<4;i++)eddy(i*TAU/4+.5,50+rnd()*15,110,i%2?1:-1,i%2===0);
+  const wave=(x,y)=>{const dx=x-M,dy=y-M,r=Math.hypot(dx,dy)+1e-3,a=Math.atan2(dy,dx);return{dx,dy,r,a,s:r+(Math.sin(a*5+r/(95*K))*46+Math.sin(a*11-r/(60*K))*17)*K};};
+  const near=(x,y)=>{let best=null,w=0;for(const e of EDD){const d=Math.hypot(x-e.x,y-e.y);if(d<e.r*1.5){const k=1-sst(d/e.r,.8,1.5);if(k>w){w=k;best={e,d};}}}return{w,best};};
+  const flow=(x,y)=>{const q=wave(x,y),tx=-q.dy/q.r,ty=q.dx/q.r,sl=Math.cos(q.a*5+q.r/(95*K))*.75+Math.cos(q.a*11-r0(q.r))*.3;let ux=tx-q.dx/q.r*sl,uy=ty-q.dy/q.r*sl;
+    const n=near(x,y);if(n.w>0){const e=n.best.e,d=n.best.d+1e-3;let cx=-(y-e.y)/d*e.dir-(x-e.x)/d*.16,cy=(x-e.x)/d*e.dir-(y-e.y)/d*.16;if(cx*ux+cy*uy<0&&n.w<.5){ux=-ux;uy=-uy;}ux=lerp(ux,cx,n.w);uy=lerp(uy,cy,n.w);}
+    const l=Math.hypot(ux,uy)+1e-6;return[ux/l,uy/l];};
+  function r0(r){return r/(60*K);}
+  // paints squeezed from the tube: [low sky, middle, overhead], each from dark to light
+  const PAL=[['#b9440c','#e8690f','#ff8a14','#ffab1e','#ffc93a','#ffe27a'],['#8c2c08','#b8400a','#e05c0c','#f77f12','#ffa51f','#ffd04a'],['#4a1506','#6e2208','#96300a','#bd4a0c','#e06a10','#f59a24']];
+  const STAR=['#fff6c8','#ffe680','#ffcb2e','#f9a414','#ffd85a','#e8740e'];
+  const col=(x,y)=>{const q=wave(x,y),el=1-q.r/M,n=near(x,y);
+    if(n.best){const{e,d}=n.best,t=d/e.r;if(e.star&&t<.95)return STAR[t<.18?0:(1+Math.floor(d/(17*K)+rnd()*.7))%6];
+      if(!e.star&&t<1){const P6=PAL[el>.45?1:0],arm=Math.sin(Math.atan2(y-e.y,x-e.x)*2*e.dir+d/(19*K));return P6[clamp(Math.floor((arm*.5+.5)*5.2+rnd()*1.2),0,5)];}}
+    const tier=el+(rnd()-.5)*.1<.2?0:el<.52?1:2,band=Math.sin(q.s/(27*K))*.7+Math.sin(q.s/(71*K)+q.a*3)*.45;
+    return PAL[tier][clamp(Math.floor((band*.5+.5)*5+rnd()*1.3),0,5)];};
+  const under=g.createRadialGradient(M,M,0,M,M,M);[[0,'#5a1c07'],[.5,'#9a350a'],[.8,'#d65a0d'],[1,'#ff8a18']].forEach(([p,c])=>under.addColorStop(p,c));g.fillStyle=under;g.fillRect(0,0,S,S);
+  const pts=[],step=12.5*K;for(let y=step/2;y<S;y+=step)for(let x=step/2;x<S;x+=step){const px=x+(rnd()-.5)*step,py=y+(rnd()-.5)*step;if(Math.hypot(px-M,py-M)<M*1.04)pts.push([px,py]);}
+  for(let i=pts.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=pts[i];pts[i]=pts[j];pts[j]=t;}
+  g.lineCap='round';g.lineJoin='round';
+  const line=(p,ox,oy,w,c,a)=>{g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(p[0]+ox,p[1]+oy);for(let i=2;i<p.length;i+=2)g.lineTo(p[i]+ox,p[i+1]+oy);g.stroke();};
+  for(const[x0,y0]of pts){const len=(30+rnd()*34)*K,w=(7+rnd()*7)*K,p=[];let[ux,uy]=flow(x0,y0),x=x0-ux*len/2,y=y0-uy*len/2;p.push(x,y);
+    for(let k=0;k<4;k++){let[vx,vy]=flow(x,y);if(vx*ux+vy*uy<0){vx=-vx;vy=-vy;}ux=vx;uy=vy;x+=ux*len/4;y+=uy*len/4;p.push(x,y);}
+    const c=col(x0,y0),nx=-uy*w*.3,ny=ux*w*.3;
+    line(p,nx,ny,w,'#3a1204',.55);line(p,0,0,w*.9,c,1);   // the ridge of shadow under the paint, then the paint itself
+    line(p,-nx,-ny,w*.22,'#fff0b0',.34);if(rnd()<.6)line(p,nx*.35,ny*.35,w*.14,'#7a2a06',.5);}   // the glint on top and a furrow left by a bristle
+  g.globalAlpha=1;}
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0}},
+  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0},paint:{value:DRIVE?null:canvas(2048,2048,paintVanGogh)}},
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past;
+  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past;uniform sampler2D paint;
    float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
-   float sn(vec2 r,float f1,float f2){float L=length(r)+1e-4;return mix(n(vec2(atan(-r.y,-r.x)*L*f1+5.,L*f2)),n(vec2(atan(r.y,r.x)*L*f1,L*f2)),smoothstep(-.5,.5,r.x/L));}
    void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hz,zn,pow(y,.42));
    float s=max(dot(v,sun),0.);c+=vec3(1.,.72,.42)*(pow(s,6.)*.18+pow(s,60.)*.8+pow(s,1500.)*30.)*dayk*(1.-cov*.9);
    c+=step(.9972,h(floor(v.xz/(v.y+.25)*150.)))*night*(1.-cov)*smoothstep(0.,.15,v.y)*1.4;
@@ -3943,14 +3973,10 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float sh=fbm(q+sun.xz*.12+vec2(2.,7.));vec3 cc=mix(vec3(.62,.64,.7),vec3(1.2,1.14,1.04),smoothstep(.35,.7,cl-sh*.25+.2));
    cc=mix(cc,vec3(.6,.61,.63)*(.75+.35*cl),cov*.75)*mix(.06,1.,dayk);cc*=1.-dk*(.25+.4*smoothstep(.35,.85,cl+sh*.3));
    c=mix(c,cc,m*.88);
-   if(past>0.){float yy=y+(fbm(v.xz/(y+.3)*1.7+5.)-.5)*.08,lo=smoothstep(0.,.05,y);   /* owner 2026-12-06: lap 2 is a Van Gogh sky in oranges and golds: rolling brush-stroke bands and swirling eddies, as in The Starry Night */
-    vec3 p=mix(vec3(1.,.40,.08),vec3(1.,.63,.16),smoothstep(0.,.1,yy));p=mix(p,vec3(.95,.47,.11),smoothstep(.1,.3,yy));p=mix(p,vec3(.56,.21,.07),smoothstep(.28,.85,yy));
-    vec2 w=v.xz/(y+.22)*1.15;w+=vec2(fbm(w*.6+4.)-.5,fbm(w*.6+9.)-.5)*.45;float L=length(w);
-    vec2 g=w/2.6,ci=floor(g),r=(fract(g)-.5-(vec2(h(ci),h(ci+7.3))-.5)*.35)*2.6;float rl=length(r),vm=exp(-rl*rl/.28)*smoothstep(.02,.11,y),tw=5.5*exp(-rl*rl/.22),ca=cos(tw),sa=sin(tw);vec2 rr=mat2(ca,-sa,sa,ca)*r;
-    float bv=mix(sin(L*5.5+fbm(w*.9+2.)*4.),sin(rl*14.+fbm(rr*2.)*2.5),vm),st=mix(sn(w,2.2,26.),sn(rr,4.,34.),vm),st2=n(w*vec2(9.,13.)+11.);
-    vec3 b=mix(vec3(.62,.19,.05),vec3(1.,.55,.1),smoothstep(-.9,.1,bv));b=mix(b,vec3(1.08,.82,.34),smoothstep(.2,.85,bv));b=mix(b,vec3(1.12,.98,.64),smoothstep(.7,1.,bv)*st);
-    p=mix(p,b,(.65+.35*vm)*lo*smoothstep(.15,.55,st+.15));p*=.8+.38*st2*lo;
-    float sa2=acos(clamp(dot(v,sun),-1.,1.));p+=vec3(1.,.78,.35)*(pow(s,6.)*.3+pow(s,60.)*.6+pow(s,1200.)*5.)+vec3(1.,.85,.45)*max(sin(sa2*70.-fbm(v.xz*20.)*2.),0.)*exp(-sa2*7.)*.35;
+   if(past>0.){float lo=smoothstep(0.,.05,y);   /* owner 2026-12-06: lap 2 is a Van Gogh sky in oranges and golds; 2026-12-12: laid on in real brush strokes (paintVanGogh) */
+    vec2 uv=.5+v.xz/(length(v.xz)+1e-5)*(acos(clamp(y,0.,1.))/1.5708)*.5;
+    vec3 p=mix(vec3(1.,.44,.09),texture2D(paint,uv).rgb*1.06,.3+.7*lo);
+    float sa2=acos(clamp(dot(v,sun),-1.,1.));p+=vec3(1.,.78,.35)*(pow(s,6.)*.2+pow(s,60.)*.45+pow(s,1200.)*5.)+vec3(1.,.85,.45)*max(sin(sa2*70.-fbm(v.xz*20.)*2.),0.)*exp(-sa2*7.)*.3;
     c=mix(c,p,past);}
    c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,16),skyMat);scene.add(sky);
