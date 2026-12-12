@@ -8983,7 +8983,7 @@ function sqFxTick(rdt){ashTick(rdt);radTick(rdt);sirenTick(rdt);polTick(rdt);}
 const RAD={};
 function radTick(rdt){const i=PL.idx,m_=x=>Math.round(x/SEG);if(i<Z.sq)RAD.said=0;const k=G.state==="race"&&!TNK.armed&&G.tun<.5?sst(i,Z.rb0-m_(120),Z.rb0+m_(60))*(1-sst(i,Z.rb1-m_(150),Z.rb1+m_(40))):0;
   if(!RAD.o){if(k<=0)return;const n=520,p=new Float32Array(n*3),g=new THREE.BufferGeometry(),cp=camera.position;g.setAttribute("position",new THREE.BufferAttribute(p,3));RAD.q=[];for(let j=0;j<n;j++){RAD.q.push(Math.random());p[j*3]=cp.x+R(-22,22);p[j*3+1]=cp.y+R(-3,18);p[j*3+2]=cp.z+R(-22,22);}
-    RAD.o=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xb6ff3c,size:.6,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));RAD.o.frustumCulled=false;RAD.p=p;RAD.g=g;RAD.n=n;scene.add(RAD.o);}
+    RAD.o=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:0xb6ff3c,size:.25,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));RAD.o.frustumCulled=false;RAD.p=p;RAD.g=g;RAD.n=n;scene.add(RAD.o);}
   const n=Math.round(RAD.n*k);RAD.o.visible=n>0;if(!n)return;RAD.g.setDrawRange(0,n);const p=RAD.p,tm=tmNow(),cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;
   for(let j=0;j<n;j++){const q=RAD.q[j],o=j*3;p[o+1]-=(2.2+q*1.6)*rdt;p[o]+=Math.sin(tm*1.1+q*40)*1.2*rdt;p[o+2]+=Math.cos(tm*1.3+q*31)*1.2*rdt;   // drifting down, twinkling
     let d=p[o]-cx;if(d>22)p[o]-=44;else if(d<-22)p[o]+=44;d=p[o+2]-cz;if(d>22)p[o+2]-=44;else if(d<-22)p[o+2]+=44;d=p[o+1]-cy;if(d<-4)p[o+1]+=22;else if(d>18)p[o+1]-=22;}
@@ -8991,7 +8991,7 @@ function radTick(rdt){const i=PL.idx,m_=x=>Math.round(x/SEG);if(i<Z.sq)RAD.said=
 function ashBuild(){const mk=(n,c,sz,add)=>{const p=new Float32Array(n*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
     const o=new THREE.Points(g,new THREE.PointsMaterial({map:glowTex,color:c,size:sz,transparent:true,depthWrite:false,opacity:add?1:.9,fog:false,vertexColors:!add,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));o.frustumCulled=false;o.visible=false;scene.add(o);
     const q=[],cp=camera.position,cl=[];for(let i=0;i<n;i++){q.push(Math.random());p[i*3]=cp.x+R(-20,20);p[i*3+1]=cp.y+R(-3,16);p[i*3+2]=cp.z+R(-20,20);const v=R(.28,.9);cl.push(v,v*.98,v*.95);}if(!add)g.setAttribute("color",new THREE.Float32BufferAttribute(cl,3));return{o,p,q,n,g};};   // ash in mixed greys, from pale to charcoal
-  ASH.a=mk(900,0xffffff,.34,0);ASH.e=mk(120,0xff8a30,.24,1);}
+  ASH.a=mk(900,0xffffff,.16,0);ASH.e=mk(120,0xff8a30,.11,1);}
 function ashTick(rdt){const M=TNK.mc,i=PL.idx,m_=x=>Math.round(x/SEG);if(M&&M.on&&M.t<1&&!ASH.on){ASH.on=1;ASH.t=0;}if(!ASH.on)return;if(!ASH.a)ashBuild();
   ASH.t+=rdt;const t=ASH.t;if(t>110||i>Z.rb0+m_(80)||i<Z.sq-m_(200)||G.state!=='race'){ASH.on=0;ASH.a.o.visible=ASH.e.o.visible=false;return;}
   const k=sst(t,1,6)*(1-sst(t,70,110))*(1-sst(i,Z.rb0-m_(300),Z.rb0+m_(40)))*(G.tun<.5?1:0),tm=tmNow();   // thickens for a while, then thins out by the bridge
