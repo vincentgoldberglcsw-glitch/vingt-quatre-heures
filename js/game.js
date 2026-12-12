@@ -4233,7 +4233,7 @@ function shedWheel(pos,vx,vz){const d=debris.find(d=>d.wheel&&d.life<=0);if(!d)r
 // They are solid: drive into one and it is knocked flying with a bang and a jolt to the car; a rival that runs into one swerves. Kept in the road's own terms (s along the lap, lat across it, y above it)
 const RWH=[];
 function rwClear(){for(const r of RWH)scene.remove(r.g);RWH.length=0;}
-function rollWheels(e,v){if(DRIVE)return;const car=e.car,on=car.corners.filter(c=>c.visible);let n=Math.min(on.length,Math.random()<.45?2:1);
+function rollWheels(e,v,num){if(DRIVE)return;const car=e.car,on=car.corners.filter(c=>c.visible);let n=Math.min(on.length,num||(Math.random()<.45?2:1));
   while(n-->0){const kn=on.splice(Math.random()*on.length|0,1)[0];kn.visible=false;const k=kn.clone();k.visible=true;k.position.set(0,0,0);k.rotation.set(0,0,0);k.traverse(m=>{m.visible=true;if(m.isMesh)m.castShadow=true;});
     const g=new THREE.Group();g.rotation.order='YXZ';g.add(k);scene.add(g);const bb=new THREE.Box3().setFromObject(k),r=Math.max(.25,(bb.max.y-bb.min.y)/2);const wh=k.children[0]&&k.children[0].children[0]||null;
     const sd=Math.sign(kn.position.x)||1;RWH.push({g,k,wh,r,s:e.s+kn.position.z+R(1,3),lat:e.lat+sd*R(.6,1.2),y:r,v:Math.max(14,v)*R(.55,.85),vl:sd*R(.4,1.8)*(Math.random()<.25?-1:1),vy:0,spin:0,lean:0,t:R(0,6),life:R(16,22),fly:0,flat:0,hitT:0,tw:new THREE.Vector3()});}}
@@ -4296,7 +4296,7 @@ function breakOff(w,sev,blast){const car=w.car,M=car.M,zR=M.zR,t=w.tgt;if(!t)ret
   gmBreak(w,blast?12:P===0?10:6);w.defT=.5;}
 // owner 2026-12-12: the car you actually see (the modelled body) comes apart too: real chunks of its own skin are cut away and thrown, and what is left is crumpled; only the tub stays
 const SHARDS=[];
-function gmBreak(w,n){const car=w.car;if(!car.gm)return;const root=car.gm.root;root.updateMatrixWorld(true);
+function gmBreak(w,n,keep){const car=w.car;if(!car.gm)return;const root=car.gm.root;root.updateMatrixWorld(true);
   if(!car.brk){const inv=root.matrixWorld.clone().invert(),list=[],hid=[],cells=new Map(),a=new THREE.Vector3(),c=new THREE.Vector3();
     root.traverse(m=>{if(!m.isMesh||Array.isArray(m.material))return;if(m.isInstancedMesh){if(m.visible){m.visible=false;hid.push(m);}return;}
       const orig=m.geometry,g=orig.index?orig.toNonIndexed():orig.clone();m.geometry=g;const it={m,orig,g,rel:inv.clone().multiply(m.matrixWorld)},P_=g.attributes.position;list.push(it);
@@ -4310,12 +4310,25 @@ function gmBreak(w,n){const car=w.car;if(!car.gm)return;const root=car.gm.root;r
       const P_=it.g.attributes.position;for(const t of l){v.fromBufferAttribute(P_,t);P_.setXYZ(t+1,v.x,v.y,v.z);P_.setXYZ(t+2,v.x,v.y,v.z);}P_.needsUpdate=true;}
     g.position.copy(root.localToWorld(q.c.clone()));g.quaternion.copy(wq);scene.add(g);v.set(q.c.x,0,q.c.z).normalize().applyQuaternion(wq);
     SHARDS.push({g,gy,t:R(11,15),v:new THREE.Vector3(w.vx*R(.35,.85)+v.x*R(3,10),R(2,9),w.vz*R(.35,.85)+v.z*R(3,10)),w:new THREE.Vector3(R(-7,7),R(-6,6),R(-7,7))});}
-  if(B_.k++<6)for(const it of B_.list){const P_=it.g.attributes.position;for(let i=0;i<P_.count;i++){const x=P_.getX(i),y=P_.getY(i),z=P_.getZ(i),h=s_=>{const u_=Math.sin(Math.round(x*9)*12.9898+Math.round(y*9)*78.233+Math.round(z*9)*37.719+s_)*43758.5453;return u_-Math.floor(u_)-.5;};P_.setXYZ(i,x+h(B_.k)*.035,y+h(B_.k+7)*.035,z+h(B_.k+13)*.035);}P_.needsUpdate=true;}}
+  if(!keep&&B_.k++<6)for(const it of B_.list){const P_=it.g.attributes.position;for(let i=0;i<P_.count;i++){const x=P_.getX(i),y=P_.getY(i),z=P_.getZ(i),h=s_=>{const u_=Math.sin(Math.round(x*9)*12.9898+Math.round(y*9)*78.233+Math.round(z*9)*37.719+s_)*43758.5453;return u_-Math.floor(u_)-.5;};P_.setXYZ(i,x+h(B_.k)*.035,y+h(B_.k+7)*.035,z+h(B_.k+13)*.035);}P_.needsUpdate=true;}}
+function restoreBrk(car){if(!car.brk)return;for(const it of car.brk.list){it.g.dispose();it.m.geometry=it.orig;}for(const m of car.brk.hid)m.visible=true;car.brk=null;}
+// owner 2026-12-12: a panel or two torn off a car that is still running
+function shedPanel(car,n,vx,vz){const p=car.position,col=new THREE.Color(car.o.base).getHex(),near=clamp(70/(camera.position.distanceTo(p)+10),.1,1);
+  if(car.gm)gmBreak({car,vx,vz},n,1);else for(let k=0;k<n;k++)flingPanel(p.x+R(-.8,.8),p.y+.8,p.z+R(-.8,.8),vx*.6+R(-6,6),R(3,8),vz*.6+R(-6,6),R(.5,1),R(.3,.7),col,10);
+  for(let k=0;k<8;k++)spark(V.set(p.x,p.y+.7,p.z),vx*.5+R(-6,6),R(1,6),vz*.5+R(-6,6));sfxClang(near*.8);}
+// owner 2026-12-12: a rival knocked clean out of control: it spins, careering across the road and off the rails
+function spinOut(e,k,side){e.spin=R(1.6,3)*k;e.spinR=(Math.random()<.5?-1:1)*R(4,7);e.slide=side*R(3,9)*k;e.decel=R(6,13);e.v*=R(.78,.92);e.rollT=tmNow()+2.5;sfxScrape(clamp(40/(camera.position.distanceTo(e.car.position)+10),.2,1));}
+// what a bump from you does to a rival is down to chance, weighted by how hard it was: often next to nothing, sometimes a shove, a spin, or a wheel torn off
+function lmBumpFx(e,im,dir){if(e.car.wreck||e.limp||e.doom||e.spin>0||e.rollT>tmNow())return;e.rollT=tmNow()+1.6;
+  const hard=clamp(im/25,0,1),r=Math.random(),pw=.04+.15*hard,ps=.12+.28*hard;
+  if(r<pw){rollWheels(e,e.v,1);e.limp={t:R(.6,1.3),d:dir};e.hurt=1;e.rollT=tmNow()+9;shedPanel(e.car,1,Math.sin(e.car.rotation.y)*e.v,Math.cos(e.car.rotation.y)*e.v);sfxCrunch(.8);}
+  else if(r<pw+ps){spinOut(e,.7+.6*hard,dir);if(Math.random()<.4+.5*hard)shedPanel(e.car,hard>.5?2:1,Math.sin(e.car.rotation.y)*e.v,Math.cos(e.car.rotation.y)*e.v);}
+  else if(r<pw+ps+.3){e.lat=clamp(e.lat+dir*R(.5,1.8),-(RW-.8),RW-.8);e.v*=R(.86,.97);if(Math.random()<.2+.5*hard)shedPanel(e.car,1,Math.sin(e.car.rotation.y)*e.v,Math.cos(e.car.rotation.y)*e.v);}}
 function gmShardTick(dt){for(let k=SHARDS.length-1;k>=0;k--){const p=SHARDS[k];if((p.t-=dt)<=0){scene.remove(p.g);for(const m of p.g.children)m.geometry.dispose();SHARDS.splice(k,1);continue;}
     p.v.y-=18*dt;p.g.position.addScaledVector(p.v,dt);p.g.rotation.x+=p.w.x*dt;p.g.rotation.y+=p.w.y*dt;p.g.rotation.z+=p.w.z*dt;
     if(p.g.position.y<p.gy+.16){p.g.position.y=p.gy+.16;if(p.v.y<-2.5){p.v.y*=-.35;p.w.multiplyScalar(.6);}else p.v.y=0;const f=Math.exp(-2.2*dt);p.v.x*=f;p.v.z*=f;p.w.multiplyScalar(Math.exp(-3*dt));}}}
 // Le Mans, a 100-175 mph knock against the barrier: the bodywork on the side and corner that hit is pushed in, and the dents build up hit after hit (cleared when the car is wrecked or a new race starts)
-function dentHero(bi,sd,vn){dentCar(hero,PL.h,Nn[bi].x*sd,Nn[bi].z*sd,vn);}
+function dentHero(bi,sd,vn){dentCar(hero,PL.h,Nn[bi].x*sd,Nn[bi].z*sd,vn);if(!DRIVE&&vn>9&&Math.random()<clamp((vn-9)/35,0,.4))shedPanel(hero,1,PL.vx,PL.vz);}
 function dentCar(car,h,dx,dz,vn){const M=car&&car.M;if(!M||!car.body||car.wreck)return;if(car.body.geometry===M.geo){car.body.geometry=M.geo.clone();car.dentB=M.geo.attributes.position.array;}const a=car.body.geometry.attributes.position,t=a.array,b=car.dentB||M.geo.attributes.position.array;
   const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;const c=Math.cos(h),s=Math.sin(h),lx=dx*c-dz*s,lz=dx*s+dz*c,zm=(ZF+M.zR)/2,hl=(ZF-M.zR)/2,k=Math.min(.95/Math.max(Math.abs(lx),.01),hl/Math.max(Math.abs(lz),.01)),cx=lx*k,cz=zm+lz*k+R(-.35,.35),cy=R(.22,.42);
   const rad=clamp(.45+vn*.05,.5,1.1),dep=clamp(.03+vn*.011,.04,.16);
@@ -4392,7 +4405,7 @@ function ignite(w){w.burn=.01;V.set(w.x,.7+w.y,w.z);
   for(let i=0;i<30;i++)spark(V,R(-16,16),R(4,18),R(-16,16));
   if(w.pin){w.fireAt=w.t;while(w.pn<14)breakOff(w,14,1);for(const e of ents){if(e.player||e.out>0||e.car.wreck)continue;const dx=e.car.position.x-w.x,dz=e.car.position.z-w.z,d=Math.hypot(dx,dz);if(d<16){e.spin=R(.5,.9);e.spinR=(Math.random()<.5?-1:1)*R(3,5.5);e.v*=.55;e.lat=clamp(e.lat+Math.sign(e.lat-w.e.lat||1)*1.2,-(RW-1),RW-1);if(d<9)dentCar(e.car,e.car.rotation.y,-dx,-dz,12);}}for(let i=0;i<30;i++){const a=R(0,6.283),sp=R(1,6);flame(V,Math.cos(a)*sp,R(5,14),Math.sin(a)*sp,R(2,3),R(6,10),R(.7,1.4),Math.random()<.5?0xffc060:0xff6a1e);}for(let i=0;i<18;i++)puff(V,R(-2,2),R(5,10),R(-2,2),R(3,4),R(10,16),R(5,8),.8,0x141210);}   /* the player's Le Mans wreck: a bigger fireball and a column of black smoke */
   boom.position.set(w.x,2.5,w.z);boom.intensity=1800;const near=clamp(80/(camera.position.distanceTo(V)+10),0,1);$('flash').style.opacity=.4*near;G.shake=Math.max(G.shake,1.1*near);sfxBoom();}
-function endWreck(w){const car=w.car;if(car.brk){for(const it of car.brk.list){it.g.dispose();it.m.geometry=it.orig;}for(const m of car.brk.hid)m.visible=true;car.brk=null;}car.wreck=null;for(const c of car.corners)c.visible=true;car.bodyMat.color.setScalar(1);car.canopy.material.color.setScalar(1);car.rotation.set(0,w.h,0);if(w.tgt){car.body.geometry.dispose();car.body.geometry=car.M.geo;}if(car.under)car.under.visible=false;{const cy=car.M.cy||1;car.canopy.scale.y=cy;car.canopy.position.y=CYB*(1-cy);}
+function endWreck(w){const car=w.car;restoreBrk(car);car.wreck=null;for(const c of car.corners)c.visible=true;car.bodyMat.color.setScalar(1);car.canopy.material.color.setScalar(1);car.rotation.set(0,w.h,0);if(w.tgt){car.body.geometry.dispose();car.body.geometry=car.M.geo;}if(car.under)car.under.visible=false;{const cy=car.M.cy||1;car.canopy.scale.y=cy;car.canopy.position.y=CYB*(1-cy);}
   const i=wrecks.indexOf(w);if(i>=0)wrecks.splice(i,1);if(w.burn)fires.push({x:w.x,z:w.z,t:5});}
 // the height of the ground under a wreck. On the road: the same road height the driving car uses (between segments, and up the banking on curves), so a wreck never sinks into a banked bend.
 // Thrown off it (w.free: off the freeway, the dome): the land below (embankment or hillside), or sea level over the water; only the earthquake crack (w.hole) drops right down
@@ -4566,8 +4579,8 @@ const RIVC=[   // the field when you race the classics
 const SHOWC={};
 function setupGrid(){rwClear();mowReset();for(const k in SHOWC)SHOWC[k].visible=false;for(const r of[...RIV,...RIVC])if(r.car)r.car.visible=false;for(const w of [...wrecks])endWreck(w);fires.length=0;BLASTS.length=0;ents.length=0;const order=DRIVE?['p']:[0,1,2,3,4,'p',5,6];
   order.forEach((id,k)=>{const s=DRIVE?S0:S0-6-k*7.5,lat=DRIVE?-(5.3+XW[START_I]):RW-2.2;   /* free drive: parked at the kerb in front of the house */   // echelon start: cars parked nose-out along the pit side, as in 1970
-    if(id==='p'){ents.push({player:true,car:hero,s,lat,v:0,dist:s-S0,name:'S. McQUEEN',num:LIV().num,out:0});at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-(DRIVE?0:GRID_A);G.camH=yaw(PL.idx);PL.vx=PL.vz=0;PL.steer=0;resetVehicle(VS,hero.M.dyn,0);PL.crash=null;PL.auto=null;PL.safe=0;PL.lapN=0;if(hero.body&&hero.M&&hero.body.geometry!==hero.M.geo){hero.body.geometry.dispose();hero.body.geometry=hero.M.geo;}PL.last=PL.best=0;}
-    else{const r=(MKEYS===CLASSICS?RIVC:RIV)[id];if(!r.car)r.car=mk(r);r.car.visible=true;if(r.car.body.geometry!==r.car.M.geo){r.car.body.geometry.dispose();r.car.body.geometry=r.car.M.geo;}ents.push({car:r.car,s,lat,v:0,dist:s-S0,skill:.93+id*.01+rnd()*.015,vmax:MODELS[r.model].top*.94,off:rr(-1,1),pass:0,out:0,doom:0,ang:-GRID_A,name:r.name,num:r.num});}});
+    if(id==='p'){restoreBrk(hero);ents.push({player:true,car:hero,s,lat,v:0,dist:s-S0,name:'S. McQUEEN',num:LIV().num,out:0});at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-(DRIVE?0:GRID_A);G.camH=yaw(PL.idx);PL.vx=PL.vz=0;PL.steer=0;resetVehicle(VS,hero.M.dyn,0);PL.crash=null;PL.auto=null;PL.safe=0;PL.lapN=0;if(hero.body&&hero.M&&hero.body.geometry!==hero.M.geo){hero.body.geometry.dispose();hero.body.geometry=hero.M.geo;}PL.last=PL.best=0;}
+    else{const r=(MKEYS===CLASSICS?RIVC:RIV)[id];if(!r.car)r.car=mk(r);r.car.visible=true;restoreBrk(r.car);for(const c of r.car.corners)c.visible=true;if(r.car.body.geometry!==r.car.M.geo){r.car.body.geometry.dispose();r.car.body.geometry=r.car.M.geo;}ents.push({car:r.car,s,lat,v:0,dist:s-S0,skill:.93+id*.01+rnd()*.015,vmax:MODELS[r.model].top*.94,off:rr(-1,1),pass:0,out:0,doom:0,ang:-GRID_A,name:r.name,num:r.num});}});
   G.raceT=0;G.doomT=30;G.stopT=0;G.finT=0;endSkid();placeAll(0);}
 function placeAll(dt){for(const e of ents){if(e.player||e.car.wreck)continue;const i=wrapI(Math.floor(e.s/SEG));at(e.s,e.lat,0,e.car.position);e.car.rotation.set(DRIVE?0:-lmPitch(i)*Math.cos(e.ang),yaw(i)+(e.doom?e.doom*.45:0)+e.ang,DRIVE?0:Math.atan(BK[i]),DRIVE?'XYZ':'YXZ');if(e.v>2)e.ang*=Math.exp(-1.6*dt);
     for(const w of e.car.wheels)w.rotation.y+=w.userData.dir*e.v*dt/.33;e.car.tail.emissiveIntensity=e.braking?7:1.8;}
@@ -4608,7 +4621,7 @@ function crashPlayer(sev,atWall){if(PL.crash||PL.safe>0)return;if(hero.M&&hero.M
 function fallOff(sd,vn,bi){const n=Nn[bi],h=H[bi],vx=PL.vx,vz=PL.vz;crashPlayer(vn,true);const w=hero.wreck;if(!w)return;const out=Math.max(vn,7);   // through the barrier and down to the ground below
   w.free=1;w.y=h;w.vy=2;w.x+=n.x*sd*2.4;w.z+=n.z*sd*2.4;w.vx=vx*.8+n.x*sd*out;w.vz=vz*.8+n.z*sd*out;w.wr=sd*R(2.5,4.5);w.fire=R(1.9,2.6);PL.crash.cam=1;camP.set(PL.x+n.x*sd*26+T[bi].x*20,2.4,PL.z+n.z*sd*26+T[bi].z*20);say('OVER THE EDGE','No. '+LIV().num+' - McQUEEN',3);}
 function HRL(bi){return DRIVE&&((bi>Z.tu1&&bi<Z.b0)||(bi>=Z.i80&&bi<Z.berkeley+Math.round(400/SEG)));}   // where the freeway rail holds the car up to 150 mph: I-880, and I-80 towards Berkeley
-function crashAI(e,sev,lv=0){if(e.car.wreck)return;const i=wrapI(Math.floor(e.s/SEG));e.out=10;rollWheels(e,e.v);startWreck(e,T[i].x*e.v+Nn[i].x*lv,T[i].z*e.v+Nn[i].z*lv,sev,lv!==0);e.doom=0;e.v=0;
+function crashAI(e,sev,lv=0){if(e.car.wreck)return;e.spin=0;e.slide=0;e.limp=null;e.hurt=0;const i=wrapI(Math.floor(e.s/SEG));e.out=10;rollWheels(e,e.v);startWreck(e,T[i].x*e.v+Nn[i].x*lv,T[i].z*e.v+Nn[i].z*lv,sev,lv!==0);e.doom=0;e.v=0;
   if(!PL.crash&&camera.position.distanceTo(e.car.position)<260){G.slow=.4;G.slowT=1.6;say('ACCIDENT','No. '+e.num+' · '+e.name,2.6);announce('Accident pour la voiture numéro '+e.num+' !');}}
 // a lightning strike sets the car alight where it is: it coasts to a stop burning, no tumble
 function struck(e){const car=e.car;if(e.player&&SAFEZ())return;boltTo(car.position.x,car.position.z);let w;
@@ -4775,10 +4788,11 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
     if(ex*ex+ez*ez>64)continue;   /* owner 2026-12-05: solid all round: each car is a rounded shape along its OWN heading, so noses, tails, corners and flanks all make contact */
     const A=carExt(pe),B=carExt(e),bh=e.car.rotation.y,gx=Math.sin(bh),gz=Math.cos(bh),C=segClose(PL.x-fx*(A.r-A.hw),PL.z-fz*(A.r-A.hw),PL.x+fx*(A.f-A.hw),PL.z+fz*(A.f-A.hw),e.car.position.x-gx*(B.r-B.hw),e.car.position.z-gz*(B.r-B.hw),e.car.position.x+gx*(B.f-B.hw),e.car.position.z+gz*(B.f-B.hw)),MIN=A.hw+B.hw+.06;
     if(C.d<MIN){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;let nx=C.ax-C.bx,nz=C.az-C.bz,pen=MIN-C.d;if(C.d<.05){nx=-ex;nz=-ez;pen=MIN;}const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
-      if(racing&&PL.safe<=0&&(isW?!DRIVE&&v>8:close>30&&v>(DRIVE?78.2:67.06))){if(!isW)crashAI(e,close*.5);crashPlayer(isW?Math.max(v*.5,12):close*.5,false);return;}   // owner 2026-12-05: at Le Mans, run into a crashed car and you crash too; otherwise a hit above 150 mph (67 m/s) is a crash
+      if(racing&&PL.safe<=0&&(isW?!DRIVE&&v>8:close>30&&v>(DRIVE?78.2:80.47))){if(!isW)crashAI(e,close*.5);crashPlayer(isW?Math.max(v*.5,12):close*.5,false);return;}   // owner 2026-12-05: at Le Mans, run into a crashed car and you crash too; otherwise a hit above 150 mph (67 m/s) is a crash
       const ei=wrapI(Math.floor(e.s/SEG)),side=nx*Nn[ei].x+nz*Nn[ei].z,along=nx*T[ei].x+nz*T[ei].z;
       PL.x+=nx*pen*(isW?1.02:.65);PL.z+=nz*pen*(isW?1.02:.65);if(!isW){e.lat-=side*pen*.45;e.s=wrapS(e.s-along*pen*.4);e.dist-=along*pen*.4;}
       const vn=(PL.vx-gx*ev)*nx+(PL.vz-gz*ev)*nz;if(vn<0){PL.vx-=nx*vn*1.15;PL.vz-=nz*vn*1.15;if(!isW){const push=-(gx*nx+gz*nz)*-vn;e.v=Math.max(0,e.v+push*.45);e.lat+=side*vn*.03;}}
+      if(!DRIVE&&!isW&&racing&&vn<-1.2&&G.raceT>4){const big=-vn>12&&!(PL.panT>tmNow());lmBumpFx(e,-vn,-(Math.sign(side)||1));if(big&&Math.random()<clamp((-vn-12)/40,.06,.45)){PL.panT=tmNow()+4;shedPanel(hero,1,PL.vx,PL.vz);}}
       if(vn<-2&&!(e.bT>tmNow())){e.bT=tmNow()+.5;G.shake=Math.max(G.shake,.3);(DRIVE?sfxBoing:sfxKnock)(clamp(-vn/20+.45,.45,1));}else if(!(e.rb>tmNow())){e.rb=tmNow()+.35;G.shake=Math.max(G.shake,.18);sfxScrape(.45);}}}
   if(PKC.length&&(PKC.f=(PKC.f|0)+1)%15===0)for(const g of PKC)g.visible=(g.position.x-PL.x)**2+(g.position.z-PL.z)**2<300*300;   /* parked cars are live objects: drawn only within 300 m */
   pkPieces(dt);if(DRIVE)burgTick(dt);for(let q=PKM.length-1;q>=0;q--){const o=PKM[q],g=o.pc,dk=Math.exp(-(o.y>0?.5:1.6)*dt);o.cd=(o.cd||0)-dt;o.x+=o.vx*dt;o.z+=o.vz*dt;g.rotation.y+=o.w*dt;o.vx*=dk;o.vz*=dk;o.w*=dk;const mx=o.x-o.hx,mz=o.z-o.hz,md=Math.hypot(mx,mz);if(md>14&&!o.far){o.x=o.hx+mx*14/md;o.z=o.hz+mz*14/md;o.vx*=-.35;o.vz*=-.35;}g.position.x=o.x;g.position.z=o.z;
@@ -4830,9 +4844,10 @@ function aiUpdate(e,dt,pe){
   const i=wrapI(Math.floor(e.s/SEG));let target=Math.min(vc[i]*e.skill*Math.sqrt(wx.grip*(MKEYS===CLASSICS?.78:1)),e.vmax);
   target*=clamp(1-(e.dist-pe.dist)/480,.35,1.15);                                                            // the field stays in touch: rivals ahead ease off, rivals behind push on
   for(const o of ents){if(o===e||(o.out>0&&!o.car.wreck))continue;const ds=wdiff(o.s-e.s),bw=!DRIVE&&o.player&&o.car.wreck;if(ds>0&&ds<(bw?95:16)&&Math.abs(o.lat-e.lat)<(bw?4.2:2.3)){target=Math.min(target,bw?14+ds*.55:(o.car.wreck?0:o.v)+(ds-6)*.8);e.pass=(o.lat>e.lat?-1:1)*(bw?1.4:1);}}   /* Le Mans: the burning wreck of the player's car is seen from far off: brake hard and swerve wide round it and the fireball */
-  e.pass*=Math.exp(-dt*.7);if(e.spin>0){e.spin-=dt;e.ang+=e.spinR*dt;e.v=Math.max(0,e.v-24*dt);if(Math.random()<dt*20)puff(V.copy(e.car.position).setY(.4),R(-1,1),R(.5,1.5),R(-1,1),.9,4,R(.8,1.4),.4,0xd8d8d4);}
-  if(e.doom){e.lat+=e.doom*10*dt;e.v-=6*dt;if(Math.abs(e.lat)>8.7){crashAI(e,13,e.doom*10);return;}}
-  else{const lt=clamp(line[i]*.85+e.off+e.pass*2.7,-(RW-1.6),RW-1.6);e.lat+=clamp(lt-e.lat,-2.4*dt,2.4*dt);}
+  e.pass*=Math.exp(-dt*.7);if(e.spin>0){e.spin-=dt;e.ang+=e.spinR*dt;e.v=Math.max(0,e.v-(e.decel||24)*dt);if(e.slide){e.lat+=e.slide*dt;if(Math.abs(e.lat)>RW-.8){e.lat=Math.sign(e.lat)*(RW-.8);e.slide*=-.7;sfxScrape(clamp(30/(camera.position.distanceTo(e.car.position)+10),.15,.8));for(let k=0;k<8;k++)spark(V.copy(e.car.position).setY(e.car.position.y+.5),R(-5,5),R(1,5),R(-5,5));if(Math.random()<.5)shedPanel(e.car,1,T[i].x*e.v,T[i].z*e.v);}}if(e.spin<=0){e.slide=0;e.decel=0;e.ang=Math.atan2(Math.sin(e.ang),Math.cos(e.ang));}if(Math.random()<dt*20)puff(V.copy(e.car.position).setY(.4),R(-1,1),R(.5,1.5),R(-1,1),.9,4,R(.8,1.4),.4,0xd8d8d4);}
+  if(e.limp){const L=e.limp;L.t-=dt;e.lat=clamp(e.lat+Math.sin(L.t*11)*7*dt,-(RW-.8),RW-.8);e.ang=Math.sin(L.t*11+1)*.32;for(let k=0;k<2;k++)spark(V.copy(e.car.position).setY(e.car.position.y+.15),T[i].x*e.v*.6+R(-3,3),R(1,4),T[i].z*e.v*.6+R(-3,3));if(L.t<=0){e.limp=null;e.doom=L.d*R(.55,.9);}}
+  else if(e.doom){e.lat+=e.doom*10*dt;e.v-=6*dt;if(Math.abs(e.lat)>8.7){const d=e.doom,h=e.hurt;crashAI(e,h?20:13,h?0:d*10);const w=e.car.wreck;if(h&&w){w.vx+=Nn[i].x*d*8;w.vz+=Nn[i].z*d*8;w.vy=R(5,8);w.wr=(Math.random()<.5?-1:1)*R(7,10);gmBreak(w,8);for(let k=0;k<10;k++)flingPanel(w.x,1,w.z,w.vx*.5+R(-8,8),R(4,11),w.vz*.5+R(-8,8),R(.2,.9),R(.2,.6),w.col,14);}return;}}
+  else if(!(e.spin>0&&e.slide)){const lt=clamp(line[i]*.85+e.off+e.pass*2.7,-(RW-1.6),RW-1.6);e.lat+=clamp(lt-e.lat,-2.4*dt,2.4*dt);}
   if(G.state==='finish'&&G.finT>2.6)target=0;
   e.braking=target<e.v-1;e.v+=(target>e.v?Math.min(accelOf(e.v,MODELS.k)*e.skill,10.5*wx.grip):-16*(.4+.6*wx.grip))*dt;if(e.v<0)e.v=0;
   const ds=e.v*dt;e.s=wrapS(e.s+ds);e.dist+=ds;
@@ -4855,10 +4870,16 @@ function segClose(ax,az,bx,bz,cx,cz,dx,dz){const pt=(px,pz,x0,z0,x1,z1)=>{const 
 function carExt(e){if(e.ext&&e.extC===e.car)return e.ext;const c=e.car;c.updateMatrixWorld(true);const inv=c.matrixWorld.clone().invert(),M=new THREE.Matrix4(),v=new THREE.Vector3();let f=0,r=0,w=0;
   c.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry.attributes.position||(o.material&&o.material.transparent&&o.material.opacity<.6))return;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(b.getSize(v).length()>12)return;M.multiplyMatrices(inv,o.matrixWorld);for(let k=0;k<8;k++){v.set(k&1?b.max.x:b.min.x,k&2?b.max.y:b.min.y,k&4?b.max.z:b.min.z).applyMatrix4(M);f=Math.max(f,v.z);r=Math.max(r,-v.z);w=Math.max(w,Math.abs(v.x));}});
   e.extC=c;return e.ext={f:clamp(f||2.3,1.7,3),r:clamp(r||2.4,1.7,3.6),hw:clamp(w||1.03,.8,1.12)};}
-function fieldBump(){if(DRIVE||G.state!=='race')return;for(let a=0;a<ents.length;a++){const p=ents[a];if(p.player||p.out>0||p.car.wreck)continue;for(let b=a+1;b<ents.length;b++){const q=ents[b];if(q.player||q.out>0||q.car.wreck)continue;
-    const ds=wdiff(q.s-p.s),dl=q.lat-p.lat;if(Math.abs(ds)>7||Math.abs(dl)>2.3)continue;const A=carExt(p),B=carExt(q),L=ds>0?A.f+B.r:A.r+B.f,W=A.hw+B.hw+.08,ow=W-Math.abs(dl),ol=L-Math.abs(ds);if(ow<=0||ol<=0)continue;
-    if(ow<ol*.8){const h=ow*.5*(dl>=0?1:-1);p.lat-=h;q.lat+=h;}else{const back=ds>0?p:q,front=ds>0?q:p;back.s=wrapS(back.s-ol);back.dist-=ol;const v=back.v;if(v>front.v){back.v=Math.max(0,front.v-1);front.v+=Math.min(2,(v-front.v)*.5);}}
-    if(!(p.bT>tmNow())&&Math.hypot(p.car.position.x-PL.x,p.car.position.z-PL.z)<45){p.bT=tmNow()+.8;sfxKnock(.35);}}}}
+function fieldBump(){if(DRIVE||G.state!=='race')return;for(let a=0;a<ents.length;a++){const p=ents[a],pw=!!p.car.wreck;if(p.player||(p.out>0&&!pw))continue;for(let b=a+1;b<ents.length;b++){const q=ents[b],qw=!!q.car.wreck;if(q.player||(q.out>0&&!qw)||(pw&&qw))continue;
+    const P1=p.car.position,P2=q.car.position,ex=P1.x-P2.x,ez=P1.z-P2.z;if(ex*ex+ez*ez>64)continue;
+    const A=carExt(p),B=carExt(q),h1=p.car.rotation.y,h2=q.car.rotation.y,ax=Math.sin(h1),az=Math.cos(h1),bx=Math.sin(h2),bz=Math.cos(h2),C=segClose(P1.x-ax*(A.r-A.hw),P1.z-az*(A.r-A.hw),P1.x+ax*(A.f-A.hw),P1.z+az*(A.f-A.hw),P2.x-bx*(B.r-B.hw),P2.z-bz*(B.r-B.hw),P2.x+bx*(B.f-B.hw),P2.z+bz*(B.f-B.hw)),MIN=A.hw+B.hw+.06;if(C.d>=MIN)continue;
+    let nx=C.ax-C.bx,nz=C.az-C.bz,pen=MIN-C.d;if(C.d<.05){nx=ex;nz=ez;pen=MIN;}const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
+    const move=(e,k)=>{if(!k)return;const i=wrapI(Math.floor(e.s/SEG)),along=(nx*T[i].x+nz*T[i].z)*pen*k;e.s=wrapS(e.s+along);e.dist+=along;e.lat+=(nx*Nn[i].x+nz*Nn[i].z)*pen*k;if(!e.doom)e.lat=clamp(e.lat,-(RW-.7),RW-.7);e.car.position.x+=nx*pen*k;e.car.position.z+=nz*pen*k;};
+    move(p,pw?0:qw?1:.5);move(q,qw?0:pw?-1:-.5);
+    if(!pw&&!qw){const ds=wdiff(q.s-p.s),back=ds>0?p:q,front=ds>0?q:p,v=back.v;if(Math.abs(ds)>2.5&&v>front.v){back.v=Math.max(0,front.v-1);front.v+=Math.min(2,(v-front.v)*.5);}}
+    for(const[e,o,sg]of[[p,q,1],[q,p,-1]]){if(e.car.wreck||e.spin>0||e.limp||e.doom||e.rollT>tmNow()||!(o.car.wreck?e.v>25:(o.spin>0||o.limp||o.doom)))continue;const i=wrapI(Math.floor(e.s/SEG)),dir=Math.sign((nx*Nn[i].x+nz*Nn[i].z)*sg)||1;
+      if(Math.random()<.65){spinOut(e,.75,dir);if(Math.random()<.6)shedPanel(e.car,1,T[i].x*e.v,T[i].z*e.v);}else{e.rollT=tmNow()+1.5;e.lat=clamp(e.lat+dir*R(.8,2),-(RW-.8),RW-.8);e.v*=.85;}}
+    if(!(p.bT>tmNow())&&Math.hypot(P1.x-PL.x,P1.z-PL.z)<45){p.bT=tmNow()+.8;sfxKnock(.35);}}}}
 function sim(dt){const pe=ents.find(e=>e.player);
   if(G.state==='race')G.raceT+=dt;
   if(!DRIVE&&G.state==='race'){oldManTick(dt,pe);leadTick(dt,pe);}
