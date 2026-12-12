@@ -237,6 +237,7 @@ if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SE
     wallAt[i]+=XW[i];edgeAt[i]+=XW[i];if(i>=z.wilma+m(10)&&i<=z.wilma+m(75))wallAt[i]=edgeAt[i]=38;   // the drive-in lot on Wilma Chan Way is open ground
     if(i>=z.detour-m(30)&&i<=z.detour-m(30)+175){const u=(i-(z.detour-m(30)))/240;wallR[i]=RW+XW[i]+14+150*u*u;}}   // the detour exit lane opens on the right
   {const a=z.tu0-m(420),b=z.tu0-m(280);for(let i=a;i<=b;i++){const e=Math.min(1,(i-a)/m(16),(b-i)/m(16));wallR[i]=Math.max(wallAt[i],RW+XW[i]+24*e);edgeAt[i]=Math.max(edgeAt[i],RW+XW[i]+24*e);}}   // Wilma Chan Way: you can pull into the Quik Mart forecourt on the right, up to the shop front
+  {const c=z.start+m(172),a=c-m(34),b=c+m(34);for(let i=a;i<=b;i++){const e=Math.min(1,(i-a)/m(14),(b-i)/m(14)),w=RW+XW[i]+26*e;if(w>wallAt[i]){if(!wallR[i])wallR[i]=wallAt[i];wallAt[i]=w;}}}   /* owner 2026-12-11: the park on the left of San Antonio where Rafe sprays his second pile is open ground: drive in, and the edge tapers you back onto the street */
   // banked bends: the outside of the curve raised, by how tightly the road turns (from the tangents), faded in and out at the ends of each stretch
   const bankOn=(a,b,amt,g=45)=>{const fd=m(25);for(let i=a;i<=b;i++){let c=0;for(let q=-8;q<8;q++){const u=wrapI(i+q),v=wrapI(u+1);c+=(T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z;}const env=sst(i,a,a+fd)*(1-sst(i,b-fd,b));BK[wrapI(i)]=clamp(-c/(16*SEG)*g,-amt,amt)*env;}};
   bankOn(z.refinery-m(60),z.i80+m(60),.17,120);bankOn(z.i80+m(80),z.berkeley+m(40),.12,120);bankOn(z.berkeley+m(60),z.emeryville+m(40),.12,120);   // the wide sweep from Shane Drive onto I-80, taken at speed
@@ -5047,11 +5048,31 @@ function rf2Tick(t,rdt){const rf=ALM.rafe&&ALM.rafe[0];if(!DRIVE||!rf||!rf.parts
     cl.traverse(o=>{if(o.isPoints||(o.isMesh&&o.material.transparent&&o.material.isMeshBasicMaterial))o.visible=false;});cl.visible=true;cl.position.set(4.6,.05,2.9);cl.rotation.y=-2.2;g.add(cl);
     RF2.cl={b:twin(P_.b),a0:twin(P_.arms[0]),a1:twin(P_.arms[1]),pl:twin(P_.pl),sp:twin(P_.sp),g:cl};
     const dr=new THREE.Mesh(new THREE.CylinderGeometry(1,1,2.6,20),std({color:0x1f1f1f,roughness:.6,metalness:.4}));dr.position.set(7.4,1.3,-3.6);dr.rotation.z=.05;dr.castShadow=true;g.add(dr);   // another black poison drum beside him
-    scene.add(g);RF2.g=g;}
-  const g=RF2.g,dd=Math.hypot(PL.x-g.position.x,PL.z-g.position.z);g.visible=dd<380;if(!g.visible||G.paused){if(dd>420)RF2.said=0;return;}
+    scene.add(g);RF2.g=g;RF2.p=p;RF2.dr=dr;for(const o of[...p.children,cl,dr])o.userData.h0=[o.position.clone(),o.rotation.clone()];}
+  const g=RF2.g,dd=Math.hypot(PL.x-g.position.x,PL.z-g.position.z);if(G.raceT<(RF2.rt||0)||dd>420)rf2Reset();RF2.rt=G.raceT;g.visible=dd<380;if(!g.visible||G.paused){if(dd>420)RF2.said=0;return;}
+  rf2Hit(rdt);
   const C=RF2.cl,pump=.5+.5*Math.sin(t*7);C.a0.rotation.set(-1.15+.18*pump,0,.45);C.a1.rotation.set(-1.35,0,-.32);C.pl.position.z=-.25-.13*pump;C.b.rotation.y=Math.sin(t*.9)*.3;C.b.rotation.x=.08;
   if(dd<260){const r_=Math.min(.05,rdt||.016);NOGY=1;for(let N=(r_*30|0)+(Math.random()<r_*30%1?1:0);N>0;N--){C.sp.localToWorld(K_.V.set(0,0,.5));C.sp.localToWorld(K_.W.set(0,0,2.5));K_.W.sub(K_.V);puff(K_.V,K_.W.x*2+R(-.7,.7),K_.W.y*1.4+R(0,.6),K_.W.z*2+R(-.7,.7),.8,5.8,R(2.2,3.6),.74,Math.random()<.55?0x1e1d1c:0x55524e);}NOGY=0;}
   if(!RF2.said&&dd<70&&G.state==='race'){RF2.said=1;say('PSSHT !','RAFE AGAIN · ANOTHER PILE',2);}}
+/* owner 2026-12-11: drive into Rafe's second pile and the dead critters burst out every way, tumble, bounce and lie scattered (X eyes and all); a light jolt, no crash.
+   The drum tips over and Rafe jumps aside. All of it is put back once you are well away, and for the next run */
+function rf2Reset(){if(!RF2.hit&&!RF2.rj&&!RF2.dk)return;RF2.hit=RF2.rj=RF2.dk=null;for(const o of[...RF2.p.children,RF2.cl.g,RF2.dr]){const h=o.userData.h0;o.position.copy(h[0]);o.rotation.copy(h[1]);o.userData.f=null;}}
+function rf2Hit(rdt){const g=RF2.g,p=RF2.p,dt=Math.min(.05,rdt||.016),sc=p.scale.x,spd=Math.hypot(PL.vx,PL.vz),th=g.rotation.y,cs=Math.cos(th),sn=Math.sin(th),live=G.state==='race'&&!PL.crash;
+  const L=g.worldToLocal(K_.V.set(PL.x,g.position.y,PL.z)),cx=L.x,cz=L.z,vx=PL.vx*cs-PL.vz*sn,vz=PL.vx*sn+PL.vz*cs,toW=(x,y,z)=>g.localToWorld(K_.W.set(x,y,z));
+  const dust=(x,y,z,n,s)=>{const W=toW(x,y,z),U=RF2.u||(RF2.u=new THREE.Vector3());NOGY=1;for(let k=0;k<n;k++){const a=R(0,6.283),v=R(1,4)*s;puff(U.set(W.x+R(-.6,.6),W.y,W.z+R(-.6,.6)),Math.cos(a)*v,R(.5,2.5)*s,Math.sin(a)*v,R(.6,1.2)*s,R(2.5,5)*s,R(.9,1.6),.55,k%3?0x8a7a62:0x3a3631);}NOGY=0;};
+  // the pile
+  const px=(cx-p.position.x)/sc,pz=(cz-p.position.z)/sc;
+  if(!RF2.hit&&live&&spd>3&&Math.hypot(px,pz)<3.2+1.5/sc){RF2.hit=1;G.shake=Math.max(G.shake,.45);PL.vx*=.85;PL.vz*=.85;sfxThump(.9);sfxCrunch(.5);dust(p.position.x,.4,p.position.z,14,1.1);
+    for(const c of p.children){let dx=c.position.x-px,dz=c.position.z-pz;const d=Math.hypot(dx,dz)||1,hs=(3+R(0,5)+spd*.3)/sc;dx/=d;dz/=d;
+      c.userData.f={vx:dx*hs+vx*R(.15,.45)/sc,vz:dz*hs+vz*R(.15,.45)/sc,vy:(5+R(0,7)+spd*.15)/sc,wx:R(-10,10),wy:R(-6,6),wz:R(-10,10),b:0};}}
+  if(RF2.hit)for(const c of p.children){const f=c.userData.f;if(!f)continue;f.vy-=22/sc*dt;c.position.x+=f.vx*dt;c.position.y+=f.vy*dt;c.position.z+=f.vz*dt;c.rotation.x+=f.wx*dt;c.rotation.y+=f.wy*dt;c.rotation.z+=f.wz*dt;
+    if(c.position.y<.3&&f.vy<0){c.position.y=.3;if(f.vy<-2.5/sc&&f.b<3){f.b++;f.vy*=-.35;f.vx*=.55;f.vz*=.55;f.wx*=.5;f.wy*=.5;f.wz*=.5;if(f.b===1&&Math.random()<.35){const W=c.position;dust(p.position.x+W.x*sc,.2,p.position.z+W.z*sc,3,.6);if(Math.random()<.4)sfxThump(.35);}}else c.userData.f=null;}}
+  // Rafe jumps out of the way
+  const C=RF2.cl.g;if(!RF2.rj&&live&&spd>2&&Math.hypot(cx-C.position.x,cz-C.position.z)<3.6){let ax=-vz,az=vx;const n=Math.hypot(ax,az)||1;ax/=n;az/=n;if(ax*(C.position.x-cx)+az*(C.position.z-cz)<0){ax=-ax;az=-az;}RF2.rj={vx:ax*6.5,vz:az*6.5,vy:5.5,y:0,t:0};sfxThump(.4);}
+  if(RF2.rj){const J=RF2.rj;J.t+=dt;if(J.y>0||J.vy>0){J.vy-=20*dt;J.y=Math.max(0,J.y+J.vy*dt);if(J.y===0){J.vy=0;dust(C.position.x,.1,C.position.z,4,.6);}}else{J.vx*=Math.exp(-6*dt);J.vz*=Math.exp(-6*dt);}C.position.x+=J.vx*dt;C.position.z+=J.vz*dt;C.position.y=.05+J.y;C.rotation.z=Math.sin(J.t*11)*.28*Math.exp(-1.6*J.t);}   // he lands and staggers
+  // the drum tips over
+  const D=RF2.dr;if(!RF2.dk&&live&&spd>2&&Math.hypot(cx-D.position.x,cz-D.position.z)<2.7){let ax=D.position.x-cx+vx*.2,az=D.position.z-cz+vz*.2;const n=Math.hypot(ax,az)||1;ax/=n;az/=n;RF2.dk={vx:ax*(2+spd*.25),vz:az*(2+spd*.25),t:0,ld:0};D.rotation.order='YXZ';D.rotation.set(0,Math.atan2(ax,az),0);sfxThump(.6);}
+  if(RF2.dk){const K=RF2.dk;K.t+=dt;const a=Math.min(1,(K.t*2.4)**2);D.rotation.x=a*1.5708;D.position.y=1.3*Math.cos(a*1.5708)+Math.sin(a*1.5708);if(a>=1&&!K.ld){K.ld=1;sfxThump(.7);dust(D.position.x,.2,D.position.z,8,1);}D.position.x+=K.vx*dt;D.position.z+=K.vz*dt;K.vx*=Math.exp(-2.2*dt);K.vz*=Math.exp(-2.2*dt);}}
 /* owner 2026-12-11: the coffee stop at Debbie's Bakery on Central Ave (the shop built from the owner's photo; its look is not touched here). The car slows and stops at the kerb
    in front of the bakery by itself, Debbie comes out of the red door with a coffee and hands it in at the window, and you drive on with the car yours again */
 function cafeBuild(){const a=ALM.deb,c=Math.cos(a.rot),s_=Math.sin(a.rot),lx=-3.9,lz=4.5+.6;   // just outside the bakery's red door
