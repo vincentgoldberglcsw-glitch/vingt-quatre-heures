@@ -1194,7 +1194,20 @@ await BOOT.step('LAND AND WATER',.22);
   flat([[-1780,-2150],[-1150,-2150],[-1180,-4700],[-1890,-4820]],urbanM);flat([[-1950,-5300],[-1500,-5250],[-1500,-5760],[-2500,-5700],[-2500,-5330]],urbanM);   // the port yards, and the flats by the toll plaza
   flat([[-1500,-5300],[600,-5300],[600,-6400],[-1500,-6400]],urbanM);flat([[-200,-2300],[1600,-2300],[1600,-4200],[-200,-4200]],urbanM);                 // Emeryville and downtown Oakland
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000),std({color:0x36454a,roughness:.16,metalness:.35,bumpMap:roadBump,bumpScale:1.5}));sea.rotation.x=-Math.PI/2;sea.position.set(-3000,-45,-6000);scene.add(sea);SEAM=sea.material;
-  {const isl=(x,z,sx,sz,h)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),rockM);o.scale.set(sx,h,sz);o.position.set(x,-45,z);o.receiveShadow=true;scene.add(o);};
+  {// owner 2026-12-12: the islands were smooth grey half-balls; now rugged ground with ridges and gullies, a rocky shore, dry grass and dark woods
+   const isM=std({vertexColors:true,roughness:1}),trM=std({color:0xffffff,roughness:1,flatShading:true}),trG=new THREE.IcosahedronGeometry(1,0);
+   const isl=(x,z,sx,sz,h)=>{let q=(Math.abs(x*7+z*3)|0)+11;const r_=()=>(q=q*16807%2147483647)/2147483647,p1=r_()*6.3,p2=r_()*6.3,p3=r_()*6.3;
+     const edge=a=>.84+.09*Math.sin(3*a+p1)+.05*Math.sin(7*a+p2)+.025*Math.sin(17*a+p3),
+       hgt=(u,a)=>{const X=Math.cos(a)*u,Z_=Math.sin(a)*u,n=.22*Math.sin(5.1*X+p1)*Math.sin(4.3*Z_+p2)+.12*Math.sin(11*X+7*Z_+p3)+.07*Math.sin(23*X-19*Z_+p1)+.14*Math.sin(9*a+p2+3*u)*u;return h*Math.max(0,Math.pow(Math.max(0,1-u*u),.85)*(.86+n)+(u<.97?.045:0));};
+     const NR=34,NA=110,pos=[],col=[],idx=[],c=new THREE.Color(),at_=(u,a,o)=>{const e=edge(a);return o.set(x+Math.cos(a)*u*e*sx,-45+hgt(u,a),z+Math.sin(a)*u*e*sz);},v=new THREE.Vector3();
+     for(let i_=0;i_<=NR;i_++){const u=i_/NR;for(let k=0;k<NA;k++){const a=k/NA*6.283185;at_(u,a,v);pos.push(v.x,i_===NR?-48:v.y,v.z);const y=(v.y+45)/h,m=Math.sin(v.x*.021+p2)*Math.sin(v.z*.017+p3)+.5*Math.sin(v.x*.063-v.z*.049+p1);
+       c.setHex(y<.07?0x8a7a62:m>.35?0x8b8150:m>-.25?0x55602f:0x33452a).multiplyScalar(.85+r_()*.3);col.push(c.r,c.g,c.b);}}
+     for(let i_=0;i_<NR;i_++)for(let k=0;k<NA;k++){const a=i_*NA+k,b=i_*NA+(k+1)%NA,d=a+NA,e=b+NA;idx.push(a,b,d,b,e,d);}
+     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+     const o=new THREE.Mesh(g,isM);o.receiveShadow=true;scene.add(o);
+     const N=Math.round(sx*sz/190),tr=new THREE.InstancedMesh(trG,trM,N),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3();let n=0;
+     for(let k=0;k<N*3&&n<N;k++){const u=Math.sqrt(r_())*.92,a=r_()*6.283185;at_(u,a,v);if(v.y+45<h*.08||Math.sin(v.x*.021+p2)*Math.sin(v.z*.017+p3)+.5*Math.sin(v.x*.063-v.z*.049+p1)>.1)continue;const w=4+r_()*6,t=6+r_()*9;v.y+=t*.45;M.compose(v,Q,S.set(w,t,w));tr.setMatrixAt(n,M);tr.setColorAt(n++,c.setHex([0x2c3d24,0x35482a,0x26351f,0x44542c][r_()*4|0]));}
+     tr.count=n;scene.add(tr);};
    isl(-4300,-6300,520,380,110);isl(-4900,-8300,700,600,240);isl(-3600,-4600,260,200,60);}   // Yerba Buena, Angel Island, a rock or two
 
 await BOOT.step('KERBS AND BARRIERS',.26);
