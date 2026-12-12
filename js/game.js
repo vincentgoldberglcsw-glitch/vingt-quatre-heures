@@ -10057,6 +10057,7 @@ function frame(manual){
   const sh=G.shake;G.shake*=Math.exp(-4*rdt);const jx=R(-1,1)*sh*.25,jy=R(-1,1)*sh*.25;
   const fx=Math.sin(PL.h),fz=Math.cos(PL.h),f=pe.v,cock=G.cam===1&&!idle&&!PL.crash;
   hero.canopy.visible=!cock;interior.visible=cock;mcq.visible=mcq.visible&&G.state!=='count';if(hero.gm)hero.gm.view(cock,PL.steer*1.5);
+  {const on=G.state!=='title'&&G.state!=='film'&&G.state!=='intro';hero.gm?.seat(on);for(const e of ents)e.car.gm?.seat(on);}   // an open car's own driver: not while yours and theirs are still on foot
   if(G.titleClose>0)G.titleClose-=rdt;
   const gridShot=G.state==='count',walk=G.state==='title'&&!DRIVE&&!QS.has('a');
   if(shot&&G.state==='intro')introCam(shot);

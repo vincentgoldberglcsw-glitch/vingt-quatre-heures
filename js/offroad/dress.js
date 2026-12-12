@@ -86,8 +86,11 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  let inside = false;
+  let inside = false, seated = false;
+  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; };
+  showDriver();
   return {root, wheels, tail, lamp: def.lamp, cockpit: P.cockpit,
+    seat(on) { if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
     // each frame: clear glass from the driver's seat, and the steering wheel turns
-    view(cock, turn) { if (cock !== inside) { inside = cock; for (const m of driver) m.visible = !cock; glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
+    view(cock, turn) { if (cock !== inside) { inside = cock; showDriver(); glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
 }
