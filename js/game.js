@@ -2979,7 +2979,7 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
       const tw=new THREE.Group();for(let q=0;q<3;q++){const s=stackSec(h,q);s.position.y=h/6+q*h/3;tw.add(s);}tw.position.set(V.x,0,V.z);scene.add(tw);STK.push({x:V.x,z:V.z,h,i:Z.refinery-m(260)+k*m(20),d:-1});}
     // owner 2026-12-06: a second set of older brick stacks a little further down the road, pouring thick black smoke and crumbling as you drive by: bricks rain down
     // and land around their feet, and the crown of each breaks off and crashes down (CSTK, cstkTick; left unbaked)
-    for(let k=0;k<3;k++){const i0=Z.refinery-m(80)+k*m(30);gpos(i0,R(34,48),V);if(!farFromRoad(V.x,V.z,16))continue;const h=R(36,50),g=new THREE.Group(),secs=[];
+    for(let k=0;k<3;k++){const i0=Z.refinery-m(80)+k*m(30);gpos(i0,R(26,32),V);if(!farFromRoad(V.x,V.z,16))continue;const h=R(42,52),g=new THREE.Group(),secs=[];
       for(let q=0;q<3;q++){const s=stackSec(h,q);s.position.y=h/6+q*h/3;g.add(s);secs.push(s);}const y0=Math.max(V.y,Terrain.heightAt(V.x,V.z))-.4;g.position.set(V.x,y0,V.z);scene.add(g);const c=off(i0,0,0,new THREE.Vector3());let dx=V.x-c.x,dz=V.z-c.z;const dl=Math.hypot(dx,dz)||1;
       const st={x:V.x,z:V.z,h,i:i0,d:-1,blk:1,y0};STK.push(st);CSTK.push({g,secs,h,st,i:i0,dx:dx/dl,dz:dz/dl,on:0,t:0,cr:0,cp:new THREE.Vector3(),cv:new THREE.Vector3(),th:0,w:0,ct:R(2.5,6)+k*1.5});}
     // owner 2026-12-06: rusty oil drums with old, faded stencilled labels along the Richmond roadside, in ones and twos and little huddles; some have fires burning in them
@@ -8677,20 +8677,32 @@ function cstkTick(rdt){{const t=tmNow(),c=camera.position;for(const f of DRF){co
   const add=(x,y,z,sp,up)=>{const b=B.l[B.n];B.n=(B.n+1)%B.l.length;const a=R(0,6.283),o=R(.4,sp);b.on=1;b.rest=0;b.p.set(x,y,z);b.v.set(Math.cos(a)*o,R(-.5,up),Math.sin(a)*o);b.r.set(R(0,6),R(0,6),R(0,6));b.w.set(R(-9,9),R(-9,9),R(-9,9));b.s=R(.75,1.7);},
     shed=(c,y,sp)=>{const a=R(0,6.283),r=R(1.7,2.3),p=c.g.position;add(p.x+Math.cos(a)*r,p.y+y,p.z+Math.sin(a)*r,sp,1.5);};
   B.cr-=rdt;
-  for(const c of CSTK){const p=c.g.position,pd=Math.hypot(PL.x-p.x,PL.z-p.z);if(!c.on){if(pd>300)continue;c.on=1;c.t=0;if(!B.said){B.said=1;say('THE OLD STACKS ARE CRUMBLING !','',2.2);}}
-    c.t+=rdt;if(c.t<c.ct+12&&Math.random()<rdt*(c.cr?1.5:4.5))shed(c,(c.cr?c.h*2/3:c.h)-R(0,2.5),c.cr?2.5:4);   // bricks keep coming loose from the top
-    if(!c.cr&&c.t>c.ct){c.cr=1;sfxCrunch(.5);c.cp.copy(c.secs[2].position);c.cv.set(c.dx*R(2,3.5),R(.5,1.5),c.dz*R(2,3.5));c.th=0;c.w=0;c.ax=c.ax||new THREE.Vector3(c.dz,0,-c.dx);c.st.h=c.h*2/3;for(let q=0;q<16;q++)shed(c,c.h*2/3+R(-.5,1),5);}   // the crown breaks off, away from the road
-    if(c.cr===1){const s2=c.secs[2];c.cv.y-=9.8*rdt;c.cp.addScaledVector(c.cv,rdt);c.w+=.5*rdt;c.th=Math.min(Math.PI/2-.06,c.th+c.w*rdt);
-      const gy=gH(p.x+c.cp.x,p.z+c.cp.z)-p.y;if(c.cp.y<gy+2.1){c.cp.y=gy+2.1;c.th=Math.PI/2-.06;c.cr=2;   // down: a crash, dust and a burst of bricks
-        const x=p.x+c.cp.x,z=p.z+c.cp.z,y=p.y+gy,cd=cam.distanceTo(V.set(x,y,z)),k=clamp(260/(cd+60),.15,1);sfxCrunch(1.2*k+.2);sfxEyeStomp(k*.7);setTimeout(()=>sfxCrunch(.6*k),150);G.shake=Math.max(G.shake,.5*k);
-        NOGY=1;for(let q=0;q<26;q++){const u=R(-.5,.5)*c.h/3;puff(V.set(x+c.dx*u+R(-3,3),y+R(1,6),z+c.dz*u+R(-3,3)),R(-4,4),R(3,10),R(-4,4),R(8,14),R(20,40),R(2.5,4.5),.7,q%3?0x8a8070:0x5a4a40);}NOGY=0;
-        for(let q=0;q<26;q++){const u=R(-.5,.5)*c.h/3;add(x+c.dx*u,y+1.5,z+c.dz*u,6,5);}}
-      s2.position.copy(c.cp);s2.quaternion.setFromAxisAngle(c.ax,c.th);}}
+  // owner 2026-12-12: each stack topples right across the road as you come up to it and breaks into great drums of brick; drive into them and they bounce away in a burst of red dust
+  const RED=[0xa8462c,0x8e3a26,0xb8603a],dust=(x,y,z,n,sp,s0,s1,life)=>{NOGY=1;for(let q=0;q<n;q++)puff(V.set(x+R(-2,2),y+R(0,1.5),z+R(-2,2)),R(-sp,sp),R(1,sp),R(-sp,sp),life,R(s0,s1),R(1.4,2.8),.7,RED[q%3]);NOGY=0;},pv=Math.hypot(PL.vx,PL.vz);
+  for(const c of CSTK){const p=c.g.position;if(!c.on){const d=wdiff(c.i*SEG-PL.idx*SEG);if(d<=0||d>clamp(pv*4.6+50,110,330))continue;c.on=1;c.t=0;if(!B.said){B.said=1;say('THE OLD STACKS ARE COMING DOWN !','',2.2);}}
+    c.t+=rdt;if(c.cr<2&&Math.random()<rdt*4.5)shed(c,c.h-R(0,2.5),4);
+    if(!c.cr&&c.t>.25){c.cr=1;c.th=.07;c.w=.16;c.ax=new THREE.Vector3();sfxCrunch(.6);for(let q=0;q<14;q++)shed(c,R(1,4),6);dust(p.x,p.y+1,p.z,14,6,5,12,2.5);}
+    if(c.cr===1){c.w+=2.1*9.8/c.h*Math.sin(c.th)*rdt;c.th+=c.w*rdt;const end=Math.PI/2-.04;
+      const tx=-c.dx,tz=-c.dz;c.ax.set(tz,0,-tx);
+      if(c.th>=end){c.th=end;c.cr=2;c.g.visible=false;c.st.h=2;   // down across the road: it breaks into drums of brick, which bounce and roll
+        if(!c.pc){stackSec(c.h,0);c.pc=[];for(let q=0;q<11;q++){const u=(q+.5)/11,r=3.3-1.35*u,m=new THREE.Mesh(new THREE.CylinderGeometry(r*.96,r,c.h/11*.82,14),STKM.br);m.castShadow=true;scene.add(m);c.pc.push({m,u,r:r*.9,v:new THREE.Vector3(),w:new THREE.Vector3(),rest:0,hit:0});}}
+        const k=clamp(260/(cam.distanceTo(p)+60),.2,1);sfxCrunch(1.3*k+.2);sfxEyeStomp(k);setTimeout(()=>sfxCrunch(.9*k),140);G.shake=Math.max(G.shake,.9*k);
+        for(const o of c.pc){const l=o.u*c.h,x=p.x+tx*l,z=p.z+tz*l;o.m.visible=true;o.m.position.set(x+R(-1,1),gH(x,z)+o.r,z+R(-1,1));o.m.quaternion.setFromUnitVectors(V.set(0,1,0),new THREE.Vector3(tx+R(-.3,.3),R(-.1,.1),tz+R(-.3,.3)).normalize());o.v.set(R(-2,2),R(2,6),R(-2,2));o.w.set(R(-1,1),R(-1,1),R(-1,1));o.rest=0;o.hit=0;
+          dust(x,gH(x,z),z,5,7,7,18,3.5);for(let q=0;q<5;q++)add(x,gH(x,z)+2,z,8,7);}}
+      c.g.quaternion.setFromAxisAngle(c.ax,c.th);}
+    if(c.cr===2)for(const o of c.pc){const m=o.m,P_=m.position,dx=P_.x-PL.x,dz=P_.z-PL.z,dd=Math.hypot(dx,dz);
+      if(o.hit>0)o.hit-=rdt;
+      else if(dd<o.r+2.2&&P_.y-PL.gy<o.r+2.5&&!PL.air){o.hit=.6;o.rest=0;const nx=dx/(dd||1),nz=dz/(dd||1),k=Math.max(8,pv);   // you hit it: away it goes
+        o.v.set(PL.vx*.85+nx*k*.45+R(-3,3),R(6,11)+k*.08,PL.vz*.85+nz*k*.45+R(-3,3));o.w.set(R(-7,7),R(-4,4),R(-7,7));PL.vx*=.95;PL.vz*=.95;PL.safe=Math.max(PL.safe,1.5);G.shake=Math.max(G.shake,.6);sfxThump(1);sfxCrunch(.8);
+        dust(P_.x,P_.y-o.r*.5,P_.z,16,8,3,9,2.2);for(let q=0;q<12;q++)add(P_.x,P_.y,P_.z,9,8);}
+      if(o.rest)continue;o.v.y-=9.8*rdt;P_.addScaledVector(o.v,rdt);const wl=o.w.length();if(wl>.01)m.rotateOnWorldAxis(V.copy(o.w).divideScalar(wl),wl*rdt);const gy=gH(P_.x,P_.z)+o.r*.92;
+      if(P_.y<gy){P_.y=gy;if(o.v.y<-3){dust(P_.x,gy-o.r,P_.z,5,5,3,8,1.8);if(Math.random()<.5)sfxCrunch(.2);o.v.y*=-.38;o.v.x*=.65;o.v.z*=.65;o.w.multiplyScalar(.55);}else{o.v.y=0;o.v.x*=Math.exp(-2.5*rdt);o.v.z*=Math.exp(-2.5*rdt);o.w.multiplyScalar(Math.exp(-2.5*rdt));if(o.v.lengthSq()<.3){o.rest=1;}}}}}
+  for(const b of B.l){if(!b.on||!b.rest||Math.hypot(b.p.x-PL.x,b.p.z-PL.z)>1.8||pv<4||PL.air)continue;b.rest=0;b.v.set(PL.vx*.6+R(-4,4),R(3,8),PL.vz*.6+R(-4,4));b.w.set(R(-9,9),R(-9,9),R(-9,9));if(Math.random()<.3)dust(b.p.x,b.p.y,b.p.z,2,3,1.5,4,1.4);}   // loose bricks scatter under your wheels
   let ch=0;for(let n=0;n<B.l.length;n++){const b=B.l[n];if(!b.on||b.rest)continue;b.v.y-=9.8*rdt;b.p.addScaledVector(b.v,rdt);b.r.addScaledVector(b.w,rdt);const gy=gH(b.p.x,b.p.z)+.1*b.s;
     if(b.p.y<gy){b.p.y=gy;if(b.v.y<-4){b.v.y*=-.28;b.v.x*=.5;b.v.z*=.5;b.w.multiplyScalar(.4);if(B.cr<=0){B.cr=.09;const cd=cam.distanceTo(b.p);if(cd<220)sfxCrunch(.06+.25*clamp(40/(cd+20),0,1));}}else{b.rest=1;b.r.x=Math.round(b.r.x/Math.PI)*Math.PI;b.r.z=Math.round(b.r.z/Math.PI)*Math.PI;}}   // bounce once, then lie where it lands
     B.E.set(b.r.x,b.r.y,b.r.z);B.Q.setFromEuler(B.E);B.S.setScalar(b.s);B.M.compose(b.p,B.Q,B.S);B.im.setMatrixAt(n,B.M);ch=1;}
   if(ch)B.im.instanceMatrix.needsUpdate=true;}
-function cstkReset(){const B=CBRK;if(!CSTK.some(c=>c.on))return;for(const c of CSTK){c.on=0;c.t=0;c.cr=0;c.st.h=c.h;c.secs[2].position.set(0,c.h*5/6,0);c.secs[2].quaternion.identity();}
+function cstkReset(){const B=CBRK;if(!CSTK.some(c=>c.on))return;for(const c of CSTK){c.on=0;c.t=0;c.cr=0;c.st.h=c.h;c.g.visible=true;c.g.quaternion.identity();for(const o of c.pc||[])o.m.visible=false;}
   B.said=0;if(B.im){for(let n=0;n<B.l.length;n++){B.l[n].on=0;B.im.setMatrixAt(n,B.Z0);}B.im.instanceMatrix.needsUpdate=true;}}
 // Bigfoot in the Marin redwoods, from the owner's toy: about 13 m tall (three cars), shaggy warm reddish-brown fur, tan bearded face, long arms, big feet. Once per pass
 // he steps out from between the trees right to the edge of the road just ahead, on your side, raises both fists and bangs them down on the car as you go by (a thump,
