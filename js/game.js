@@ -7933,7 +7933,7 @@ function wchTick(rdt,pe){const B=WCH;if(!pe||!Z.tu0||!HERD.length)return;const s
   g.position.copy(V0);g.position.y+=b*.55;g.rotation.set(Math.sin(ph*.5)*.13,hy,Math.sin(ph*.31)*.08,'YXZ');B.hd.rotation.x=B.toss>0?.75-1.1*Math.sin((.7-B.toss)/.7*Math.PI):.85+Math.sin(ph*.7)*.15;B.legs.forEach((l,n)=>{l.rotation.x=Math.sin(ph+(n<2?0:2.4)+(n%2)*.6)*.8;});
   if(Math.random()<rdt*22)herdDust({x:V0.x,y:V0.y,z:V0.z},2,2.4,3.5,-Math.sin(hy)*4,-Math.cos(hy)*4);}
 /* one prisoner knocked flying by the car: back towards the yard, tumbling; they pick themselves up */
-function prisKnock(o,pe){const along=clamp(pe.v*.35,2,16);o.fly={t:0,y:.1,vy:R(6,9),vs:along*R(.5,1),vl:-R(9,15)};sfxBoing(.7);sfxThump(.5);PL.vx*=.975;PL.vz*=.975;G.shake=Math.max(G.shake,.22);wbullStart(pe);}
+function prisKnock(o,pe){if(o.aside)return;const d=Math.sign(o.lat-pe.lat)||-1;o.aside={t:.4,v:d*7};sfxThump(.25);wbullStart(pe);}   /* owner 2026-12-12: hit a prisoner and he only steps aside */
 function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near=PL.idx>a-Math.round(900/SEG)&&PL.idx<a+Math.round(200/SEG);searchTick(rdt,near);
   if(!K.im){const st=std({map:canvas(32,64,(g,w,h)=>{for(let y=0;y<h;y+=16){g.fillStyle='#e8e2d2';g.fillRect(0,y,w,8);g.fillStyle='#1c1b1a';g.fillRect(0,y+8,w,8);}speck(g,w,h,160,['rgba(110,90,60,.35)'],2);}),roughness:1}),sk=std({color:0xc89a78,roughness:.85}),wd=std({color:0x5a4026,roughness:1}),ir=std({color:0x55585c,roughness:.6,metalness:.5}),bt=std({color:0x2a211a,roughness:.8});
     const mk=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.count=0;scene.add(o);return o;};
@@ -7944,7 +7944,7 @@ function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near
     for(let n=0;n<N;n++)K.l.push({s:0,lat:0,t:0,mv:0,ph:0,st:0,dl:0,ts:0,tl2:0,ry:0,tl:n%5,wv:n%4,cad:R(.85,1.15),sz:new THREE.Vector3(R(.9,1.16),R(.92,1.08),R(.9,1.18))});}   // tl: 0 bare hands, 1 shovel, 2 hammer, 3 stick, 4 pickaxe; wv: how they wave
   if(!near||G.state!=='race'){if(WBULL.act){WBULL.act=0;WBULL.g.visible=false;}if(K.on){K.on=0;for(const m of K.im)m.count=0;}return;}
   const sh=SQX.s!==undefined?SQX.s:a*SEG,hl=SQX.lat!==undefined?SQX.lat:-(RW+XW[a]+26),pe=ents.find(e=>e.player);
-  if(!K.on){K.on=1;K.go=0;for(let n=0;n<N;n++){const o=K.l[n];o.st=0;o.s=sh+R(-12,12);o.lat=hl-R(2,14);o.t=R(0,3);o.mv=R(3.8,5.6);o.ph=R(0,6.3);o.ts=sh+R(-55,55);o.tl2=-(RW+XW[wrapI(Math.floor(o.ts/SEG))]+R(.9,2.6));o.dl=n*.3+R(0,.25);o.ry=0;o.fly=null;o.sq=0;o.down=0;}}   // they wait in the yard behind the fence...
+  if(!K.on){K.on=1;K.go=0;for(let n=0;n<N;n++){const o=K.l[n];o.st=0;o.s=sh+R(-12,12);o.lat=hl-R(2,14);o.t=R(0,3);o.mv=R(3.8,5.6);o.ph=R(0,6.3);o.ts=sh+R(-55,55);o.tl2=-(RW+XW[wrapI(Math.floor(o.ts/SEG))]+R(.9,2.6));o.dl=n*.3+R(0,.25);o.ry=0;o.fly=null;o.sq=0;o.down=0;o.aside=null;}}   // they wait in the yard behind the fence...
   if(!K.go&&pe&&wdiff(sh-pe.s)<330)K.go=1;   // ...and break out through the hole, one after another, as the car comes; then run for the road and stop at its edge
   let nt=0;const nh=[0,0,0];
   for(let n=0;n<N;n++){const o=K.l[n];o.t+=rdt;if(o.st===0&&K.go){o.dl-=rdt;if(o.dl<=0)o.st=1;}
@@ -7952,6 +7952,7 @@ function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near
     if(o.fly){const F=o.fly;F.t+=rdt;F.vy-=18*rdt;F.y+=F.vy*rdt;o.s+=F.vs*rdt;o.lat+=F.vl*rdt;if(F.y<=0&&F.vy<0){if(F.vy<-5){F.y=.01;F.vy*=-.42;F.vs*=.55;F.vl*=.55;herdDust(at(o.s,o.lat,0,K.W),3,2,2.5);}else{o.fly=null;o.down=1.3;o.st=1;}}o.lat=Math.max(o.lat,-(RW+XW[wrapI(Math.floor(wrapS(o.s)/SEG))]+30));}
     else if(o.sq>0){o.sq-=rdt;if(o.sq<=0){o.sq=0;o.st=1;}}else if(o.down>0)o.down-=rdt;
     else if(o.st>=1&&o.st<=3){const ds=tgS-o.s,dl=tgL-o.lat,d=Math.hypot(ds,dl);if(d<.15)o.st++;else{const k=Math.min(d,o.mv*rdt)/d;o.s+=ds*k;o.lat=Math.min(o.lat+dl*k,-(RW+XW[wrapI(Math.floor(o.s/SEG))]+.5));run=true;at(o.s,o.lat,0,K.V);at(o.s+ds/d,o.lat+dl/d,0,K.W);o.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}}
+    if(o.aside){const A=o.aside;A.t-=rdt;o.lat+=A.v*rdt;run=true;if(A.t<=0){o.aside=null;if(o.st===4)o.tl2=o.lat;}}
     const sw=Math.sin(o.t*10),stand=!run&&!o.fly&&!o.sq&&!(o.down>0);at(o.s,o.lat,o.fly?o.fly.y:run?Math.abs(sw)*.08:(o.sq||o.down>0)?.12:0,K.V);
     if(o.st>=1&&!o.fly&&!o.sq&&!(o.down>0)&&pe&&!PL.crash&&Math.abs(pe.v)>3&&(K.V.x-PL.x)**2+(K.V.z-PL.z)**2<3.4)prisKnock(o,pe);
     if(stand){K.W.set(PL.x,0,PL.z);o.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}
@@ -9146,12 +9147,25 @@ function sirenTick(rdt){if(!AC)return;const a=Z.sq+Math.round(260/SEG),i=PL.idx,
   SIR.g.gain.setTargetAtTime(.045*v*(.7+.3*Math.sin(t*.45)),ct,.3);
   if(v<=0){SIR.z+=rdt;if(SIR.z>3){for(const o of SIR.o)o.stop();SIR.g.disconnect();SIR.o=null;}}else SIR.z=0;}
 function polBuild(){const a=Z.sq+Math.round(260/SEG);POLX.l=[];const gm=[0xff2020,0x2050ff].map(c=>new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));POLX.gm=gm;
-  for(const[dm,off,ry]of[[-170,5,.9],[-70,8,-.7],[-25,6.5,2.5],[45,4.5,-1.3],[120,9,.35],[0,3,0]]){const v=TRAF.mkPol(),g=v.g;for(const[k,x]of[[0,-.33],[1,.33]]){const s=new THREE.Sprite(gm[k]);s.position.set(x,1.65,0);s.scale.setScalar(3.2);g.add(s);}
+  for(const[dm,off,ry]of[[-170,2.4,.9],[-70,3,-.7],[-25,2.2,2.5],[45,1.8,-1.3],[120,3.2,.35],[0,1.4,0]]){const v=TRAF.mkPol(),g=v.g;for(const[k,x]of[[0,-.33],[1,.33]]){const s=new THREE.Sprite(gm[k]);s.position.set(x,1.65,0);s.scale.setScalar(3.2);g.add(s);}
     g.visible=false;scene.add(g);const c={g,s:a*SEG+dm,off,ry,mv:ry===0&&dm===0,ob:{x:1e9,z:1e9,r:2.3,soft:1}};OBST.push(c.ob);POLX.l.push(c);}}   // parked at odd angles on the shoulder by the prison yard; the last one cruises slowly along it
 function polTick(rdt){const a=Z.sq+Math.round(260/SEG),i=PL.idx,m_=x=>Math.round(x/SEG),near=G.state==='race'&&i>a-m_(1000)&&i<a+m_(600);
   if(!POLX.l){if(!near||!TRAF.mkPol)return;polBuild();}const tm=tmNow(),f=(tm*7|0)%2,gl=.3+.55*(1-clamp(wx.sunK,0,1));POLX.gm[0].opacity=f?gl:.03;POLX.gm[1].opacity=f?.03:gl;   // glows brighter in the dark
-  for(const c of POLX.l){c.g.visible=near;if(!near){c.ob.x=1e9;continue;}let s=c.s,ry=c.ry;if(c.mv){const u=tm*.035;s=c.s+190*Math.sin(u);ry=Math.cos(u)<0?Math.PI:0;}   // the moving one drives up and back at a crawl
-    const j=wrapI(Math.floor(s/SEG));at(s,-(RW+XW[j]+c.off),0,PV);c.g.position.copy(PV);c.g.rotation.y=yaw(j)+ry;c.ob.x=PV.x;c.ob.z=PV.z;}}
+  const pe=ents.find(e=>e.player);
+  for(const c of POLX.l){c.g.visible=near;if(!near){c.ob.x=1e9;if(c.hit)polReset(c);continue;}if(c.hit){polFly(c,rdt);continue;}let s=c.s,ry=c.ry;if(c.mv){const u=tm*.035;s=c.s+190*Math.sin(u);ry=Math.cos(u)<0?Math.PI:0;}   // the moving one drives up and back at a crawl
+    const j=wrapI(Math.floor(s/SEG));at(s,-(RW+XW[j]+c.off),0,PV);c.g.position.copy(PV);c.g.rotation.y=yaw(j)+ry;c.ob.x=PV.x;c.ob.z=PV.z;
+    if(pe&&G.state==='race'&&!PL.crash&&Math.abs(pe.v)>3&&(PV.x-PL.x)**2+(PV.z-PL.z)**2<15)polHit(c,pe,s,-(RW+XW[j]+c.off));}}
+// owner 2026-12-12: bump a police car and it is flung tumbling through the air, lands in a fireball and lies there burnt out, smoking
+let POLB=null;
+function polHit(c,pe,s,lat){c.hit={s,lat,h:.2,vs:Math.max(10,pe.v*R(.8,1.15)),vl:(Math.sign(lat-pe.lat)||-1)*R(4,9),vh:R(9,13),wx:R(-6,6),wy:R(-4,4),wz:(Math.random()<.5?-1:1)*R(4,8),t:0,boom:0};c.ob.x=1e9;for(const o of c.g.children)if(o.isSprite)o.visible=false;sfxCrunch(1);sfxThump(.6);PL.vx*=.9;PL.vz*=.9;G.shake=Math.max(G.shake,.6);}
+function polFly(c,dt){const F=c.hit,p=c.g.position;F.t+=dt;
+  if(F.boom<2){F.vh-=20*dt;F.h+=F.vh*dt;F.s=wrapS(F.s+F.vs*dt);F.lat+=F.vl*dt;c.g.rotation.x+=F.wx*dt;c.g.rotation.y+=F.wy*dt;c.g.rotation.z+=F.wz*dt;
+    if(F.h<=.9&&F.vh<0){F.h=.9;if(!F.boom){F.boom=1;F.vh=R(3,5);F.vs*=.45;F.vl*=.45;at(F.s,F.lat,0,PV);bigFire(PV.x,PV.y,PV.z);sfxBoom();if((PV.x-PL.x)**2+(PV.z-PL.z)**2<2500)G.shake=Math.max(G.shake,1);
+          POLB||(POLB=std({color:0x17130f,roughness:.95,metalness:.3}));c.mats=[];c.g.traverse(o=>{if(o.isMesh){c.mats.push([o,o.material]);o.material=POLB;}});}
+        else{F.boom=2;c.g.rotation.x=0;c.g.rotation.z=(Math.random()<.5?Math.PI:Math.PI/2)*Math.sign(F.wz);F.h=Math.abs(c.g.rotation.z)>2?1.7:1;}}
+    at(F.s,F.lat,F.h,p);}
+  if(F.boom&&F.t<14&&Math.random()<dt*9){NOGY=1;puff(V.set(p.x+R(-.8,.8),p.y+.8,p.z+R(-.8,.8)),R(-.8,.8),R(2,4.5),R(-.8,.8),2.2,R(3,6),R(1.6,2.8),.55,0x221e1c);if(F.t<7)spark(V.set(p.x,p.y+.5,p.z),R(-3,3),R(2,6),R(-3,3));NOGY=0;}}
+function polReset(c){for(const[o,m]of c.mats||[])o.material=m;c.mats=null;c.hit=null;c.g.rotation.set(0,0,0);for(const o of c.g.children)o.visible=true;}
 function tnkOff(){const K=TNK;K.on=0;if(!K.bow)return;K.bow.visible=K.stern.visible=K.slick.visible=false;K.b.g.visible=false;for(const r of K.b.rings)r.visible=false;}
 function sfxBeetleRoar(k){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o2.type='square';
   o.frequency.setValueAtTime(60,t);o.frequency.linearRampToValueAtTime(88,t+.8);o.frequency.exponentialRampToValueAtTime(36,t+3.4);o2.frequency.setValueAtTime(30,t);o2.frequency.exponentialRampToValueAtTime(21,t+3.4);
