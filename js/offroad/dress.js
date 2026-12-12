@@ -17,6 +17,7 @@ import {build as lp400} from './lp400.js';
 import {build as ghibli} from './ghibli.js';
 import {build as bz} from './bz.js';
 import {build as lm250} from './lm250.js';
+import {build as f512} from './f512.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 export const OFFROAD = {
@@ -34,6 +35,7 @@ export const OFFROAD = {
   ghibli: {build: ghibli, paint: o => o.mp || {'#141c36': 'blu', '#a8b02a': 'verde', '#b81f18': 'rosso'}[o.base] || 'chiaro', lamp: [.55, .5, 2.12]},
   bz: {build: bz, paint: o => o.patina ? 'patina' : o.mp || {'#b3201a': 'rosso', '#b8bcbe': 'argento', '#2a4a8a': 'blu'}[o.base] || 'notte', lamp: [.56, .52, 2.12]},
   lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.6, .55, 1.8]},
+  f512: {build: f512, paint: o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, helmet: o.helmet}), lamp: [.66, .55, 1.82]},
 };
 
 const IDENT = new THREE.Matrix4();
@@ -81,10 +83,11 @@ export function dressOffroad(key, o, env) {
   const glass = P.M.glass.clone(), tail = P.M.red.clone(); tail.emissive.set(0x4a0502); tail.emissiveIntensity = 1.8; env.shine(glass); env.shine(tail);
   const copy = g => { const c = g.clone(true); c.traverse(m => { if (m.material === P.M.glass) m.material = glass; else if (m.material === P.M.red) m.material = tail; }); return c; };
   root.add(copy(P.body));
+  const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
   let inside = false;
   return {root, wheels, tail, lamp: def.lamp, cockpit: P.cockpit,
     // each frame: clear glass from the driver's seat, and the steering wheel turns
-    view(cock, turn) { if (cock !== inside) { inside = cock; glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
+    view(cock, turn) { if (cock !== inside) { inside = cock; for (const m of driver) m.visible = !cock; glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
 }
