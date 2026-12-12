@@ -2025,7 +2025,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     pboard(Z.tu1+m(1520),-1,[[swal,960/727]],11.7);   // I-880 north (was TOXIC chemical storage)
     pboard(Z.sq+m(220),-1,[[brillo,795/800]],13.5);   // past San Quentin (was Pacific Polymers)
     pboard(Z.sq+m(600),-1,[[swal,960/727]],11.7);   // (was Baychem chlorine works)
-    pboard(Z.sq+m(780),1,[[pathf,565/900]],17);   // (was Tri-County Petrochemical)
+    // owner 2026-12-12: the Pathfinder billboard before the Richmond bridge is gone
     pboard(Z.i80+m(220),-1,[[brillo,795/800]],20);   // I-80 south, off the Richmond bridge (was Good & Plenty)
     pboard(Z.oakland-m(600),1,[[pathf,565/900]],17);   // into Oakland (was Jawbreaker Jim's candy)
     pboard(Z.oakland+m(600),-1,[[cafe,300/468]],18);   // the last freeway, through Oakland to the Webster Tube: the two biggest
