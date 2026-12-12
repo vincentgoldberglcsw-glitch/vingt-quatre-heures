@@ -48,7 +48,9 @@
   #odo i{display:block;font:600 14px/18px ui-monospace,Consolas,monospace;color:#f2f0ea;text-align:center;font-style:normal;will-change:transform}#odo span:last-child i{color:#111}
   #odo span::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.7),transparent 32%,transparent 68%,rgba(0,0,0,.7))}
   @media (max-width:760px){#dash{zoom:.8}#tl{max-width:calc(100vw - min(250px,44vw) - 7vw)}}
-  #bl{font-size:9px!important;animation:blOut 1.2s 9s forwards}@keyframes blOut{to{opacity:0}}
+  /* owner 2026-12-11: the keys clearly marked in the black band along the bottom, each on a little cream keycap, and left there */
+  #bl{left:0;right:0;bottom:0;height:8vh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:.3em 1.5em;padding:0 2vw;box-sizing:border-box;font:600 clamp(9px,1.05vw,13px)/1 "Helvetica Neue",Arial,sans-serif;color:#cfc8b2;letter-spacing:.1em;text-shadow:none}
+  #bl span{white-space:nowrap}#bl kbd{display:inline-block;min-width:1.5em;padding:.22em .32em;margin-right:.18em;box-sizing:border-box;border-radius:.25em;background:#e9e1c8;color:#141210;font:700 1em/1 "Helvetica Neue",Arial,sans-serif;text-align:center;box-shadow:inset 0 -.14em 0 #a59c82,0 0 0 1px #000}#bl kbd.w{padding:.22em .6em}body.touch #bl{display:none!important}
   #warn{font-size:13px!important;bottom:20vh!important}#map{transform:scale(.75);transform-origin:left bottom}
   /* owner 2026-12-04: the speed dial big in the upper right with the rev counter beside it, the gear gate bottom right, and the track map twice the size */
   #gau{position:fixed;right:1.2vw;top:8.4vh;width:min(432px,38vw)!important}#shf{display:block;width:min(150px,16vw);height:auto;margin-left:auto}#tr{top:calc(8.4vh + min(432px,38vw)*.71 + 4px)!important}#map{width:225px!important;height:225px;transform:none!important}
@@ -192,7 +194,7 @@ if(new URLSearchParams(location.search).get('mode')==='drive')document.getElemen
 <div class="hud hide" id="br"><canvas id="gau"></canvas><canvas id="shf"></canvas><b id="gear">1</b><div id="steer"><div></div></div><div id="peds"><span><i id="pedB"></i></span><span><i id="pedT"></i></span></div></div>
 <div class="hud" id="warn"></div>
 <canvas class="hud hide" id="map" width="150" height="150"></canvas>
-<div class="hud hide" id="bl">ARROWS / WASD DRIVE &nbsp; SPACE BRAKE &nbsp; X REVERSE &nbsp; [ ] STEERING &nbsp; C CAMERA &nbsp; T WEATHER &nbsp; M MUSIC (OFF) &nbsp; N ANNOUNCER &nbsp; H AIDS &nbsp; P PAUSE &nbsp; R RESET &nbsp; ESC TITLE SCREEN &nbsp; · &nbsp; GAMEPAD OK</div>
+<div class="hud hide" id="bl"><span><kbd>&#8593;</kbd><kbd>&#8595;</kbd><kbd>&#8592;</kbd><kbd>&#8594;</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span><span><kbd class="w">SPACE</kbd> BRAKE</span><span><kbd>X</kbd> REVERSE</span><span><kbd>C</kbd> CAMERA</span><span><kbd>T</kbd> WEATHER</span><span><kbd>M</kbd> MUSIC</span><span><kbd>N</kbd> ANNOUNCER</span><span><kbd>H</kbd> AIDS</span><span><kbd>[</kbd><kbd>]</kbd> STEERING</span><span><kbd>P</kbd> PAUSE</span><span><kbd>R</kbd> RESET</span><span><kbd class="w">ESC</kbd> TITLE</span></div>
 <div class="hud" id="msg"></div>
 <div id="flash"></div><div id="flare"></div><div id="fade"></div>
 <div id="title">

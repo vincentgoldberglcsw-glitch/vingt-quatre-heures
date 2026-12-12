@@ -217,8 +217,25 @@ function wiper(car, pivotX, tipX, back, twin) {
 function sticker(car, tex, x, z, w, l, lift = .008, glossy = .3) {
   car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); car.updateMatrixWorld(true);
   const ray = new THREE.Raycaster(), under = []; car.traverseVisible(m => { if (m.isMesh && !m.userData.sticker) under.push(m); });
+  // only the triangles lying under the sticker are tested, straight down (as the raycaster would: the highest surface facing up, or any face of a two-sided part); far quicker than casting at the whole car
+  const x0 = x - w / 2, x1 = x + w / 2, z0 = z - l / 2, z1 = z + l / 2, T = [], A = V3(), B = V3(), C = V3(), slow = [];
+  for (const m of under) { const g = m.geometry, pos = g.attributes.position; if (m.isInstancedMesh || m.isSkinnedMesh || m.morphTargetInfluences || !pos) { slow.push(m); continue; }
+    const idx = g.index, n = idx ? idx.count : pos.count, flip = m.matrixWorld.determinant() < 0;
+    const gr = g.groups.length ? g.groups : [{ start: 0, count: n }], dr = g.drawRange, lo = Math.max(0, dr.start), hi = Math.min(n, dr.start + dr.count);
+    for (const q of gr) { const mt = Array.isArray(m.material) ? m.material[q.materialIndex] : m.material; if (!mt) continue; const two = mt.side === THREE.DoubleSide, back = mt.side === THREE.BackSide; for (let k = Math.max(lo, q.start), e = Math.min(hi, q.start + q.count); k + 2 < e; k += 3) {
+      const ia = idx ? idx.getX(k) : k, ib = idx ? idx.getX(k + 1) : k + 1, ic = idx ? idx.getX(k + 2) : k + 2;
+      A.fromBufferAttribute(pos, ia).applyMatrix4(m.matrixWorld); B.fromBufferAttribute(pos, ib).applyMatrix4(m.matrixWorld); C.fromBufferAttribute(pos, ic).applyMatrix4(m.matrixWorld);
+      if (Math.max(A.x, B.x, C.x) < x0 || Math.min(A.x, B.x, C.x) > x1 || Math.max(A.z, B.z, C.z) < z0 || Math.min(A.z, B.z, C.z) > z1) continue;
+      const d = (B.x - A.x) * (C.z - A.z) - (C.x - A.x) * (B.z - A.z); if (!d) continue;
+      if (!two && ((d < 0) !== flip) === back) continue;   // the face points down (or up, for a back-sided part): the ray would pass it by
+      T.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, d); } } }
+  const down = (px, pz) => { let y = null;
+    for (let k = 0; k < T.length; k += 10) { const d = T[k + 9], u = ((T[k + 3] - px) * (T[k + 8] - pz) - (T[k + 6] - px) * (T[k + 5] - pz)) / d, v = ((T[k + 6] - px) * (T[k + 2] - pz) - (T[k] - px) * (T[k + 8] - pz)) / d, s = 1 - u - v;
+      if (u < 0 || v < 0 || s < 0) continue; const h = u * T[k + 1] + v * T[k + 4] + s * T[k + 7]; if (h < 4 && (y == null || h > y)) y = h; }
+    if (slow.length) { ray.set(V3(px, 4, pz), V3(0, -1, 0)); const h = ray.intersectObjects(slow, false)[0]; if (h && (y == null || h.point.y > y)) y = h.point.y; }
+    return y; };
   const N = 24, P = [], U = [], I = [], Y = [];
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const px = x - w / 2 + i / N * w, pz = z + l / 2 - j / N * l; ray.set(V3(px, 4, pz), V3(0, -1, 0)); const h = ray.intersectObjects(under, false)[0]; const y = h && h.point.y > .08 ? h.point.y : null; Y.push(y); P.push(px, (y || 0) + lift, pz); U.push(i / N, j / N); }
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const px = x - w / 2 + i / N * w, pz = z + l / 2 - j / N * l; const h = down(px, pz); const y = h != null && h > .08 ? h : null; Y.push(y); P.push(px, (y || 0) + lift, pz); U.push(i / N, j / N); }
   const ok = (...k) => k.every(n => Y[n] != null) && Math.max(...k.map(n => Y[n])) - Math.min(...k.map(n => Y[n])) < .16;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, c = a + N + 1, d = c + 1; if (ok(a, b, c)) I.push(a, b, c); if (ok(b, d, c)) I.push(b, d, c); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();

@@ -406,6 +406,17 @@ export function makeStudio(renderer, swFace, makeCars) {
   }
   return {
     prepare() { E(); W(); K(); F(); N(); },
+    // built ahead, one set at a time (k: 0..4); then every set's scene and camera, and the lens and grade passes, for their shaders to be compiled before the film
+    step(k) { [E, W, K, F, N][k](); },
+    scenes() { const a = asp(); return [E().frame(0, 0, 0, a), W().frame(0, 0, 0, 0, a), K().frame(0, 0, 0, 0, a), F().frame(0, 0, 0, a), N().frame(0, 0, 0, a)]; },
+    async warm(grade, more = [], fast) {
+      const done = p => Promise.race([p, new Promise(r => setTimeout(r, 4000))]);   // never wait on a compile for ever
+      targets(); const go = async (s, c, t) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(t); let p = null; try { p = fast || !renderer.compileAsync ? renderer.compile(s, c) : renderer.compileAsync(s, c); } finally { renderer.setRenderTarget(was); } await done(p);
+        if (t && t === rt) { const sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(rt); try { renderer.render(s, c); } finally { renderer.shadowMap.autoUpdate = sh; renderer.setRenderTarget(was); } }   // and drawn once, off screen, so its pictures and shadows are loaded too
+        if (!fast) await new Promise(r => setTimeout(r, 30)); };
+      for (const o of [...this.scenes(), ...more]) await go(o.scene, o.camera, rt);
+      const m = quad.material; quad.material = dof; await go(qs, qc, out); quad.material = grade; await go(qs, qc, null); quad.material = m;
+    },
     // for the other sets: the studio's reflections, and its lens
     env() { ready(); return env; }, shoot,
     eyes(grade, v, u, t, push) { shoot(E().frame(v, u, t, asp()), grade, push); },

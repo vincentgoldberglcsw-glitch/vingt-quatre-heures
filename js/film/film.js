@@ -399,8 +399,41 @@ export function makeFilm(c) {
   for (const type of ['keydown', 'keyup']) addEventListener(type, e => { if (!run) return; e.preventDefault(); e.stopImmediatePropagation(); if (type === 'keydown' && !e.repeat) skip(); }, true);
   const b = document.getElementById('teaserBtn'); if (b) b.onclick = e => { e.stopPropagation(); b.blur(); start(null); };
 
+  // built ahead while the title screen is up, a piece at a time, so the film starts at once: the cast, each studio set, the props,
+  // then every shader the film will use compiled in the background (it used to be all done after Enter, a freeze of twenty seconds)
+  let warming = null;
+  function warm(fast) {
+    return warming || (warming = (async () => {
+      const gap = () => new Promise(r => fast ? r() : setTimeout(r, 60)), steps = [cast, ...[0, 1, 2, 3, 4].map(k => () => studio.step(k)), sets, ownSets];
+      for (const f of steps) { if (run) return; f(); await gap(); }
+      if (run) return;
+      // the film's cars, people and props in the game's own world: shown for a moment so their shaders are made, hidden again before anything is drawn
+      for (const k in cars) cars[k].visible = true; for (const e of extras) e.visible = true; for (const k of ['flag', 'wheel', 'balloon', 'helm', 'smoke', 'smoke2', 'fire', 'core', 'soot', 'haze']) P[k].visible = true;
+      let p = null; const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
+      try { p = fast || !renderer.compileAsync ? renderer.compile(scene, camera) : renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(was); if (!run) hideFilm(); }
+      await Promise.race([p, new Promise(r => setTimeout(r, 4000))]); await gap(); if (run) return;
+      // then each shot of the film in the game's world staged once and drawn off screen, so the places it goes (far from the grid) and its people are loaded onto the card as well
+      { const was = renderer.getRenderTarget(), cp = camera.position.clone(), cq = camera.quaternion.clone(), cu = camera.up.clone(), fov = camera.fov, zoom = camera.zoom;
+        const keep = [c.hero, ...c.ents.map(e => e.car), ...c.runners, ...c.CREW].map(o => [o, o.visible]), hp = c.hero.position.clone();
+        for (const s of SHOTS) { if (!s.tick || s.own || s.black) continue; if (run) return;
+          run = { t: s.d * .5, snap: true };
+          try { s.tick(.5, s.d * .5, 0); camera.updateProjectionMatrix(); camera.lookAt(look); renderer.setRenderTarget(composer.readBuffer); renderer.render(scene, camera); }
+          catch (e) { void e; }
+          finally { run = null; renderer.setRenderTarget(was); hideFilm(); for (const [o, v] of keep) o.visible = v; c.hero.position.copy(hp); c.flag(null); c.flagman(true);
+            camera.position.copy(cp); camera.quaternion.copy(cq); camera.up.copy(cu); camera.fov = fov; camera.zoom = zoom; camera.updateProjectionMatrix(); }
+          await gap(); } }
+      if (run) return;
+      const S = ownSets(), a = innerWidth / innerHeight, own = new Set(), more = [];
+      for (const s of SHOTS) if (s.own) { const o = s.shot ? S[s.own].frame(s.shot, 0, 0, a) : s.own === 'radio' ? S.radio.frame(s.close, 0, 0, a) : S.switches.frame(0, 0, a); if (!own.has(o.scene)) { own.add(o.scene); more.push(o); } }
+      // and the film's own look, laid over the game's picture
+      { const q = new THREE.Scene(), was = renderer.getRenderTarget(); q.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pass.material)); q.children[0].frustumCulled = false;
+        renderer.setRenderTarget(null); try { renderer.compile(q, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); } finally { renderer.setRenderTarget(was); } await gap(); }
+      await studio.warm(studioGrade, more, fast);
+    })().catch(e => console.warn('film warm-up', e)));
+  }
+
   window.TEASER = {
-    total: TOTAL, shots: SHOTS, play: start, stop, cars: () => cars,
+    total: TOTAL, shots: SHOTS, play: start, stop, cars: () => cars, warm,
     // called as the race is started: true if the film is going to play first (it calls go() when it ends or is skipped)
     first(go) {
       const q = new URLSearchParams(location.search); if (run) return true;
