@@ -16,6 +16,7 @@ import {build as d130} from './d130.js';
 import {build as lp400} from './lp400.js';
 import {build as ghibli} from './ghibli.js';
 import {build as bz} from './bz.js';
+import {build as lm250} from './lm250.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 export const OFFROAD = {
@@ -32,6 +33,7 @@ export const OFFROAD = {
   lp400: {build: lp400, paint: o => o.mp || 'rosso', lamp: [.55, .46, 1.98]},
   ghibli: {build: ghibli, paint: o => o.mp || {'#141c36': 'blu', '#a8b02a': 'verde', '#b81f18': 'rosso'}[o.base] || 'chiaro', lamp: [.55, .5, 2.12]},
   bz: {build: bz, paint: o => o.patina ? 'patina' : o.mp || {'#b3201a': 'rosso', '#b8bcbe': 'argento', '#2a4a8a': 'blu'}[o.base] || 'notte', lamp: [.56, .52, 2.12]},
+  lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.6, .55, 1.8]},
 };
 
 const IDENT = new THREE.Matrix4();
