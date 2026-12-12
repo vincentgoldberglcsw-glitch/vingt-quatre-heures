@@ -254,7 +254,7 @@ export function build(M, {paint = 'chiaro'} = {}) {
   cyl(.03, .02, .06, wood, .02, .675, .08, 'y', 18); add(new THREE.SphereGeometry(.03, 18, 10).scale(1, .5, 1), wood, .02, .705, .08);
   box(.13, .014, .17, steel, 0, .508, -.2, .004); box(.1, .006, .12, M.dark, 0, .516, -.2, .002);
   for (const [x, w] of [[.24, .055], [.36, .065], [.49, .06]]) { box(w, .08, .012, M.trim, x, .3, .5, .004).rotation.x = -.5; cyl(.008, .008, .2, M.iron, x, .37, .55, 'y', 6).rotation.x = .5; }
-  cyl(.028, .032, .22, M.black, .385, .668, .25, 'z', 18).rotation.x = .25 + PI / 2;
+  cyl(.028, .032, .22, M.black, .385, .655, .23, 'z', 18).rotation.x = .3;
 
   // the wheel: a wood rim, three bright spokes drilled with round holes, a black hub
   const helm = new THREE.Group(); { const w = helm; w.position.set(.385, .7, .09); w.rotation.x = .3; K.root.add(w);
