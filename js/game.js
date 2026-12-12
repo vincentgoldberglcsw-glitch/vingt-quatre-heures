@@ -3101,6 +3101,18 @@ function raceWear(g,lo,seed,tf=.2,tr=.78,soot=0){let sd=seed*7919+13;const q=()=
   for(let i=0;i<120;i++){g.fillStyle=`rgba(${q()<.6?'40,34,24':'150,140,90'},${.25+q()*.4})`;g.fillRect(q()*.07,.25+q()*.5,.0018,.0032);}   // flies on the nose
   for(let i=0;i<34;i++){const x=q()<.5?q()*.15:q(),a=q()<.7?(q()<.5?q()*lo*1.6:1-q()*lo*1.6):q(),dx=(q()-.5)*.03,da=(q()-.5)*.02,lt=q()<.6;
     g.strokeStyle=lt?`rgba(225,220,205,${.18+q()*.25})`:`rgba(20,18,16,${.2+q()*.25})`;g.lineWidth=.0016;g.beginPath();g.moveTo(x,a);g.lineTo(x+dx,a+da);g.stroke();}}   // scratches and scuffs
+// owner 2026-12-11 (refs race-weathered-details): the GT40, 917K and 512 S get worn harder, like the race-weathered models: stone chips through the paint
+// to the primer on the nose, behind the front wheels and ahead of the rear ones, grime caked on the nose, and a duller film. Same unit frame as raceWear.
+function raceChips(g,lo,seed,tf=.2,tr=.76){let sd=seed*4271+29;const q=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  g.fillStyle='rgba(118,110,96,.06)';g.fillRect(0,0,1,1);   // a duller finish
+  const ng=g.createLinearGradient(0,0,.1,0);ng.addColorStop(0,'rgba(58,48,36,.34)');ng.addColorStop(1,'rgba(58,48,36,0)');g.fillStyle=ng;g.fillRect(0,0,.1,1);   // road grime caked on the nose
+  for(let i=0;i<40;i++){const x=q()*.06,a=q(),r=.004+q()*.012;g.fillStyle=`rgba(${q()<.5?'46,38,28':'86,74,56'},${.08+q()*.14})`;g.beginPath();g.ellipse(x,a,r,r*2*(.5+q()),0,0,7);g.fill();}
+  for(const sg of[0,1])for(const t of[tf+.07,tr-.06]){g.save();g.translate(t,sg?1-lo*.55:lo*.55);g.scale(.07,lo*.7);const rg=g.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(0,'rgba(40,33,25,.3)');rg.addColorStop(1,'rgba(40,33,25,0)');g.fillStyle=rg;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore();}   // dirt thrown up the flanks
+  for(let i=0;i<520;i++){const k=q();let x,a;
+    if(k<.42){x=q()*q()*.13;a=q();}   // the nose takes most of the stones
+    else{const sg=q()<.5,lw=lo*(.2+q()*1.1);x=k<.72?tf+.06+q()*.16:tr-.13+q()*.1;a=sg?1-lw:lw;}   // low on the flanks, behind the front wheels and ahead of the rear ones
+    const r=.0007+q()*q()*.0032,lt=q()<.62;g.fillStyle=lt?`rgba(206,200,186,${.5+q()*.35})`:`rgba(36,32,27,${.45+q()*.35})`;g.beginPath();g.ellipse(x,a,r*(.7+q()*.8),r*2*(.6+q()*.9),q()*3,0,7);g.fill();
+    if(lt&&q()<.4){g.fillStyle='rgba(30,27,23,.35)';g.beginPath();g.ellipse(x+r*.3,a+r*.6,r*.45,r*.9,0,0,7);g.fill();}}}   // primer showing through, a dark pit in some
 function livery(o,M,res){const ky=4.4/M.CL;
   const map=canvas(512*res,1024*res,(g)=>{g.scale(res,res);const w=512,h=1024;g.fillStyle=o.base;g.fillRect(0,0,w,h);
     if(o.patina){let sd=7;const q=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};   // barn find: paint faded pale in patches, darker blotches, rust spots and dust
@@ -3300,7 +3312,7 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
   const topPoly=(g,pts,n=6)=>{const out=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];for(let k=0;k<n;k++){const f=k/n;out.push([X(lerp(a[1],b[1],f)),YT(lerp(a[0],b[0],f))]);}}poly(g,out);};   // polygon given as [lateral, z] on the top
   const put=(g,cx,cy,rot,fn)=>{g.save();g.translate(cx,cy);g.scale(kx/100,ky/100);g.rotate(rot);fn();g.restore();};   // draw in centimetres on the surface
   const sides=fn=>{fn(1,0);fn(-1,PI);};   // +x side reads as drawn; -x side turned round
-  const disc=(g,r,num,fs)=>{g.fillStyle='#f3efe2';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=r*.04;g.stroke();g.fillStyle='#111';g.font=`900 ${fs}px Arial Black,Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(num,0,fs*.06,r*1.9);};
+  const disc=(g,r,num,fs)=>{g.fillStyle='#f3efe2';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.strokeStyle=o.martini?'#141414':'rgba(0,0,0,.35)';g.lineWidth=r*(o.martini?.07:.04);g.stroke();g.fillStyle='#111';g.font=`900 ${fs}px Arial Black,Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(num,0,fs*.06,r*1.9);};
   const tag=(g,w,h,t,bg,fg,fs)=>{g.fillStyle=bg;g.fillRect(-w/2,-h/2,w,h);g.fillStyle=fg;g.font=`900 ${fs}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,fs*.06,w*.94);};
   const p9=IS917[m.key],LB=p9?[L(150),.64,.25,.13,[L(128),L(172)]]:m.key==='f512'?[L(150),.6,.3,.11,[L(116),L(184)]]:[L(140),.66,.16,.12,[L(140)]];   // headlamp bay: z, lateral, half length and width, lamp z's
   const lamps=[];for(const s of[-1,1])for(const z of LB[4])lamps.push([s*LB[1],z]);
@@ -3309,7 +3321,9 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
       for(let i=0;i<22;i++){g.lineWidth=12+q()*20;const x=q()*1024,y=q()*512;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+q()*160,y+(q()-.5)*300,x+160+q()*160,y+(q()-.5)*300,x+320+q()*120,y+(q()-.5)*120);g.stroke();}
       g.strokeStyle='#e9d24a';g.lineWidth=5;for(let i=0;i<14;i++){g.beginPath();g.arc(q()*1024,q()*512,20+q()*40,q()*6,q()*6+3.4);g.stroke();}g.restore();}
     if(o.edge){g.fillStyle=o.edge;g.fillRect(0,YS(1,-.2),W,H);g.fillRect(0,0,W,YS(-1,-.2));}   // sills
-    if(o.stripe){g.fillStyle=o.stripe;const zf=m.zR+m.CL*.18;topPoly(g,[[.15,ZF],[.15,zf],[.46,m.zR],[-.46,m.zR],[-.15,zf],[-.15,ZF]]);
+    if(o.stripe&&o.gulf6){g.fillStyle=o.stripe;topPoly(g,[[.15,ZF],[.15,m.zR],[-.15,m.zR],[-.15,ZF]],2);g.fillRect(0,0,X(ZF-.1),H);topPoly(g,[[1,ZF-.1],[.3,ZF-.2],[-.3,ZF-.2],[-1,ZF-.1],[-1,ZF-.05],[1,ZF-.05]],10);   // owner 2026-12-11, Gulf GT40 No. 6 from the photos: the orange stripe dead straight nose to tail, orange only round the tip of the nose
+      g.strokeStyle=o.pin;g.lineWidth=1.6*res;for(const s of[-1,1]){g.beginPath();g.moveTo(X(ZF-.2),YT(s*.158));g.lineTo(X(m.zR),YT(s*.158));g.stroke();}}
+    else if(o.stripe){g.fillStyle=o.stripe;const zf=m.zR+m.CL*.18;topPoly(g,[[.15,ZF],[.15,zf],[.46,m.zR],[-.46,m.zR],[-.15,zf],[-.15,ZF]]);
       g.fillRect(0,0,X(ZF-.3),H);topPoly(g,[[1,ZF-.3],[0,ZF-.64],[-1,ZF-.3],[-1,ZF-.2],[1,ZF-.2]],10);   // the stripe, flaring over the tail, and the nose cap
       if(o.pin){g.strokeStyle=o.pin;g.lineWidth=2*res;for(const s of[-1,1]){g.beginPath();g.moveTo(X(ZF-.66),YT(s*.165));g.lineTo(X(zf),YT(s*.165));g.lineTo(X(m.zR),YT(s*.48));g.stroke();}}}
     if(o.nose){g.fillStyle=o.nose;g.fillRect(0,0,X(ZF-.2),H);topPoly(g,[[1,ZF-.2],[0,ZF-.41],[-1,ZF-.2],[-1,ZF-.1],[1,ZF-.1]],10);}
@@ -3317,6 +3331,8 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
       g.lineTo(X(m.zR),YT(s*.77));g.lineTo(X(m.zR),YT(s*.55));g.lineTo(...P(.55,340));g.bezierCurveTo(...P(.53,235),...P(.23,195),...P(.03,150));g.closePath();g.fill();}}
     if(o.sideF){g.fillStyle=o.sideF;const z1=ZF-300/kyo*m.CL/1024,z2=ZF-430/kyo*m.CL/1024;sides((sd)=>{const yb=sd>0?H:0;poly(g,[[0,YT(sd*.84)],[X(z1),YT(sd*.84)],[X(z2),yb],[0,yb]]);});}   // white front wings down the sides
     if(o.twin){g.fillStyle=o.twin;for(const s of[-1,1])topPoly(g,[[s*.17,ZF],[s*.27,ZF],[s*.27,m.zR],[s*.17,m.zR]],2);}
+    if(o.martini)for(const s of[-1,1])['#14244f','#3d8fcf','#c4202a'].forEach((c,i)=>{const e=(z,w)=>{const f=s3(ZF-.05,ZF-1.1,z);return s*(.2+.5*f+w);},up=[],dn=[];   // owner 2026-12-11, Martini 917K No. 22: three stripes from the nose sweeping out over each front wing and back along the flank to the tail
+      for(let k=0;k<=40;k++){const z=lerp(ZF-.03,m.zR,k/40);up.push([e(z,i*.055),z]);dn.unshift([e(z,i*.055+.048),z]);}g.fillStyle=c;topPoly(g,up.concat(dn),1);});
     if(o.band){g.fillStyle=o.band;g.fillRect(X(L(88)),0,X(L(122))-X(L(88)),H);g.fillRect(X(L(430)),0,X(L(488))-X(L(430)),H);}   // bands right round the body
     g.fillStyle='#0b0c0d';if(p9){g.beginPath();g.ellipse(X(L(34)),YT(0),.05*kx,.34*ky,0,0,7);g.fill();for(const s of[-1,1]){g.beginPath();g.ellipse(X(L(62)),YT(s*.41),.035*kx,.08*ky,0,0,7);g.fill();}}   // nose intakes
     else{const[mz,ml]=m.key==='f512'?[.11,.5]:[.07,.32];g.fillRect(0,0,X(ZF-.02),H);g.beginPath();g.ellipse(X(ZF-mz),YT(0),mz*kx,Math.abs(YT(ml)-YT(0)),0,0,7);g.fill();   // the mouth: a dark oval opening across the front of the nose
@@ -3332,7 +3348,7 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
       sides((sd,r)=>{put(g,X(.5),YS(sd,-.15),r,()=>tag(g,24,8,'Shell','#f3efe2','#c4231a',7));put(g,X(.05),YS(sd,-.55),r,()=>tag(g,62,10,'PORSCHE','#c4281c','#f3efe2',8.5));});}
     if(o.logos==='gulf'){const badge=s=>()=>{g.fillStyle='#1c2f55';g.beginPath();g.arc(0,0,9*s,0,7);g.fill();g.fillStyle='#e0612a';g.beginPath();g.arc(0,0,7.5*s,0,7);g.fill();g.fillStyle='#1c2f55';g.font=`900 ${5.5*s}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('Gulf',0,.4*s);};
       put(g,X(L(262)),YT(0),PI/2,badge(1));sides((sd,r)=>put(g,X(-.44),YS(sd,.12),r,badge(.9)));}
-    else if(!o.logos&&!o.bare&&!m.cls)sides((sd,r)=>{put(g,X(.5),YS(sd,.05),r,()=>tag(g,24,8,'HUILES','#f2ead2','#a3301f',6));put(g,X(.5),YS(sd,-.3),r,()=>tag(g,24,8,'PNEUS','#e3b63a','#111',6));put(g,X(-.62),YS(sd,.05),r,()=>tag(g,24,8,'BOUGIES','#1f4f8a','#f2ead2',6));});
+    else if(!o.logos&&!o.bare&&!m.cls&&!o.martini)sides((sd,r)=>{put(g,X(.5),YS(sd,.05),r,()=>tag(g,24,8,'HUILES','#f2ead2','#a3301f',6));put(g,X(.5),YS(sd,-.3),r,()=>tag(g,24,8,'PNEUS','#e3b63a','#111',6));put(g,X(-.62),YS(sd,.05),r,()=>tag(g,24,8,'BOUGIES','#1f4f8a','#f2ead2',6));});
     if(!o.bare&&!m.cls)[[.8,250,'HUILES','#f2ead2','#a3301f'],[-.8,250,'PNEUS','#e3b63a','#111'],[.83,292,'BOUGIES','#1f4f8a','#f2ead2'],[-.83,292,'FREINS','#f2ead2','#111']].forEach(([la,y,t,bg,fg])=>put(g,X(L(y)),YT(la),PI/2,()=>tag(g,17,6,t,bg,fg,4.5)));
     g.fillStyle='#0d0e0f';if(p9)for(const s of[-1,1])topPoly(g,[[s*.66,L(268)],[s*.74,L(268)],[s*.72,L(306)],[s*.68,L(306)]],2);   // vents on the front wings
     if(p9)for(let y=792;y<980;y+=11){const z=L(y);if(z<m.zR+.12)break;g.fillRect(X(z),YT(.34),.02*kx,YT(.05)-YT(.34));g.fillRect(X(z),YT(-.05),.02*kx,YT(-.34)-YT(-.05));}   // engine-cover slats
@@ -3341,9 +3357,16 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
     ln([[X(L(318)),YT(.95)],[X(L(318)),YT(-.95)]]);ln([[X(L(690)),YT(.95)],[X(L(690)),YT(-.95)]]);   // panel seams: the front lid and the tail
     sides((sd)=>ln([[X(.95),YS(sd,.75)],[X(.95),YS(sd,-.7)],[X(-.5),YS(sd,-.7)],[X(-.5),YS(sd,.75)]]));   // door shut lines
     if(o.logos)put(g,X(m.zR+.2),YT(0),-PI/2,()=>disc(g,12,o.num,16));   // the number again on the tail
+    if(o.gulf6){put(g,X(m.zR+.42),YT(-.5),-PI/2,()=>disc(g,17,o.num,22));   // Gulf GT40: a roundel off to one side of the tail deck, and the orange Gulf disc on each side of the nose
+      sides((sd,r)=>put(g,X(ZF-.36),YS(sd,-.05),r,()=>{g.fillStyle='#1c2f55';g.beginPath();g.arc(0,0,8.5,0,7);g.fill();g.fillStyle='#e0612a';g.beginPath();g.arc(0,0,7,0,7);g.fill();g.fillStyle='#1c2f55';g.font='900 5px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('Gulf',0,.4);}));}
+    if(o.martini)sides((sd,r)=>put(g,X(.2),YS(sd,-.18),r,()=>tag(g,64,9,'MARTINI RACING TEAM','rgba(0,0,0,0)','#14244f',7)));   // the team name along each flank
+    if(m.key==='f512'&&o.band==='#f3efe2')sides((sd,r)=>put(g,X(ZF-1.45),YS(sd,.32),r,()=>{   // owner 2026-12-11, from the red Ferrari photo: the yellow Ferrari shield on each front wing
+      g.fillStyle='#e8bd22';g.beginPath();g.moveTo(-5,-7);g.lineTo(5,-7);g.lineTo(5,3);g.quadraticCurveTo(4.6,6.5,0,8);g.quadraticCurveTo(-4.6,6.5,-5,3);g.closePath();g.fill();g.strokeStyle='#2a2418';g.lineWidth=.35;g.stroke();
+      [['#1f7a3a',-5],['#f3efe2',-1.67],['#c4231a',1.67]].forEach(([c,x])=>{g.fillStyle=c;g.fillRect(x,-7,3.34,1.5);});
+      g.fillStyle='#141210';g.beginPath();g.moveTo(-1.6,5);g.lineTo(-1,.5);g.lineTo(-2.4,-2.6);g.lineTo(-1.2,-4.6);g.lineTo(.4,-3.4);g.lineTo(.6,-1);g.lineTo(2,.2);g.lineTo(1.6,4.8);g.lineTo(.8,4.8);g.lineTo(.8,1.4);g.lineTo(-.6,1.6);g.lineTo(-.8,5);g.closePath();g.fill();}));   // the rearing black horse
     sides((sd)=>{const y0=YS(sd,-.15),y1=sd>0?H:0,gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'rgba(60,52,40,0)');gr.addColorStop(1,'rgba(60,52,40,.5)');g.fillStyle=gr;g.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0));});   // road grime low down
     for(let i=0;i<1800;i++){g.fillStyle=`rgba(64,54,40,${Math.random()*.09})`;g.fillRect(Math.random()*W,Math.random()*H,(2+Math.random()*14)*res,(1+Math.random()*2)*res);}
-    if(!DRIVE){g.save();g.scale(W,H);raceWear(g,1-YS(1,0)/H,+o.num||3,.2,.76,o.soot);g.restore();}});   // Le Mans: race-worn
+    if(!DRIVE){g.save();g.scale(W,H);raceWear(g,1-YS(1,0)/H,+o.num||3,.2,.76,o.soot);if(m.key==='gt40'||m.key==='k'||m.key==='f512')raceChips(g,1-YS(1,0)/H,+o.num||3,.2,.76);g.restore();}});   // Le Mans: race-worn
   const emis=canvas(256,128,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.scale(w/W,h/H);g.fillStyle='#fff';for(const[la,z]of lamps){g.beginPath();g.ellipse(X(z),YT(la),.06*kx,.06*ky,0,0,7);g.fill();}});
   return new THREE.MeshPhysicalMaterial({map,emissiveMap:emis,emissive:o.bare?0xffcf78:0xffe6b0,emissiveIntensity:5,vertexColors:true,roughness:o.bare?.28:DRIVE?.3:.44,metalness:o.bare?.35:.04,clearcoat:DRIVE?1:.5,clearcoatRoughness:DRIVE?.07:.38,side:THREE.DoubleSide});}
 function canopy917(o,m,res){const W=512*res,H=256*res,E=2/2.6,cols=[];for(let px=0;px<W;px++)cols.push(can917col(m,canZ(m,px/W)));const zc=((m.sh||{}).cc??.02)+.05,hy=(m.sh||{}).hy||.79;
@@ -3483,12 +3506,12 @@ function bodyPaint(src,o){const m=src.clone();m.vertexColors=false;m.map=null;m.
 const GULF={name:'BLEU CIEL ET ORANGE',d:'Pale blue with the orange stripe.',base:'#a9cbdd',stripe:'#e0612a',pin:'#1c2f55',helmet:'#1d3a6a'};
 const GULF20={...GULF,name:'GULF',d:'Gulf light blue, orange stripe down the middle, Gulf badges. No. 20.',base:'#94c6e4',num:'20',logos:'gulf',rim:'black'},SALZ23={name:'SALZBURG',d:'Red with white sweeps, Shell and PORSCHE. No. 23.',base:'#c4281c',swoop:'#f3efe2',num:'23',helmet:'#e6e1d0',logos:'shell',rim:'black',sideF:'#f3efe2'};   // the two famous 917 schemes
 const LIVS={   // each car has its own set of colours
-  k:[GULF20,SALZ23,{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'}],
+  k:[GULF20,SALZ23,{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'}],
   o:[{name:'BLANC USINE',d:'Works white with a red nose and sills. No. 12.',base:'#ece8dc',nose:'#b3241c',edge:'#b3241c',num:'12',helmet:'#b3241c'},{name:'BLEU NUIT',d:'Midnight blue with a yellow stripe. No. 14.',base:'#1f3358',stripe:'#e3c94a',pin:'#0e1830',num:'14',helmet:'#e3c94a'},{name:'VERT ANGLAIS',d:'Dark green with a white nose. No. 15.',base:'#23492f',nose:'#ece8dc',edge:'#ece8dc',num:'15',helmet:'#ece8dc'},SALZ23,GULF20],
   lhs:[{name:'ALUMINIUM',d:'Bare silver aluminium, no numbers, no stickers. Black wheels.',base:'#d4d7d9',bare:1,num:'917',helmet:'#e6e1d0',rim:'black'},GULF20,SALZ23],
   lh:[{name:'PSYCHÉDÉLIQUE',d:'Purple with green swirls. No. 3.',base:'#4a2f7a',swirl:'#7fc46a',num:'3',helmet:'#e6e1d0'},{name:'ARGENT RAYÉ',d:'Silver with blue and red stripes. No. 21.',base:'#c9cbc8',twin:'#1f3358',stripe:'#b3241c',pin:'#7a1512',num:'21',helmet:'#1f3358'},{...GULF,d:GULF.d+' No. 18.',num:'18'},SALZ23,GULF20],
   f512:[{name:'ROSSO CORSA',d:'Racing red, white band and roundel, gold wheels. No. 7.',base:'#c4231a',band:'#f3efe2',num:'7',helmet:'#e6e1d0',rim:'gold'},{name:'GIALLO',d:'Yellow with a red stripe, gold wheels. No. 9.',base:'#e3b92e',stripe:'#b3241c',pin:'#3a0c08',num:'9',helmet:'#1a1a1a',rim:'gold'},{name:'ROSSO E BLU',d:'Red with a blue and white nose band. No. 11.',base:'#b81f18',band:'#1f3f8a',nose:'#f3efe2',num:'11',helmet:'#1f3f8a',rim:'gold'}],
-  gt40:[{name:'WHITE AND BLUE',d:'White with twin blue stripes. No. 2.',base:'#ece8dc',twin:'#1f3f8a',num:'2',helmet:'#1f3f8a'},{name:'BLACK AND SILVER',d:'Black with a silver stripe. No. 1.',base:'#1c1d1f',stripe:'#b9bcc0',pin:'#55585c',num:'1',helmet:'#b9bcc0'},{...GULF,d:GULF.d+' No. 6.',num:'6'}],
+  gt40:[{name:'WHITE AND BLUE',d:'White with twin blue stripes. No. 2.',base:'#ece8dc',twin:'#1f3f8a',num:'2',helmet:'#1f3f8a'},{name:'BLACK AND SILVER',d:'Black with a silver stripe. No. 1.',base:'#1c1d1f',stripe:'#b9bcc0',pin:'#55585c',num:'1',helmet:'#b9bcc0'},{...GULF,d:GULF.d+' No. 6.',num:'6',gulf6:1}],
   lm250:[{name:'ROSSO CORSA',d:'Racing red with white roundels, wire wheels. No. 21.',base:'#b3101a',num:'21',helmet:'#e6e1d0'},{name:'ROSSO E BLU',d:'Red with a white-edged blue stripe. No. 26.',base:'#b3101a',stripe:'#1f3f8a',pin:'#f3efe2',num:'26',helmet:'#1f3f8a'},{name:'GIALLO BELGA',d:'Belgian racing yellow. No. 24.',base:'#e8c21e',num:'24',helmet:'#141414'}],
   m1:[{name:'ORANGE',d:'Bright orange, as it left the factory.',base:'#e2501c',num:'41',helmet:'#e6e1d0'},{name:'PROCAR',d:'White with blue and red stripes.',base:'#ece8dc',twin:'#1f6fd0',stripe:'#c8302a',pin:'#3a2a8a',num:'40',helmet:'#1f6fd0'},{name:'NOIR',d:'Black with a silver line.',base:'#17181a',pin:'#b9bcc0',stripe:'#2a2c30',num:'42',helmet:'#b9bcc0'}],
   lr:[{name:'POPPY RED',d:'Red with a white cab roof.',base:'#b3241c',roof:'#efece2',num:'58',helmet:'#efece2'},{name:'BRONZE GREEN',d:'Dark green with a limestone roof.',base:'#3c4a34',roof:'#e4dfcc',num:'59',helmet:'#e4dfcc'},{name:'MARINE BLUE',d:'Blue with a white roof.',base:'#3a5a7a',roof:'#efece2',num:'60',helmet:'#efece2'}],
