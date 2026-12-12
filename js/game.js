@@ -4882,22 +4882,42 @@ const HOG={zones:[],l:[],cd:5,V:new THREE.Vector3(),W:new THREE.Vector3()};
 function hogZone(i0,i1,dens=1){HOG.zones.push({i0,i1,dens});}
 function hogZoneAt(i){for(const z of HOG.zones)if(i>=z.i0&&i<=z.i1)return z;return null;}
 function sfxSqueal(k=1){if(!AC)return;const t=AC.currentTime;tone('sawtooth',R(850,1000),t,.45,.08*k,master,{to:R(1250,1500),lp:3200,ft:'bandpass',q:2,a:.02,h:.3});tone('square',R(650,760),t+.06,.35,.03*k,master,{to:950,lp:2200});}
-function hogRam(k,pe,charge){const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?5.5+Math.min(3,v*.08):2;
+/* owner 2026-12-11: now and then a hog bucks: a sudden hop off all four feet, twisting round in the air, the hind legs kicking out, and it lands running off somewhere new */
+function hogBuck(k,run){k.bk=1;k.bt=0;k.vy=R(3.2,5.4);k.y=.01;k.T=k.vy/8;k.tw=(Math.random()<.5?-1:1)*R(2.5,6.5);k.kp=R(.3,.6);k.kr=R(-.35,.35);const a=R(0,6.283),sp=R(.3,1)*run;k.ms=Math.cos(a)*sp;k.ml=Math.sin(a)*sp;k.st=3;k.fl=Math.max(k.fl||0,R(1,2.2));
+  if(Math.random()<.5)sfxGrunt();else sfxSqueal(.4);}
+/* owner 2026-12-11: hit square by the nose, a hog sometimes rolls up over the bonnet and the windscreen, tumbling, and drops off the back or the side */
+function hogRoll(k,pe,v){k.bk=0;k.b.rotation.set(0,0,0);k.rl={t:0,T:clamp(13/v,.55,1.1),a0:clamp(wdiff(k.s-pe.s),1.2,2.4),lo:clamp(k.lat-pe.lat,-.6,.6),sd:Math.random()<.4?(Math.sign(k.lat-pe.lat)||1):0,sp:(Math.random()<.5?-1:1)*R(7,11),rz:R(-2.5,2.5)};k.st=3;
+  PL.vx*=.94;PL.vz*=.94;PL.bump=Math.max(PL.bump||0,.55);G.shake=Math.max(G.shake,.5);sfxThump(1);sfxCrunch(.4);sfxGrunt();sfxSqueal(.9);}
+/* owner 2026-12-11: now and then (not every run) a pig bolts across the cargo-bike rider's path and she rides into it: a jolt, a swerve, and sometimes her shopping goes everywhere */
+function hogTrike(k,ck){ck.pigD=1;const sl=Math.sign(k.lat-ck.lat)||1,spill=Math.random()<.55,w=RW+XW[wrapI(Math.floor(ck.s/SEG))],lim=Math.max(1,w-1.2);
+  ck.hit=1;ck.bj=0;ck.hc=1.6;ck.v*=spill?.3:.55;ck.vt=Math.max(5,ck.vt*.6);ck.lv=-sl*R(4,7);ck.tg=clamp(ck.lat-sl*R(2,3.5),-lim,lim);ck.wt=1.3;
+  if(spill){cargoGr(ck,Math.floor(R(4,8)));if(Math.random()<.5)ck.bent=R(6,10);}
+  sfxThump(.8);sfxBell();sfxBoing(.4);sfxSqueal(1);sfxGrunt();G.shake=Math.max(G.shake,.1);const p=ck.g.position;NOGY=1;for(let q=0;q<8;q++)puff(HOG.W.set(p.x+R(-1,1),p.y+.2,p.z+R(-1,1)),R(-3,3),R(.5,1.5),R(-3,3),.8,R(2,4),R(.6,1.1),.5,0xb59a72);NOGY=0;
+  CARGO.vc=0;const L=spill?[["My groceries!",'"MY GROCERIES!"'],["Oh, you silly pig!",'"OH, YOU SILLY PIG!"']]:[["Whoa! Get out of the road!",'"WHOA! GET OUT OF THE ROAD!"'],["Shoo! Go on, shoo!",'"SHOO! GO ON, SHOO!"']];cargoSay(...L[Math.random()<.5?0:1]);
+  k.y=.01;k.bk=0;k.b.rotation.set(0,0,0);k.air={vy:R(3,4.5),vs:ck.dir*R(2,4),vl:sl*R(2.5,4.5),sx:R(-4,4),sz:R(-3,3)};k.st=3;}
+function hogRam(k,pe,charge){const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;if(!charge&&v>7&&wdiff(k.s-pe.s)>.3&&Math.random()<.45){hogRoll(k,pe,v);return;}at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?5.5+Math.min(3,v*.08):2;
   PL.vx=PL.vx*(charge?.86:.84)+lx*f;PL.vz=PL.vz*(charge?.86:.84)+lz*f;PL.x+=lx*(charge?.7:.25);PL.z+=lz*(charge?.7:.25);VS.r+=(Math.random()<.5?-1:1)*(charge?.4:.15);PL.bump=Math.max(PL.bump||0,charge?.9:.5);G.shake=Math.max(G.shake,charge?.85:.45);
   sfxThump(charge?1.4:.9);sfxCrunch(charge?.6:.35);sfxGrunt();sfxSqueal(.8);if(charge){say(k.wt?'RAMMED BY A WARTHOG !':'RAMMED BY A WILD BOAR !','',1.7);}
-  k.y=.01;k.air={vy:R(3.5,5.5),vs:pe.v*(charge?.15:.45)+R(-1,1),vl:-sg*R(3,6),sx:R(-3,3),sz:R(-4,4)};k.st=3;}
+  k.bk=0;k.b.rotation.set(0,0,0);k.y=.01;k.air={vy:R(3.5,5.5),vs:pe.v*(charge?.15:.45)+R(-1,1),vl:-sg*R(3,6),sx:R(-3,3),sz:R(-4,4)};k.st=3;}
 function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!K.init&&Z.tu0){K.init=1;hogZone(Z.start,Z.tu0-Math.round(40/SEG),.5);   /* owner 2026-12-06: half as many wild boar in Alameda */if(Z.rb1>0)hogZone(Z.rb1,Z.i80,.34);   /* owner 2026-12-06: Richmond at half Alameda again: at most 2 about */}   /* Alameda; Richmond can add its own */if(!K.zones.length)return;const zn=G.state==='race'?hogZoneAt(PL.idx):null,V=K.V,W=K.W,v=Math.abs(pe.v);
   if(!K.l.length){if(!zn)return;for(let n=0;n<14;n++){const wt=n%3===0,o=crPick(hogTemplate(wt).clone());o.wt=wt;o.sc=R(1.25,1.55);o.g.scale.setScalar(o.sc);o.g.visible=false;scene.add(o.g);Object.assign(o,{st:0,s:0,lat:0,t:R(0,9),y:0,air:null,ry:0,ph:R(0,6),ms:0,ml:0,wa:0,fl:0});K.l.push(o);}}
   K.cd-=rdt;
   if(zn&&rdt>0){let act=0;for(const k of K.l)if(k.st)act++;const free=K.l.filter(k=>!k.st);if(act<Math.round(9*clamp(zn.dens,0,1.5))-1&&free.length>=2){   // a new sounder somewhere ahead
       const s=wrapS(pe.s+R(110,240)),j=wrapI(Math.floor(s/SEG));if(hogZoneAt(j)===zn&&zoneArr[j]===zoneArr[PL.idx]){const n=Math.min(free.length,2+Math.floor(Math.random()*4)),sd=Math.random()<.5?-1:1,w=RW+XW[j],cross=Math.random()<.5,go=R(45,105);
-        for(let q=0;q<n;q++){const k=free[q];Object.assign(k,{st:cross?2:1,s:wrapS(s+R(-7,7)),lat:sd*(w+R(.8,2.8)),air:null,y:0,ms:0,ml:0,wa:R(0,2),go:go+q*R(2,6),xv:R(4,6.5),xs:R(-2.5,2.5),tl:-sd*(w+R(1,2.8)),fl:0,ry:R(0,6.3)});k.g.rotation.set(0,k.ry,0);k.g.visible=true;}}}}
+        for(let q=0;q<n;q++){const k=free[q];k.b.position.y=0;k.b.rotation.set(0,0,0);Object.assign(k,{st:cross?2:1,s:wrapS(s+R(-7,7)),lat:sd*(w+R(.8,2.8)),air:null,rl:null,pv:0,bk:0,y:0,ms:0,ml:0,wa:R(0,2),go:go+q*R(2,6),xv:R(4,6.5),xs:R(-2.5,2.5),tl:-sd*(w+R(1,2.8)),fl:0,ry:R(0,6.3)});k.g.rotation.set(0,k.ry,0);k.g.visible=true;}}}}
+  const ck=CARGO.k,ckOK=zn&&ck&&ck.st&&!ck.pigD&&!ck.au&&!ck.lh&&!ck.storm&&!ck.hyp&&ck.y<.5;
+  if(ckOK&&ck.pigOK&&!ck.pigA)for(const k of K.l){if(!k.st||k.air||k.rl||k.bk||k.st===5||k.g.userData.sw)continue;const a=wdiff(k.s-ck.s)*ck.dir;if(a>7&&a<28&&Math.abs(k.lat-ck.lat)<9){k.st=6;k.fl=3.5;ck.pigA=1;sfxGrunt();break;}}   // one pig bolts out across her path
   for(const k of K.l){if(!k.st)continue;const ds=wdiff(k.s-pe.s);if(ds<-45||ds>270){k.st=0;k.g.visible=false;continue;}
     k.t+=rdt;const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],run=k.wt?7.5:6.5;
+    if(k.rl){const r=k.rl,hc=.45*k.sc;r.t+=rdt;const u=Math.min(1,r.t/r.T),a1=r.sd?-.3:-2.9,c=r.a0+(a1-r.a0)*u;k.s=wrapS(pe.s+c);k.lat=pe.lat+r.lo+r.sd*2*sst(u,.4,1);at(k.s,k.lat,0,V);   // rolling up the bonnet and the windscreen, tumbling, and off
+      V.y+=cargoCar(c)*(r.sd?1-.6*sst(u,.55,1):1)+hc;k.b.position.y=-.68;k.g.rotation.x+=r.sp*rdt;k.g.rotation.z+=r.rz*rdt;k.g.position.copy(V);k.g.visible=true;
+      if(u>=1){k.rl=null;k.pv=1;footAt(k.s,k.lat,W);k.y=Math.max(.01,V.y-W.y-hc);k.air={vy:R(.5,2.5),vs:pe.v*(r.sd?.75:.45),vl:r.sd*R(2,4)+R(-.5,.5),sx:r.sp*.7,sz:r.rz};sfxThump(.6);}continue;}
     if(k.air){const a=k.air;a.vy-=16*rdt;k.y+=a.vy*rdt;k.s=wrapS(k.s+a.vs*rdt);k.lat+=a.vl*rdt;k.g.rotation.x+=a.sx*rdt;k.g.rotation.z+=a.sz*rdt;footAt(k.s,k.lat,V);   // knocked flying, tumbling
-      if(k.y<=0&&a.vy<0){k.y=0;k.air=null;k.g.rotation.x=k.g.rotation.z=0;k.st=3;k.fl=R(1.5,3);const a2=R(0,6.283);k.ms=Math.cos(a2)*run;k.ml=(Math.sign(k.lat-pe.lat)||1)*Math.abs(Math.sin(a2))*run;sfxSqueal(.5);}
-      V.y+=Math.max(0,k.y);k.g.position.copy(V);continue;}
+      if(k.y<=0&&a.vy<0){k.y=0;k.air=null;k.g.rotation.x=k.g.rotation.z=0;if(k.pv){k.pv=0;k.b.position.y=0;}k.st=3;k.fl=R(1.5,3);const a2=R(0,6.283);k.ms=Math.cos(a2)*run;k.ml=(Math.sign(k.lat-pe.lat)||1)*Math.abs(Math.sin(a2))*run;sfxSqueal(.5);}
+      V.y+=Math.max(0,k.y)+(k.pv?.45*k.sc:0);k.g.position.copy(V);continue;}
     const near=ds>0&&ds<20&&v>4&&Math.abs(k.lat-pe.lat)<7;
+    if(k.bk){k.bt+=rdt;k.vy-=16*rdt;k.y+=k.vy*rdt;k.ry+=k.tw*rdt;if(k.y<=0&&k.vy<0){k.y=0;k.bk=0;k.b.rotation.set(0,0,0);sfxThump(.3);at(k.s,k.lat,0,W);NOGY=1;for(let q=0;q<4;q++)puff(W,R(-1.5,1.5),R(.3,1),R(-1.5,1.5),.3,1.4,R(.6,1),.5,0x8a7658);NOGY=0;if(Math.random()<.3)hogBuck(k,run);}}   // a buck, and now and then another straight after
+    else if(!k.g.userData.sw&&k.st!==5&&k.st!==6&&Math.abs(ds)<110&&Math.random()<rdt*.08)hogBuck(k,run);
     if(k.st===1||k.st===2){   // rooting along the verge: a few steps this way or that, head down, turning up the earth
       k.wa-=rdt;if(k.wa<=0){k.wa=R(1,3.5);if(Math.random()<.45){k.ms=k.ml=0;}else{const a=R(0,6.283),sp=R(.4,1.1);k.ms=Math.cos(a)*sp;k.ml=Math.sin(a)*sp;}}
       if(k.st===2&&ds<k.go){k.st=4;k.ms=k.xs;k.ml=Math.sign(k.tl-k.lat)*k.xv;if(Math.random()<.4)sfxGrunt();}   // the sounder trots across, one after another, on a slant
@@ -4906,13 +4926,17 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
     else if(k.st===4){if(Math.abs(k.tl-k.lat)<.4||Math.sign(k.tl-k.lat)!==Math.sign(k.ml)){k.st=1;k.ms=k.ml=0;k.wa=R(.5,2);}else if(near&&Math.random()<rdt*3){k.st=3;k.fl=R(1,2);k.ms=R(-1,1)*run;k.ml*=1.4;}}
     else if(k.st===3){k.fl-=rdt;if(k.fl<=0){k.st=1;k.ms=k.ml=0;k.wa=R(.5,2);}if(Math.random()<rdt*.8){const a=Math.atan2(k.ml,k.ms)+R(-.8,.8),sp=Math.hypot(k.ms,k.ml);k.ms=Math.cos(a)*sp;k.ml=Math.sin(a)*sp;}}   // jinking as they run
     else if(k.st===5){k.fl-=rdt;const dS=wdiff(pe.s+pe.v*.35-k.s),dL=pe.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=11;k.ms=dS/d*sp;k.ml=dL/d*sp;if(k.fl<=0||ds<-4){k.st=3;k.fl=1.5;}}
-    k.s=wrapS(k.s+k.ms*rdt);k.lat=clamp(k.lat+k.ml*rdt,-(w+3.4),w+3.4);footAt(k.s,k.lat,V);k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
-    if(spd>.05){at(k.s+k.ms/spd,k.lat+k.ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*(spd>3?7:3));}
+    else if(k.st===6){k.fl-=rdt;if(!ckOK||k.fl<=0){k.st=3;k.fl=1;}else{const dS=wdiff(ck.s+ck.dir*ck.v*.45-k.s),dL=ck.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=run*1.3;k.ms=dS/d*sp;k.ml=dL/d*sp;}}   // bolting across her path
+    k.s=wrapS(k.s+k.ms*rdt);k.lat=clamp(k.lat+k.ml*rdt,-(w+3.4),w+3.4);footAt(k.s,k.lat,V);if(k.bk)V.y+=k.y;k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
+    if(spd>.05&&!k.bk){at(k.s+k.ms/spd,k.lat+k.ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*(spd>3?7:3));}
     k.g.rotation.set(0,k.ry,0);
     if(Math.abs(ds)<120){k.ph+=rdt*spd*3.2/k.sc;crGait(k.legs,k.ph,spd>.05?Math.min(.7,.2+spd*.07):0);k.b.position.y=spd>2?Math.abs(Math.sin(k.ph))*.04:0;
       const root=(k.st===1||k.st===2)&&spd<.2;k.hd.rotation.x+=((root?.5+Math.sin(k.t*6)*.12:k.st===5?.3:0)-k.hd.rotation.x)*Math.min(1,rdt*4);
       if(root&&Math.random()<rdt*2.5){W.set(0,.1,1.05*k.sc).applyAxisAngle(YAX,k.ry).add(V);puff(W,R(-.4,.4),R(.3,.9),R(-.4,.4),.15,.6,R(.6,1.1),.6,0x5a4630);}}   // earth thrown up by the snout
+    if(k.bk){const u=clamp(k.bt/k.T,0,1),f=Math.sin(u*Math.PI);k.b.position.y=0;k.b.rotation.x=-Math.sin(u*6.283)*k.kp;k.b.rotation.z=f*k.kr;if(k.legs.length===4){k.legs[0].rotation.x=k.legs[1].rotation.x=-.55*f;k.legs[2].rotation.x=k.legs[3].rotation.x=(u>.35?.95:.3)*f;}}   // nose up off the ground, then the rump up and the hind legs kicking out
+    if(ckOK&&ck.pigOK&&!k.g.userData.sw&&Math.abs(wdiff(k.s-ck.s))<2.1&&Math.abs(k.lat-ck.lat)<1.4&&k.y<.8){hogTrike(k,ck);continue;}
     if(!k.g.userData.sw&&(!PL.crash&&v>1.5||k.st===5)){const dx=V.x-PL.x,dz=V.z-PL.z,r=1.5+.55*k.sc;if(dx*dx+dz*dz<r*r)hogRam(k,pe,k.st===5);}}}
+Object.assign(HOG,{buck:(n=0)=>{const k=HOG.l.filter(k=>k.st&&!k.air&&!k.rl)[n];if(k)hogBuck(k,7);return!!k;},roll:()=>{const pe=ents.find(e=>e.player),k=HOG.l.find(k=>k.st&&!k.air&&!k.rl);if(!k||!pe)return false;k.s=wrapS(pe.s+2);k.lat=pe.lat;hogRoll(k,pe,Math.max(10,Math.abs(pe.v)));return true;}});   // test hooks
 /* owner 2026-12-07: animals in the Posey Tube: a few warthogs (now and then a feral pig or two) run along the bore, weaving across the lanes in your way;
    a new mix, number and place every run. Hit one and it bounces forward along the tunnel, lands, and can be hit again */
 const TUBA={l:[],on:0,V:new THREE.Vector3(),W:new THREE.Vector3()};
@@ -5462,7 +5486,7 @@ function cargoRest(x,r){let h=0;for(let q=-6;q<=6;q++){const d=q/6*r,s=cargoCar(
 /* owner 2026-12-05: just after Grandpa's house the cargo-bike rider comes out, is swept up for a moment in a dust storm, and lands safe */
 function cargoTick(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(DRIVE&&pe&&Z.shane){const i=PL.idx,m_=x=>Math.round(x/SEG);if(i<Z.shane-m_(40))C.shA=1;
     if(C.shA&&G.state==='race'&&GPA.ph===0&&i>Z.shane+m_(50)&&i<Z.shane+m_(420)){C.shA=0;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,s=wrapS(pe.s+48),w=RW+XW[wrapI(Math.floor(s/SEG))];
-      Object.assign(k,{st:1,s,dir:1,md:'',lat:-(w-2.2),tg:-(w-2.2),lv:0,v:8,vt:8,wt:9,t:0,hit:0,hc:0,bc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,hopOK:false,storm:1e-4,boom:0});k.g.visible=true;}}
+      Object.assign(k,{st:1,s,dir:1,md:'',lat:-(w-2.2),tg:-(w-2.2),lv:0,v:8,vt:8,wt:9,t:0,hit:0,hc:0,bc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,pigOK:0,pigD:0,pigA:0,hopOK:false,storm:1e-4,boom:0});k.g.visible=true;}}
   cargoRide(rdt);cargoStorm(rdt,pe);}
 function cargoStorm(rdt,pe){const C=CARGO,k=C.k;if(!k||!k.storm||!pe)return;if(!k.st){k.storm=0;return;}k.storm+=rdt;const t=k.storm,T0=1,T1=4.8,u=clamp((t-T0)/(T1-T0),0,1);
   if(t<T1+.2){const want=pe.s+26;k.s=wrapS(k.s+wdiff(want-k.s)*clamp(rdt*2.5,0,1));k.vt=k.v=clamp(Math.abs(pe.v),5,14);k.wt=1;k.tg=k.lat;}
@@ -5483,7 +5507,7 @@ function cargoLH(rdt,k,pe){const C=CARGO;k.t+=rdt;
 function cargoRide(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,inW=i=>Z.wilma>0&&Z.tu0>Z.wilma&&i>=Z.wilma&&i<Z.tu0,i8=i=>Z.tu1>0&&i>Z.tu1+Math.round(150/SEG)&&i<Z.b0-Math.round(250/SEG),town=G.state==="race"&&(zoneArr[PL.idx]===1||inW(PL.idx)||i8(PL.idx));   /* owner 2026-12-03: she rides I-880 north too */
   if(C.vc>0)C.vc-=rdt;cargoGrTick(rdt);if(C.dust>0)C.dust-=rdt;if(k.lh){cargoLH(rdt,k,pe);return;}
   if(!k.st){if(!town)return;C.cd-=rdt;if(C.cd>0)return;const fm=C.fm;C.fm=0;const wh=fm==='wh'||(!fm&&Math.random()<.65),s=wrapS(pe.s+(wh?Math.max(90,Math.abs(pe.v)*4):Math.max(fm==='hop'?30:45,Math.abs(pe.v)*3)+(fm?0:R(0,30)))),w=RW+XW[wrapI(Math.floor(s/SEG))];
-    Object.assign(k,{st:1,s,dir:wh?-1:1,md:wh?'on':0,lat:wh||fm==='hop'?clamp(pe.lat,-(w-1.2),w-1.2):R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,hopOK:fm==='hop'||(!fm&&Math.random()<.4)});
+    Object.assign(k,{st:1,s,dir:wh?-1:1,md:wh?'on':0,lat:wh||fm==='hop'?clamp(pe.lat,-(w-1.2),w-1.2):R(-1,1)*(w-2),lv:0,v:R(9,12),vt:R(9,13),wt:0,t:0,hit:0,hc:0,bc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,pigOK:Math.random()<.4,pigD:0,pigA:0,hopOK:fm==='hop'||(!fm&&Math.random()<.4)});
     k.tg=k.lat;k.fw[0].rotation.z=0;k.fw[0].scale.set(1,1,1);k.g.visible=true;}   // nearly always she comes at you head-on, in your lane, and wheelies over the car (owner 2026-12-04)
   k.t+=rdt;const ds=wdiff(k.s-pe.s);if(ds<-80||ds>450||G.state!=='race'){k.st=0;k.g.visible=false;C.cd=i8(PL.idx)?R(16,30):R(5,11);return;}   /* less often on the freeway */
   const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],lim=Math.max(1,w-1.2),hy=k.dir>0&&(inW(j)||i8(j))&&!k.md;
