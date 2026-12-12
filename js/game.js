@@ -1506,13 +1506,20 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   const carTrim=b=>{b.add(new THREE.Mesh(carCh,chM),new THREE.Mesh(carHl,hlM),new THREE.Mesh(carTl,tlM));carWire(b);};
   const PCOL=[0x9db8c4,0xd8cfb0,0x8a3a30,0x4a5f52,0xe8e4d8,0x2f3f5f,0xc9a84a,0x6a6f74,0x3a4250];
   // the angular electric pickup: one slab-sided wedge of brushed stainless steel, a single peak over the cab, a light bar across the nose
-  const ctruck=(()=>{const s=new THREE.Shape(),pr=[[-2.9,.45],[2.9,.45],[2.9,1.02],[2.78,1.1],[.3,1.9],[-2.9,1.17]];s.moveTo(...pr[0]);for(const p of pr.slice(1))s.lineTo(...p);
-    const body=new THREE.ExtrudeGeometry(s,{depth:2,bevelEnabled:false}).translate(0,0,-1).rotateY(-Math.PI/2),steel=std({color:0xb9bdc1,roughness:.32,metalness:.85}),win=std({color:0x15191d,roughness:.08,metalness:.5}),bar=std({color:0xffffff,emissive:0xffffff,emissiveIntensity:.7});
-    const ws=new THREE.BoxGeometry(1.86,.03,1.1),sl=Math.atan2(1.9-1.1,2.78-.3);
-    return()=>{const g=new THREE.Group();g.add(new THREE.Mesh(body,steel));const w=new THREE.Mesh(ws,win);w.position.set(0,1.62,1.1);w.rotation.x=sl;g.add(w);   // windscreen high on the front slope
-      for(const s2 of[-1,1]){const sw=new THREE.Mesh(new THREE.BoxGeometry(.03,.36,1.9),win);sw.position.set(s2*1.005,1.38,.15);g.add(sw);const ar=new THREE.Mesh(new THREE.BoxGeometry(.06,.5,4.6),std({color:0x2a2c2e,roughness:.8}));ar.position.set(s2*1.01,.5,0);g.add(ar);}
-      const lb=new THREE.Mesh(new THREE.BoxGeometry(1.95,.05,.04),bar);lb.position.set(0,1.0,2.91);g.add(lb);const tb=new THREE.Mesh(new THREE.BoxGeometry(1.95,.06,.04),std({color:0x8a1010,emissive:0xff2010,emissiveIntensity:.5}));tb.position.set(0,1.1,-2.91);g.add(tb);
-      const wh=new THREE.Mesh(whG,tyreM);wh.scale.set(1.12,1.25,1.25);g.add(wh);carWire(g.children[0]);return g;};})();
+  const ctruck=(()=>{/* owner 2026-12-12: rebuilt: a faceted stainless wedge with real wheel arches, a single roof peak, a dark glass canopy, black arch cladding, big aero wheels, light bars, mirrors and a slatted bed cover */
+    const shape=pts=>{const s=new THREE.Shape();s.moveTo(...pts[0]);for(const p of pts.slice(1))s.lineTo(...p);return s;},
+      side=(pts,depth,bv=0)=>{const g=new THREE.ExtrudeGeometry(shape(pts),{depth,bevelEnabled:bv>0,bevelThickness:bv,bevelSize:bv,bevelSegments:1,bevelOffset:-bv});g.translate(0,0,-depth/2);g.rotateY(-Math.PI/2);return g;};
+    const steel=std({color:0xd6dade,roughness:.34,metalness:.45,emissive:0x1c1e20,flatShading:true}),dk=std({color:0x17181a,roughness:.75}),win=std({color:0x0e141a,roughness:.05,metalness:.7}),rub=std({color:0x0d0d0d,roughness:.95}),rim=std({color:0x54585e,roughness:.35,metalness:.85}),bar=std({color:0xffffff,emissive:0xf4f8ff,emissiveIntensity:1.1}),red=std({color:0x8a1010,emissive:0xff2010,emissiveIntensity:.7});
+    const body=side([[-2.9,.72],[-2.5,.56],[-2.45,.56],[-2.25,1.12],[-1.45,1.12],[-1.22,.56],[1.22,.56],[1.45,1.12],[2.25,1.12],[2.45,.56],[2.8,.62],[2.98,.92],[2.92,1.08],[1.32,1.4],[.2,2.02],[-2.86,1.46]],1.96,.07);
+    const sideGlass=side([[1.12,1.45],[.22,1.93],[-1.25,1.68],[-1.5,1.45]],2.0),arch=[[-2.55,.56],[-2.3,1.22],[-1.4,1.22],[-1.12,.56],[-1.22,.56],[-1.45,1.12],[-2.25,1.12],[-2.45,.56]],
+      clad=mergeGeometries([side(arch,2.1),side(arch.map(([x,y])=>[x+3.69,y]),2.1),side([[-1.1,.5],[1.1,.5],[1.18,.68],[-1.18,.68]],2.06)]);
+    const boxes=l=>mergeGeometries(l.map(([w,h,d,x,y,z,rx=0])=>{const g=new THREE.BoxGeometry(w,h,d);if(rx)g.rotateX(rx);g.translate(x,y,z);return g;}));
+    const wsL=Math.hypot(1.12,.62),wsA=Math.atan2(.62,1.12),bedA=Math.atan2(.56,3.06);
+    const trim=boxes([[1.86,.03,wsL*.9,0,1.73,.76,wsA],...[0,1,2,3,4,5].map(k=>[1.8,.025,.05,0,1.775-k*.052,-.95-k*.285,-bedA]),[2.01,.42,.018,0,1.14,.72],[2.01,.42,.018,0,1.14,-.3],[1.5,.16,.08,0,.72,2.93],...[-1,1].flatMap(s=>[[.2,.16,.26,s*1.14,1.45,1.12],[.14,.03,.05,s*1.03,1.4,1.12]])]);
+    const lbar=boxes([[1.9,.05,.05,0,1.04,2.96],...[-1,1].map(s=>[.34,.07,.05,s*.72,.82,3.0])]),tail=boxes([[1.92,.06,.05,0,1.38,-2.91]]);
+    const tyres=[],hubs=[];for(const x of[-.99,.99])for(const z of[-1.85,1.85]){const t=cyl(.55,.55,.36,20).rotateZ(Math.PI/2);t.translate(x,.55,z);tyres.push(t);const h=cyl(.36,.36,.05,7).rotateZ(Math.PI/2);h.translate(x+Math.sign(x)*.19,.55,z);hubs.push(h);for(let q=0;q<7;q++){const sp=new THREE.BoxGeometry(.04,.3,.09);sp.translate(0,.3,0);sp.rotateX(q*Math.PI*2/7);sp.translate(x+Math.sign(x)*.2,.55,z);hubs.push(sp);}}
+    const P_=[[body,steel],[sideGlass,win],[clad,dk],[trim,dk],[lbar,bar],[tail,red],[mergeGeometries(tyres),rub],[mergeGeometries(hubs),rim]];
+    return()=>{const g=new THREE.Group();for(const[ge,m]of P_){const o=new THREE.Mesh(ge,m);o.castShadow=true;g.add(o);}carWire(g.children[0]);return g;};})();
   const parked=(i,sd)=>{const g=new THREE.Group();const cm=mat('car'+(rnd()*PCOL.length|0),{color:pick(PCOL),roughness:.4,metalness:.3});
     if((((i/9)|0)*5+(sd>0?2:0))%7===0)g.add(ctruck());   // now and then the stainless pickup instead of an ordinary car (chosen without the shared random numbers, so the rest of the street is unchanged)
     else{g.add(new THREE.Mesh(carG,cm),new THREE.Mesh(whG,tyreM),new THREE.Mesh(carGl,glassM));carTrim(g.children[0]);}
@@ -7230,8 +7237,8 @@ function heroCopy(m){const was=[hero,interior,spot],num=Math.floor(Math.random()
   for(const b of buckets.values()){const g=b.l.length>1?mergeGeometries(b.l,false):b.l[0];if(!g)continue;for(const o of b.o)o.removeFromParent();const mm=new THREE.Mesh(g,b.m);mm.castShadow=true;car.add(mm);}
   for(const o of drop)o.removeFromParent();for(const w of wheels)w.userData.hw=1;return{car,wheels};}
 function heroTraffic(dt){const H_=HTR;if(!DRIVE||G.state!=='race')return;
-  if(!H_.q){const cars=TRAF.filter(t=>t.kind==='car'),ms=MKEYS.filter(m=>m!==G.model&&m!=='sherp');for(let k=ms.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[ms[k],ms[j]]=[ms[j],ms[k]];}H_.q=cars.filter((t,k)=>k%4!==3).slice(0,ms.length).map((t,k)=>({t,m:ms[k]}));}
-  if(!H_.q.length||(H_.t-=dt)>0)return;H_.t=1.5;const k=H_.q.findIndex(e=>!e.t.act||!e.t.g.visible);if(k<0)return;const{t,m}=H_.q.splice(k,1)[0];   // one at a time, only while that car is off the road
+  if(!H_.q){/* owner 2026-12-12: no more boxy cars: every car and pickup in the traffic is one of the classics */const cars=TRAF.filter(t=>(t.kind==='car'||t.kind==='pickup')&&!t.g.drums&&!t.g.mcb),ms=CLASSICS.filter(m=>m!==G.model&&m!=='sherp'&&m!=='lm002');for(let k=ms.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[ms[k],ms[j]]=[ms[j],ms[k]];}H_.q=cars.map((t,k)=>({t,m:ms[k%ms.length]}));H_.t=0;}
+  if(!H_.q.length||(H_.t-=dt)>0)return;H_.t=.5;const k=H_.q.findIndex(e=>!e.t.act||!e.t.g.visible);if(k<0)return;const{t,m}=H_.q.splice(k,1)[0];   // one at a time, only while that car is off the road
   try{const c=heroCopy(m);for(const o of[...t.g.children])o.removeFromParent();t.g.add(c.car);t.g.wh=c.wheels;t.mine=m;}catch(e){console.warn('traffic car',m,e);}}
 /* owner 2026-12-12: the busted cab is flung on down the road ahead - roof and windows, long bonnet, grille, doors, mudguards, bumper, seat, steering wheel and front wheels, tumbling and sliding */
 const CABX={l:null};
