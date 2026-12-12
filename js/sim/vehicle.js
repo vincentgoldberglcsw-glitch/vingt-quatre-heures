@@ -62,7 +62,7 @@ const SPEC = {
   lr:     { m: 1400, hp: 115, cla: 0.00, wf: 0.52, mu: 1.26, h: 0.5 },   // 1950s Land Rover pickup: heavy for its power, chunky tyres that grip, weight even, so it is steady and pushes gently wide rather than spinning
   p911:   { m: 1075, hp: 210, cla: 0.03, wf: 0.39, mu: 1.12, h: 0.46, aeroF: 0.66 },   // early-70s 911 Carrera: light, the engine hung out behind the rear axle (most of the weight at the back), little rear downforce: turns in eagerly and the tail swings out when you lift or turn in hard
   lm002:  { m: 2600, hp: 450, cla: 0.00, wf: 0.49, mu: 1.20, h: 0.62 },   // Lamborghini LM002: very heavy with a Countach V12, on wide soft tyres, and tall
-  d130:   { m: 2500, hp: 111, cla: 0.00, wf: 0.50, mu: 1.20, h: 0.66 },   // Land Rover Defender 130 with its canopy and roof load: very heavy for a small diesel, tall, on chunky all-terrain tyres
+  d130:   { m: 2500, hp: 450, cla: 0.00, wf: 0.50, mu: 1.20, h: 0.66, over: 1.12, gov: 1, spr: [38, 4.2] },   // Land Rover Defender 130 with its canopy and roof load: heavy, tall, on chunky all-terrain tyres. Owner 2026-12-11: it reaches 150 mph and holds it there (over: power for a little more; gov: a governor at the listed top speed) and rides on long, springy suspension (spr)
   sherp:  { m: 1400, hp: 160, cla: 0.00, wf: 0.54, mu: 1.30, h: 0.42 },   // Sherp ATV: huge soft tyres with a big footprint (lots of grip), weight low and a touch forward, so it is sure-footed and pushes gently wide rather than spinning
 };
 export const MU_REF = 1.45;
@@ -75,7 +75,7 @@ export function makeCar(key, M) {
   const wRed = red * Math.PI / 30, P = s.hp * 745.7, Tpk = P / (0.882 * wRed);
   const top = M.top, gr = new Float32Array(5); for (let i = 0; i < 5; i++) gr[i] = wRed * R / (GEAR_V[i] * top);
   // drag area is whatever makes the car run out of power exactly at its listed top speed
-  const cda = Math.max(0.3, (P * (0.870 / 0.882) * eff / top - crr * m * G0) / (0.5 * RHO * top * top));
+  const cda = Math.max(0.3, (P * (0.870 / 0.882) * eff / (top * (s.over || 1)) - crr * m * G0) / (0.5 * RHO * (top * (s.over || 1)) ** 2));
   const brakeG = road ? 1.5 : 2.3, bf = 0.62;
   const C = {
     key, m, L, a, b, tw, R, red, eff, crr, cda, cla: s.cla, aeroF: s.aeroF || 0.42, hcg: s.h, Iz: m * 1.45, mu: s.mu, gk: s.mu / MU_REF,
@@ -86,6 +86,8 @@ export function makeCar(key, M) {
   };
   // a "smooth" car: more grip at the back than the front (it can only push gently wide), a calm yaw, unhurried steering, quick shifts, strong brakes and long soft springs, well damped
   if (s.smooth) Object.assign(C, { muR: 1.15, Iz: m * 1.6, steer: 0.68, shift: 0.15, lsd: 28, rollG: 0.0034, pitchG: 0.0032, sprK: 42, sprD: 11.5, TbF: C.TbF * 1.25, TbR: C.TbR * 1.15 });
+  if (s.gov) C.gov = top;
+  if (s.spr) { C.sprK = s.spr[0]; C.sprD = s.spr[1]; C.rollG *= 1.5; C.pitchG *= 1.5; }   // softer, bouncier springs: more lean and a visible bob
   return C;
 }
 // Lateral acceleration a car can hold at speed v: tyres on its own weight plus downforce. With no car given this is the
@@ -118,6 +120,7 @@ export function stepVehicle(S, C, I, E, dt) {
   // ---- pedals: a foot takes time to move; a gamepad trigger is already smooth
   let thrIn = I.thr, revOn = 0;
   if (I.rev && S.u < 1.5) { revOn = 1; thrIn = S.u > -10 ? 0.55 : 0; }
+  if (C.gov && S.u > C.gov) thrIn = 0;   // a governor: no more drive past the top speed
   S.thr += clamp(thrIn - S.thr, -dt * 10, dt * (I.analog ? 12 : 4.5));
   S.brk += clamp(I.brk - S.brk, -dt * 14, dt * (I.analog ? 14 : 6.5));
 
