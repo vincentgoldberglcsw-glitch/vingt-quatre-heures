@@ -24,7 +24,7 @@ function lotHas(x,z){{const c=Z.tu0-Math.round(330/SEG);for(let i=c-22;i<=c+22;i
 function lotClear(...L){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().makeScale(0,0,0);for(const im of L){for(let k=0;k<im.count;k++){im.getMatrixAt(k,M_);if(lotHas(M_.elements[12],M_.elements[14]))im.setMatrixAt(k,Z0);}im.instanceMatrix.needsUpdate=true;}}
 const HERD=[],HDV=new THREE.Vector3(),HDW=new THREE.Vector3();
 const ALM={u:{value:0},an:[],cat:null,dust:null,dn:0};
-const K_={V:new THREE.Vector3(),W:new THREE.Vector3()},OPN={t:-1,V:new THREE.Vector3(),W:new THREE.Vector3()},CAFE={i:0,done:0,ph:0,t:0,g:null,deb:null};   // owner 2026-12-11: the opening camera sweep (openCam) and the Signal Coffee stop (cafeTick)   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
+const K_={V:new THREE.Vector3(),W:new THREE.Vector3()},OPN={t:-1,V:new THREE.Vector3(),W:new THREE.Vector3()},CAFE={i:0,done:0,ph:0,t:0,g:null,deb:null};   // owner 2026-12-11: the opening camera sweep (openCam) and the coffee stop at Debbie's Bakery (cafeTick)   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
 const rr=(a,b)=>a+rnd()*(b-a), pick=a=>a[rnd()*a.length|0], R=(a,b)=>a+Math.random()*(b-a);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
@@ -5028,40 +5028,12 @@ function rf2Tick(t,rdt){const rf=ALM.rafe&&ALM.rafe[0];if(!DRIVE||!rf||!rf.parts
   const C=RF2.cl,pump=.5+.5*Math.sin(t*7);C.a0.rotation.set(-1.15+.18*pump,0,.45);C.a1.rotation.set(-1.35,0,-.32);C.pl.position.z=-.25-.13*pump;C.b.rotation.y=Math.sin(t*.9)*.3;C.b.rotation.x=.08;
   if(dd<260){const r_=Math.min(.05,rdt||.016);NOGY=1;for(let N=(r_*30|0)+(Math.random()<r_*30%1?1:0);N>0;N--){C.sp.localToWorld(K_.V.set(0,0,.5));C.sp.localToWorld(K_.W.set(0,0,2.5));K_.W.sub(K_.V);puff(K_.V,K_.W.x*2+R(-.7,.7),K_.W.y*1.4+R(0,.6),K_.W.z*2+R(-.7,.7),.8,5.8,R(2.2,3.6),.74,Math.random()<.55?0x1e1d1c:0x55524e);}NOGY=0;}
   if(!RF2.said&&dd<70&&G.state==='race'){RF2.said=1;say('PSSHT !','RAFE AGAIN · ANOTHER PILE',2);}}
-/* owner 2026-12-11: SIGNAL COFFEE, a little brick café on the right of San Antonio Ave just before Central. The car slows and stops at the kerb by itself, Debbie the barista comes out
-   with a coffee and hands it in at the window, and you drive on to Central Ave with the car yours again */
-function cafeBuild(){const m=x=>Math.round(x/SEG);let i=Math.round((Z.central-m(70))/9)*9;while(((i/9)|0)%3!==1)i-=9;CAFE.i=i;const g=new THREE.Group();off(i,-(15.2+XW[i]),0,g.position);g.rotation.y=Math.atan2(Nn[i].x,Nn[i].z);
-  const M=(c,r=.85,o={})=>std(Object.assign({color:c,roughness:r},o)),add=(geo,mm,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;},bx=(w,h,d,mm,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),mm,x,y,z,p);
-  const W=11,D=9,Hh=5.2,fz=D/2;
-  const brick=canvas(512,512,(c,w,h)=>{c.fillStyle='#6e6258';c.fillRect(0,0,w,h);const bh=16,bw=46;for(let r=0;r<h/bh;r++)for(let k=-1;k<w/bw+1;k++){const x=k*bw+(r%2?bw/2:0),v=Math.random();c.fillStyle=`rgb(${120+v*40|0},${52+v*22|0},${38+v*16|0})`;c.fillRect(x+2,r*bh+2,bw-4,bh-4);if(Math.random()<.3){c.fillStyle='rgba(30,20,16,.25)';c.fillRect(x+2,r*bh+2,bw-4,bh-4);}}
-    for(let k=0;k<2500;k++){c.fillStyle=Math.random()<.5?'rgba(20,14,10,.18)':'rgba(220,200,180,.12)';c.fillRect(Math.random()*w,Math.random()*h,2,2);}});brick.wrapS=brick.wrapT=THREE.RepeatWrapping;brick.repeat.set(3,1.6);
-  const BR=M(0xffffff,.95,{map:brick}),GR=M(0x1f3a2c,.55),CR=M(0xe8dfc6,.8),IR=M(0x161616,.45,{metalness:.5}),ST=M(0x9c968a,.95);
-  bx(W,Hh,D,BR,0,Hh/2,0);bx(W+.5,.45,D+.4,ST,0,Hh+.2,0);bx(W+.2,.25,.25,ST,0,Hh-.6,fz+.1);bx(W+.6,.5,D+2.6,ST,0,-.2,.9);   // walls, cornice, a string course, the stone step-plinth under it
-  const win=(w,h,txt)=>canvas(512,Math.round(512*h/w),(c,cw,ch)=>{const gd=c.createLinearGradient(0,0,0,ch);gd.addColorStop(0,'#3a2a1c');gd.addColorStop(.55,'#7a5430');gd.addColorStop(1,'#2a1c12');c.fillStyle=gd;c.fillRect(0,0,cw,ch);
-      for(let k=0;k<4;k++){const x=(k+.5)*cw/4,y=ch*.18,gl=c.createRadialGradient(x,y,2,x,y,60);gl.addColorStop(0,'rgba(255,214,140,.95)');gl.addColorStop(1,'rgba(255,190,110,0)');c.fillStyle=gl;c.fillRect(x-60,y-60,120,120);c.strokeStyle='rgba(20,14,8,.8)';c.lineWidth=2;c.beginPath();c.moveTo(x,0);c.lineTo(x,y-6);c.stroke();}   // pendant lamps
-      c.fillStyle='#2a1a10';c.fillRect(0,ch*.62,cw,ch*.38);c.fillStyle='#8a6a48';c.fillRect(0,ch*.6,cw,ch*.04);c.fillStyle='#b8b4ac';c.fillRect(cw*.12,ch*.44,cw*.16,ch*.16);c.fillStyle='#3a3a3a';c.fillRect(cw*.14,ch*.5,cw*.12,ch*.06);   // the counter and the espresso machine
-      c.fillStyle='rgba(30,20,12,.85)';for(const x of[.42,.55,.7]){c.beginPath();c.ellipse(cw*x,ch*.47,cw*.025,ch*.06,0,0,7);c.fill();c.fillRect(cw*(x-.035),ch*.52,cw*.07,ch*.12);}   // people at the counter, in shadow
-      const rf=c.createLinearGradient(0,0,cw,ch);rf.addColorStop(0,'rgba(255,255,255,.18)');rf.addColorStop(.4,'rgba(255,255,255,0)');rf.addColorStop(.8,'rgba(255,255,255,.08)');c.fillStyle=rf;c.fillRect(0,0,cw,ch);
-      if(txt){c.textAlign='center';c.fillStyle='#d9b45a';c.strokeStyle='#5a3a10';c.lineWidth=3;c.font='900 '+Math.round(cw*.1)+'px Georgia,serif';c.strokeText(txt,cw/2,ch*.34);c.fillText(txt,cw/2,ch*.34);c.font='italic 700 '+Math.round(cw*.045)+'px Georgia,serif';c.fillText('Espresso · Drip · Fresh Pastries',cw/2,ch*.45);}});
-  const GL=(w,h,txt)=>new THREE.MeshStandardMaterial({map:win(w,h,txt),emissive:0xffffff,emissiveMap:null,emissiveIntensity:.0,roughness:.08,metalness:.3});
-  {const m1=GL(6.4,2.6,'SIGNAL COFFEE');m1.emissiveMap=m1.map;m1.emissiveIntensity=.55;const a=add(new THREE.PlaneGeometry(6.4,2.6),m1,-1.9,2.05,fz+.06);a.castShadow=false;
-    const m2=GL(1.5,2.6,'');m2.emissiveMap=m2.map;m2.emissiveIntensity=.55;add(new THREE.PlaneGeometry(1.5,2.6),m2,4.45,2.05,fz+.06).castShadow=false;}
-  bx(6.6,.7,.2,GR,-1.9,.4,fz+.1);bx(1.7,.7,.2,GR,4.45,.4,fz+.1);for(const[x,w]of[[-5.15,.2],[1.35,.2],[3.6,.2],[5.3,.2],[-1.9,.12]])bx(w,3,.24,GR,x,1.95,fz+.1);bx(10.7,.2,.24,GR,0,3.45,fz+.1);   // green-painted bulkheads and frames
-  {const dm=GL(1.1,2.4,'');dm.emissiveMap=dm.map;dm.emissiveIntensity=.4;bx(1.5,2.6,.12,GR,2.48,1.4,fz+.02);add(new THREE.PlaneGeometry(.8,1.6),dm,2.48,1.65,fz+.1).castShadow=false;add(new THREE.SphereGeometry(.04,8,6),M(0xc9a03a,.3,{metalness:.8}),2.05,1.25,fz+.14);}   // the glazed door
-  {const aw=canvas(1024,96,(c,w,h)=>{c.fillStyle='#1f3a2c';c.fillRect(0,0,w,h);c.fillStyle='rgba(0,0,0,.18)';for(let x=0;x<w;x+=6)c.fillRect(x,0,2,h);c.fillStyle='#ece2c8';c.font='900 58px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('SIGNAL  COFFEE',w/2,h/2+3);});
-    const can=M(0x1f3a2c,.95,{side:THREE.DoubleSide}),a=add(new THREE.PlaneGeometry(10.8,2.1),can,0,3.55,fz+.9);a.rotation.x=-Math.PI/2+.48;bx(10.8,.48,.04,M(0xffffff,.9,{map:aw}),0,3.1,fz+1.82);for(const x of[-5.4,5.4]){const s=add(new THREE.PlaneGeometry(1.9,.6),can,x,3.4,fz+.9);s.rotation.y=Math.PI/2;}}   // the dark green canvas awning, its name on the valance
-  {const sg=canvas(256,256,(c,w,h)=>{c.fillStyle='#b8231c';c.beginPath();c.arc(128,128,124,0,7);c.fill();c.fillStyle='#1f3a2c';c.beginPath();c.arc(128,128,108,0,7);c.fill();c.fillStyle='#ece2c8';c.textAlign='center';c.font='900 40px Georgia,serif';c.fillText('SIGNAL',128,84);c.fillText('COFFEE',128,206);
-      c.fillRect(92,112,62,48);c.beginPath();c.arc(154,136,13,-1.6,1.6);c.lineWidth=7;c.strokeStyle='#ece2c8';c.stroke();c.fillRect(82,162,92,6);for(let k=0;k<1400;k++){c.fillStyle='rgba(0,0,0,.12)';c.fillRect(Math.random()*w,Math.random()*h,2,2);}});   // a round enamel sign: red ring, a steaming cup
-    const sm=M(0xffffff,.4,{map:sg,metalness:.2}),dk=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.06,32),[M(0x1a1a1a,.4),sm,sm]);dk.rotation.set(0,0,Math.PI/2);dk.position.set(-5.5,4.1,fz+1.1);g.add(dk);
-    bx(.06,.06,1.6,IR,-5.5,4.85,fz+.8);bx(.03,.12,.03,IR,-5.5,4.76,fz+1.1);}   // on an iron bracket out over the pavement
-  for(const[x,z]of[[-3.6,fz+2.2],[-0.6,fz+2.1]]){add(new THREE.CylinderGeometry(.38,.38,.04,20),M(0xd8d2c4,.4),x,.74,z);add(new THREE.CylinderGeometry(.03,.03,.72,8),IR,x,.37,z);add(new THREE.CylinderGeometry(.22,.22,.03,14),IR,x,.02,z);   // two bistro tables with iron chairs
-    for(const s of[-1,1]){const ch=new THREE.Group();ch.position.set(x+s*.62,0,z);ch.rotation.y=s*Math.PI/2;g.add(ch);bx(.4,.03,.4,IR,0,.46,0,ch);bx(.4,.4,.03,IR,0,.68,-.2,ch);for(const a of[-1,1])for(const b of[-1,1])bx(.025,.46,.025,IR,a*.18,.23,b*.18,ch);}
-    add(new THREE.CylinderGeometry(.045,.035,.1,10),M(0xf2efe8,.6),x+.1,.81,z);}
-  {const cb=canvas(256,320,(c,w,h)=>{c.fillStyle='#4a3420';c.fillRect(0,0,w,h);c.fillStyle='#1c1e1c';c.fillRect(14,14,w-28,h-28);c.fillStyle='rgba(240,236,224,.9)';c.textAlign='center';c.font='700 34px Georgia,serif';c.fillText('Signal',128,70);c.font='italic 26px Georgia,serif';c.fillText('Espresso',128,130);c.fillText('Drip coffee',128,170);c.fillText('Cardamom buns',128,210);c.font='700 24px Georgia,serif';c.fillText('— Debbie',150,270);for(let k=0;k<900;k++){c.fillStyle='rgba(240,236,224,.05)';c.fillRect(Math.random()*w,Math.random()*h,3,2);}});
-    const bm=M(0xffffff,.9,{map:cb});for(const s of[-1,1]){const p=add(new THREE.BoxGeometry(.62,.9,.03),[M(0x4a3420),M(0x4a3420),M(0x4a3420),M(0x4a3420),bm,bm],1.2,.44,fz+2.3);p.rotation.x=s*.2;p.position.z+=s*.09;}}   // a chalkboard A-frame
-  scene.add(g);g.updateMatrixWorld(true);CAFE.g=g;CAFE.door=g.localToWorld(new THREE.Vector3(2.48,0,fz+.5));
-  CAFE.deb=debMk();CAFE.deb.visible=false;scene.add(CAFE.deb);}
-/* Debbie, the barista at Signal Coffee: a grown woman in her forties, modelled in the same realistic way as Grandpa at 3060 Shane Dr: dark brown hair up in a bun, a chambray shirt with the sleeves rolled, a dark green canvas apron, black trousers, a paper cup of coffee in her right hand */
+/* owner 2026-12-11: the coffee stop at Debbie's Bakery on Central Ave (the shop built from the owner's photo; its look is not touched here). The car slows and stops at the kerb
+   in front of the bakery by itself, Debbie comes out of the red door with a coffee and hands it in at the window, and you drive on with the car yours again */
+function cafeBuild(){const a=ALM.deb,c=Math.cos(a.rot),s_=Math.sin(a.rot),lx=-3.9,lz=4.5+.6;   // just outside the bakery's red door
+  CAFE.door=new THREE.Vector3(a.x+c*lx+s_*lz,a.y,a.z-s_*lx+c*lz);let bi=a.i,bd=1e9;for(let j=a.i-30;j<=a.i+30;j++){const jj=wrapI(j),q=off(jj,-(RW+XW[jj])+1.35,0,V2),d=Math.hypot(q.x-CAFE.door.x,q.z-CAFE.door.z);if(d<bd){bd=d;bi=jj;}}
+  CAFE.i=bi;CAFE.g=1;CAFE.deb=debMk();CAFE.deb.visible=false;scene.add(CAFE.deb);}
+/* Debbie, at Debbie's Bakery: a grown woman in her forties, modelled in the same realistic way as Grandpa at 3060 Shane Dr: dark brown hair up in a bun, a chambray shirt with the sleeves rolled, a dark green canvas apron, black trousers, a paper cup of coffee in her right hand */
 function debMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
   const ctx=canvas(64,64,(c,w,h)=>{c.fillStyle='#8396ad';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=2){c.fillStyle=y%4?'rgba(255,255,255,.08)':'rgba(20,30,50,.1)';c.fillRect(0,y,w,1);}});ctx.wrapS=ctx.wrapT=THREE.RepeatWrapping;ctx.repeat.set(6,6);
   const shirt=std({map:ctx,roughness:.9}),skin=m(0xdcaa8c,.62),apr=m(0x24382a,.95),strap=m(0x5a3a22,.6),pants=m(0x1a1a1e,.9),shoe=m(0x0e0e0e,.45),hair=m(0x3a2416,.9),gold=std({color:0xc9a03a,roughness:.3,metalness:.8});
@@ -5098,10 +5070,10 @@ function debMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),
     for(const s of[-1,1])for(let k=0;k<5;k++)ball(head,s*(.1-k*.004),.02-k*.026,.03-k*.012,.012,.03,.016,hair);}   // loose strands at the temples
   G_.scale.setScalar(1.04);lift(G_,.25);G_.userData={legs,tor,arms,head,cup};return G_;}
 function debSay(txt,spoken){gpaSay(txt);if(spoken)try{if(window.speechSynthesis&&!G.paused){const u=new SpeechSynthesisUtterance(spoken),v=speechSynthesis.getVoices().filter(q=>/en[-_]US/i.test(q.lang)),w=v.find(q=>/zira|aria|jenny|samantha|female/i.test(q.name))||v[0];u.lang='en-US';if(w)u.voice=w;u.pitch=1.05;u.rate=.95;speechSynthesis.speak(u);}}catch(e){}}
-function cafeTick(dt,pe){if(!DRIVE||!Z.central)return;if(!CAFE.g)cafeBuild();const S=CAFE.i*SEG;
+function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeBuild();const S=CAFE.i*SEG;
   if(!CAFE.done&&G.state==='race'&&!PL.crash&&!PL.auto&&!PL.air){const ahead=wdiff(S-pe.s);if(ahead<5&&ahead>-60)CAFE.done=1;
     else if(ahead>=5&&ahead<Math.max(38,pe.v*3.2)&&pe.v>.5){const v0=Math.max(7,pe.v),c=ahead/3,lane=-(RW+XW[CAFE.i])+1.35;
-      PL.auto={t:0,T:clamp(2*ahead/v0,2.2,8),ease:'out',hold:6.2,rev:false,cafe:1,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[S-c,lane],[S,lane]]};CAFE.done=1;CAFE.ph=1;CAFE.t=0;CAFE.cw=0;say('SIGNAL COFFEE','SLOWING FOR A COFFEE',2.4);}}
+      PL.auto={t:0,T:clamp(2*ahead/v0,2.2,8),ease:'out',hold:6.2,rev:false,cafe:1,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[S-c,lane],[S,lane]]};CAFE.done=1;CAFE.ph=1;CAFE.t=0;CAFE.cw=0;say("DEBBIE'S BAKERY",'SLOWING FOR A COFFEE',2.4);}}
   const D=CAFE.deb,U=D.userData;
   if(CAFE.ph===1){if(!(PL.auto&&PL.auto.cafe)){CAFE.ph=0;D.visible=false;return;}if(PL.auto.t<PL.auto.T)return;
     CAFE.ph=2;CAFE.t=0;const f=V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=new THREE.Vector3(f.z,0,-f.x);if(n.x*(CAFE.door.x-PL.x)+n.z*(CAFE.door.z-PL.z)<0)n.negate();CAFE.n=n;CAFE.f=f.clone();
@@ -5116,9 +5088,9 @@ function cafeTick(dt,pe){if(!DRIVE||!Z.central)return;if(!CAFE.g)cafeBuild();con
   U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;const hand=sst(t,2.9,3.5)*(1-sst(t,4.3,4.8));U.arms[0].rotation.x=walk?-sw*.5-.25*(t<2.7):-hand*1.2-.1;U.arms[0].rotation.z=-hand*.15;U.arms[1].rotation.x=walk?sw*.6:-.05;U.head.rotation.x=hand*.12;
   if(t>3.9)U.cup.visible=false;   // handed in through the window
   if(t>2.9&&!CAFE.s1){CAFE.s1=1;debSay('“Morning! Here’s your coffee, hon. Drive safe.”','Morning! Here is your coffee, hon. Drive safe.');}
-  if(t>5.9&&CAFE.s1===1){CAFE.s1=2;debSay('');say('THANKS, DEBBIE','ON TO CENTRAL AVE',2.2);}
+  if(t>5.9&&CAFE.s1===1){CAFE.s1=2;debSay('');say('THANKS, DEBBIE','ON DOWN CENTRAL AVE',2.2);}
   if(t<.05)CAFE.s1=0;}
-/* the café stop camera: from the street, ahead of the car and off its far side, looking across it at Debbie at the passenger window with the café front behind her */
+/* the coffee stop camera: from the street, ahead of the car and off its far side, looking across it at Debbie at the passenger window with the bakery front behind her */
 function cafeCam(rdt){if(!CAFE.ph||!CAFE.deb)return;const A=PL.auto;let w=0;if(CAFE.ph===1&&A&&A.cafe)w=sst(A.t/A.T,.45,1);else if(CAFE.ph===2)w=1-sst(CAFE.t,6.1,7.4);if(w<=0)return;
   const f=CAFE.f||V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=CAFE.n||(CAFE.door?V2.set(CAFE.door.x-PL.x,0,CAFE.door.z-PL.z).normalize():V2.set(0,0,0)),y=PL.cy||hero.position.y;
   OPN.V.set(PL.x+f.x*4.2-n.x*5.4,y+2.3,PL.z+f.z*4.2-n.z*5.4);OPN.W.set(PL.x+n.x*3-f.x*.8,y+1.5,PL.z+n.z*3-f.z*.8);
