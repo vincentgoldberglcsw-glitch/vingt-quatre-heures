@@ -5290,28 +5290,50 @@ function ibisTick(rdt){if(!DRIVE||G.state!=='race')return;const I=IBIS,pe=ents.f
 // a very British gentleman: said by the penny-farthing rider when your car catches him
 function speakGB(txt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),vs=speechSynthesis.getVoices(),gb=vs.filter(v=>/en[-_]GB/i.test(v.lang)),v=gb.find(v=>/male|daniel|george|ryan|arthur|oliver|thomas/i.test(v.name)&&!/female/i.test(v.name))||gb[0];
   if(v)u.voice=v;u.lang='en-GB';u.rate=.95;u.pitch=v&&/female|libby|sonia|hazel|susan/i.test(v.name)?.7:.9;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+// owner 2026-12-11: now and then a few birds break off the flock, fly down to the top bun of a giant burger on the winding road, peck at it (heads bobbing, crumbs flicking off) and fly back up after the flock. Same birds as the flock; if the car comes close or hits the burger they scatter
+const BPER={im:null,l:[],V:new THREE.Vector3(),W:new THREE.Vector3(),Q:new THREE.Quaternion(),E:new THREE.Euler(0,0,0,'YXZ'),S:new THREE.Vector3(),M:new THREE.Matrix4()};
+function burgCrumb(b,x,y,z){const P_=BPER;if(!P_.cg){P_.cg=new THREE.BoxGeometry(.09,.06,.08);P_.cm=[std({color:0xe2bc80,roughness:.8}),std({color:0x9a5420,roughness:.6}),std({color:0xf2e2b4,roughness:.5})];}
+  const m=new THREE.Mesh(P_.cg,P_.cm[Math.random()*3|0]);m.position.set(x,y,z);scene.add(m);const a=R(0,6.3),v=R(1.6,3);PKP.push({m,own:false,vx:Math.cos(a)*v,vy:R(1.5,3),vz:Math.sin(a)*v,wx:R(-9,9),wy:R(-9,9),wz:R(-9,9),gy:b.y,life:3});}
+function burgBirdsTick(rdt){const P_=BPER,B=BIRDS;if(!P_.l.length){if(P_.im)P_.im.count=0;return;}if(!P_.im){P_.im=new THREE.InstancedMesh(B.im.geometry,B.im.material,8);P_.im.frustumCulled=false;scene.add(P_.im);}
+  let n=0;for(let q=P_.l.length-1;q>=0;q--){const p=P_.l[q],b=p.b,top=b.parts[b.parts.length-1].o;p.t+=rdt;
+    if(p.st<2&&(b.burst||(PL.x-b.x)**2+(PL.z-b.z)**2<11*11||Math.abs(wdiff((PL.idx-b.i)*SEG))>400)){p.st=3;p.t=0;const a=R(0,6.3);p.v=new THREE.Vector3(Math.cos(a)*R(5,9),R(6,10),Math.sin(a)*R(5,9));}   // the car comes close or hits the burger: they scatter into the air
+    let pitch=0,yaw=p.yaw,fl=0,fold=0;
+    if(p.st<2)top.localToWorld(P_.W.set(p.lx,.6*Math.sqrt(2.65*2.65-p.lx*p.lx-p.lz*p.lz)+.03,p.lz));
+    if(p.st===0){const u=Math.min(1,p.t/p.T),e=u*u*(3-2*u);P_.V.lerpVectors(p.p0,P_.W,e);P_.V.y+=Math.sin(u*Math.PI)*2.5*(1-u);yaw=Math.atan2(P_.W.x-p.p0.x,P_.W.z-p.p0.z);pitch=.35*(1-u);fl=Math.sin(p.t*16+p.ph)*(1-u*.6);
+      if(u>=1){p.st=1;p.t=0;p.T=R(3,6);p.yaw=yaw;}}   // fly down and land on the top bun
+    else if(p.st===1){P_.V.copy(P_.W);fold=1;const c=(p.t*1.7+p.ph)%3,bob=c<2?Math.max(0,Math.sin(p.t*11+p.ph)):0;pitch=-.1+bob*.75;if(c>=2.6&&!p.tn){p.tn=1;p.yaw+=R(-1.2,1.2);}if(c<2)p.tn=0;yaw=p.yaw;   // pecking: the head bobs down and up in bursts, with a little turn between
+      if(bob>.95&&Math.random()<rdt*6)burgCrumb(b,P_.V.x+Math.sin(yaw)*.2,P_.V.y,P_.V.z+Math.cos(yaw)*.2);
+      if(p.t>p.T){p.st=2;p.t=0;const n_=Nn[b.i];p.v=new THREE.Vector3(n_.x*p.dir*R(6,9)+R(-2,2),R(5,7),n_.z*p.dir*R(6,9)+R(-2,2));}}   // done: up and away after the flock
+    else{p.v.y+=(p.st===3?-1:1.5)*rdt;p.pos.addScaledVector(p.v,rdt);P_.V.copy(p.pos);yaw=Math.atan2(p.v.x,p.v.z);pitch=-.35;fl=Math.sin(p.t*(p.st===3?22:16)+p.ph);if(p.t>5){P_.l.splice(q,1);continue;}}
+    if(p.st<2)(p.pos||(p.pos=new THREE.Vector3())).copy(P_.V);
+    P_.E.set(pitch,yaw,0);P_.Q.setFromEuler(P_.E);if(fold)P_.S.set(.45,.8,1.3);else P_.S.set(1.3,fl*1.3,1.3);P_.M.compose(P_.V,P_.Q,P_.S);P_.im.setMatrixAt(n++,P_.M);}
+  P_.im.count=n;P_.im.instanceMatrix.needsUpdate=true;}
 const BIRDS={im:null,st:0,t:0,cd:20,n:0,b:[],s:0,dir:1,T:7,V:new THREE.Vector3(),Q:new THREE.Quaternion(),E:new THREE.Euler(0,0,0,'YXZ'),S:new THREE.Vector3(),M:new THREE.Matrix4()};
 function birdsTick(rdt){ibisTick(rdt);const B=BIRDS,pe=ents.find(e=>e.player);if(!pe)return;
   if(!B.im){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,.13, 0,0,-.12, -.38,.16,-.06, 0,0,.13, .38,.16,-.06, 0,0,-.12]),3));g.computeVertexNormals();
     B.im=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0x17161a,side:THREE.DoubleSide}),30);B.im.frustumCulled=false;B.im.count=0;scene.add(B.im);B.bm=batMk(30);scene.add(B.bm);
     for(let k=0;k<30;k++)B.b.push({ox:0,oy:0,oz:0,ph:0,w:0,r:0});}
+  burgBirdsTick(rdt);
   if(DRIVE){if(PL.idx<Z.tu0)B.tb=0;else if(!B.tb&&(B.st===0||B.bat===2)&&G.state==='race'&&PL.idx>=Z.tu1-Math.round(40/SEG)&&PL.idx<Z.tu1+Math.round(80/SEG)){   // coming out of the Posey Tube a flock bursts up from the road ahead (once per run)
     B.tb=1;B.bat=1;B.st=1;B.t=0;B.n=26+(Math.random()*5|0);B.s=pe.s+R(40,60);B.dir=Math.random()<.5?-1:1;B.T=R(6,8);
     for(let k=0;k<B.n;k++){const b=B.b[k];b.ox=R(-7,7);b.oy=R(-2,2.5);b.oz=R(-8,8);b.ph=R(0,6.3);b.w=R(.6,1.4)*(Math.random()<.5?-1:1);b.r=R(1,3);}}}
   if(DRIVE&&B.st===0&&G.state==='race'&&PL.idx>Z.tu0+Math.round(40/SEG)&&PL.idx<Z.tu1-Math.round(220/SEG)){B.im.count=B.bm.count=0;B.tcd=(B.tcd==null?R(1.5,4):B.tcd)-rdt;if(B.tcd>0)return;   // inside the Posey Tube: now and then a swarm of bats flutters out of the dark ahead, under the ceiling, and streams back past the car
     B.tcd=R(3.5,8);B.bat=2;B.st=1;B.t=0;B.n=12+(Math.random()*12|0);B.s=pe.s+R(70,110);B.dir=Math.random()<.5?-1:1;B.T=R(2.6,3.4);if(Math.random()<.6)setTimeout(sfxSqueak,400);
     for(let k=0;k<B.n;k++){const b=B.b[k];b.ox=R(-3,3);b.oy=R(-.8,.8);b.oz=R(-6,6);b.ph=R(0,6.3);b.w=R(1.2,2.4)*(Math.random()<.5?-1:1);b.r=R(.5,1.5);}return;}
-  if(B.st===0){B.im.count=B.bm.count=0;const mar=DRIVE&&PL.idx>=Z.gg1&&PL.idx<Z.sq;if((zoneArr[PL.idx]!==1&&!mar)||G.state!=='race')return;B.cd-=rdt;if(B.cd>0)return;
-    B.bat=0;B.st=1;B.t=0;B.cd=mar?R(5,10):R(30,60);B.n=mar?24+(Math.random()*7|0):15+(Math.random()*16|0);B.s=pe.s+R(45,80);B.dir=Math.random()<.5?-1:1;B.T=R(6,8);
+  if(B.st===0){B.im.count=B.bm.count=0;const mar=DRIVE&&PL.idx>=Z.gg1&&PL.idx<Z.sq;if((zoneArr[PL.idx]!==1&&!mar)||G.state!=='race')return;const bgr=DRIVE&&BURG.length&&PL.idx>Z.wind-Math.round(150/SEG)&&PL.idx<Z.wilma;if(bgr&&B.cd>12)B.cd=R(3,8);B.cd-=rdt;if(B.cd>0)return;
+    B.bat=0;B.st=1;B.t=0;B.cd=mar?R(5,10):bgr?R(8,14):R(30,60);B.pk=bgr&&Math.random()<.6?1:0;   /* owner 2026-12-11: on the burger road flocks come by more often, and some of them stop at a burger */B.n=mar?24+(Math.random()*7|0):15+(Math.random()*16|0);B.s=pe.s+R(45,80);B.dir=Math.random()<.5?-1:1;B.T=R(6,8);
     for(let k=0;k<B.n;k++){const b=B.b[k];b.ox=R(-7,7);b.oy=R(-2,2.5);b.oz=R(-8,8);b.ph=R(0,6.3);b.w=R(.6,1.4)*(Math.random()<.5?-1:1);b.r=R(1,3);}return;}
   B.t+=rdt;const u=B.t/B.T;if(u>=1){B.st=0;B.im.count=B.bm.count=0;return;}
   let lat=B.dir*lerp(-55,55,u),h=2.6+34*Math.pow(Math.abs(2*u-1),1.6),sAl=B.s+lerp(-10,10,u);const tm=B.t;
   if(B.bat===2){lat=B.dir*Math.sin(u*4)*2.5;h=4.2+Math.sin(u*9)*.5;sAl=B.s-lerp(0,150,u);}   /* the tube swarm: low under the ceiling, towards and past the car */
   else if(B.bat){lat=B.dir*Math.sin(u*5)*3.5;h=2+46*u*u;sAl=pe.s+lerp(-14,40,Math.min(1,u*1.6));}   /* bats out of the Posey Tube: they stream out with the car and climb away into the sky */
+  let det=null;if(B.pk===1&&!B.bat&&u>.42){B.pk=2;if(!BPER.l.length){const bb=BURG.find(b=>!b.burst&&Math.abs(wdiff(b.s-sAl))<55&&wdiff(b.s-pe.s)>20);if(bb)det={b:bb,from:B.n-(3+(Math.random()*3|0))};}}   // a few break off for the nearest burger
   at(sAl,lat,0,B.V);at(sAl,lat+B.dir,0,B.S);const hd=Math.atan2(B.S.x-B.V.x,B.S.z-B.V.z),pt=u<.5?.35:-.35;
   for(let k=0;k<B.n;k++){const b=B.b[k],a=tm*b.w+b.ph,cx=b.ox*Math.cos(a*.5)+Math.sin(a)*b.r,cz=b.oz+Math.cos(a)*b.r,cy=b.oy*(.5+.5*Math.abs(2*u-1))+Math.sin(a*1.3)*.6;
     at(sAl+cz,lat+cx,Math.max(.6,h+cy),B.V);B.E.set(pt,hd+Math.sin(a)*.3,Math.sin(a)*.4);B.Q.setFromEuler(B.E);
-    const fp=tm*(14+k%5)+b.ph,fl=Math.sin(fp);if(B.bat){B.S.set(1.25,1.25,1.25);B.bm.geometry.attributes.aPh.setX(k,fp);}else B.S.set(1.3,fl*1.3,1.3);B.M.compose(B.V,B.Q,B.S);(B.bat?B.bm:B.im).setMatrixAt(k,B.M);}
+    const fp=tm*(14+k%5)+b.ph,fl=Math.sin(fp);if(B.bat){B.S.set(1.25,1.25,1.25);B.bm.geometry.attributes.aPh.setX(k,fp);}else B.S.set(1.3,fl*1.3,1.3);B.M.compose(B.V,B.Q,B.S);(B.bat?B.bm:B.im).setMatrixAt(k,B.M);
+    if(det&&k>=det.from){const a=R(0,6.3),r=Math.sqrt(Math.random())*1.6;BPER.l.push({b:det.b,st:0,t:0,T:R(1.4,2.2),p0:B.V.clone(),lx:Math.cos(a)*r,lz:Math.sin(a)*r,ph:R(0,6.3),yaw:0,dir:B.dir});}}
+  if(det)B.n=det.from;
   const im=B.bat?B.bm:B.im;B.im.count=B.bm.count=0;im.count=B.n;im.instanceMatrix.needsUpdate=true;if(B.bat)B.bm.geometry.attributes.aPh.needsUpdate=true;}
 // Owls: wet, ruffled and a bit grumpy. Perched on poles and snags in Alameda and the Marin redwoods, turning their heads; now and then one swoops low across the road far ahead and climbs away (also on I-80). Never solid.
 const OWL={p:[],f:null,cd:12,t:0,on:0,dir:1,T:3.4,s:0};
