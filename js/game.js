@@ -5245,14 +5245,14 @@ function roosterTick(rdt){if(!DRIVE||!Z.marina||!Z.gg0)return;const K=ROO,i=PL.i
 const SCRT={l:[],V:new THREE.Vector3(),W:new THREE.Vector3(),R:new THREE.Vector3()};
 const SC_SP={rat:[2.6,6.5,1.7],skunk:[1.3,3.6,1],possum:[1,3,1.05],raccoon:[1.5,4.2,1],roach:[2,5.5,1.1],goat:[.6,3,1]};   // walking and running speed (m/s), size
 const critD=i=>zoneArr[i]===1?1:Z&&Z.rb1>0&&i>=Z.rb1&&i<=Z.i80?.5:0;   // owner 2026-12-06: Richmond gets the street critters too, at half the density (every other one stays away)
-// owner 2026-12-12: the school is overrun with big rats crawling over its walls, roof and lawn (instanced, built the first time you come near); the roaches were taken off it the same day
+// owner 2026-12-12: a few big rats crawl over the school's walls, roof and lawn (instanced, built the first time you come near); the roaches and most of the rats were taken off it the same day
 function schoolSwarm(rdt){const K=SCHL;if(!K.g||Math.abs(wdiff(K.q*SEG-PL.idx*SEG))>260)return;
   if(!K.m){const bake=o=>{const by=new Map();o.g.position.set(0,0,0);o.g.rotation.set(0,0,0);o.g.scale.set(1,1,1);o.g.updateMatrixWorld(true);o.g.traverse(c=>{if(!c.isMesh)return;const ge=c.geometry.clone().applyMatrix4(c.matrixWorld);let l=by.get(c.material);if(!l)by.set(c.material,l=[]);l.push(ge);});
       return[...by].map(([mt,l])=>[l.length>1?mergeGeometries(l,false):l[0],mt]).filter(p=>p[0]);};
     // [surface, width from, to, other from, to]: front wall, two end walls, roof, lawn
     const S_=[[0,-16.8,16.8,.3,8],[1,-5.8,5.8,.3,8],[2,-5.8,5.8,.3,8],[3,-16.8,16.8,-5.8,6],[4,-24,24,6.6,14.5]],W_=[0,0,0,0,0,0,0,1,2,3,3,3,4,4,4,4];
-    K.m=[[()=>crInst('rat'),80,1.7,2.6]].map(([mk,n,a,b])=>{const parts=bake(mk()).map(([ge,mt])=>{const im=new THREE.InstancedMesh(ge,mt,n);im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);K.g.add(im);return im;});
-      return{parts,l:Array.from({length:n},(_,k)=>{const sf=S_[W_[k%16]];return{sf,u:R(sf[1],sf[2]),v:R(sf[3],sf[4]),h:R(0,6.28),sp:R(.6,2.6),sc:R(a,b),p:R(0,9)};})};});}
+    K.m=[[()=>crInst('rat'),6,1.7,2.6]].map(([mk,n,a,b])=>{const parts=bake(mk()).map(([ge,mt])=>{const im=new THREE.InstancedMesh(ge,mt,n);im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);K.g.add(im);return im;});
+      return{parts,l:Array.from({length:n},(_,k)=>{const sf=S_[W_[Math.floor(k*16/n)%16]];return{sf,u:R(sf[1],sf[2]),v:R(sf[3],sf[4]),h:R(0,6.28),sp:R(.6,2.6),sc:R(a,b),p:R(0,9)};})};});}
   const X=new THREE.Vector3(),Y=new THREE.Vector3(),Zv=new THREE.Vector3(),Sc=new THREE.Vector3(),M=new THREE.Matrix4(),tm=tmNow();
   for(const G_ of K.m){G_.l.forEach((c,k)=>{const sf=c.sf,t=sf[0];c.h+=R(-7,7)*rdt;const go=Math.sin(tm*1.7+c.p)>-.6?c.sp:.15;c.u+=Math.cos(c.h)*go*rdt;c.v+=Math.sin(c.h)*go*rdt;
       if(c.u<sf[1]||c.u>sf[2]){c.u=clamp(c.u,sf[1],sf[2]);c.h=Math.PI-c.h;}if(c.v<sf[3]||c.v>sf[4]){c.v=clamp(c.v,sf[3],sf[4]);c.h=-c.h;}
