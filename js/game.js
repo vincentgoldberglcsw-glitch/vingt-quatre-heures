@@ -4225,7 +4225,7 @@ function updateParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l
   p.s.scale.set(s,s,1);p.s.material.opacity=p.op*(k<.1?k*10:1-(k-.1)/.9);}}
 // loose bodywork and wheels
 const debris=[];{const dg=new THREE.BoxGeometry(1,1,1),tg=cyl(.33,.33,.34,16).rotateZ(Math.PI/2);
-  for(let i=0;i<64;i++){const m=new THREE.Mesh(i<6?tg:dg,i<6?tyreMat:new THREE.MeshStandardMaterial({roughness:.5}));m.visible=false;m.castShadow=true;scene.add(m);debris.push({m,life:0,v:new THREE.Vector3(),w:new THREE.Vector3(),wheel:i<6});}}
+  for(let i=0;i<170;i++){const m=new THREE.Mesh(i<6?tg:dg,i<6?tyreMat:new THREE.MeshStandardMaterial({roughness:.5}));m.visible=false;m.castShadow=true;scene.add(m);debris.push({m,life:0,v:new THREE.Vector3(),w:new THREE.Vector3(),wheel:i<6});}}
 function shed(pos,vx,vz,n,col){for(const d of debris){if(n<=0)break;if(d.life>0||d.wheel)continue;n--;d.life=R(6,10);d.hitE=null;d.m.visible=true;d.g=GY;d.m.position.set(pos.x+R(-.8,.8),pos.y+R(0,.4)+(GY>.6&&pos.y<GY-.5?GY:0),pos.z+R(-.8,.8));
   d.v.set(vx*R(.3,.95)+R(-7,7),R(2,9),vz*R(.3,.95)+R(-7,7));d.w.set(R(-12,12),R(-12,12),R(-12,12));d.m.scale.set(R(.15,.75),R(.012,.03),R(.15,.6));d.m.material.color.setHex(Math.random()<.7?col:0x18181a);}}
 function shedWheel(pos,vx,vz){const d=debris.find(d=>d.wheel&&d.life<=0);if(!d)return;d.life=10;d.hitE=null;d.m.visible=true;d.g=GY;d.m.position.set(pos.x,.5+GY,pos.z);d.v.set(vx*R(.7,1.05)+R(-5,5),R(3,8),vz*R(.7,1.05)+R(-5,5));d.w.set(R(-4,4),R(-3,3),R(-14,14));}
@@ -4274,7 +4274,7 @@ function tearUp(w,sev){const car=w.car,M=car.M;if(!w.tgt){if(car.body.geometry==
   const sd=Math.sign(w.e.lat)||(Math.random()<.5?-1:1),n=Nn[w.idx],vn=(w.vx*n.x+w.vz*n.z)*sd;if(vn<7){w.vx+=n.x*sd*(7-vn+R(2,5));w.vz+=n.z*sd*(7-vn+R(2,5));}
   w.pin=1;w.brake=13;w.fire=0;w.pn=0;w.still=0;w.stillT=R(.6,.9);
   {const sp=Math.hypot(w.vx,w.vz),sv=clamp(sp/4,9,22),fx=w.vx/(sp||1),fz=w.vz/(sp||1);cave(w,n.x*sd,n.z*sd,sv);cave(w,n.x*sd*.7+fx,n.z*sd*.7+fz,sv*.85);cave(w,n.x*sd+fx*.3,n.z*sd+fz*.3,sv*.6);   /* the body caves in hard on the side and front corner that struck, deeper the faster it was going */
-    V.set(w.x,.7,w.z);shed(V,w.vx,w.vz,Math.min(10,(sp/8)|0),w.col);for(let k=0;k<3;k++)flingPanel(w.x+R(-.6,.6),.8,w.z+R(-.6,.6),w.vx*.6+n.x*sd*R(2,6),R(3,7),w.vz*.6+n.z*sd*R(2,6),R(.3,.6),R(.3,.5),w.col,12);}
+    V.set(w.x,.7,w.z);shed(V,w.vx,w.vz,Math.min(18,(sp/4)|0),w.col);for(let k=0;k<12;k++)flingPanel(w.x+R(-.6,.6),.8,w.z+R(-.6,.6),w.vx*.6+n.x*sd*R(2,6),R(3,7),w.vz*.6+n.z*sd*R(2,6),R(.3,.6),R(.3,.5),w.col,12);}
   breakOff(w,sev);w.nextP=.3;}
 // The player's Le Mans wreck comes apart a piece at a time, at each hit and as it grinds along: the deck lid flung high, a door, the nose, the windscreen shattering and the roof torn away, a wheel, the other door, the tail, maybe a second wheel - then only fragments, leaving a stripped, torn tub. Whatever is still on it when it blows goes with the blast
 function breakOff(w,sev,blast){const car=w.car,M=car.M,zR=M.zR,t=w.tgt;if(!t)return;const c=Math.cos(w.h),s=Math.sin(w.h),wx=(lx,lz)=>w.x+lx*c+lz*s,wz=(lx,lz)=>w.z-lx*s+lz*c,col=w.col,y0=w.y+.7,bv=blast?1.8:1,vx=w.vx*.5,vz=w.vz*.5,P=w.pn++,
@@ -4286,9 +4286,34 @@ function breakOff(w,sev,blast){const car=w.car,M=car.M,zR=M.zR,t=w.tgt;if(!t)ret
     case 2:reg((x,y,z)=>z>1.25,i=>{const k=clamp((t[i+2]-1.25)/(ZF-1.25),0,1),a=hs(t[i],t[i+1],t[i+2],2);t[i+1]=Math.max(.035,t[i+1]-k*(.6+.3*a)*Math.max(t[i+1],.2));t[i]*=1+k*.3*a;t[i+2]-=k*(.3+.4*a);});flingPanel(wx(0,1.8),y0,wz(0,1.8),vx*1.3+R(-5,5),R(6,10)*bv,vz*1.3+R(-5,5),1.5,.9,col,9);break;
     case 3:{const can=car.canopy;can.scale.y=.06;can.position.y=CYB*(1-.06);for(let k=0;k<9;k++)flingPanel(wx(R(-.5,.5),R(.2,.9)),y0+.4,wz(R(-.5,.5),R(.2,.9)),vx+R(-6,6),R(3,9),vz+R(-6,6),R(.12,.35),R(.12,.3),0xb9d2dc,16);flingPanel(wx(0,-.3),y0+.5,wz(0,-.3),vx+R(-4,4),R(7,12)*bv,vz+R(-4,4),1.2,1.1,col,8);break;}
     case 4:case 7:{const on=car.corners.filter(q=>q.visible);if(on.length>2&&(P===4||Math.random()<.6)){on[Math.random()*on.length|0].visible=false;shedWheel(V.set(w.x,0,w.z),w.vx+R(-4,4)*bv,w.vz+R(-4,4)*bv);}break;}
-    case 6:reg((x,y,z)=>z<zR+1.3,i=>{const k=clamp((zR+1.3-t[i+2])/1.3,0,1),a=hs(t[i],t[i+1],t[i+2],3);t[i+1]=Math.max(.035,t[i+1]-k*(.6+.3*a)*Math.max(t[i+1],.2));t[i]*=1+k*.35*a;t[i+2]+=k*(.2+.3*a);});flingPanel(wx(0,zR+.4),y0,wz(0,zR+.4),vx*.8+R(-5,5),R(5,9)*bv,vz*.8+R(-5,5),1.6,1,col,9);break;}
+    case 6:reg((x,y,z)=>z<zR+1.3,i=>{const k=clamp((zR+1.3-t[i+2])/1.3,0,1),a=hs(t[i],t[i+1],t[i+2],3);t[i+1]=Math.max(.035,t[i+1]-k*(.6+.3*a)*Math.max(t[i+1],.2));t[i]*=1+k*.35*a;t[i+2]+=k*(.2+.3*a);});flingPanel(wx(0,zR+.4),y0,wz(0,zR+.4),vx*.8+R(-5,5),R(5,9)*bv,vz*.8+R(-5,5),1.6,1,col,9);break;
+    case 8:for(let k=0;k<10;k++)flingPanel(wx(R(-.4,.4),zR+R(.5,1.3)),y0+.2,wz(R(-.4,.4),zR+R(.5,1.3)),vx+R(-7,7),R(4,13)*bv,vz+R(-7,7),R(.18,.55),R(.15,.45),k%3?0x2a2826:0x8a8e92,14);break;   // the engine comes to bits
+    case 9:{const on=car.corners.filter(q=>q.visible);if(on.length>1){on[Math.random()*on.length|0].visible=false;shedWheel(V.set(w.x,0,w.z),w.vx+R(-6,6)*bv,w.vz+R(-6,6)*bv);}break;}
+    case 10:for(const sx of[-1,1]){reg((x,y,z)=>x*sx>.4&&y<.5,i=>{t[i]*=.72;t[i+1]=Math.max(.035,t[i+1]*.7);});out(sx,0,2,.3,R(3,7));out(sx,.9,.8,.6,R(5,10));out(sx,-.9,.9,.7,R(5,10));}break;   // both flanks ripped away
+    case 11:case 12:case 13:reg((x,y,z)=>hs(x,y,z,P)<.45,i=>{t[i+1]=Math.max(.035,t[i+1]*(.6+.3*hs(t[i],t[i+1],t[i+2],P+1)));t[i]+=(hs(t[i],t[i+1],t[i+2],P+2)-.5)*.16;t[i+2]+=(hs(t[i],t[i+1],t[i+2],P+3)-.5)*.2;});break;}
+  for(let k=0;k<6;k++){const lx=R(-.9,.9),lz=R(zR,ZF);flingPanel(wx(lx,lz),y0+R(-.2,.4),wz(lx,lz),vx+R(-9,9),R(2,11)*bv,vz+R(-9,9),R(.1,.5),R(.08,.4),k<4?col:0x24211f,16);}   /* owner 2026-12-12: the car breaks up much more: a spray of small fragments at every blow */
   shed(V.set(w.x,y0,w.z),w.vx*bv,w.vz*bv,blast?4:3,col);for(let k=0;k<10;k++)spark(V,w.vx*.5+R(-7,7),R(1,7),w.vz*.5+R(-7,7));for(let k=0;k<3;k++)puff(V,w.vx*.2+R(-2,2),R(.5,2),w.vz*.2+R(-2,2),.8,3.5,R(1,2),.45,0x8a7a60);
-  w.defT=.5;}
+  gmBreak(w,blast?12:P===0?10:6);w.defT=.5;}
+// owner 2026-12-12: the car you actually see (the modelled body) comes apart too: real chunks of its own skin are cut away and thrown, and what is left is crumpled; only the tub stays
+const SHARDS=[];
+function gmBreak(w,n){const car=w.car;if(!car.gm)return;const root=car.gm.root;root.updateMatrixWorld(true);
+  if(!car.brk){const inv=root.matrixWorld.clone().invert(),list=[],hid=[],cells=new Map(),a=new THREE.Vector3(),c=new THREE.Vector3();
+    root.traverse(m=>{if(!m.isMesh||Array.isArray(m.material))return;if(m.isInstancedMesh){if(m.visible){m.visible=false;hid.push(m);}return;}
+      const orig=m.geometry,g=orig.index?orig.toNonIndexed():orig.clone();m.geometry=g;const it={m,orig,g,rel:inv.clone().multiply(m.matrixWorld)},P_=g.attributes.position;list.push(it);
+      for(let t=0;t+2<P_.count;t+=3){c.set(0,0,0);for(let k=0;k<3;k++)c.add(a.fromBufferAttribute(P_,t+k).applyMatrix4(it.rel));c.divideScalar(3);
+        if(Math.abs(c.x)<.55&&c.y<.42&&Math.abs(c.z)<1)continue;const key=Math.floor(c.x/.6)+','+Math.floor(c.y/.45)+','+Math.floor(c.z/.62);let q=cells.get(key);if(!q)cells.set(key,q={c:new THREE.Vector3(),n:0,tris:[]});q.c.add(c);q.n++;q.tris.push([it,t]);}});
+    const order=[...cells.values()];for(const q of order){q.c.divideScalar(q.n);q.r=Math.abs(q.c.x)*.8+Math.abs(q.c.z)*.5+q.c.y+Math.random()*1.4;}order.sort((p,q)=>q.r-p.r);car.brk={list,hid,order,k:0};}
+  const B_=car.brk,wq=root.getWorldQuaternion(new THREE.Quaternion()),v=new THREE.Vector3(),gy=car.position.y;
+  for(let j=0;j<n&&B_.order.length;j++){const q=B_.order.shift(),g=new THREE.Group(),by=new Map();for(const[it,t]of q.tris){let l=by.get(it);if(!l)by.set(it,l=[]);l.push(t);}
+    for(const[it,l]of by){const geo=new THREE.BufferGeometry();for(const nm in it.g.attributes){const src=it.g.attributes[nm],sz=src.itemSize,arr=new Float32Array(l.length*3*sz);let o=0;for(const t of l)for(let k=0;k<3;k++)for(let e=0;e<sz;e++)arr[o++]=src.getComponent(t+k,e);geo.setAttribute(nm,new THREE.BufferAttribute(arr,sz));}
+      geo.applyMatrix4(it.rel);geo.translate(-q.c.x,-q.c.y,-q.c.z);const mm=it.m.material,piece=new THREE.Mesh(geo,mm);piece.castShadow=true;g.add(piece);
+      const P_=it.g.attributes.position;for(const t of l){v.fromBufferAttribute(P_,t);P_.setXYZ(t+1,v.x,v.y,v.z);P_.setXYZ(t+2,v.x,v.y,v.z);}P_.needsUpdate=true;}
+    g.position.copy(root.localToWorld(q.c.clone()));g.quaternion.copy(wq);scene.add(g);v.set(q.c.x,0,q.c.z).normalize().applyQuaternion(wq);
+    SHARDS.push({g,gy,t:R(11,15),v:new THREE.Vector3(w.vx*R(.35,.85)+v.x*R(3,10),R(2,9),w.vz*R(.35,.85)+v.z*R(3,10)),w:new THREE.Vector3(R(-7,7),R(-6,6),R(-7,7))});}
+  if(B_.k++<6)for(const it of B_.list){const P_=it.g.attributes.position;for(let i=0;i<P_.count;i++){const x=P_.getX(i),y=P_.getY(i),z=P_.getZ(i),h=s_=>{const u_=Math.sin(Math.round(x*9)*12.9898+Math.round(y*9)*78.233+Math.round(z*9)*37.719+s_)*43758.5453;return u_-Math.floor(u_)-.5;};P_.setXYZ(i,x+h(B_.k)*.035,y+h(B_.k+7)*.035,z+h(B_.k+13)*.035);}P_.needsUpdate=true;}}
+function gmShardTick(dt){for(let k=SHARDS.length-1;k>=0;k--){const p=SHARDS[k];if((p.t-=dt)<=0){scene.remove(p.g);for(const m of p.g.children)m.geometry.dispose();SHARDS.splice(k,1);continue;}
+    p.v.y-=18*dt;p.g.position.addScaledVector(p.v,dt);p.g.rotation.x+=p.w.x*dt;p.g.rotation.y+=p.w.y*dt;p.g.rotation.z+=p.w.z*dt;
+    if(p.g.position.y<p.gy+.16){p.g.position.y=p.gy+.16;if(p.v.y<-2.5){p.v.y*=-.35;p.w.multiplyScalar(.6);}else p.v.y=0;const f=Math.exp(-2.2*dt);p.v.x*=f;p.v.z*=f;p.w.multiplyScalar(Math.exp(-3*dt));}}}
 // Le Mans, a 100-175 mph knock against the barrier: the bodywork on the side and corner that hit is pushed in, and the dents build up hit after hit (cleared when the car is wrecked or a new race starts)
 function dentHero(bi,sd,vn){dentCar(hero,PL.h,Nn[bi].x*sd,Nn[bi].z*sd,vn);}
 function dentCar(car,h,dx,dz,vn){const M=car&&car.M;if(!M||!car.body||car.wreck)return;if(car.body.geometry===M.geo){car.body.geometry=M.geo.clone();car.dentB=M.geo.attributes.position.array;}const a=car.body.geometry.attributes.position,t=a.array,b=car.dentB||M.geo.attributes.position.array;
@@ -4303,7 +4328,7 @@ function dentTop(car,pts,dep){const M=car&&car.M;if(!M||!car.body||car.wreck)ret
 function sfxBang(v){if(!AC)return;const t=AC.currentTime;hit(t,.12,.7*v,1400,'lowpass',master);hit(t,.05,.45*v,4200,'bandpass',master);tone('square',180,t,.09,.18*v,master,{to:90,lp:1200});tone('triangle',620,t,.14,.06*v,master,{to:560});}   // a short car-body bang: thud, crack and a little ring of sheet metal
 function sfxClang(v){if(!AC)return;const t=AC.currentTime;tone('square',740,t,.22,.22*v,master,{to:540,lp:3200});tone('triangle',1210,t,.4,.16*v,master,{to:1150});hit(t,.08,.35*v,2600,'bandpass',master);}
 function debrisHitAI(){if(DRIVE)return;const hw=hero.wreck;let cars=null;
-  for(const d of debris){if(d.life<=0||d.v.lengthSq()<16)continue;if(!cars){cars=ents.filter(e=>!e.player&&!(e.out>0)&&!e.car.wreck&&(!hw||(e.car.position.x-hw.x)**2+(e.car.position.z-hw.z)**2<6400));if(!cars.length)return;}
+  for(const d of debris){if(d.life<=0||d.v.lengthSq()<16||!d.wheel&&d.m.scale.x<.56&&d.m.scale.z<.56)continue;if(!cars){cars=ents.filter(e=>!e.player&&!(e.out>0)&&!e.car.wreck&&(!hw||(e.car.position.x-hw.x)**2+(e.car.position.z-hw.z)**2<6400));if(!cars.length)return;}
     for(const e of cars){if(d.hitE===e||e.car.wreck)continue;const c=e.car.position,p=d.m.position,dx=p.x-c.x,dz=p.z-c.z;if(dx*dx+dz*dz>2.4*2.4||p.y>c.y+1.6)continue;d.hitE=e;
       const i=wrapI(Math.floor(e.s/SEG)),cvx=T[i].x*e.v,cvz=T[i].z*e.v,rel=Math.hypot(d.v.x-cvx,d.v.y,d.v.z-cvz),big=d.wheel||Math.max(d.m.scale.x,d.m.scale.z)>1,side=Math.sign(dx*Nn[i].x+dz*Nn[i].z)||1,near=clamp(70/(camera.position.distanceTo(c)+10),.15,1);
       d.v.set(cvx*.6-dx*2,Math.abs(d.v.y)*.4+2,cvz*.6-dz*2);d.w.multiplyScalar(1.3);for(let k=0;k<6;k++)spark(V.copy(p),R(-4,4),R(1,5),R(-4,4));
@@ -4344,7 +4369,7 @@ function impact(w,sev,dir){V.set(w.x,.45+w.y,w.z);
   shed(V,w.vx,w.vz,w.pin?Math.min(14,4+(sev*.7|0)):Math.min(9,2+(sev*.45|0)),w.col);
   for(let i=0;i<8+sev*2;i++)spark(V,w.vx*.5+R(-9,9),R(1,9),w.vz*.5+R(-9,9));
   for(let i=0;i<5;i++)puff(V,w.vx*.2+R(-2,2),R(.5,2.5),w.vz*.2+R(-2,2),.8,3.5,R(.8,1.6),.45,0x8a8478);
-  if(w.pin&&w.t>=w.nextP&&w.pn<12){w.nextP=w.t+.3;breakOff(w,sev);}
+  if(w.pin&&w.t>=w.nextP&&w.pn<14){w.nextP=w.t+.22;breakOff(w,sev);}
   if(sev>8&&!w.pin&&(DRIVE||w.e.player)){const on=w.car.corners.filter(c=>c.visible);if(on.length>1&&Math.random()<.75){on[Math.random()*on.length|0].visible=false;shedWheel(V,w.vx,w.vz);}}
   if(sev>10&&w.y<.05){w.vy=R(2,3.5)+sev*.14;if(!w.pin)w.wr=(Math.random()<.5?-1:1)*R(3.5,7.5);}
   w.wy+=R(-3.5,3.5);if(!w.fire&&!w.pin&&sev>9.5)w.fire=w.t+R(.3,.8);
@@ -4365,9 +4390,9 @@ function ignite(w){w.burn=.01;V.set(w.x,.7+w.y,w.z);
   for(let i=0;i<26;i++){const a=R(0,6.283),sp=R(2,9);flame(V,Math.cos(a)*sp+w.vx*.4,R(3,11),Math.sin(a)*sp+w.vz*.4,R(1,2),R(3.5,6.5),R(.5,1.2),Math.random()<.5?0xffb347:0xff5a1a);}
   for(let i=0;i<14;i++)puff(V,R(-3,3)+w.vx*.3,R(3,7),R(-3,3)+w.vz*.3,R(2,3),R(7,12),R(3,6),.7,0x1a1816);
   for(let i=0;i<30;i++)spark(V,R(-16,16),R(4,18),R(-16,16));
-  if(w.pin){w.fireAt=w.t;while(w.pn<9)breakOff(w,14,1);for(const e of ents){if(e.player||e.out>0||e.car.wreck)continue;const dx=e.car.position.x-w.x,dz=e.car.position.z-w.z,d=Math.hypot(dx,dz);if(d<16){e.spin=R(.5,.9);e.spinR=(Math.random()<.5?-1:1)*R(3,5.5);e.v*=.55;e.lat=clamp(e.lat+Math.sign(e.lat-w.e.lat||1)*1.2,-(RW-1),RW-1);if(d<9)dentCar(e.car,e.car.rotation.y,-dx,-dz,12);}}for(let i=0;i<30;i++){const a=R(0,6.283),sp=R(1,6);flame(V,Math.cos(a)*sp,R(5,14),Math.sin(a)*sp,R(2,3),R(6,10),R(.7,1.4),Math.random()<.5?0xffc060:0xff6a1e);}for(let i=0;i<18;i++)puff(V,R(-2,2),R(5,10),R(-2,2),R(3,4),R(10,16),R(5,8),.8,0x141210);}   /* the player's Le Mans wreck: a bigger fireball and a column of black smoke */
+  if(w.pin){w.fireAt=w.t;while(w.pn<14)breakOff(w,14,1);for(const e of ents){if(e.player||e.out>0||e.car.wreck)continue;const dx=e.car.position.x-w.x,dz=e.car.position.z-w.z,d=Math.hypot(dx,dz);if(d<16){e.spin=R(.5,.9);e.spinR=(Math.random()<.5?-1:1)*R(3,5.5);e.v*=.55;e.lat=clamp(e.lat+Math.sign(e.lat-w.e.lat||1)*1.2,-(RW-1),RW-1);if(d<9)dentCar(e.car,e.car.rotation.y,-dx,-dz,12);}}for(let i=0;i<30;i++){const a=R(0,6.283),sp=R(1,6);flame(V,Math.cos(a)*sp,R(5,14),Math.sin(a)*sp,R(2,3),R(6,10),R(.7,1.4),Math.random()<.5?0xffc060:0xff6a1e);}for(let i=0;i<18;i++)puff(V,R(-2,2),R(5,10),R(-2,2),R(3,4),R(10,16),R(5,8),.8,0x141210);}   /* the player's Le Mans wreck: a bigger fireball and a column of black smoke */
   boom.position.set(w.x,2.5,w.z);boom.intensity=1800;const near=clamp(80/(camera.position.distanceTo(V)+10),0,1);$('flash').style.opacity=.4*near;G.shake=Math.max(G.shake,1.1*near);sfxBoom();}
-function endWreck(w){const car=w.car;car.wreck=null;for(const c of car.corners)c.visible=true;car.bodyMat.color.setScalar(1);car.canopy.material.color.setScalar(1);car.rotation.set(0,w.h,0);if(w.tgt){car.body.geometry.dispose();car.body.geometry=car.M.geo;}if(car.under)car.under.visible=false;{const cy=car.M.cy||1;car.canopy.scale.y=cy;car.canopy.position.y=CYB*(1-cy);}
+function endWreck(w){const car=w.car;if(car.brk){for(const it of car.brk.list){it.g.dispose();it.m.geometry=it.orig;}for(const m of car.brk.hid)m.visible=true;car.brk=null;}car.wreck=null;for(const c of car.corners)c.visible=true;car.bodyMat.color.setScalar(1);car.canopy.material.color.setScalar(1);car.rotation.set(0,w.h,0);if(w.tgt){car.body.geometry.dispose();car.body.geometry=car.M.geo;}if(car.under)car.under.visible=false;{const cy=car.M.cy||1;car.canopy.scale.y=cy;car.canopy.position.y=CYB*(1-cy);}
   const i=wrecks.indexOf(w);if(i>=0)wrecks.splice(i,1);if(w.burn)fires.push({x:w.x,z:w.z,t:5});}
 // the height of the ground under a wreck. On the road: the same road height the driving car uses (between segments, and up the banking on curves), so a wreck never sinks into a banked bend.
 // Thrown off it (w.free: off the freeway, the dome): the land below (embankment or hillside), or sea level over the water; only the earthquake crack (w.hole) drops right down
@@ -4391,7 +4416,7 @@ function mowTick(dt){for(const p of MOW.fly){if(!p.on||p.down)continue;const g=p
     if(g.position.y<=p.y0+.14&&p.vy<0){g.position.y=p.y0+.14;g.rotation.x=(p.wx>0?1:-1)*Math.PI/2;p.down=1;}}}
 function mowReset(){for(const p of MOW.fly){p.on=0;p.g.visible=false;}for(const c of MOW.cut){c.ix.array.set(c.a,c.q);c.ix.needsUpdate=true;}
   for(const g of MOW.gone){g.c.setMatrixAt(g.j,g.m);g.c.instanceMatrix.needsUpdate=true;g.F.hit[g.k]=0;}for(const f of FOLK)f.hit=0;MOW.cut.length=MOW.gone.length=0;MOW.cried=0;}
-function updateWrecks(dt){mowTick(Math.min(dt,.05));blastTick(Math.min(dt,.05));for(const w of [...wrecks]){const car=w.car;w.t+=dt;const gy=w.free?0:wreckGY(w),fl=wreckFloor(w);if(w.e.player)GY=gy+fl;w.x+=w.vx*dt;w.z+=w.vz*dt;w.h+=w.wy*dt;const sp=Math.hypot(w.vx,w.vz);
+function updateWrecks(dt){gmShardTick(Math.min(dt,.05));mowTick(Math.min(dt,.05));blastTick(Math.min(dt,.05));for(const w of [...wrecks]){const car=w.car;w.t+=dt;const gy=w.free?0:wreckGY(w),fl=wreckFloor(w);if(w.e.player)GY=gy+fl;w.x+=w.vx*dt;w.z+=w.vz*dt;w.h+=w.wy*dt;const sp=Math.hypot(w.vx,w.vz);
   if(w.y<=fl){const dec=Math.min(sp,(w.brake||(w.wr?9:6.5))*dt);if(sp>.01){w.vx-=w.vx/sp*dec;w.vz-=w.vz/sp*dec;}w.wy*=Math.exp(-1.3*dt);
     if(sp>5&&Math.random()<dt*45)spark(V.set(w.x+R(-.8,.8),gy+fl+.08,w.z+R(-.8,.8)),w.vx*.6+R(-3,3),R(.5,4),w.vz*.6+R(-3,3));
     if(w.wr){const q0=Math.floor(w.roll/(Math.PI/2));w.roll+=w.wr*dt;if(Math.floor(w.roll/(Math.PI/2))!==q0){w.wr*=.7;
@@ -4411,7 +4436,7 @@ function updateWrecks(dt){mowTick(Math.min(dt,.05));blastTick(Math.min(dt,.05));
     if(vn>0){if(!w.outside)armcoHit(bi,sd,vn);const rb=w.pin?1.03:1.4;w.vx-=n.x*sd*vn*rb;w.vz-=n.z*sd*vn*rb;w.vx*=w.pin?.8:.86;w.vz*=w.pin?.8:.86;if(vn>1.5)impact(w,vn,[n.x*sd,n.z*sd]);}}   /* the player's Le Mans wreck does not bounce off: it stays pinned along the rail */
   if(!DRIVE&&!w.free&&Math.abs(lat)>9.6)mowDown(w,bi);
   w.e.s=bi*SEG;w.e.lat=clamp(lat,-8.5,8.5);
-  if(w.pin&&!w.burn&&!w.fire){const sp2=Math.hypot(w.vx,w.vz);if(sp2>6&&w.t>=w.nextP+.6&&w.pn<9){w.nextP=w.t;breakOff(w,8);}if(w.outside&&sp2>2&&Math.random()<dt*22)puff(V.set(w.x+R(-1,1),gy+.3,w.z+R(-1,1)),w.vx*.2+R(-1.5,1.5),R(.8,2.5),w.vz*.2+R(-1.5,1.5),.7,3.2,R(1.2,2.2),.5,0x6b5a3c);if(sp2>5&&w.y<=fl+.05&&Math.random()<dt*7)shed(V.set(w.x,.3,w.z),w.vx,w.vz,1,w.col);if(sp2<.8&&w.y<=fl+.02&&!w.wr)w.still+=dt;else w.still=0;if(w.still>w.stillT||w.t>10)w.fire=w.t;}   /* the player's Le Mans wreck: pieces tear off as it grinds along; it only goes up once it has come to rest, after a short beat */
+  if(w.pin&&!w.burn&&!w.fire){const sp2=Math.hypot(w.vx,w.vz);if(sp2>6&&w.t>=w.nextP+.45&&w.pn<14){w.nextP=w.t;breakOff(w,8);}if(w.outside&&sp2>2&&Math.random()<dt*22)puff(V.set(w.x+R(-1,1),gy+.3,w.z+R(-1,1)),w.vx*.2+R(-1.5,1.5),R(.8,2.5),w.vz*.2+R(-1.5,1.5),.7,3.2,R(1.2,2.2),.5,0x6b5a3c);if(sp2>5&&w.y<=fl+.05&&Math.random()<dt*7)shed(V.set(w.x,.3,w.z),w.vx,w.vz,1,w.col);if(sp2<.8&&w.y<=fl+.02&&!w.wr)w.still+=dt;else w.still=0;if(w.still>w.stillT||w.t>10)w.fire=w.t;}   /* the player's Le Mans wreck: pieces tear off as it grinds along; it only goes up once it has come to rest, after a short beat */
   if(w.fire&&!w.burn&&w.t>=w.fire)ignite(w);
   if(w.burn){w.burn=Math.min(1,w.burn+dt*.45);const c=lerp(1,.14,w.burn);car.bodyMat.color.setScalar(c);car.canopy.material.color.setScalar(c);
     if(Math.random()<dt*42)flame(V.set(w.x+R(-.7,.7),w.y+.6,w.z+R(-1.1,1.1)),w.vx*.5+R(-.6,.6),R(2,5),w.vz*.5+R(-.6,.6),R(.8,1.5),R(1.8,3.4),R(.4,.9),Math.random()<.5?0xffa53a:0xff6a1e);
