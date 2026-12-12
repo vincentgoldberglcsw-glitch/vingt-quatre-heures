@@ -9128,7 +9128,31 @@ function tnkCloud(rdt){const M=TNK.mc,W=M.base??TNK.wat,S=M.sc||1,V=TNK.v;M.t+=r
 function tnkCloudOff(){const M=TNK.mc;if(!M)return;M.on=0;for(const o of M.all)o.visible=false;if(!M.ld){M.ld=1;boom.distance=140;}}
 // ---- San Quentin extras (free drive): fallout from the tanker's mushroom cloud drifting down on the road to the San Rafael bridge, faint sirens wailing at the prison, and police cars by the gate with their light bars flashing
 const ASH={on:0,t:0},SIR={},POLX={l:null},PV=new THREE.Vector3();
-function sqFxTick(rdt){ashTick(rdt);radTick(rdt);sirenTick(rdt);polTick(rdt);}
+function sqFxTick(rdt){ashTick(rdt);radTick(rdt);sirenTick(rdt);polTick(rdt);duskTick(rdt);}
+// owner 2026-12-12: coming off the Richmond bridge the sky to the left turns a dark brown-orange, thick with grit, sunlight breaking through here and there and small clouds racing across the haze
+const DUSK={g:null,t:0};
+function duskBuild(){const D=DUSK,g=D.g=new THREE.Group(),sky=D.sky=new THREE.Group();g.add(sky);const H=2.9,m_=(map,o)=>new THREE.MeshBasicMaterial(Object.assign({map,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,opacity:0},o));
+  const blob=(c,x,y,r,col,a)=>{const gr=c.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+col+','+a+')');gr.addColorStop(1,'rgba('+col+',0)');c.fillStyle=gr;c.fillRect(x-r,y-r,r*2,r*2);};
+  const hz=canvas(1024,256,(c,w,h)=>{const v=c.createLinearGradient(0,0,0,h);v.addColorStop(0,'rgba(58,34,22,0)');v.addColorStop(.3,'rgba(66,38,22,.85)');v.addColorStop(.62,'rgba(128,70,30,.95)');v.addColorStop(.84,'rgba(196,112,42,.92)');v.addColorStop(1,'rgba(150,92,48,.6)');c.fillStyle=v;c.fillRect(0,0,w,h);
+    for(let k=0;k<260;k++)blob(c,Math.random()*w,R(40,h),R(14,70),['52,30,20','170,92,34','214,134,52','84,50,30'][k%4],R(.12,.4));
+    c.globalCompositeOperation='destination-in';const e=c.createLinearGradient(0,0,w,0);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(.17,'#000');e.addColorStop(.83,'#000');e.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=e;c.fillRect(0,0,w,h);});
+  D.haze=new THREE.Mesh(new THREE.CylinderGeometry(1500,1500,900,48,1,true,-H/2,H),m_(hz));D.haze.position.y=360;D.haze.renderOrder=1;sky.add(D.haze);
+  const ray=canvas(128,256,(c,w,h)=>{const v=c.createLinearGradient(0,0,w,0);v.addColorStop(0,'rgba(255,196,110,0)');v.addColorStop(.5,'rgba(255,214,140,1)');v.addColorStop(1,'rgba(255,196,110,0)');c.fillStyle=v;c.fillRect(0,0,w,h);c.globalCompositeOperation='destination-in';const e=c.createLinearGradient(0,0,0,h);e.addColorStop(0,'rgba(0,0,0,.9)');e.addColorStop(.6,'rgba(0,0,0,.45)');e.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=e;c.fillRect(0,0,w,h);});
+  D.rays=[];for(let k=0;k<15;k++){const o=new THREE.Mesh(new THREE.PlaneGeometry(1,1).translate(0,-.5,0),m_(ray,{blending:THREE.AdditiveBlending}));o.renderOrder=2;const ph=new THREE.Group();ph.rotation.y=R(-H*.4,H*.4);o.position.set(0,R(420,640),1420);o.scale.set(R(35,150),R(420,640),1);o.rotation.z=R(-.55,-.15);ph.add(o);sky.add(ph);D.rays.push({o,ph,p:R(0,6.3),w:R(.25,.8),a:R(.3,.6)});}
+  const cl=canvas(256,128,(c,w,h)=>{for(let k=0;k<60;k++)blob(c,R(46,w-46),R(46,h-46),R(12,44),k%3?'70,44,30':'150,98,60',R(.15,.45));});
+  D.cl=[];for(let k=0;k<40;k++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:cl,transparent:true,depthWrite:false,fog:false,opacity:0}));o.renderOrder=3;const sz=R(70,190);o.scale.set(sz*1.5,sz*R(.22,.38),1);sky.add(o);D.cl.push({o,a:R(-H/2,H/2),r:R(900,1350),y:R(70,420),v:R(.07,.19),al:R(.55,.95)});}
+  const N=900,p=new Float32Array(N*3),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));D.p=p;D.q=[];for(let k=0;k<N;k++){D.q.push(Math.random());p[k*3]=R(-45,45);p[k*3+1]=R(-2,24);p[k*3+2]=R(6,80);}
+  D.pts=new THREE.Points(geo,new THREE.PointsMaterial({map:glowTex,color:0xc8843c,size:.34,transparent:true,depthWrite:false,fog:false,opacity:0}));D.pts.frustumCulled=false;g.add(D.pts);
+  for(const o of[D.haze,...D.rays.map(r=>r.o)])o.frustumCulled=false;scene.add(g);}
+function duskTick(rdt){const D=DUSK,i=PL.idx,m_=x=>Math.round(x/SEG);if(!DRIVE||!Z.rb1)return;
+  const k=G.state==='race'&&G.tun<.5?sst(i,Z.rb1-m_(650),Z.rb1-m_(200))*(1-sst(i,Z.rb1+m_(350),Z.rb1+m_(750))):0;
+  if(!D.g){if(k<=0)return;duskBuild();}D.g.visible=k>0;if(!k)return;D.t+=rdt;const t=D.t,n=Nn[Z.rb1];   // fixed to the left of the road where the bridge lands
+  D.g.position.set(camera.position.x,camera.position.y-6,camera.position.z);D.g.rotation.y=Math.atan2(n.x,n.z);
+  D.haze.material.opacity=.96*k;
+  for(const r of D.rays){const s=Math.sin(t*r.w+r.p);r.o.material.opacity=k*r.a*Math.max(0,s);if(s<-.96&&Math.random()<rdt*3)r.ph.rotation.y=R(-.9,.9);}   // each shaft fades, moves and breaks through somewhere else
+  for(const c of D.cl){c.a+=c.v*rdt;if(c.a>1.4)c.a=-1.4;c.o.position.set(Math.sin(c.a)*c.r,c.y,Math.cos(c.a)*c.r);c.o.material.opacity=k*c.al*(1-sst(Math.abs(c.a),1,1.4));}
+  const p=D.p;for(let j=0;j<D.q.length;j++){const q=D.q[j],o=j*3;p[o]+=(7+q*9)*rdt;p[o+1]+=Math.sin(t*2+q*40)*1.4*rdt;p[o+2]+=Math.cos(t*1.3+q*31)*2*rdt;if(p[o]>45)p[o]-=90;}
+  D.pts.geometry.attributes.position.needsUpdate=true;D.pts.material.opacity=.8*k;}
 // radioactive fallout from the mushroom cloud: glowing green-yellow motes raining down on the Richmond-San Rafael bridge as you drive onto it (owner 2026-11-23), once the tanker has gone up this pass
 const RAD={};
 function radTick(rdt){const i=PL.idx,m_=x=>Math.round(x/SEG);if(i<Z.sq)RAD.said=0;const k=G.state==="race"&&!TNK.armed&&G.tun<.5?sst(i,Z.rb0-m_(120),Z.rb0+m_(60))*(1-sst(i,Z.rb1-m_(150),Z.rb1+m_(40))):0;
