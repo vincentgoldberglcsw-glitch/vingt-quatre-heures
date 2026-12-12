@@ -60,7 +60,7 @@ const VANS=[];   // the ice-cream truck and the taco truck, driving up and down 
 const BEARS=[],BUFF=[];let DRUMG=null,DRUMM=null,TREFM=null,TREFG=null;
 const MILLC={tw:[],i:-1,t:0,x:0,z:0,ry:0,y:0,w:null};   // the steel mill: its track index, and a timer for the falling pieces during the quake
 const SHOP={ic:0,F:0,list:null,t:0};   // the supermarket shoppers (see shopTick)
-const XOVER={d:[],go:0,t:0},BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
+const SCHL={g:null,q:0,m:null},XOVER={d:[],go:0,t:0},BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
 const DETR={a:-1};   // the detour ramp: starts at index a, 240 segments long, drops to the ground by 60% of the way
 // hyperspace jump into the portal: streaking stars stretch out from the centre (w 0..1 building), then on arrival they shrink away again (w 0..-1)
 const WARP={c:null,s:null};
@@ -1805,7 +1805,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     {const s=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.8,.2),[tr,tr,tr,tr,std({map:lb,emissiveMap:lb,emissive:0xffffff,emissiveIntensity:.3}),tr]);s.position.set(14,1.9,fz+4.6);s.rotation.y=-.35;g.add(s);for(const x of[-1.5,1.5]){const p=new THREE.Mesh(new THREE.BoxGeometry(.2,1.1,.2),br);p.position.set(14+x*Math.cos(.35),.55,fz+4.6+x*Math.sin(.35));g.add(p);}}   // the letter board, turned a little towards the street as you drive away from the house
     {const nt=canvas(512,160,(c,W,H)=>{c.fillStyle='#f2efe4';c.fillRect(0,0,W,H);c.fillStyle='#2f5a3a';c.fillRect(0,0,W,14);c.fillRect(0,H-14,W,14);c.textAlign='center';c.textBaseline='middle';c.font='900 52px Georgia,serif';c.fillText('ALDER PARK',W/2,62,W-30);c.font='700 30px Arial';c.fillText('ELEMENTARY SCHOOL',W/2,116,W-30);});   // the monument sign at the far end (an invented name)
       B(4,.9,.7,br,-13,.45,fz+4.4,0,g);B(4.2,.12,.8,mat('esStep'),-13,.95,fz+4.4,0,g);const s=new THREE.Mesh(new THREE.BoxGeometry(3.6,1.15,.18),[tr,tr,tr,tr,std({map:nt,roughness:.7}),tr]);s.position.set(-13,1.62,fz+4.4);g.add(s);}
-    g.traverse(o=>{o.castShadow=true;});off(q,-(22+XW[q]),0,g.position);g.rotation.y=faceRoad(q,-1);scene.add(g);OBST.push({x:g.position.x,z:g.position.z,r:8});}
+    g.traverse(o=>{o.castShadow=true;});off(q,-(22+XW[q]),0,g.position);g.rotation.y=faceRoad(q,-1);scene.add(g);SCHL.g=g;SCHL.q=q;OBST.push({x:g.position.x,z:g.position.z,r:8});}
   if(DRIVE){ // ---- San Antonio Ave as in the owner's photos: the Paru St crossing just before the school (asphalt stub, yellow ladder crosswalks with yellow corner hatching, white limit lines,
     // STOP and SCHOOL painted on the road, stop signs, red curbs, a hydrant), a double yellow centre line, the park with its play structure, pines and redwoods on the left,
     // parked SUVs and sedans along both, bare winter crowns on the street trees, and a belt of trees filling the field behind the houses. Own hashed numbers; the shared seed is put back after the parked cars.
@@ -5034,7 +5034,22 @@ function roosterTick(rdt){if(!DRIVE||!Z.marina||!Z.gg0)return;const K=ROO,i=PL.i
 const SCRT={l:[],V:new THREE.Vector3(),W:new THREE.Vector3(),R:new THREE.Vector3()};
 const SC_SP={rat:[2.6,6.5,1.7],skunk:[1.3,3.6,1],possum:[1,3,1.05],raccoon:[1.5,4.2,1],roach:[2,5.5,1.1],goat:[.6,3,1]};   // walking and running speed (m/s), size
 const critD=i=>zoneArr[i]===1?1:Z&&Z.rb1>0&&i>=Z.rb1&&i<=Z.i80?.5:0;   // owner 2026-12-06: Richmond gets the street critters too, at half the density (every other one stays away)
-function streetCritTick(rdt){const K=SCRT,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;const cz=critD(PL.idx),town=cz>0&&G.state==="race";
+// owner 2026-12-12: the school is swarming: hundreds of big roaches and rats crawling over its walls, roof and lawn (instanced, built the first time you come near)
+function schoolSwarm(rdt){const K=SCHL;if(!K.g||Math.abs(wdiff(K.q*SEG-PL.idx*SEG))>260)return;
+  if(!K.m){const bake=o=>{const by=new Map();o.g.position.set(0,0,0);o.g.rotation.set(0,0,0);o.g.scale.set(1,1,1);o.g.updateMatrixWorld(true);o.g.traverse(c=>{if(!c.isMesh)return;const ge=c.geometry.clone().applyMatrix4(c.matrixWorld);let l=by.get(c.material);if(!l)by.set(c.material,l=[]);l.push(ge);});
+      return[...by].map(([mt,l])=>[l.length>1?mergeGeometries(l,false):l[0],mt]).filter(p=>p[0]);};
+    // [surface, width from, to, other from, to]: front wall, two end walls, roof, lawn
+    const S_=[[0,-16.8,16.8,.3,8],[1,-5.8,5.8,.3,8],[2,-5.8,5.8,.3,8],[3,-16.8,16.8,-5.8,6],[4,-24,24,6.6,14.5]],W_=[0,0,0,0,0,0,0,1,2,3,3,3,4,4,4,4];
+    K.m=[[roachInst,260,2.6,4.6],[()=>crInst('rat'),80,1.7,2.6]].map(([mk,n,a,b])=>{const parts=bake(mk()).map(([ge,mt])=>{const im=new THREE.InstancedMesh(ge,mt,n);im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);K.g.add(im);return im;});
+      return{parts,l:Array.from({length:n},(_,k)=>{const sf=S_[W_[k%16]];return{sf,u:R(sf[1],sf[2]),v:R(sf[3],sf[4]),h:R(0,6.28),sp:R(.6,2.6),sc:R(a,b),p:R(0,9)};})};});}
+  const X=new THREE.Vector3(),Y=new THREE.Vector3(),Zv=new THREE.Vector3(),Sc=new THREE.Vector3(),M=new THREE.Matrix4(),tm=tmNow();
+  for(const G_ of K.m){G_.l.forEach((c,k)=>{const sf=c.sf,t=sf[0];c.h+=R(-7,7)*rdt;const go=Math.sin(tm*1.7+c.p)>-.6?c.sp:.15;c.u+=Math.cos(c.h)*go*rdt;c.v+=Math.sin(c.h)*go*rdt;
+      if(c.u<sf[1]||c.u>sf[2]){c.u=clamp(c.u,sf[1],sf[2]);c.h=Math.PI-c.h;}if(c.v<sf[3]||c.v>sf[4]){c.v=clamp(c.v,sf[3],sf[4]);c.h=-c.h;}
+      const cu=Math.cos(c.h),sv=Math.sin(c.h);let x,y,z;
+      if(t===0){x=c.u;y=c.v;z=6.18;Y.set(0,0,1);Zv.set(cu,sv,0);}else if(t===1||t===2){const sd=t===1?1:-1;x=sd*17.18;y=c.v;z=c.u;Y.set(sd,0,0);Zv.set(0,sv,cu);}else{x=c.u;z=c.v;y=t===3?8.52:.22;Y.set(0,1,0);Zv.set(cu,0,sv);}
+      X.crossVectors(Y,Zv);const q=c.sc*(1+.04*Math.sin(tm*22+c.p));M.makeBasis(X,Y,Zv);M.scale(Sc.set(q,c.sc,c.sc));M.setPosition(x,y,z);for(const im of G_.parts)im.setMatrixAt(k,M);});
+    for(const im of G_.parts)im.instanceMatrix.needsUpdate=true;}}
+function streetCritTick(rdt){schoolSwarm(rdt);const K=SCRT,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;const cz=critD(PL.idx),town=cz>0&&G.state==="race";
   if(!K.l.length){if(!town)return;
     ['rat','rat','rat','rat','rat','rat','rat','rat','rat','skunk','skunk','skunk','possum','possum','possum','raccoon','raccoon','roach','roach','roach','roach','roach','roach','roach','roach','roach','goat','goat','goat'].forEach((kd,n)=>{
       const o=kd==='roach'?roachInst():kd==='goat'?goatInst(n):crInst(kd);o.kd=kd;o.hf=n%2;o.sp=SC_SP[kd];o.g.scale.setScalar(o.sp[2]*R(.85,1.15));o.g.visible=false;scene.add(o.g);Object.assign(o,{st:0,s:0,lat:0,side:1,v:0,tl:0,vl:0,pz:0,t:R(0,9),y:0,air:null,fl:0,ry:0,ph:R(0,6),seen:0});K.l.push(o);});}
