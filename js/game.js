@@ -2370,11 +2370,11 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
   { // overhead signs on the freeways
     const gant=(i,txt,sub,bg='#1f5a3a',fg='#f4f1e8',off2=-2.5)=>{const g=new THREE.Group(),w=10+XW[i]*2;for(const x of[-(9.4+XW[i]),9.4+XW[i]])B(.35,8,.35,steelM,x,4,0,0,g);B(2*(9.4+XW[i]),.5,.5,steelM,0,8,0,0,g);
       const s=new THREE.Mesh(new THREE.BoxGeometry(11,3.2,.12),std({roughness:.6,map:sign(1024,296,txt,bg,fg,'900 96px Arial',sub),emissive:0xffffff,emissiveIntensity:.15}));s.position.set(off2,6.5,-.3);g.add(s);g.traverse(o=>{o.castShadow=true;});g.position.copy(P[i]);g.rotation.y=yaw(i);scene.add(g);};
-    gant(Z.tu1+m(500),'I-880 NORTH','OAKLAND · PORT');gant(Z.tu1+m(1500),'BAY BRIDGE','SAN FRANCISCO  ↑');gant(Z.detour-m(140),'BAY BRIDGE','SAN FRANCISCO  ↑',undefined,undefined,3);
+    gant(Z.tu1+m(500),'I-880 NORTH','OAKLAND · PORT');gant(Z.tu1+m(1500),'BAY BRIDGE','SAN FRANCISCO  ↑','#f4f6f8','#14418f');gant(Z.detour-m(140),'BAY BRIDGE','SAN FRANCISCO  ↑','#f4f6f8','#14418f',3);
     gant(Z.i80+m(400),'I-80 WEST','BERKELEY · OAKLAND');gant(Z.berkeley-m(200),'UNIVERSITY AVE','UC BERKELEY  ←');gant(Z.emeryville-m(900),'POWELL ST','EMERYVILLE');
     { // the Emeryville interchange: I-80 West peels off to the right, back over the Bay Bridge to San Francisco (scenery only - the barrier stays closed), keep left for Oakland
       const gant2=(i,pn)=>{const g=new THREE.Group(),hw=9.4+XW[i];for(const x of[-hw,hw])B(.35,8,.35,steelM,x,4,0,0,g);B(2*hw,.5,.5,steelM,0,8,0,0,g);
-        for(const[txt,sub,x]of pn){const s=new THREE.Mesh(new THREE.BoxGeometry(9.6,3.2,.12),std({roughness:.6,map:sign(1024,296,txt,'#1f5a3a','#f4f1e8','900 96px Arial',sub),emissive:0xffffff,emissiveIntensity:.15}));s.position.set(x,6.5,-.3);g.add(s);}
+        for(const[txt,sub,x]of pn){const s=new THREE.Mesh(new THREE.BoxGeometry(9.6,3.2,.12),std({roughness:.6,map:sign(1024,296,txt,...(txt==='SAN FRANCISCO'?['#f4f6f8','#14418f']:['#1f5a3a','#f4f1e8']),'900 96px Arial',sub),emissive:0xffffff,emissiveIntensity:.15}));s.position.set(x,6.5,-.3);g.add(s);}
         g.traverse(o=>{o.castShadow=true;});g.position.copy(P[i]);g.rotation.y=yaw(i);scene.add(g);};
       const E=Z.emeryville;gant2(E-m(200),[['OAKLAND','580 · 980   KEEP LEFT  ↖',4.9],['SAN FRANCISCO','80 WEST · BAY BRIDGE  ↗  1/2 MI',-5.3]]);
       gant2(E+m(150),[['OAKLAND','WEBSTER TUBE · ALAMEDA  ↑',4.9],['SAN FRANCISCO','BAY BRIDGE   EXIT ONLY  ↘',-5.3]]);
@@ -2946,7 +2946,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
       B(13.8,6.3,.25,steelM,0,8,-.15,0,g);const leg=8+(H[i]>2?H[i]:0);for(const x of[-5,5])B(.4,leg,.4,steelM,x,8-3-leg/2,-.35,0,g);
       g.traverse(o=>{o.castShadow=true;});const city=i>Z.b1&&i<Z.gg0;if(city)g.scale.setScalar(.62);off(i,sd*(wallAt[i]+(city?4.4:8)),0,g.position);stilts(g,leg);g.rotation.y=yaw(i)+Math.PI-sd*.36;scene.add(g);});
     {// I-880 after the tube: the chemical works, the pharmaceutical works and the hazard signs, each on its own structure
-      const K=signKit();signPut(Z.tu1+m(120),1,'tank',K.chem(),12.4,7,.9);signPut(Z.tu1+m(590),1,'wall',K.pharm(),12,6.75,.9);signPut(Z.tu1+m(890),-1,'blast',K.radn(),5,7.2);signPut(Z.tu1+m(1330),-1,'wagon',K.corro(),6.2,6.2);signPut(Z.tu1+m(1760),1,'pylon',K.volt(),5.6,5.6);}
+      const K=signKit();signPut(Z.tu1+m(120),1,'tank',K.chem(),12.4,7,.9);signPut(Z.tu1+m(590),1,'wall',K.pharm(),12,6.75,.9);signPut(Z.tu1+m(890),-1,'blast',K.radn(),5,7.2);burningTank(Z.tu1+m(1330),K.corro());signPut(Z.tu1+m(1760),1,'pylon',K.volt(),5.6,5.6);}
     // old-fashioned roadside boards along I-880 and I-80: cream paper, a drawing, a slogan. Old-time candy above all (and a robot lollipop), a roller rink, a drive-in, a tyre shop.
     const RETRO=[['PEPPERMINT PETE\'S','Old-Time Candy · Since 1921','mint','#b3241c'],['TAFFY TOWN','Salt Water Taffy · 40 Flavors','taffy','#2a6aa8'],['CANDY CANE LANE','Penny Candy · Root Beer Barrels · Licorice','cane','#2f7a3a'],
       ['ROBO-POP','The Lollipop Made by Robots!','robo','#7a2a8a'],['ISLAND ROLLER RINK','Skate Every Night · Organ Music','skate','#c0601c'],['STARLITE DRIVE-IN','Two Features Tonight · Car Hop Service','film','#1c3a6a'],['BAY TIRE & BRAKE','We Stop for Nothing','tire','#3a3a3a'],['JAWBREAKER JIM\'S','Fudge · Brittle · Jawbreakers','jaw','#a8401c']];
@@ -8062,7 +8062,7 @@ function beetleCrush(p){let n=0;   // any traffic under the claw is flattened in
 // a giant one-eyed monster about 70 m tall stomps about. A wide flat dark head-and-body with one huge white eye, two horns with a little eye at the foot of each,
 // a bumpy rim, long arms hanging down to clawed hands, short thick legs on clawed feet. Every heavy step thuds, shakes the ground and throws up dust; the big eye
 // looks around and follows your car as you go by. He never touches the road. Once you are past him he turns up again further ahead (EYEM, eyeMonTick; __test.eyeMon()).
-const EYEM={g:null,on:0,s:0,lat:330,h:0,ph:0,t:0,n:-1,said:0};
+const W_=new THREE.Vector3();const EYEM={g:null,on:0,s:0,lat:330,h:0,ph:0,t:0,n:-1,said:0};
 function eyeMonBuild(M=EYEM){const g=new THREE.Group(),UP=new THREE.Vector3(0,1,0),V1=new THREE.Vector3(),v3=(x,y,z)=>new THREE.Vector3(x,y,z);
   const skin=std({color:0x3e362e,roughness:.85,flatShading:true}),dk=std({color:0x28221c,roughness:.9,flatShading:true}),lt=std({color:0x5e5244,roughness:.8,flatShading:true}),
     wht=std({color:0xf4f2ea,roughness:.2,emissive:0x3a3a36}),blk=std({color:0x0b0a09,roughness:.3}),cl=std({color:0x1a1612,roughness:.5});
@@ -8170,17 +8170,18 @@ function ctTick(rdt,pe){for(const c of EYEM.cts||[]){if(c.st!==3||!c.m.visible)c
     if(Math.abs(a)<7.3&&Math.abs(b)<2.3){const sd=Math.sign(b)||1,d=2.32-Math.abs(b);PL.x+=-fz*sd*d;PL.z+=fx*sd*d;const vb=-PL.vx*fz+PL.vz*fx;if(vb*sd<0){PL.vx+=fz*vb*1.35;PL.vz-=fx*vb*1.35;}   /* glance off its side: a hard knock, never a wreck */
       if(!c.hitCd){c.hitCd=1;PL.vx*=.7;PL.vz*=.7;sfxCrunch(.8);G.shake=Math.max(G.shake,.7);}}}}
 function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.find(e=>e.player);if(!pe)return;const i=PL.idx,m_=x=>Math.round(x/SEG);
-  const zone=G.state==='race'&&i>Z.tu1+m_(100)&&i<Z.toll-m_(60);
+  const zone=G.state==='race'&&i>Z.tu1+m_(100)&&i<Z.toll+m_(120);const sinking=i>Z.toll-m_(550);if(!sinking)M.sink=0;
   if(!zone){if(M.on){M.on=0;M.g.visible=false;}if(i<Z.tu1||i>Z.toll)M.said=M.nb=0;if(i<Z.tu1&&i>Z.tu0)for(const b of EYEB){b.down=0;b.f=0;b.no=0;b.sure=0;b.g.rotation.x=0;}return;}   // back through the tube: the boards stand again
   if(!M.on)eyeMonPlace(R(850,950));
-  else if(pe.s-M.s>260&&pe.s+900<Z.toll*SEG)eyeMonPlace(R(850,950));   // gone by: he turns up again further ahead, out in the fog
+  else if(pe.s-M.s>260&&pe.s+900<Z.toll*SEG&&!sinking)eyeMonPlace(R(850,950));   // gone by: he turns up again further ahead, out in the fog
   M.t+=rdt;const t=M.t,g=M.g,sc=M.sc;
   // walking: slow heavy strides, mostly along the road, wandering in and out a little but never nearer than ~85 m (well clear of the freeway)
   M.ph+=rdt*2.3;const sg=Math.cos(M.dir),hT=M.dir+sg*(Math.sin(t*.23)*.5+clamp((105-M.lat)/30,-1,1)*.6);M.h+=clamp(hT-M.h,-1,1)*rdt*.6;
   const v=6.5*(.6+.4*Math.abs(Math.sin(M.ph)));M.s+=Math.cos(M.h)*v*rdt;M.lat=Math.max(85,M.lat+Math.sin(M.h)*v*rdt);
   const V=M.V;at(M.s,M.lat,0,V);const j=wrapI(Math.floor(M.s/SEG)),n=Nn[j],a=P[j],b=P[wrapI(j+1)],tl=Math.hypot(b.x-a.x,b.z-a.z)||1,tx=(b.x-a.x)/tl,tz=(b.z-a.z)/tl;
   const dx=tx*Math.cos(M.h)+n.x*Math.sin(M.h),dz=tz*Math.cos(M.h)+n.z*Math.sin(M.h),gy=groundAt(V.x,V.z);
-  g.position.set(V.x,gy-sc*.18*Math.abs(Math.cos(M.ph)),V.z);g.rotation.set(0,Math.atan2(dx,dz),Math.sin(M.ph)*.06);
+  if(sinking){M.sink=Math.min(sc*9,(M.sink||0)+rdt*sc*.55);M.lat+=rdt*3;if(M.sink<sc*8&&Math.random()<rdt*9){NOGY=1;puff(W_.set(V.x+R(-4,4)*sc*.4,Math.max(gy,-1),V.z+R(-4,4)*sc*.4),R(-2,2),R(3,8),R(-2,2),sc*.5,sc*1.4,R(.8,1.6),.7,0xdfe8ea);NOGY=0;}}
+  g.position.set(V.x,gy-sc*.18*Math.abs(Math.cos(M.ph))-(M.sink||0),V.z);g.rotation.set(0,Math.atan2(dx,dz),Math.sin(M.ph)*.06);
   M.L.forEach((L,k)=>{const q=M.ph+k*Math.PI;L.rotation.x=-Math.sin(q)*.38;L.position.y=2.5+Math.max(0,Math.cos(q))*.45;});
   M.A.forEach((A,k)=>{A.rotation.x=Math.sin(M.ph+k*Math.PI)*.3;});
   // the eye: it looks about, and when you come near it turns and follows the car
@@ -9150,10 +9151,33 @@ function propArt(k){const W=720,H=1008,c=document.createElement('canvas');c.widt
   g.strokeStyle='rgba(255,246,220,.35)';g.lineWidth=2;for(const[x0,y0,x1,y1]of[[0,336,W,346],[0,672,W,664],[362,0,356,H]]){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}
   for(let n=0;n<7;n++){const x=q()<.5?q()*50:W-q()*50,y=q()*H;poly([[x,y],[x+(q()-.5)*80,y+q()*30],[x+(q()-.5)*60,y+30+q()*60],[x+(q()-.5)*30,y+20]],'#7c7266');}
   for(const[x,y]of[[16,16],[704,16],[16,992],[704,992],[360,16]]){g.fillStyle='#4a2c18';g.beginPath();g.arc(x,y,9,0,7);g.fill();}return c;}
+/* owner 2026-12-12: ominous government boards with flashing lamps (invented authority, our own drawing) */
+function govArt(a,b,c){const W=720,H=1008,cv_=document.createElement('canvas');cv_.width=W;cv_.height=H;const g=cv_.getContext('2d'),T=(t,y,sz,col,max=650)=>{g.fillStyle=col;g.font='900 '+sz+'px Impact,"Oswald","Arial Narrow",Arial';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(t,W/2,y,max);};
+  g.fillStyle='#0d0d0e';g.fillRect(0,0,W,H);const gr=g.createRadialGradient(360,430,20,360,430,520);gr.addColorStop(0,'#7a120c');gr.addColorStop(1,'rgba(20,4,3,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(0,0,0,.55)';for(let k=0;k<20;k+=2){g.beginPath();g.moveTo(360,430);g.arc(360,430,700,k/20*6.283,(k+1)/20*6.283);g.fill();}
+  g.strokeStyle='#e9e2d0';g.lineWidth=14;g.beginPath();g.moveTo(110,430);g.quadraticCurveTo(360,230,610,430);g.quadraticCurveTo(360,630,110,430);g.closePath();g.fillStyle='#e9e2d0';g.fill();g.stroke();   // the unblinking eye
+  g.fillStyle='#a01810';g.beginPath();g.arc(360,430,92,0,7);g.fill();g.fillStyle='#050505';g.beginPath();g.arc(360,430,46,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(338,406,13,0,7);g.fill();
+  g.fillStyle='#050505';for(let k=0;k<11;k++){const x=40+k*64;g.beginPath();g.arc(x,690,19,0,7);g.fill();g.fillRect(x-28,706,56,90);}   // a row of citizens beneath it
+  T(a,120,104,'#f2ecd8');T(b,205,62,'#e2342a');g.fillStyle='#e2342a';g.fillRect(0,800,W,124);T(c,884,62,'#0d0d0e');T('OFFICE OF PUBLIC ORDER  Â·  COMPLIANCE IS SAFETY',975,30,'#e9e2d0');
+  g.strokeStyle='#e9e2d0';g.lineWidth=10;g.strokeRect(14,14,W-28,H-28);return cv_;}
+function govLamps(g,hw,h){g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),bb=new THREE.Box3().setFromObject(g).applyMatrix4(inv),geo=new THREE.SphereGeometry(.42,12,8);
+  [[0xff2414,0],[0xffa810,1],[0xff2414,0],[0xffa810,1]].forEach(([col,ph],n)=>{const m=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:1,fog:false}),o=new THREE.Mesh(geo,m),base=new THREE.Color(col);
+    o.position.set((n/3-.5)*(bb.max.x-bb.min.x)*.82,bb.max.y+.5,bb.max.z-.6);o.onBeforeRender=()=>{const on=((tmNow()*3.2|0)+ph)%2;m.color.copy(base).multiplyScalar(on?2.4:.18);o.scale.setScalar(on?1.25:.9);o.updateMatrixWorld();};g.add(o);});}
+/* owner 2026-12-12: a great black storage tank of corrosive on the right of I-880, on fire: flames on the roof and at the foot, thick black smoke rolling up */
+function burningTank(i,art){const R0=11,HT=15,g=new THREE.Group(),at_=off(i,-(Math.max(wallAt[i],wallR[i]||0)+R0+7),0,new THREE.Vector3()),gy=groundAt(at_.x,at_.z),base=Math.max(gy,H[i]-3);g.position.set(at_.x,base,at_.z);
+  const blk=std({color:0x1c1b1a,roughness:.55,metalness:.55}),rim=std({color:0x5a3a28,roughness:.8,metalness:.4}),M_=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;};
+  M_(new THREE.CylinderGeometry(R0,R0,HT,48),blk,0,HT/2,0);M_(new THREE.SphereGeometry(R0,48,10,0,6.283,0,.42).translate(0,-R0*Math.cos(.42),0).scale(1/Math.sin(.42),1,1/Math.sin(.42)),rim,0,HT,0);
+  for(const y of[.4,HT*.34,HT*.67,HT])M_(new THREE.TorusGeometry(R0+.08,.18,6,64).rotateX(Math.PI/2),rim,0,y,0);
+  for(let k=0;k<36;k++){const a=k/36*6.283;M_(new THREE.CylinderGeometry(.06,.06,1.3,5),rim,Math.cos(a)*R0,HT+.8,Math.sin(a)*R0);}M_(new THREE.TorusGeometry(R0,.07,5,64).rotateX(Math.PI/2),rim,0,HT+1.45,0);
+  if(base-gy>1)M_(new THREE.CylinderGeometry(R0+1,R0+1.6,base-gy+1,32),std({color:0x8a857a,roughness:.95}),0,-(base-gy)/2-.5,0);
+  const dir=Math.atan2(P[i].x-at_.x,P[i].z-at_.z),tex=new THREE.CanvasTexture(art);tex.colorSpace=THREE.SRGBColorSpace;const lab=new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.3,roughness:.8});
+  for(const o of[-.55,.55]){const a=dir+o,p=M_(new THREE.PlaneGeometry(8,8),lab,Math.sin(a)*(R0+.3),HT*.5,Math.cos(a)*(R0+.3));p.rotation.y=a;}
+  scene.add(g);OBST.push({x:at_.x,z:at_.z,r:R0+1});
+  for(const[a,r,y,sz]of[[0,0,HT+2,6.5],[dir,R0*.6,HT+1.4,4.6],[dir+2,R0*.7,HT+1.2,4],[dir-2,R0*.7,HT+1.2,4.2],[dir+.4,R0+1,1,2.8],[dir-.9,R0+1.4,.8,2.4]])BURN.push({x:at_.x+Math.sin(a)*r,y:base+y,z:at_.z+Math.cos(a)*r,s:sz});}
 function signExtra(){if(signExtra.done||!DRIVE)return;signExtra.done=1;const m=x=>Math.round(x/SEG),K=signKit(),A=k=>propArt(k),N=(a,b,c,bg,fg)=>K.plate(a,b,c,bg,fg);
-  [[Z.tu0-m(240),1,'wall',A(1),7,9.8,.8],[Z.emeryville+m(330),-1,'tower',A(2),7,9.8,.95],[Z.berkeley+m(420),1,'bunker',A(0),7,9.8,.9],[Z.berkeley+m(1500),-1,'blast',A(3),6.4,9,.9],[Z.sq-m(1150),1,'gantry',A(4),7,9.8,.9],[Z.tu1+m(2600),1,'wall',A(2),7,9.8,.9],[Z.rb1+m(2500),-1,'bunker',A(1),7,9.8,.85],
+  [[Z.tu0-m(240),1,'wall',A(1),7,9.8,.8],[Z.emeryville+m(330),-1,'tower',govArt('WE ARE WATCHING','FOR YOUR OWN PROTECTION','REPORT YOUR NEIGHBOUR'),7,9.8,.95,1],[Z.berkeley+m(420),1,'bunker',A(0),7,9.8,.9],[Z.berkeley+m(1500),-1,'blast',A(3),6.4,9,.9],[Z.sq-m(1150),1,'gantry',A(4),7,9.8,.9],[Z.tu1+m(2600),1,'wall',govArt('CURFEW AT DUSK','NO ONE IS EXEMPT','STAY INDOORS'),7,9.8,.9,1],[Z.i80+m(960),1,'gantry',A(1),7,9.8,.9],[Z.i80+m(1150),-1,'wall',govArt('OBEY','THE LEADER SEES YOU','DO NOT LOOK AWAY'),7,9.8,.9,1],[Z.i80+m(1330),1,'bunker',A(3),7,9.8,.9],[Z.rb1+m(2500),-1,'bunker',A(1),7,9.8,.85],
    [Z.oakland+m(1150),-1,'bunker',N('QUARANTINE',['MILLIPEDE INFESTATION','KEEP WINDOWS SHUT'],'BY ORDER OF THE COUNTY HEALTH OFFICER'),9,5.06,.8],[Z.emeryville+m(1250),-1,'wall',N('UNSAFE SHORE',['SINKING GROUND','NO STOPPING ON THE MUD'],'DEPARTMENT OF TIDELANDS','#14110c','#e9b80d'),9,5.06,.9],[Z.berkeley+m(2100),1,'gate',N('POISON',['RAT BAIT LAID','DO NOT TOUCH ANYTHING'],'HARBOUR SANITATION OFFICE'),9,5.06,.85]
-  ].forEach(([i,sd,kind,art,w,h,s])=>{if(Number.isFinite(i))signPut(i,sd,kind,art,w,h,s);});}
+  ].forEach(([i,sd,kind,art,w,h,s,lamps])=>{if(Number.isFinite(i)){signPut(i,sd,kind,art,w,h,s);if(lamps)signPut.q[signPut.q.length-1].on=govLamps;}});}
 // owner 2026-12-04: every sign and billboard can be knocked over. SIGNK lists them; each is welded into a few meshes of its own (not into the scenery), and goes over backwards when the car ploughs into it,
 // or into the barrier right in front of it, at any real speed
 function signWeld(e){const g=e.g;e.ok=g.parent===scene;if(!e.ok)return;g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),by=new Map(),rm=[];
@@ -9187,6 +9211,7 @@ function signFlush(){signExtra();const q=signPut.q||[];if(!q.length){SIGNK.forEa
     g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});scene.add(g);
     /* clear any trees or tall scatter out of the plot */
     const cr=rad*.9+1;for(let cx=Math.floor((best.x-cr)/32);cx<=Math.floor((best.x+cr)/32);cx++)for(let cz=Math.floor((best.z-cr)/32);cz<=Math.floor((best.z+cr)/32);cz++)for(const[o,k,x,y,z]of scat.get(cx+","+cz)||[])if(Math.hypot(x-best.x,z-best.z)<cr&&Math.abs(y-best.y)<14){o.setMatrixAt(k,zero);o.instanceMatrix.needsUpdate=true;}
+    if(e.on)e.on(g,hw,e.h);
     signFlush.log.push({kind:e.kind,from:e.i,i,sd:e.sd,hit:+best.rank.toFixed(2),rad:+rad.toFixed(1)});
     SIGNK.push({g,w:hw*2,h:e.h,s});}
   SIGNK.forEach(e=>{if(e.ok===undefined)signWeld(e);});
