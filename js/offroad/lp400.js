@@ -1,46 +1,57 @@
 // Lamborghini Countach LP400 "Periscopio" (1974), from the owner's photos of chassis 1120168 in Giallo Fly.
-// One lofted skin: a sharp flat wedge with the bonnet running straight on into the windscreen, the pop-up headlamps shut under flat lids, slim
-// parking lamps and indicators in the nose and a black grille slot under it; a short roof with the periscope trough down its middle into the
-// letterbox rear window between two sails; scissor doors (shut lines only) with a NACA duct cut into each; a boxy airbox on each rear wing;
-// slim angular arches with no flares and no wing; a louvred engine lid and a tail of black louvres with the rectangular red and amber lamps.
+// The skin is flat panels meeting at hard creases, like the real car's beaten-aluminium-and-steel shell: a sharp flat wedge with the bonnet
+// running straight on into the windscreen, the pop-up headlamps shut under flat lids, slim parking lamps and indicators in the nose and a
+// black grille slot under it; a short roof with the periscope trough down its middle into the letterbox rear window between two sails;
+// scissor doors (shut lines only) with a NACA duct cut into each; a boxy airbox on each rear wing; slim trapezoid arches with no flares and
+// no wing; a louvred engine lid and a tail of black louvres with the rectangular red and amber lamps.
 // "Telephone dial" five-hole alloys on plain tyres. Inside, black leather, a single hooded binnacle and a three-spoke wheel.
 import * as THREE from 'three';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, inPoly, loft, rnd} from './kit.js';
 
 const TR = .31, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
 const SBC = .92, SBS = .86, ST = -.05, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
 
-const W = curve([[-2.07, .88], [-1.9, .93], [-1.4, .945], [0, .945], [1.2, .94], [1.7, .92], [1.95, .87], [2.07, .8]]),
-  YB = curve([[-2.07, .27], [-1.9, .18], [-1.6, .14], [1.4, .14], [1.8, .16], [1.98, .22], [2.07, .27]]),
-  // the waist crease, the widest line on the flank
-  YK = curve([[-2.07, .6], [-1.6, .6], [0, .56], [1.0, .53], [1.6, .45], [1.9, .38], [2.07, .32]]),
-  // the shoulder: the beltline under the side glass, falling straight to the nose and rising over the rear wings
-  YW = curve([[-2.07, .86], [-1.6, .89], [-1.1, .9], [-.8, .86], [-.5, .79], [0, .765], [.6, .735], [1.0, .69], [1.5, .58], [1.9, .46], [2.07, .38]]),
-  XW = curve([[-2.07, .82], [-1.8, .89], [0, .9], [1.7, .89], [2.07, .75]]),
-  X6 = curve([[-2.07, .76], [-1.8, .84], [-1, .85], [0, .84], [1.5, .84], [2.0, .72], [2.07, .66]]),
-  Y6 = curve([[-2.07, .875], [-1.6, .905], [-1.1, .915], [-.8, .875], [-.5, .805], [0, .78], [.6, .75], [1.0, .705], [1.5, .595], [1.9, .475], [2.07, .395]]),
-  // the edge of the bonnet, the screen pillar, the roof edge and the top of the sails
-  X7 = pieces([[SBS, .74], [1.2, .78], [1.7, .78], [2.0, .7], [2.07, .62]], [[ST, .6], [.4, .66], [SBS, .74]], [[RB, .6], [-.3, .6], [ST, .6]], [[-2.07, .72], [-1.6, .76], [-1.1, .72], [RB, .6]]),
-  Y7 = pieces([[SBS, .77], [1.2, .705], [1.6, .6], [1.9, .49], [2.07, .405]], [[ST, 1.045], [.4, .9], [SBS, .77]], [[RB, 1.035], [-.3, 1.045], [ST, 1.045]], [[-2.07, .9], [-1.6, .93], [-1.1, .97], [-.8, 1.01], [RB, 1.035]]),
-  // inside it: the bonnet crown, the screen, the roof (and the trough), the sails beside the rear window and the engine lid
-  X8 = pieces([[SBC, .3], [1.3, .3], [2.07, .2]], [[ST, .28], [SBC, .3]], [[RB, .27], [ST, .28]], [[-2.07, .5], [-1.3, .42], [RW, .32], [RB, .27]]),
-  Y8 = pieces([[SBC, .775], [1.3, .705], [1.7, .58], [2.07, .415]], [[ST, 1.065], [.4, .92], [SBC, .775]], [[RB, 1.062], [-.3, 1.068], [ST, 1.065]], [[-2.07, .895], [-1.7, .92], [-1.3, .95], [RW, 1.0], [-.75, 1.04], [RB, 1.062]]),
-  // the centre line: the trough runs from the middle of the roof down into the rear window; the engine lid sits a little below the sails
-  Y9 = pieces([[SBC, .779], [1.3, .709], [1.7, .584], [2.07, .419]], [[ST, 1.07], [.4, .924], [SBC, .779]], [[RB, 1.02], [TRO - .06, 1.025], [TRO, 1.07], [ST, 1.07]], [[-2.07, .865], [-1.7, .89], [-1.3, .905], [RW - .04, .915], [RW, .94], [RB, 1.02]]);
+// every line along the body is straight between its keys, so each panel is flat and every key is a crease
+const KEYS = new Set();
+const lin = keys => { const k = [...keys].sort((a, b) => a[0] - b[0]); k.forEach(p => KEYS.add(p[0]));
+  return z => { if (z <= k[0][0]) return k[0][1]; for (let i = 0; i < k.length - 1; i++) if (z <= k[i + 1][0]) return k[i][1] + (k[i + 1][1] - k[i][1]) * (z - k[i][0]) / (k[i + 1][0] - k[i][0]); return k[k.length - 1][1]; }; };
+const runs = (...rs) => { const f = rs.map(lin), lo = rs.map(r => Math.min(...r.map(p => p[0]))), order = f.map((_, i) => i).sort((a, b) => lo[b] - lo[a]); return z => f[order.find(i => z >= lo[i] - 1e-9) ?? order[order.length - 1]](z); };
 
-// slim, angular arches: a flat top and straight sloping sides, no flare
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < .44) { const t = d < .24 ? 0 : (d - .24) / .2; return TR - .02 + .34 * (1 - t * t * (3 - 2 * t) * .98); } } return 0; };
+const W = lin([[-2.07, .9], [-1.85, .935], [-1.5, .945], [1.4, .945], [1.85, .91], [2.07, .8]]),
+  // the underside: the nose is a thin blade whose chin sweeps back and down under it
+  YB = lin([[-2.07, .3], [-1.95, .18], [-1.75, .14], [1.6, .14], [1.9, .2], [2.07, .4]]),
+  // the waist crease, the widest line on the flank, from the tip of the nose to the tail
+  YK = lin([[-2.07, .62], [-1.6, .62], [.8, .57], [1.6, .5], [2.07, .43]]),
+  // the shoulder: falling dead straight from the screen pillar to the nose, the beltline under the side glass, kicking up over the rear wings
+  YW = lin([[-2.07, .865], [-1.55, .9], [-1.05, .92], [-.82, .87], [-.58, .79], [0, .772], [SBS, .748], [2.07, .48]]),
+  XW = lin([[-2.07, .84], [-1.8, .9], [-1, .91], [0, .89], [.9, .9], [1.6, .915], [2.07, .77]]),
+  // the edge of the bonnet, the screen pillar, the roof edge and the top of the sails
+  X7 = runs([[SBS, .74], [1.6, .79], [2.07, .66]], [[ST, .6], [SBS, .74]], [[RB, .6], [ST, .6]], [[-2.07, .74], [-1.1, .72], [RB, .6]]),
+  Y7 = runs([[SBS, .765], [2.07, .494]], [[ST, 1.045], [SBS, .765]], [[RB, 1.035], [ST, 1.045]], [[-2.07, .88], [-1.6, .915], [-1.1, .96], [RB, 1.035]]),
+  // inside it: the bonnet crown, the screen, the roof, the sails beside the rear window and the engine lid
+  X8 = runs([[SBC, .3], [1.4, .3], [2.07, .22]], [[ST, .28], [SBC, .3]], [[RB, .27], [ST, .28]], [[-2.07, .52], [-1.3, .46], [RW, .3], [RB, .27]]),
+  Y8 = runs([[SBC, .78], [2.07, .5]], [[ST, 1.065], [SBC, .78]], [[RB, 1.062], [ST, 1.065]], [[-2.07, .865], [-1.3, .91], [RW, .935], [RB, 1.062]]),
+  // the centre line: the trough runs from the middle of the roof down into the rear window; the engine lid sits a little below the sails
+  Y9 = runs([[SBC, .784], [2.07, .503]], [[ST, 1.07], [SBC, .784]], [[RB, 1.02], [TRO - .06, 1.025], [TRO, 1.07], [ST, 1.07]], [[-2.07, .85], [-1.3, .895], [RW, .92], [RB, 1.02]]);
+
+// slim trapezoid arches: a flat top and straight sloping sides down to the sill, no flare
+const AT = .22, AB = .5;
+const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c), top = TR + (c === ZF ? .29 : .31); if (d < AB) return d < AT ? top : top + (YB(z) - top) * (d - AT) / (AB - AT); } return 0; };
+
+// a straight run from a to b in n equal steps
+const seg = (id, n, a, b) => ({id, pts: Array.from({length: n + 1}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])});
+const along = (a, b, x) => { const t = (a[0] - x) / (a[0] - b[0]); return [x, a[1] + (b[1] - a[1]) * t]; };
 
 function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .02), yw = Math.max(YW(z), yc + .06), xw = Math.min(XW(z), w - .03),
-    sill = [w - .04, bo], c = [w, yc], sh = [w - .03, yw - .03], top = [xw, yw],
-    p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw + .012)],
+  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .015), yw = Math.max(YW(z), yc + .04), xw = Math.min(XW(z), w - .02),
+    sill = [w - .045, bo], c = [w, yc], sh = [xw, yw], top = [xw - .014, yw + .01], p6 = [xw - .04, yw + .014],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
-    mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SBS && z > RB, tro = z < TRO && z > RW;
-  return [arc2('low', 6, sill, [w - .012, bo + (yc - bo) * .5], c), arc2('up', 8, c, mid(c, sh, -.004), sh), arc2('sh', 5, sh, [w - .034, yw - .004], top),
-    arc2('led', 5, top, mid(top, p6, 0, .004), p6), arc2('side', 14, p6, mid(p6, p7, cab ? .03 : .008, .004), p7),
-    arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .2, Math.max(p7[1], p8[1]) + (cab ? .016 : .003)], p8),
-    arc2('roofc', 9, p8, tro ? [p8[0] * .7, p9[1]] : mid(p8, p9, 0, .003), p9)];
+    tro = z < TRO && z > RW;
+  // the roof centre: flat out to the trough's edge, then a short wall down into it
+  const q1 = tro ? [.17, p8[1]] : along(p8, p9, .17), q2 = tro ? [.13, p9[1]] : along(p8, p9, .13);
+  return [seg('low', 2, sill, c), seg('up', 3, c, sh), seg('sh', 1, sh, top), seg('led', 1, top, p6), seg('side', 10, p6, p7), seg('roofo', 8, p7, p8),
+    {id: 'roofc', pts: [...seg('', 3, p8, q1).pts, q2, ...seg('', 4, q2, p9).pts.slice(1)]}];
 }
 
 // the side glass: the door glass up to the roof edge, behind the screen pillar
@@ -49,10 +60,9 @@ const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inR
 
 function skin() {
   const zs = [NOSE, TAIL];
-  for (const b of [SBC, SBS, ST, RB, RW, TRO, TRO - .06]) zs.push(b - .001, b + .001);
+  for (const b of [...KEYS, ZF - AB, ZF - AT, ZF + AT, ZF + AB, ZR - AB, ZR - AT, ZR + AT, ZR + AB]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
-  for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .45 * Math.cos(i / 48 * PI));
-  return loft({section, yb: YB, zs, front: .008, rear: .015, wellX: .58, pick: (id, z, y, x) => {
+  return loft({section, yb: YB, zs, front: .006, rear: .01, wellX: .58, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
     if (id === 'roofc' && inRear(z, x)) return 'glass';
@@ -101,6 +111,8 @@ export function build(M, {paint = 'giallo'} = {}) {
   if (!COL[paint]) paint = 'giallo';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
+  // light breaks hard wherever two panels meet at more than a few degrees
+  for (const k of ['paint', 'glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .14);
   glass.color.set(0x2a3236); glass.opacity = .55;
   add(S.geo.paint, body); add(S.geo.cap, body); if (S.geo.lower) add(S.geo.lower, body); if (S.geo.deck) add(S.geo.deck, body); add(S.geo.under, M.dark);
   for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
