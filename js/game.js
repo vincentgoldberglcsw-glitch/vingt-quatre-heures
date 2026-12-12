@@ -2023,7 +2023,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     pboard(Z.tu1+m(450),1,[[sol,512/614]]);   // I-880, out of the Posey Tube
     // the packaging boards, in place of the candy and chemical-works boards that stood here (about 1.5 times their size), so no picture follows itself
     pboard(Z.tu1+m(1520),-1,[[swal,960/727]],11.7);   // I-880 north (was TOXIC chemical storage)
-    pboard(Z.sq+m(220),-1,[[brillo,795/800]],13.5);   // past San Quentin (was Pacific Polymers)
+    pboard(Z.emeryville+m(420),-1,[[brillo,795/800]],13.5);   // owner 2026-12-12: moved from just past San Quentin to Emeryville
     pboard(Z.sq+m(600),-1,[[swal,960/727]],11.7);   // (was Baychem chlorine works)
     // owner 2026-12-12: the Pathfinder billboard before the Richmond bridge is gone
     pboard(Z.i80+m(220),-1,[[brillo,795/800]],20);   // I-80 south, off the Richmond bridge (was Good & Plenty)
