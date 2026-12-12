@@ -128,7 +128,7 @@ function buildRoute(X80=-600){
   f.S(580,40).M('tu1')
    .S(260).L(12,500).M('i880').S(78.2,60).R(16,700).L(32,700).R(16,700).L(16,700).R(32,700).L(16,700).S(78.2,60).M('detour').S(380,60).L(78,420).M('toll').S(520,52).M('b0').S(2640,70).M('b1')
    .S(1451-SFCUT,35).M('downtown').R(90,100).M('hyde').S(655,30).M('marina').L(90,MR).S(101.866+SFCUT,34).L(35,220).R(125,195.0634).M('gg0').S(1560,60).M('gg1')
-   .S(260).R(25,500).M('woods').S(50).L(42,110).R(84,110).L(42,110).S(61).R(42,110).L(84,110).R(42,110).R(30,400).S(600,50).M('sq').R(35,300).S(700,50).M('rb0').S(1881,70).M('rb1')
+   .S(260).R(25,500).M('woods').S(50).L(16,267).R(32,267).L(16,267).S(61).R(16,267).L(32,267).R(16,267).R(30,400).S(600,50).M('sq').R(35,300).S(700,50).M('rb0').S(1881,70).M('rb1')
    .S(649,40).M('richmond').L(25,260).S(400,40).M('shane').S(300,40).R(25,260);
   f.S(X80-700-f.x,50).M('refinery').R(90,700).M('i80');   // a wide, gentle sweep onto I-80, banked for speed
   // the way home, driven backwards from the house so the two ends can be made to meet: east on San Antonio, north on Grand, west on Buena Vista, north through the Webster Tube, then up to the I-80 line
@@ -265,7 +265,7 @@ if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SE
   bankOn(z.rb1+m(80),z.richmond+m(60),.16);bankOn(z.rb0-m(1000),z.rb0-m(60),.16);bankOn(z.sq+m(40),z.rb0+m(20),.1);   // past San Quentin: a gentle banked curve through the badlands
   bankOn(z.richmond+m(40),z.shane,.08);   // Richmond's sloping bend
   bankOn(z.wind-m(40),z.wilma+m(40),.26);   // the winding road from Central to Wilma Chan Way: every bend steeply banked
-  bankOn(z.sq-m(1500),z.sq-m(850),.16);   // owner 2026-12-12: the winding climb out of Marin, banked
+  bankOn(z.woods,z.sq-m(830),.16);   // owner 2026-12-12: the long easy bends through the redwoods, banked
   bankOn(z.sq-m(830),z.sq-m(590),.22);   // the bend out of the redwoods into the prison field, for 150 mph
   bankOn(z.tu0-m(200),z.tu0-m(10),.2);   // into the Posey Tube
   bankOn(z.tu1+m(200),z.tu1+m(430),.2);   // out of the tube the road banks steeply into the bend up onto I-880
@@ -9035,7 +9035,7 @@ function sfBldTick(rdt){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
     for(const side of[1,-1])for(let i=Z.b1+m_(70);i<Z.downtown-m_(25);i+=m_(side>0?Q(23,31):Q(26,35))){if(side>0&&SFX.some(c=>Math.abs(i-c)<m_(16)))continue;if((side>0?[400,470]:[340,560,590,620,731]).some(d=>Math.abs(i-Z.b1-m_(d))<m_(side<0&&d>=560&&d<=590?30:16)))continue;
       tower(i,side,Q(13,19),Q(12,16),Q(26,58),15.5+Q(0,4),1);}
     for(let i=Z.b1+m_(90);i<Z.downtown-m_(20);i+=m_(Q(26,36))){if([400,470].some(d=>Math.abs(i-Z.b1-m_(d))<m_(22)))continue;tower(i,1,Q(14,24),Q(12,16),Q(16,44),Q(36,52),1);}}   // a second row behind on the left, so there is no empty ground
-  sfDustTick(rdt);
+  sfDustTick(rdt);marinRayTick(rdt);
   const pe=ents.find(e=>e.player);if(!pe)return;
   if(CQ.st===0){for(const o of SFB.l)if(o.st){o.st=0;o.g.rotation.x=o.g.rotation.z=0;o.g.scale.y=1;o.g.position.y=o.y0;}return;}   // put back up for the next pass
   for(const o of SFB.r)o.o.visible=Math.abs(o.i*SEG-pe.s)<700;
@@ -9049,6 +9049,16 @@ function sfBldTick(rdt){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
         puff(o.g.localToWorld(V.set(R(-10,10),1,-o.d*R(0,1.2))),R(-6,6),R(2,6),R(-6,0),R(6,10),R(16,26),R(2.5,4),.65,0xa8a094);NOGY=0;}}   // dust pouring off it and rolling out at the base
     else{o.st=2;o.snd=0;}}}
 /* owner 2026-12-12: once the towers start coming down the sky goes dark with dust and smoke, and shafts of sun break through and light up the dust */
+// owner 2026-12-12: in the Marin redwoods the light streams in between the trunks at times
+const MRY={l:null,k:0,t:0};
+function marinRayTick(rdt){if(!DRIVE||!Z.sq)return;const D=MRY,pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),i=PL.idx,a=Z.gg1+m_(350),b=Z.sq-m_(820);
+  const want=G.state==='race'&&!PL.crash?sst(i,a-m_(100),a+m_(80))*(1-sst(i,b-m_(120),b)):0;D.k+=(want-D.k)*Math.min(1,rdt*1.5);if(D.k<.01){if(D.l)for(const o of D.l)o.m.visible=false;return;}
+  if(!D.l){const beam=canvas(128,512,g=>{const h=g.createLinearGradient(0,0,128,0);h.addColorStop(0,'rgba(255,255,255,0)');h.addColorStop(.3,'rgba(255,255,255,.5)');h.addColorStop(.5,'rgba(255,255,255,1)');h.addColorStop(.62,'rgba(255,255,255,.35)');h.addColorStop(.76,'rgba(255,255,255,.7)');h.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=h;g.fillRect(0,0,128,512);
+      g.globalCompositeOperation='destination-in';const v=g.createLinearGradient(0,0,0,512);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(.25,'rgba(0,0,0,1)');v.addColorStop(.7,'rgba(0,0,0,.65)');v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(0,0,128,512);});
+    const pg=new THREE.PlaneGeometry(1,1);D.l=[];for(let k=0;k<16;k++){const m=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:beam,color:0xffdc96,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,opacity:0}));m.rotation.order='YXZ';m.renderOrder=7;m.frustumCulled=false;scene.add(m);D.l.push({m,s:pe.s+25+k*24+R(-8,8),lat:(k%2?1:-1)*R(5,24),w:R(2.5,9),h:R(34,60),ph:R(0,6),f:R(.25,.6)});}}
+  D.t+=rdt;for(const o of D.l){let ds=wdiff(o.s-pe.s);if(ds<6||ds>420){o.s=pe.s+R(320,400);o.lat=(o.lat>0?1:-1)*R(5,24);ds=wdiff(o.s-pe.s);}
+    at(wrapS(o.s),o.lat,0,o.m.position);o.m.position.y+=o.h*.42;o.m.rotation.set(0,Math.atan2(camera.position.x-o.m.position.x,camera.position.z-o.m.position.z),.38);o.m.scale.set(o.w,o.h,1);
+    o.m.material.opacity=D.k*.55*sst(Math.sin(D.t*o.f+o.ph),-.3,.8)*sst(ds,8,40)*(1-sst(ds,300,400));o.m.visible=true;}}
 function sfDustTick(rdt){const D=SFQ,pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),i=PL.idx;
   if(CQ.st===0){D.t=0;}else D.t+=rdt;const inCity=i>Z.b1-m_(60)&&i<Z.marina+m_(200),want=CQ.st===0||!inCity?0:sst(D.t,1,7)*(1-sst(D.t,45,70));D.k+=(want-D.k)*Math.min(1,rdt*1.5);
   if(D.k<.01){if(D.cl)for(const o of[...D.cl,...D.ry])o.m.visible=false;return;}
@@ -9812,7 +9822,7 @@ function fqCrumbleTick(rdt){if(!FQ.cm)return;for(const c of FQ.cm){if(c.t<=0)con
     if(c.d>c.p.h*.7){c.d+=c.vd*rdt;c.rx+=c.w*.5*rdt;c.y=.1;}else{c.vy-=12*rdt;c.y+=c.vy*rdt;c.d=Math.max(0,c.d+c.vd*.4*rdt);c.rx+=c.w*rdt;}   // tipping and sliding over the lip, then falling
     at(F.s+c.p.c+c.side*c.d,c.p.lat+c.dl,c.y,c.o.position);c.o.rotation.set(-c.side*c.rx,yaw(wrapI(Math.floor(F.s/SEG))),c.dl*.4,"YXZ");if(c.t<=0||c.y<-4){c.t=0;c.o.visible=false;}}}
 // each step of the split: a jolt, a deep rumble, a burst of dust and chunks of road thrown up
-function fqStep(q,F){G.shake=q.nm==='MARIN'?.45:1;const hole=q.nm==='I-80';sfxCrunch(1);if(AC){const t=AC.currentTime;tone('sine',32,t,1.6,.9,master,{to:24,a:.04,h:.4});hit(t,1.3,1.1,90,'lowpass',master);}
+function fqStep(q,F){G.shake=q.nm==='MARIN'?.22:1;const hole=q.nm==='I-80';sfxCrunch(1);if(AC){const t=AC.currentTime;tone('sine',32,t,1.6,.9,master,{to:24,a:.04,h:.4});hit(t,1.3,1.1,90,'lowpass',master);}
   fqCrumble(F,7);NOGY=1;for(let k=0;k<16;k++){const p=F.pts[Math.random()*F.pts.length|0];puff(at(F.s+p.c,p.lat,.3,V),R(-3,3),R(3,8),R(-3,3),1.2,R(4,8),R(1.6,3.2),.65,0x9a9080);}NOGY=0;
   if(!hole)for(let k=0;k<4;k++){const p=F.pts[Math.random()*F.pts.length*.8|0];fqDeb(q,F.s+p.c+R(-1.5,1.5),p.lat,R(.3,.9),0,R(.2,.4),R(5,11));}}
 // The Golden Gate, once a drive: a rolling earthquake runs along the bridge. The bridge itself is baked into the static scenery, so the travelling wave is
@@ -10013,10 +10023,10 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
     if(q.nm==='I-880'&&!PL.crash&&pe.v>3)for(const d of q.deb){if(!d.done||(d.kc=(d.kc||0)-rdt)>0)continue;const p=d.m.position,dx=p.x-PL.x,dz=p.z-PL.z;if(dx*dx+dz*dz>(d.sz+1.7)**2)continue;   // owner 2026-12-11: drive through the rubble: it only slows the car (no crash), kicked up in a big cloud of dust
       d.kc=.8;d.done=false;d.vy=R(3,6);d.vx=PL.vx*R(.4,.7)+R(-3,3);d.vz=PL.vz*R(.4,.7)+R(-3,3);d.w=R(-8,8);PL.vx*=.9;PL.vz*=.9;PL.bump=Math.max(PL.bump||0,.15);sfxScrape(.5);sfxThump(.4);
       NOGY=1;for(let k2=0;k2<16;k2++){const a=R(0,6.283),sp=R(2,7);puff(V.set(p.x+R(-1.5,1.5),p.y+R(0,.8),p.z+R(-1.5,1.5)),Math.cos(a)*sp+PL.vx*.3,R(1,5),Math.sin(a)*sp+PL.vz*.3,R(1.2,2.6),R(6,12),R(1.6,3.2),.65,k2%3?0xb09c7c:0x8a7a62);}NOGY=0;}
-    if(t<8)G.shake=Math.max(G.shake,(q.nm==='MARIN'?.3:1)*(.06+.72*sst(t,0,5)));G.qd=Math.max(G.qd||0,.45*sst(t,1,4.5));   // the shaking grows and the sky goes dark
+    if(t<8)G.shake=Math.max(G.shake,(q.nm==='MARIN'?.13:1)*(.06+.72*sst(t,0,5)));G.qd=Math.max(G.qd||0,(q.nm==='MARIN'?.1:.45)*sst(t,1,4.5));   // the shaking grows and the sky goes dark
     if(t>2.4&&t<5.6){q.n-=rdt;if(q.n<=0){q.n=.24;const u=(t-2.4)/3.2;fqCrack(q,lerp(pe.s+40,q.fs+20,u)+R(-14,14),R(-w,w));}}   // cracks run across the road ahead, out towards where it will split
     if(t>3.9&&t<5.4){q.m=(q.m||0)-rdt;if(q.m<=0){q.m=.14;const u=(t-3.9)/1.5,wf=RW+XW[wrapI(Math.floor(q.fs/SEG))];fqCrack(q,q.fs+R(-3,3),lerp(-q.sd*(wf+.5),q.sd*wf*.5,u)+R(-1,1));if(Math.random()<.4){NOGY=1;puff(at(q.fs,lerp(-q.sd*wf,q.sd*wf*.5,u),.2,V),R(-1,1),R(.5,2),R(-1,1),1,R(2,4),R(1,2),.4,0x9a9080);NOGY=0;}}}   // then a line of cracks races across the lanes where it will open, puffing dust
-    if(t>=5.4&&!q.F){sfxQuake();sfxCrunch(1);G.shake=1;
+    if(t>=5.4&&!q.F){sfxQuake();sfxCrunch(1);G.shake=q.nm==='MARIN'?.35:1;
       if(q.nm==='I-80'){q.Fs=[];let s=q.fs,sd=q.sd;for(let n=0;n<4;n++){const F=fqFissure(q,s,sd,1);F.t0+=n*.45;q.Fs.push(F);q.fe=s;s+=R(60,90);sd=-sd;}q.F=q.Fs[0];say('THE ROAD IS OPENING UP !','HOLES AHEAD - STEER ROUND THEM',4);}   // I-80: no boulders - the road opens into a string of holes, each across most of the lanes, on alternate sides
       else{q.F=fqFissure(q,q.fs,q.sd);q.Fs=[q.F];say('THE ROAD IS SPLITTING !','KEEP TO THE '+(q.sd>0?'LEFT':'RIGHT')+' LANE',4);}}
     for(const F of q.Fs||[]){const u=t-F.t0;F.kL=sst(u,0,1.4);{let kw=0;for(let n=0;n<4;n++)kw+=.25*sst(u,.15+n*1.1,.4+n*1.1);F.kW=kw;const ns=Math.min(4,Math.floor((u-.15)/1.1)+1);if(ns>(F.stp||0)){F.stp=ns;fqStep(q,F);}}   /* it opens in four violent steps */F.wid+=((q.af?1.25:1)-F.wid)*Math.min(1,rdt*1.5);fqShape(F);
@@ -10029,8 +10039,8 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
           if(q.nm==='MARIN'){PL.air=1;PL.vy=Math.max(PL.vy||0,10);PL.vx*=.92;PL.vz*=.92;G.shake=1;sfxCrunch(1);say('BOING !','OVER THE CRACK',1.5);}else if(q.nm==='I-880'){PL.vx*=.7;PL.vz*=.7;PL.bump=Math.max(PL.bump||0,.4);sfxThump(.8);sfxScrape(1);NOGY=1;for(let k=0;k<46;k++){const a=R(0,6.283),sp=R(2,9);puff(V.set(PL.x+R(-3,3),P[PL.idx].y+R(.2,1.2),PL.z+R(-3,3)),Math.cos(a)*sp+PL.vx*.35,R(1,6),Math.sin(a)*sp+PL.vz*.35,R(1.4,3),R(7,15),R(1.8,3.6),.7,k%3?0xb09c7c:0x8a7a62);}NOGY=0;for(let k=0;k<7;k++)fqDeb(q,F.s+R(-3,3),pe.lat+R(-2,2),R(.5,1.5),0,R(.18,.3),R(3,7));}   /* owner 2026-12-04: on I-880 it is loose rubble: it only slows you, in a burst of dust */
           else if(v>26)crashPlayer(v*.4,false);else{PL.vx*=.45;PL.vz*=.45;sfxScrape(1);}}   // over the fissure: a hard jolt, and at speed a crash
         F.prev=ds;}else F.prev=null;}
-    if(t>12.5&&!q.af){q.af=1;sfxQuake();G.shake=Math.max(G.shake,.75);say('AFTERSHOCK !','',2);for(let k=0;k<2;k++)fqCrack(q,q.fs+R(-40,40),R(-w,w));}
-    if(q.af&&t<14.5)G.shake=Math.max(G.shake,.4*(1-(t-12.5)/2));
+    if(t>12.5&&!q.af){q.af=1;sfxQuake();G.shake=Math.max(G.shake,q.nm==='MARIN'?.22:.75);say('AFTERSHOCK !','',2);for(let k=0;k<2;k++)fqCrack(q,q.fs+R(-40,40),R(-w,w));}
+    if(q.af&&t<14.5)G.shake=Math.max(G.shake,(q.nm==='MARIN'?.12:.4)*(1-(t-12.5)/2));
     const past=wdiff(pe.s-(q.fe||q.fs));if(!PL.crash&&t>14.5&&(past>220||past<-1500)){fqClear(q);q.st=2;}}}   // gone once you are well past it
 // hole: the road has opened under the car (the earthquake), {room: metres of gap left ahead}. The car then drops straight through, keeping only as much speed as keeps it inside the gap, instead of being thrown out over the side rail
 function startDive(sd,vn,bi,hole){ohNo();{const e=ents.find(e=>e.player);if(e)e.v=0;}const n=Nn[bi],out=hole?vn:Math.max(vn,9),fs=Math.hypot(PL.vx,PL.vz)||1,kf=hole?Math.min(.75,Math.max(1,hole.room)/2.4/fs):.75;
