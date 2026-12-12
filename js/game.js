@@ -4941,10 +4941,10 @@ function sim(dt){const pe=ents.find(e=>e.player);
   else if(PL.crash){const w=hero.wreck,still=!w||(Math.hypot(w.vx,w.vz)<1&&w.y<=0&&!w.wr);tubeFire(dt);const tb=PL.crash.tf>2.3;
     if(tb||(PL.crash.hole?PL.crash.t>5.2:DRIVE?PL.crash.t>4:w&&w.pin?(PL.crash.t>10&&w.burn&&w.t-w.fireAt>5)||PL.crash.t>28:PL.crash.t>12)||(DRIVE&&!PL.crash.hole&&PL.crash.t>2.5&&still)){const wi=w?w.idx:PL.idx;   // Bay drive: back on the road at the spot where it crashed
       let i=PL.idx=wrapI(tb?Z.tu1+30:DRIVE?Math.floor(PL.crash.s/SEG)+Math.round(4/SEG):wi+35);if(w)endWreck(w);if(TUF.st){TUF.on=0;for(const o of TUF.st)o.visible=false;}
-      if(DRIVE)i=backOnRoad(pe,i,PL.crash.s);else{pe.s=i*SEG;pe.lat=0;PL.x=P[i].x;PL.z=P[i].z;PL.h=G.camH=yaw(i);}PL.vx=PL.vz=0;PL.steer=0;PL.crash=null;sndRestore();PL.safe=3;resetVehicle(VS,hero.M.dyn,0);clearCrack();fqAfterReset();
+      if(DRIVE)i=backOnRoad(pe,i,PL.crash.s);else{pe.dist+=wdiff(i*SEG-pe.s);pe.s=i*SEG;pe.lat=0;PL.x=P[i].x;PL.z=P[i].z;PL.h=G.camH=yaw(i);}PL.vx=PL.vz=0;PL.steer=0;PL.crash=null;sndRestore();PL.safe=3;resetVehicle(VS,hero.M.dyn,0);clearCrack();fqAfterReset();
       hero.position.set(PL.x,H[i],PL.z);hero.rotation.set(0,PL.h,0);GY=PL.gy=PL.cy=H[i];PL.air=0;PL.vy=0;say(DRIVE?'BACK ON THE ROAD':'BACK IN THE RACE','',1.5);}}
   if(G.state==='race'){G.doomT-=dt;if(G.doomT<=0){G.doomT=R(38,70);const c=ents.filter(e=>!e.player&&e.out<=0&&!e.doom&&wdiff(e.s-pe.s)>45&&wdiff(e.s-pe.s)<230&&e.v>35);if(c.length){const e=c[Math.random()*c.length|0];e.doom=Math.random()<.5?-1:1;}else G.doomT=6;}
-    if(!DRIVE&&pe.dist>=LAPS*LEN){G.state='finish';G.finT=0;G.slow=.3;G.slowT=3.2;first=true;sfxCheer();say('DRAPEAU À DAMIER','P'+(standings().indexOf(pe)+1)+' · '+LAPS+' LAPS',4);announce("Le drapeau à damier ! Les vingt-quatre heures sont terminées !");}}
+    if(!DRIVE&&pe.dist>=LAPS*LEN+3.8){G.state='finish';   /* owner 2026-12-12: the race ends as you pass the flag waver (he stands just past the line) */G.finT=0;G.slow=.3;G.slowT=3.2;first=true;sfxCheer();say('DRAPEAU À DAMIER','P'+(standings().indexOf(pe)+1)+' · '+LAPS+' LAPS',4);announce("Le drapeau à damier ! Les vingt-quatre heures sont terminées !");}}
   driveHome(pe);cafeTick(dt,pe);gasTick(dt,pe);if(G.state==='finish'&&DRIVE){VS.u*=Math.exp(-1.6*dt);VS.v*=Math.exp(-3*dt);}   // home: the car rolls to a stop at the kerb
   if(G.state==='finish'){if(Math.abs(pe.v)<.5&&!(PL.auto&&!PL.auto.fin))G.stopT+=dt;if(G.stopT>(DRIVE?9:.6)&&$('res').style.display!=='block')showResults();}
 }
