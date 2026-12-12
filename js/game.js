@@ -1147,7 +1147,7 @@ await BOOT.step('ROADSIDE',.20);
 // A quiet island town street, the tube under the estuary with its portal buildings, a freeway past the port, then a long suspension bridge.
 // The whole route is level: the bay is simply 45 m below the road, so the bridge is high without the engine needing hills.
 const MILL=[],CRN=[],REFS=[],AIR={g:null,st:0,t:0,cd:6};let tunLampB=null;const TFL={cd:1,t:9,T:0,kind:0};
-const SFX=[],cityMats=[],OBST=TOWNT.map(([x,z,ti])=>({x,z,r:1.2,ti,x0:x,brk:treeKnock})),CROWS=[],FLARES=[];let tunL=null,SHIP=null,manatee=null,pelicans=null,exotics=null,SWOOP=null,EYES=null,SEAM=null,SEAW=null;const BURN=[],OILX=[],OILB={t:6,q:[]},TOX={l:[],dr:[],dg:null,slime:0,hit:0,mm:null,car:null},SQX={},MOSQ={g:null,on:0,t:0,armed:1,lift:null},BTL={g:null,on:0,t:0,wat:-44.6,rs:0,armed:{bb:1,gg:1,rb:1},br:{},bsA:0,bsT:0,wv:0,wt:0},TNK={on:0,t:0,armed:1,wat:-44.6}; let BAYV=null;const BAYB={b:[],c:[],cd:2},cGLD=[new THREE.Color(0xf4a44e),new THREE.Color(0x4e5a8e),new THREE.Color(0xd99a62),new THREE.Color(0xffb062)];  /* TOX: leaking toxic barrels and their ooze; SQX: the San Quentin yard fence, its hole, the watchtower searchlight */   // BURN: fires that always burn (ruins, wrecks, the refinery flare)
+const SFX=[],CITYL=[],cityMats=[],OBST=TOWNT.map(([x,z,ti])=>({x,z,r:1.2,ti,x0:x,brk:treeKnock})),CROWS=[],FLARES=[];let tunL=null,SHIP=null,manatee=null,pelicans=null,exotics=null,SWOOP=null,EYES=null,SEAM=null,SEAW=null;const BURN=[],OILX=[],OILB={t:6,q:[]},TOX={l:[],dr:[],dg:null,slime:0,hit:0,mm:null,car:null},SQX={},MOSQ={g:null,on:0,t:0,armed:1,lift:null},BTL={g:null,on:0,t:0,wat:-44.6,rs:0,armed:{bb:1,gg:1,rb:1},br:{},bsA:0,bsT:0,wv:0,wt:0},TNK={on:0,t:0,armed:1,wat:-44.6}; let BAYV=null;const BAYB={b:[],c:[],cd:2},cGLD=[new THREE.Color(0xf4a44e),new THREE.Color(0x4e5a8e),new THREE.Color(0xd99a62),new THREE.Color(0xffb062)];  /* TOX: leaking toxic barrels and their ooze; SQX: the San Quentin yard fence, its hole, the watchtower searchlight */   // BURN: fires that always burn (ruins, wrecks, the refinery flare)
 if(!DRIVE){ // roadside advertising boards, as on the old circuit: cigarettes, wine and bread, by turns
   const ad=(kind,name,sub)=>canvas(1024,460,(g,w,h)=>{const bg={cig:'#1d4f8a',wine:'#efe6cc',bread:'#f0c23a'}[kind],ink={cig:'#f4f1e8',wine:'#7a1626',bread:'#3a2412'}[kind];g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle=ink;g.lineWidth=10;g.strokeRect(14,14,w-28,h-28);
     if(kind==='cig'){g.save();g.translate(190,250);g.rotate(-.1);g.fillStyle='#f4f1e8';g.fillRect(-90,-110,180,250);g.fillStyle='#c8302a';g.fillRect(-90,-30,180,90);g.fillStyle='#f4f1e8';g.beginPath();g.ellipse(0,15,62,30,0,0,7);g.fill();g.fillStyle='#c8302a';g.font='900 30px Georgia';g.textAlign='center';g.fillText('M',0,26);
@@ -2307,6 +2307,19 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
     const a=wt(false,cs,dens),e=wt(true,cs,dens);for(const t of[a,e]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,ry);}cityMats.push(std({map:a,emissiveMap:e,emissive:0xffd9a0,emissiveIntensity:0,color:tint,roughness:.7}));if(cls!==undefined)VAR[cls].push(cityMats.length-1);});
   const crown=[0x8a5cff,0x2ad4c8,0x3a8cff,0xff4c9a,0xfff0c8,0x58e06a].map(c=>{const mm=std({color:0x202226,emissive:c,emissiveIntensity:0,roughness:.5});cityMats.push(mm);return mm;}),beacon=new THREE.MeshBasicMaterial({color:0xff2a1a}),capM=std({color:0x3a3c40,roughness:.6});
   // a cluster of towers, tallest in the middle, standing on the ground (or the hill) wherever it is clear of the road
+  // owner 2026-12-12 (night photos of Oakland): East Bay towers have many small windows at a true size, some floors lit right across, blue, red and cream crowns
+  const EB=(()=>{let q_=4242;const q=()=>(q_=(q_*16807)%2147483647)/2147483647;
+    const tex=(st,lit)=>canvas(256,512,(g,w,h)=>{g.fillStyle=lit?'#000':'#b9b6ae';g.fillRect(0,0,w,h);let p_=900+st*77;const p=()=>(p_=(p_*16807)%2147483647)/2147483647;
+      for(let y=3;y<h-8;y+=20){const row=p(),full=st===1?row<.2:row<.05,dark=!full&&p()<(st===3?.08:.22);
+        for(let x=3;x<w-8;x+=16){const on=full||!dark&&p()<[.2,.1,.24,.4][st],ww=st===2?5:10,hh=st===2?17:st===1?9:11,c=st===1||st===2?['#dfeeff','#bcd8ff','#fff6e0'][p()*3|0]:['#ffc46a','#ffd794','#ffe9c0','#ff9d45','#eaf2ff'][p()*5|0],a=.45+p()*.55;
+          g.fillStyle=lit?(on?c:'#000'):'#4a5763';g.globalAlpha=lit&&on?a:1;g.fillRect(x,y,ww,hh);g.globalAlpha=1;}}});
+    const mats=[[0,0xb8aa98],[1,0x8a939c],[2,0x6c7f90],[3,0xa88a78],[0,0x8c8a86],[1,0xc8c2b4]].map(([st,c])=>{const m=std({map:tex(st,false),emissiveMap:tex(st,true),emissive:0xffffff,emissiveIntensity:0,color:c,roughness:.7});cityMats.push(m);return m;});
+    const crowns=[0x2a62ff,0xff2a30,0xffd9a0,0xbfe2ff].map(c=>{const m=std({color:0x2a2c30,emissive:c,emissiveIntensity:0,roughness:.5});cityMats.push(m);return m;});
+    let n=0;const face=o=>{const P_=o.geometry.parameters;if(!P_||!P_.depth)return;const g=new THREE.BoxGeometry(P_.width,P_.height,P_.depth),uv=g.attributes.uv,ox=(q()*16|0)/16,oy=(q()*25|0)/25;
+      for(let v=0;v<24;v++){const fc=v/4|0;if(fc===2||fc===3)uv.setXY(v,0,0);else uv.setXY(v,uv.getX(v)*(fc<2?P_.depth:P_.width)/40+ox,uv.getY(v)*P_.height/80+oy);}
+      o.geometry=g;o.material=mats[n++%mats.length];};
+    for(const m of mats)for(const t of[m.map,m.emissiveMap])t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    return{q,face,crowns,from:n0=>{for(const o of scene.children.slice(n0))if(o.isMesh&&cityMats.includes(o.material)&&o.geometry.type==='BoxGeometry')face(o);}};})();
   const skyline=(cx,cz,rx,rz,n,hMax,clear=26)=>{for(let k=0;k<n;k++){const x=cx+rr(-rx,rx),z=cz+rr(-rz,rz);if(!farFromRoad(x,z,clear))continue;if(DRIVE){let fld=false;for(let j=Z.marina+Math.round(40/SEG);j<Z.gg0-Math.round(330/SEG);j+=3){const dx=x-P[j].x,dz=z-P[j].z,al=dx*T[j].x+dz*T[j].z,la=dx*Nn[j].x+dz*Nn[j].z;if(Math.abs(al)<30&&la>0&&la<135){fld=true;break;}}if(fld)continue;}   /* nothing built in the Marina cow field */if(SFX.some(c=>{const dx=x-P[c].x,dz=z-P[c].z,al=dx*T[c].x+dz*T[c].z,la=dx*Nn[c].x+dz*Nn[c].z;return Math.abs(al)<26&&la>0&&la<260;}))continue;   /* keep the San Francisco cross streets open */const pk=Math.exp(-((x-cx)**2/(rx*rx*.35)+(z-cz)**2/(rz*rz*.35))),c=pk>.55?2:pk>.2?1:(rnd()*2|0),cm=cityMats[pick(VAR[c])],gy=groundAt(x,z),h=[rr(18,40),rr(45,90),rr(100,hMax)][c]*(.6+.6*pk),w=rr(16,34),d=rr(16,34);
     B(w,h,d,cm,x,gy+h/2,z);if(h>70){const th=h*rr(.1,.2);B(w*.66,th,d*.66,cm,x,gy+h+th/2,z);B(w*.7,1.2,d*.7,capM,x,gy+h+th+.6,z);if(rnd()<.5)B(w*.6,3.2,d*.6,pick(crown),x,gy+h+th+2.8,z);
       if(rnd()<.4){const an=new THREE.Mesh(cyl(.25,.5,26,5),capM);an.position.set(x,gy+h+th+13,z);scene.add(an);const bc=new THREE.Mesh(new THREE.SphereGeometry(1,6,5),beacon);bc.position.set(x,gy+h+th+26.5,z);scene.add(bc);}}}};
@@ -2418,13 +2431,13 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
       const sg=new THREE.Mesh(new THREE.PlaneGeometry(40,6),std({map:sign(1024,160,'COLISEUM','#1a3a24','#f2c230','900 110px Arial'),roughness:.8}));sg.position.set(0,20,80.3);g.add(sg);
       g.scale.set(1,1,1.3);g.position.copy(V);g.rotation.y=yaw(i)+Math.PI/2;g.traverse(o=>{o.castShadow=true;});scene.add(g);}
     // downtown Oakland, seen across the flats from both freeways
-    skyline(500,-3300,420,500,90,150);
+    {const n0=scene.children.length;skyline(500,-3300,420,500,90,150);if(DRIVE)EB.from(n0);}
     // owner 2026-12-12: from Oakland on, the buildings crowd up to the freeway on the left (their own random numbers, so the rest of the scenery stays put)
     if(DRIVE&&Z.oakland){let q_=771;const rn=(a,b)=>a+((q_=(q_*16807)%2147483647)/2147483647)*(b-a),m=x=>Math.round(x/SEG),brd=Z.oakland+m(1500);
       for(let i=Z.oakland-m(250),k=0;i<Z.wt1-m(120);k++){const len=rn(13,24),mid=i+m(len/2);
         for(let row=0;row<2;row++){const w=rn(12,19),h=rn(10,22)+(k%5===2?16:0)+row*rn(6,20),near=Math.abs(mid-brd)<m(55)?26:0,lat=(wallAt[mid]||RW+XW[mid]+2)+4+near+row*24+w/2,V_=off(mid,lat,0,new THREE.Vector3()),r=Math.hypot(w,len)/2+RW+2;
           if(nearIdx(V_.x,V_.z,r,j=>Math.abs(j-mid)>m(70)&&(P[j].x-V_.x)**2+(P[j].z-V_.z)**2<r*r?false:undefined)===false)continue;
-          const y0=Math.min(groundAt(V_.x,V_.z),P[mid].y)-1,y1=P[mid].y+h,ry=yaw(mid),vs=VAR[(k+row)%3],o=B(w,y1-y0,len,cityMats[vs[k%vs.length]],V_.x,(y0+y1)/2,V_.z,ry);o.castShadow=row===0;B(w+.5,.7,len+.5,capM,V_.x,y1+.35,V_.z,ry);
+          const y0=Math.min(groundAt(V_.x,V_.z),P[mid].y)-1,y1=P[mid].y+h,ry=yaw(mid),vs=VAR[(k+row)%3],o=B(w,y1-y0,len,cityMats[vs[k%vs.length]],V_.x,(y0+y1)/2,V_.z,ry);o.castShadow=row===0;EB.face(o);B(w+.5,.7,len+.5,capM,V_.x,y1+.35,V_.z,ry);
           if(k%3===1)B(w*.3,2.4,len*.3,capM,V_.x,y1+1.9,V_.z,ry);}
         i+=m(len+rn(1.5,5));}}}
   { // overhead signs on the freeways
@@ -3042,7 +3055,18 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
     for(let k=0;k<4;k++){const f=new THREE.Mesh(new THREE.CircleGeometry(3.6,24),new THREE.MeshBasicMaterial({map:clockT}));const a=k*Math.PI/2;f.position.set(cx+Math.sin(a)*7.05,87,cz+Math.cos(a)*7.05);f.rotation.y=a;scene.add(f);}
     {const st=new THREE.Mesh(new THREE.CylinderGeometry(110,90,24,32,1,true),std({color:0x9a968c,roughness:.9,side:D2}));st.position.set(cx+520,40,cz-80);st.scale.z=.7;scene.add(st);const fld=new THREE.Mesh(new THREE.CircleGeometry(88,32).rotateX(-Math.PI/2),std({color:0x4f7a3a,roughness:1}));fld.scale.z=.7;fld.position.set(cx+520,29,cz-80);scene.add(fld);
       const bk=new THREE.Mesh(new THREE.SphereGeometry(1,20,10),hm);bk.scale.set(160,40,140);bk.position.set(cx+520,-12,cz-80);scene.add(bk);}
-    skyline(-1350,P[Z.emeryville].z,200,240,40,110,30);skyline(-200,P[Z.emeryville].z-200,260,300,40,80,30);
+    {const n0=scene.children.length;skyline(-1350,P[Z.emeryville].z,200,240,40,110,30);skyline(-200,P[Z.emeryville].z-200,260,300,40,80,30);if(DRIVE)EB.from(n0);}
+    if(DRIVE&&Z.oakland){const rn=(a,b)=>a+EB.q()*(b-a),m=x=>Math.round(x/SEG),V_=new THREE.Vector3(),land=(x,z)=>Terrain.landAt(x,z)>.2,base=(x,z)=>Math.max(groundAt(x,z),Terrain.heightAt(x,z));
+      // downtown Oakland either side of the freeway: mostly low blocks, a cluster of towers with lit crowns
+      for(let k=0,made=0;k<900&&made<150;k++){const i=wrapI(Z.oakland+(rn(-m(900),m(700))|0)),sd=EB.q()<.5?-1:1,tall=EB.q()<.22,w=rn(14,30),dp=rn(14,30);off(i,sd*rn(tall?150:75,480),0,V_);
+        if(!farFromRoad(V_.x,V_.z,Math.hypot(w,dp)/2+24)||!land(V_.x,V_.z))continue;made++;const y0=base(V_.x,V_.z)-2,h=tall?rn(55,125):rn(10,34),o=B(w,h,dp,cityMats[0],V_.x,y0+h/2,V_.z,yaw(i));EB.face(o);o.castShadow=false;
+        if(tall){const c=EB.crowns[made%4];if(made%3===0){const t=B(w*.66,h*.14,dp*.66,cityMats[0],V_.x,y0+h*1.07,V_.z,yaw(i));EB.face(t);B(w*.7,2.6,dp*.7,c,V_.x,y0+h*1.14+1.3,V_.z,yaw(i));}else if(made%3===1)B(w+.5,3,dp+.5,c,V_.x,y0+h-2,V_.z,yaw(i));}}
+      // the carpet of street and house lights across the flats and up the Berkeley hills
+      const pos=[],col=[],C_=new THREE.Color(),lamp=(x,y,z)=>{const t=EB.q();C_.set(t<.62?0xffa03a:t<.88?0xffdca0:t<.95?0xdcecff:0xff4a38);const a=rn(.5,1.25);pos.push(x,y,z);col.push(C_.r*a,C_.g*a,C_.b*a);};
+      for(let k=0;k<9000;k++){const i=wrapI(Z.i80+(EB.q()*(Z.oakland+m(1700)-Z.i80)|0)),sd=EB.q()<.6?1:-1;off(i,sd*(70+rn(0,1)**1.5*1100),0,V_);if(land(V_.x,V_.z)&&farFromRoad(V_.x,V_.z,40))lamp(V_.x,base(V_.x,V_.z)+rn(2,9),V_.z);}
+      for(let k=0,n=0;k<30000&&n<7000;k++){const x=rn(250,3900),z=rn(-12400,-2400),y=Terrain.heightAt(x,z);if(y>3&&y<240){n++;lamp(x,y+rn(3,9),z);}}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+      const pm=new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,depthWrite:false,fog:false});CITYL.push(pm);const pts=new THREE.Points(g,pm);pts.frustumCulled=false;scene.add(pts);}
     for(const[x,z]of[[-1350,P[Z.emeryville].z+300],[-1310,P[Z.emeryville].z+380]]){const tw=new THREE.Mesh(cyl(18,18,90,6),cityMats[8]);tw.position.set(x,45,z);tw.castShadow=true;scene.add(tw);}}
 
   { // ---- advertising for the new economy: boards for made-up AI companies, each with its own robot, all round the route but thickest in the city
@@ -4866,7 +4890,7 @@ function setTime(h,tm){
     {const pz=PL.idx>Z.tu0-30&&PL.idx<Z.tu1+30,F=TFL;tunL.color.setHex(pz?0xffd78c:0xffc27a);   // the Posey Tube: cold blue light that flickers, now and then dies for a moment, and now and then flashes white
       if(pz){const t=performance.now()/1000;F.cd-=1/60;if(F.cd<=0){F.cd=R(.6,2.6);F.kind=Math.random()<.35?2:1;F.t=0;F.T=F.kind===2?R(.06,.14):R(.15,.6);}F.t+=1/60;
         let k=.82+.12*Math.sin(t*41)*Math.sin(t*7.3)+.06*(Math.random()-.5);if(F.t<F.T){if(F.kind===1)k*=Math.random()<.5?.08:.4;else{k=2.6;tunL.color.setHex(0xfff0c8);}}
-        tunL.intensity=tn*38*k;tunLampB.color.setRGB(1.7*k,1.34*k,.74*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;}
+        tunL.intensity=tn*38*k;tunLampB.color.setRGB(1.7*k,1.34*k,.74*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;for(const m of CITYL){m.opacity=1-d;m.visible=d<.95;}}
   renderer.toneMappingExposure=lerp(.95,1.16,d)*(1-.5*Math.min(1,(G.qd||0)*2.5))*(1+past*.22);shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
   if(tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
   scene.environmentIntensity=lerp(.14,.8,d)*(1-G.tun*.85)+past*.2;for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity*(mt.userData.k??1);
