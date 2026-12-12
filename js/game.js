@@ -5211,7 +5211,7 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
       k.wa-=rdt;if(k.wa<=0){k.wa=R(1,3.5);if(Math.random()<.45){k.ms=k.ml=0;}else{const a=R(0,6.283),sp=R(.4,1.1);k.ms=Math.cos(a)*sp;k.ml=Math.sin(a)*sp;}}
       if(k.st===2&&ds<k.go){k.st=4;k.ms=k.xs;k.ml=Math.sign(k.tl-k.lat)*k.xv;if(Math.random()<.4)sfxGrunt();}   // the sounder trots across, one after another, on a slant
       else if(near){k.st=3;k.fl=R(1.2,2.4);const a=R(-1.3,1.3)+(Math.random()<.35?Math.PI:0);k.ms=Math.cos(a)*run;k.ml=(Math.sign(k.lat-pe.lat)||1)*Math.abs(Math.sin(a))*run*R(.5,1);if(Math.random()<.5)sfxSqueal(.6);}   // scatter, every which way but at the car
-      else if(K.cd<=0&&ds>16&&ds<42&&v>5&&!PL.crash&&Math.random()<rdt*(zn&&zn.car||1.5)*.15){K.cd=R(35,70);k.st=5;k.fl=2.6;sfxGrunt();}}   // a boar lowers his head and charges
+      else if(K.cd<=0&&ds>16&&ds<42&&v>5&&!PL.crash&&Math.random()<rdt*(zn&&zn.car||1.5)*.05){K.cd=R(90,180);k.st=5;k.fl=2.6;sfxGrunt();}}   // a boar lowers his head and charges
     else if(k.st===4){if(Math.abs(k.tl-k.lat)<.4||Math.sign(k.tl-k.lat)!==Math.sign(k.ml)){k.st=1;k.ms=k.ml=0;k.wa=R(.5,2);}else if(near&&Math.random()<rdt*3){k.st=3;k.fl=R(1,2);k.ms=R(-1,1)*run;k.ml*=1.4;}}
     else if(k.st===3){k.fl-=rdt;if(k.fl<=0){k.st=1;k.ms=k.ml=0;k.wa=R(.5,2);}if(Math.random()<rdt*.8){const a=Math.atan2(k.ml,k.ms)+R(-.8,.8),sp=Math.hypot(k.ms,k.ml);k.ms=Math.cos(a)*sp;k.ml=Math.sin(a)*sp;}}   // jinking as they run
     else if(k.st===5){k.fl-=rdt;const dS=wdiff(pe.s+pe.v*.35-k.s),dL=pe.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=11;k.ms=dS/d*sp;k.ml=dL/d*sp;if(k.fl<=0||ds<-4){k.st=3;k.fl=1.5;}}
@@ -6988,10 +6988,10 @@ function dustTick(rdt){if(!DRIVE)return;PL.dustW=Math.max(0,(PL.dustW||0)-rdt*.9
       for(const b of wb)b.m.visible=false;
       g.visible=false;scene.add(g);DUSTD.l.push({g,cs,bits,wb,on:0,s:0,lat:0,tl:0,vl:0,ph:R(0,6),gt:0,k:1,zn:0,hit:0,aim:1});}
     const hz=document.createElement('div');hz.style.cssText='position:fixed;inset:0;opacity:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(184,146,90,.5) 0,rgba(156,118,66,.82) 60%,rgba(120,88,48,.95) 100%)';document.body.appendChild(hz);DUSTD.hz=hz;}   /* the brown haze over the windscreen */
-  const V3=DUSTD.v||(DUSTD.v=new THREE.Vector3());DUSTD.t=(DUSTD.t||0)+rdt;const t=DUSTD.t,want=zn===1?5:zn===2?1:0;let act=0;for(const d of DUSTD.l)if(d.on)act++;
+  const V3=DUSTD.v||(DUSTD.v=new THREE.Vector3());DUSTD.t=(DUSTD.t||0)+rdt;const t=DUSTD.t,want=zn===1?2:zn===2?1:0;let act=0;for(const d of DUSTD.l)if(d.on)act++;
   for(const d of DUSTD.l){
     if(d.on){const ds=wdiff(d.s-pe.s);if(ds<-140||ds>720){d.on=0;d.g.visible=false;act--;}}
-    if(!d.on&&act<want&&Math.random()<rdt*1.2){const s=pe.s+R(160,540),zz=dustZone(wrapI(Math.floor(wrapS(s)/SEG)));   /* a new one whips up somewhere ahead */
+    if(!d.on&&act<want&&Math.random()<rdt*(zn===1?.15:.05)){const s=pe.s+R(160,540),zz=dustZone(wrapI(Math.floor(wrapS(s)/SEG)));   /* a new one whips up somewhere ahead */
       if(zz){const sd=Math.random()<.5?-1:1,w=zz===1?[10,60]:[5,17];d.on=1;act++;d.zn=zz;d.s=s;d.lat=sd*R(w[0],w[1]);d.tl=Math.random()<.55?-sd*R(w[0]*.5,w[1]):d.lat;d.vl=0;d.gt=R(5,10);d.k=zz===1?R(.9,1.5):R(.7,1.1);d.hit=0;d.aim=Math.random()<.4?0:1;d.g.visible=true;}}
     if(!d.on)continue;const ds=wdiff(d.s-pe.s),w=d.zn===1?60:17;
     d.gt-=rdt;if(d.gt<=0){d.gt=R(5,11);d.tl=(Math.random()<.5?-1:1)*Math.sign(d.lat||1)*R(4,w);}   /* a gust sends it wandering, sometimes right across the road */
