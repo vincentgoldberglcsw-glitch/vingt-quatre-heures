@@ -102,6 +102,8 @@ const PIT0=72,PIT1=168,LMCL=[],LMU=new THREE.Group();   /* Le Mans: the pit bloc
 const D2R=Math.PI/180;
 // Marina Blvd: the turn off the foot of Hyde St is a wide, smooth sweep (radius MR). Hyde St and the Marina straight are each shortened by MR-60 so the turn ends exactly where the old 60 m corner did, and the Golden Gate, Marin and the rest of the loop do not move.
 const MR=220;
+// owner 2026-12-12: the downtown street in San Francisco before the turn up Hyde St is SFCUT shorter. Hyde St moves east by the same amount and Marina Blvd is that much longer, so the Golden Gate and everything after stay where they were.
+const SFCUT=480;
 // The turn onto the Golden Gate: instead of a tight 90-degree right-hander (radius 120), the road eases left a little and then sweeps right on a much wider curve
 // (radius 195), which ends at exactly the same point and heading, so the bridge and everything after it stay where they were.
 // Alameda: every corner is a wide sweep. PR: San Antonio onto Paru (the straight before it is shortened by PR-52 so Paru St stays where it was), CR: Paru onto Central, WR: Central onto Wilma Chan Way,
@@ -122,7 +124,7 @@ function buildRoute(X80=-600){
   const f=lead(cl,wl);
   f.S(580,40).M('tu1')
    .S(260).L(12,500).M('i880').S(78.2,60).R(16,700).L(32,700).R(16,700).L(16,700).R(32,700).L(16,700).S(78.2,60).M('detour').S(380,60).L(78,420).M('toll').S(520,52).M('b0').S(2640,70).M('b1')
-   .S(1451,35).M('downtown').R(90,100).M('hyde').S(655,30).M('marina').L(90,MR).S(101.866,34).L(35,220).R(125,195.0634).M('gg0').S(1560,60).M('gg1')
+   .S(1451-SFCUT,35).M('downtown').R(90,100).M('hyde').S(655,30).M('marina').L(90,MR).S(101.866+SFCUT,34).L(35,220).R(125,195.0634).M('gg0').S(1560,60).M('gg1')
    .S(260).R(25,500).M('woods').S(700,50).R(30,400).S(600,50).M('sq').R(35,300).S(700,50).M('rb0').S(1881,70).M('rb1')
    .S(649,40).M('richmond').L(25,260).S(400,40).M('shane').S(300,40).R(25,260);
   f.S(X80-700-f.x,50).M('refinery').R(90,700).M('i80');   // a wide, gentle sweep onto I-80, banked for speed
@@ -1146,7 +1148,7 @@ await BOOT.step('LAND AND WATER',.22);
   const flat=(pts,mm,y=.04)=>{const g=new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);g.translate(0,y,0);const me=new THREE.Mesh(g,mm);me.receiveShadow=true;scene.add(me);return me;};
   land([[-1350,350],[900,350],[900,-1500],[-600,-1640],[-1350,-1640]],landM);                                                                   // Alameda
   land([[-1780,-2130],[4200,-2130],[4200,-12800],[-2500,-12800],[-3330,-10300],[-3330,-9200],[-1650,-8100],[-1950,-6000],[-2520,-5680],[-2520,-5300],[-1900,-4900]],landM);   // Oakland, Emeryville, Berkeley, Richmond
-  land([[-5960,-2400],[-5960,-4350],[-5300,-4450],[-5300,-5300],[-5920,-5700],[-6080,-6670],[-7700,-6670],[-8900,-6510],[-8900,-2400]],urbanM);                              // San Francisco
+  land([[-5960,-2400],[-5960,-4350],[-5300,-4450],[-5300,-5300],[-5920+SFCUT,-5700],[-6080+SFCUT,-6670],[-7700,-6670],[-8900,-6510],[-8900,-2400]],urbanM);                              // San Francisco
   land([[-9200,-8108],[-6900,-8108],[-6200,-8780],[-5560,-9250],[-5560,-10150],[-6300,-10700],[-9200,-12800]],landM);                           // Marin
   flat([[-1780,-2150],[-1150,-2150],[-1180,-4700],[-1890,-4820]],urbanM);flat([[-1950,-5300],[-1500,-5250],[-1500,-5760],[-2500,-5700],[-2500,-5330]],urbanM);   // the port yards, and the flats by the toll plaza
   flat([[-1500,-5300],[600,-5300],[600,-6400],[-1500,-6400]],urbanM);flat([[-200,-2300],[1600,-2300],[1600,-4200],[-200,-4200]],urbanM);                 // Emeryville and downtown Oakland
@@ -2297,7 +2299,7 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
         for(let k=0;k<26;k++){c.fillStyle=Math.random()<.5?'rgba(10,8,6,.35)':'rgba(130,70,34,.3)';c.fillRect(Math.random()*w,Math.random()*h*.7,3+Math.random()*7,60+Math.random()*220);}
         c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=2;for(let k=0;k<5;k++){c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let j=0;j<6;j++){x+=Math.random()*24-12;y+=14+Math.random()*20;c.lineTo(x,y);}c.stroke();}}),
         dm=std({map:dec,roughness:.95}),blk=std({color:0x0d0c0b,roughness:1}),rst=std({color:0x6a3a24,roughness:1});   // dark and missing windows, soot, rust streaks and cracks
-      for(let k=0;k<9;k++){const i=Z.b1+m(360+k*118),lat=70+rr(0,70)+(k%2)*30;gpos(i,lat,V);const g=new THREE.Group(),pyr=k%3!==2,h=pyr?rr(95,150):rr(70,115),r=pyr?rr(10,13):rr(15,20),broken=k%3===0||k%4===1;
+      for(let k=0;k<9;k++){const i=Z.b1+m(360+k*76),lat=70+rr(0,70)+(k%2)*30;gpos(i,lat,V);const g=new THREE.Group(),pyr=k%3!==2,h=pyr?rr(95,150):rr(70,115),r=pyr?rr(10,13):rr(15,20),broken=k%3===0||k%4===1;
         if(pyr){const body=new THREE.Mesh(new THREE.CylinderGeometry(broken?r*.28:r*.04,r,h,4),dm);body.position.y=h/2;g.add(body);   // the Transamerica-style pyramid: tapering to a point, with a wing either side
           for(const s of[-1,1]){B(2.6,h*.42,9,dm,s*r*.62,h*.21+h*.05,0,0,g);}
           if(broken){const jg=new THREE.Mesh(new THREE.ConeGeometry(r*.3,7,5),blk);jg.position.y=h+2;jg.rotation.z=rr(-.5,.5);g.add(jg);g.userData.tip=jg;}else{const sp=new THREE.Mesh(cyl(.25,.8,30,6),rst);sp.position.y=h+12;g.add(sp);g.userData.tip=sp;}}
@@ -2467,8 +2469,8 @@ await BOOT.step('SAN FRANCISCO',.55);
       for(const row of[0,1]){const w=rr(11,14.5),d=rr(9,12),h=row?rr(22,40):rr(9,19),lat=sd*(XW[i]+(row?34:14.5)+d/2),g=new THREE.Group();off(i,lat,0,g.position);if(!farFromRoad(g.position.x,g.position.z,13.5))continue;g.position.y=groundAt(g.position.x,g.position.z);g.rotation.y=yaw(i);
         B(d,h,w,cityMats[(n+row*2)%4],0,h/2,0,0,g);B(d+.7,.6,w+.7,trim,0,h+.3,0,0,g);if(!row){B(d+.25,3.6,w+.25,shop,0,1.8,0,0,g);for(let q=-1;q<=1;q++)B(.1,2.2,w*.24,win,-sd*(d/2+.17),1.5,q*w*.3,0,g);B(1.5,.25,w*.92,aw[n%5],-sd*(d/2+.75),3.5,0,0,g);if(n%3===0)B(d*.4,2.2,w*.3,trim,0,h+1.4,w*.2,0,g);}
         g.traverse(o=>{o.castShadow=!row;});scene.add(g);}}}
-  {skyline(-6330,-5250,330,230,170,230,24);skyline(-6600,-5700,220,160,40,120,24);skyline(-6200,-5820,190,150,45,150,24);skyline(-6210,-5600,215,105,80,140,22);skyline(-6700,-5420,260,120,50,110,22);
-    const px=-6230,pz=-5660,py=new THREE.Mesh(new THREE.ConeGeometry(25,255,4),cityMats[4]);py.position.set(px,127.5,pz);py.rotation.y=Math.PI/4;py.castShadow=true;scene.add(py);
+  {skyline(-6330+SFCUT,-5250,330,230,170,230,24);skyline(-6600+SFCUT,-5700,220,160,40,120,24);skyline(-6200+SFCUT,-5820,190,150,45,150,24);skyline(-6210+SFCUT,-5600,215,105,80,140,22);skyline(-6700+SFCUT,-5420,260,120,50,110,22);
+    const px=-6230+SFCUT,pz=-5660,py=new THREE.Mesh(new THREE.ConeGeometry(25,255,4),cityMats[4]);py.position.set(px,127.5,pz);py.rotation.y=Math.PI/4;py.castShadow=true;scene.add(py);
     const sp=new THREE.Mesh(new THREE.ConeGeometry(2.6,44,4),std({color:0xd8dadc,metalness:.7,roughness:.3}));sp.position.set(px,267,pz);sp.rotation.y=Math.PI/4;scene.add(sp);for(const s of[-1,1])B(7,88,4,cityMats[4],px+s*8.6,165,pz);const bc=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,6),beacon);bc.position.set(px,290,pz);scene.add(bc);
     // Victorians up and over the hill, stepped like the real ones, bay windows and cornices
     const vt=canvas(128,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let fl=0;fl<3;fl++){const y=20+fl*78;g.fillStyle='#f4f1e8';g.fillRect(8,y-6,112,4);for(const x of[18,74]){g.fillStyle='#f4f1e8';g.fillRect(x-4,y-4,44,64);g.fillStyle='#2a343c';g.fillRect(x,y,36,56);}}});
@@ -2487,10 +2489,10 @@ await BOOT.step('SAN FRANCISCO',.55);
     // the cable car slots and rails: two tracks down the middle of the street, up on the right, down on the left
     const sl=std({color:0x2a2a2a,roughness:.4,metalness:.6});for(const c of[-2.4,2.4])for(const o of[c-.7,c,c+.7])ribbon(o-.05,o+.05,.03,.03,sl,4,Z.hyde+4,Z.marina-m(40));
     // Coit Tower on its hill to the right of the view, Alcatraz straight ahead in the bay, and the Golden Gate off to the left
-    const wht=std({color:0xe8e4d6,roughness:.8}),grn=std({color:0x4f6238,roughness:1});const cx=-6000,cz=-6250;
+    const wht=std({color:0xe8e4d6,roughness:.8}),grn=std({color:0x4f6238,roughness:1});const cx=-6000+SFCUT,cz=-6250;
     {const h=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),grn);h.scale.set(110,48,110);h.position.set(cx,-6,cz);scene.add(h);const t=new THREE.Mesh(cyl(5,5.8,52,24),wht);t.position.set(cx,68,cz);t.castShadow=true;scene.add(t);
       const tp=new THREE.Mesh(cyl(5.5,5.5,6,24),wht);tp.position.set(cx,97,cz);scene.add(tp);const t2=new THREE.Mesh(cyl(4.3,4.8,5,24),wht);t2.position.set(cx,102.5,cz);scene.add(t2);}
-    {const ax=-6420,az=-7350,crm=std({color:0xd9d2bc,roughness:.9});const r=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),rockM);r.scale.set(160,40,95);r.position.set(ax,-45,az);scene.add(r);
+    {const ax=-6420+SFCUT,az=-7350,crm=std({color:0xd9d2bc,roughness:.9});const r=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),rockM);r.scale.set(160,40,95);r.position.set(ax,-45,az);scene.add(r);
       B(92,13,22,crm,ax-6,-4,az,0.3);B(30,9,16,crm,ax+62,-10,az+14,.3);B(22,8,14,crm,ax-74,-12,az-10,.3);const lt=new THREE.Mesh(cyl(2.2,2.8,24,12),wht);lt.position.set(ax+44,10,az-18);scene.add(lt);const lg=new THREE.Mesh(new THREE.SphereGeometry(1.2,8,6),new THREE.MeshBasicMaterial({color:0xfff2c0}));lg.position.set(ax+44,24,az-18);scene.add(lg);
       const wt2=new THREE.Mesh(cyl(4,4,6,12),std({color:0x8a8d90,roughness:.7}));wt2.position.set(ax-44,14,az+20);scene.add(wt2);}
     // the sign over the bottom of Hyde: Fisherman's Wharf, with the crab
@@ -6090,7 +6092,7 @@ function driveTick(rdt){const zn=zoneOf(PL.idx);
   leavesTick(rdt,zn!=='tunnel'&&zn!=='bridge'&&zn!=='freeway');G.tun=lerp(G.tun,zn==='tunnel'?1:0,clamp(rdt*3.5,0,1));G.brg=lerp(G.brg,zn==='bridge'&&PL.idx>=Z.gg0&&PL.idx<Z.gg1?clamp(.3+.6*Math.sin(PL.idx*.0105+tmNow()*.035),0,.8):0,clamp(rdt*.7,0,1));   /* fog banks roll through the Golden Gate only */jazzTick(rdt,(G.state==='race'||G.state==='finish')&&!G.paused&&!QS.has('mute'));   // on the bridge you drive through banks of fog and out into the sun again
   endTick(rdt);if(G.state!=='race'||G.paused)return;
   // the driver, once per pass through Emeryville (after the place name, so the place banner never covers it)
-  {const pl=placeOf(PL.idx);if(pl[1]!==DA.zn){DA.zn=pl[1];say(pl[1],pl[2],2.6);}}{const dE=PL.idx-(Z.emeryville+Math.round(250/SEG));if(dE<-200||dE>Math.round(1500/SEG))DA.emy=0;else if(dE>=0&&!DA.emy){DA.emy=1;say('"THIS IS THE WORST TRAFFIC I HAVE EVER SEEN"','',3.2);speak('This is the worst traffic I have ever seen',.9,.8);}}turkeysTick(rdt);shopTick(rdt);vanTick(rdt);bbQuakeTick(rdt);conesTick(rdt);bearsTick(rdt);rsrTick(rdt);smTick(rdt);bitsTick(rdt);dustTick(rdt);sfSmokeTick(rdt);litterTick(rdt);rtkTick(rdt);stormTick(rdt);tollSeaTick(rdt);bayTick(rdt);crowsTick(rdt);birdsTick(rdt);owlsTick(rdt);skunksTick(rdt);tumbleTick(rdt);iguanaTick(rdt);bigIguTick(rdt);woodIguTick(rdt);wcIguTick(rdt);catTick(rdt);fwIguTick(rdt);tubeIguTick(rdt);rigiTick(rdt);nudgeTick(rdt);iguMoreTick(rdt);spillTick(rdt);toxTick(rdt);tubeMilTick(rdt);chopTick(rdt);mosqTick(rdt);lakeRailTick(rdt);beetleTick(rdt);eyeMonTick(rdt);dadBeetleTick(rdt);bigfootTick(rdt);seaMonTick(rdt);sfBldTick(rdt);sfPyrTick(rdt);clayTick(rdt);hydMosqTick(rdt);hydIguTick(rdt);tnkTick(rdt);pennyTick(rdt);cargoTick(rdt);shootTick(rdt);snapTick(rdt);millTick(rdt);craneTick(rdt);refTick(rdt);planesTick(rdt);pedsTick(rdt);exhaustTick(rdt);papersTick(rdt);ducksTick(rdt);streetCritTick(rdt);hogTick(rdt);tubeAnTick(rdt);roosterTick(rdt);groundGuard();debrisTick(rdt);sweepTick(rdt);for(const f of FLARES){const q=tmNow()*6+f.ph,k=.85+Math.sin(q)*.08+Math.sin(q*2.7)*.06;f.sp.scale.set(26*k,52*k*(1+Math.sin(q*1.9)*.08),1);f.sp.position.y=f.b+Math.sin(q*1.3)*1.2;}quakeTick(rdt);cityQuakeTick(rdt);fqTick(rdt);centTick(rdt);wqTick(rdt);ggqTick(rdt);marinTick(rdt);extrasTick(rdt);almTick(rdt);sqHydTick(rdt);if(!MAR.hold)marinaTick(rdt);ggCloudTick(rdt);
+  {const pl=placeOf(PL.idx);if(pl[1]!==DA.zn){DA.zn=pl[1];say(pl[1],pl[2],2.6);}}{const dE=PL.idx-(Z.emeryville+Math.round(250/SEG));if(dE<-200||dE>Math.round(1500/SEG))DA.emy=0;else if(dE>=0&&!DA.emy){DA.emy=1;say('"THIS IS THE WORST TRAFFIC I HAVE EVER SEEN"','',3.2);speak('This is the worst traffic I have ever seen',.9,.8);}}turkeysTick(rdt);shopTick(rdt);vanTick(rdt);bbQuakeTick(rdt);conesTick(rdt);bearsTick(rdt);rsrTick(rdt);smTick(rdt);bitsTick(rdt);dustTick(rdt);sfSmokeTick(rdt);litterTick(rdt);rtkTick(rdt);stormTick(rdt);tollSeaTick(rdt);bayTick(rdt);crowsTick(rdt);birdsTick(rdt);owlsTick(rdt);skunksTick(rdt);tumbleTick(rdt);iguanaTick(rdt);bigIguTick(rdt);woodIguTick(rdt);wcIguTick(rdt);catTick(rdt);fwIguTick(rdt);tubeIguTick(rdt);rigiTick(rdt);nudgeTick(rdt);iguMoreTick(rdt);spillTick(rdt);toxTick(rdt);tubeMilTick(rdt);chopTick(rdt);mosqTick(rdt);lakeRailTick(rdt);beetleTick(rdt);eyeMonTick(rdt);dadBeetleTick(rdt);bigfootTick(rdt);seaMonTick(rdt);sfBldTick(rdt);sfPyrTick(rdt);sfCanTick(rdt);clayTick(rdt);hydMosqTick(rdt);hydIguTick(rdt);tnkTick(rdt);pennyTick(rdt);cargoTick(rdt);shootTick(rdt);snapTick(rdt);millTick(rdt);craneTick(rdt);refTick(rdt);planesTick(rdt);pedsTick(rdt);exhaustTick(rdt);papersTick(rdt);ducksTick(rdt);streetCritTick(rdt);hogTick(rdt);tubeAnTick(rdt);roosterTick(rdt);groundGuard();debrisTick(rdt);sweepTick(rdt);for(const f of FLARES){const q=tmNow()*6+f.ph,k=.85+Math.sin(q)*.08+Math.sin(q*2.7)*.06;f.sp.scale.set(26*k,52*k*(1+Math.sin(q*1.9)*.08),1);f.sp.position.y=f.b+Math.sin(q*1.3)*1.2;}quakeTick(rdt);cityQuakeTick(rdt);fqTick(rdt);centTick(rdt);wqTick(rdt);ggqTick(rdt);marinTick(rdt);extrasTick(rdt);almTick(rdt);sqHydTick(rdt);if(!MAR.hold)marinaTick(rdt);ggCloudTick(rdt);
   {const sp=Math.hypot(PL.vx,PL.vz);howlTick((zn==='bridge'?1:zn==='freeway'?clamp(H[PL.idx]/9,0,1):0)*clamp(sp/45,.4,1)*(PL.crash?.3:1));
     if(zn==='town'){DA.caw=(DA.caw??5)-rdt;if(DA.caw<=0){DA.caw=R(7,16);sfxCaw();}}
     G.smk=clamp((G.smk||0)+(zn==='tunnel'?rdt/15:-rdt/2.5),0,1);
@@ -8269,6 +8271,53 @@ function seaMonTick(rdt){const M=BAYM;if(!DRIVE||!MAR.a)return;const i=PL.idx,m_
   const pour=(bye?(t<7?1:Math.max(0,1-(t-7)/3)):(t<16?1:Math.max(0,1-(t-16)/4)))*(rise>.05?1:0);if(pour>0){NOGY=1;const n=Math.round(rdt*60*pour*3);for(let q=0;q<n;q++){const a=R(0,6.283),P_=M.F.set(Math.cos(a)*1.9,.9,Math.sin(a)*1.25);M.U.localToWorld(P_);
       if(P_.y>WY+2)puff(V.set(P_.x,P_.y,P_.z),R(-1,1),-R(6,14),R(-1,1),R(2,4),R(5,9),R(1.4,2.4),.5,0xd4e2ea);}   // sheets of water pouring off the rim
     if(Math.random()<rdt*14*pour)puff(V.set(g.position.x+R(-25,25),WY+.5,g.position.z+R(-25,25)),R(-4,4),R(3,9),R(-4,4),R(4,8),R(14,24),R(1.5,2.8),.55,0xeef3f6);NOGY=0;}}   // and the sea churning round him
+// San Francisco: galvanized garbage cans along the kerbs downtown and up Hyde St (owner 2026-12-12). Hit one and it goes flying end over end, the lid spins off,
+// and the rubbish scatters over the street; the smouldering ones throw out a cloud of smoke and sparks too. Stood back up once you are well away (SFC, sfCanTick).
+const SFC={l:null,fly:[]};
+function sfCanBuild(){const m_=x=>Math.round(x/SEG);SFC.l=[];
+  const tin=canvas(256,128,(g,w,h)=>{g.fillStyle='#8d9294';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=16){g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x,0,4,h);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x+9,0,4,h);}
+    for(let k=0;k<260;k++){g.fillStyle=Math.random()<.5?'rgba(110,62,30,.35)':'rgba(30,28,24,.3)';g.beginPath();g.arc(Math.random()*w,h-Math.random()*Math.random()*h,1+Math.random()*5,0,7);g.fill();}g.fillStyle='rgba(30,28,26,.55)';g.fillRect(0,10,w,4);g.fillRect(0,h-16,w,4);});
+  const metal=std({map:tin,metalness:.55,roughness:.45}),lidM=std({color:0x848a8c,metalness:.6,roughness:.4}),inside=std({color:0x17140f,roughness:1});
+  const bodyG=cyl(.36,.3,.86,16),rimG=new THREE.TorusGeometry(.36,.025,6,20).rotateX(Math.PI/2),lidG=mergeGeometries([cyl(.39,.4,.07,16),new THREE.SphereGeometry(.34,14,5,0,Math.PI*2,0,Math.PI/2).scale(1,.3,1).translate(0,.035,0),new THREE.TorusGeometry(.09,.022,6,10,Math.PI).translate(0,.13,0)].map(g=>g.index?g.toNonIndexed():g),false),
+    mouthG=new THREE.CircleGeometry(.34,16).rotateX(-Math.PI/2);
+  let n=0;for(let i=Z.b1+m_(318);i<Z.marina-m_(45);i+=m_(R(17,30))){n++;const sd=n%2?1:-1;
+    if(sd>0&&SFX.some(c=>Math.abs(i-c)<m_(12)))continue;if(i>Z.hyde-m_(15)&&i<Z.hyde+m_(25))continue;
+    const pair=Math.random()<.3?2:1;for(let q=0;q<pair;q++){const j=wrapI(i+q*m_(1.3)),lat=sd*(XW[j]+(Math.random()<.35?R(5.6,6.2):R(6.9,7.7))),p=off(j,lat,0,new THREE.Vector3());
+      if(OBST.some(o=>(o.x-p.x)**2+(o.z-p.z)**2<2.6))continue;p.y+=Math.abs(lat)>6.6+XW[j]?.13:.03;
+      const g=new THREE.Group(),body=new THREE.Mesh(bodyG,metal),lid=new THREE.Mesh(lidG,lidM),rim=new THREE.Mesh(rimG,lidM),mouth=new THREE.Mesh(mouthG,inside);
+      body.position.y=.43;rim.position.y=.86;mouth.position.y=.861;lid.position.y=.9;const bg=new THREE.Group();bg.add(body,rim,mouth);g.add(bg,lid);g.position.copy(p);g.rotation.y=R(0,6.3);g.traverse(o=>{o.castShadow=true;});scene.add(g);
+      SFC.l.push({g,bg,lid,i:j,x:p.x,y:p.y,z:p.z,hit:0,smoke:Math.random()<.3,t:R(0,1)});}}}
+// one loose thing in flight: it falls, bounces, skids and comes to rest
+function sfCanFling(m,vx,vy,vz,h,own){SFC.fly.push({m,vx,vy,vz,h,own,wx:R(-10,10),wy:R(-6,6),wz:R(-10,10),gy:0,rest:0,life:30});}
+let SFJUNK=null;
+function sfCanHit(c){if(!SFJUNK){const M=(col,r=.8)=>new THREE.MeshStandardMaterial({color:col,roughness:r});
+    SFJUNK=[[new THREE.IcosahedronGeometry(.13,0),M(0xe8e4d8,1)],[new THREE.BoxGeometry(.34,.015,.26),M(0xd9d2bd,1)],[cyl(.06,.06,.2,8),M(0xb8bcc0,.3)],[cyl(.055,.06,.3,8),M(0x2f5a34,.2)],[new THREE.BoxGeometry(.3,.1,.24),M(0x8a6a44,1)],
+      [new THREE.SphereGeometry(.2,8,6),M(0x1e1f22,.6)],[new THREE.TorusGeometry(.11,.035,6,10,3.6),M(0xe0b628,.7)]];}
+  const sp=Math.hypot(PL.vx,PL.vz),dx=c.x-PL.x,dz=c.z-PL.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d;c.hit=1;
+  scene.attach(c.bg);scene.attach(c.lid);
+  sfCanFling(c.bg,PL.vx*R(.55,.9)+ux*R(3,7),R(3,6)+sp*R(.04,.1),PL.vz*R(.55,.9)+uz*R(3,7),.36,0);
+  sfCanFling(c.lid,PL.vx*R(.3,1.1)+R(-5,5),R(7,11)+sp*.08,PL.vz*R(.3,1.1)+R(-5,5),.06,0);
+  for(let k=0;k<12+(Math.random()*7|0);k++){const[g,mm]=SFJUNK[Math.random()*SFJUNK.length|0],m=new THREE.Mesh(g,mm);m.position.set(c.x+R(-.2,.2),c.y+R(.4,1),c.z+R(-.2,.2));m.scale.setScalar(R(.8,1.35));m.castShadow=true;scene.add(m);
+    sfCanFling(m,PL.vx*R(.15,.85)+R(-5,5),R(2,8),PL.vz*R(.15,.85)+R(-5,5),.08,1);}
+  NOGY=1;const n=c.smoke?22:7;for(let k=0;k<n;k++)puff(V.set(c.x+R(-.3,.3),c.y+R(.3,1),c.z+R(-.3,.3)),PL.vx*R(0,.3)+R(-2.5,2.5),R(.8,4.5),PL.vz*R(0,.3)+R(-2.5,2.5),R(.5,1),c.smoke?R(3,6):R(1.6,3),c.smoke?R(2,4):R(.8,1.6),c.smoke?.6:.4,c.smoke?(k%3?0x4a4642:0x8a847c):0xb8ae9a);NOGY=0;
+  if(c.smoke)for(let k=0;k<14;k++)spark(V.set(c.x,c.y+.8,c.z),R(-4,4),R(2,6),R(-4,4));
+  PL.vx*=.95;PL.vz*=.95;G.shake=Math.max(G.shake,.3);sfxBang(clamp(sp/25,.35,.8));sfxCrunch(.35);}
+function sfCanTick(rdt){if(!DRIVE)return;const i0=PL.idx,near=i0>Z.b1-Math.round(300/SEG)&&i0<Z.gg0;if(!near&&!SFC.l)return;if(!SFC.l)sfCanBuild();const dt=Math.min(rdt,.05),m=V;
+  for(const c of SFC.l){const d2=(c.x-PL.x)**2+(c.z-PL.z)**2;
+    if(c.hit){if(d2>700*700){c.hit=0;c.g.add(c.bg,c.lid);c.bg.position.set(0,0,0);c.bg.rotation.set(0,0,0);c.lid.position.set(0,.9,0);c.lid.rotation.set(0,0,0);for(let k=SFC.fly.length-1;k>=0;k--)if(SFC.fly[k].m===c.bg||SFC.fly[k].m===c.lid)SFC.fly.splice(k,1);}continue;}
+    c.g.visible=d2<320*320;if(!c.g.visible)continue;
+    if(d2<1.75*1.75&&G.state==='race'&&!PL.crash&&Math.hypot(PL.vx,PL.vz)>2&&Math.abs((PL.cy||0)-c.y)<2.5){sfCanHit(c);continue;}
+    if(c.smoke&&d2<200*200){c.t-=dt;if(c.t<=0){c.t=R(.35,.7);NOGY=1;puff(m.set(c.x,c.y+1.05,c.z),R(-.2,.2),R(.8,1.6),R(-.2,.2),.25,R(1,2),R(1.6,2.6),.35,0x6a655e);NOGY=0;}}}
+  for(let k=SFC.fly.length-1;k>=0;k--){const f=SFC.fly[k],o=f.m;
+    if(f.own){f.life-=dt;if(f.life<0){scene.remove(o);SFC.fly.splice(k,1);continue;}}
+    if(f.rest)continue;
+    f.vy-=20*dt;o.position.x+=f.vx*dt;o.position.y+=f.vy*dt;o.position.z+=f.vz*dt;o.rotation.x+=f.wx*dt;o.rotation.y+=f.wy*dt;o.rotation.z+=f.wz*dt;
+    // the ground under it: the road height at the nearest point of the track, plus the pavement's kerb
+    let bi=f.bi===undefined?i0:f.bi,bd=1e18;for(let q=bi-12;q<=bi+12;q++){const p=P[wrapI(q)],d=(p.x-o.position.x)**2+(p.z-o.position.z)**2;if(d<bd){bd=d;bi=wrapI(q);}}f.bi=bi;
+    const la=(o.position.x-P[bi].x)*Nn[bi].x+(o.position.z-P[bi].z)*Nn[bi].z,gy=P[bi].y+bkY(bi,la)+(Math.abs(la)>6.6+XW[bi]?.13:.02)+f.h;
+    if(o.position.y<gy){o.position.y=gy;if(f.vy<-3){f.vy=-f.vy*.34;f.vx*=.7;f.vz*=.7;f.wx*=.6;f.wz*=.6;}else{f.vy=0;const e=Math.exp(-3*dt);f.vx*=e;f.vz*=e;f.wy*=e;
+          const fl=f.own||f.h<.1?0:Math.PI/2;o.rotation.x+=(fl-o.rotation.x)*Math.min(1,dt*9);if(f.own||f.h<.1)o.rotation.z+=(0-o.rotation.z)*Math.min(1,dt*9);f.wx=0;f.wz=fl?f.wz*e:0;   // a can ends up on its side and rolls to a stop, the rest lies flat
+          if(Math.abs(f.vx)+Math.abs(f.vz)<.2&&Math.abs(f.wz)<.2)f.rest=1;}}}}
 // San Francisco: a row of tall buildings on the LEFT as you come off the Bay Bridge. When the city quake hits they tilt, sag and crumble down in clouds of dust,
 // always falling back away from the street (visual only: nothing reaches the road) (SFB, sfBldTick).
 const SFB={l:null};
