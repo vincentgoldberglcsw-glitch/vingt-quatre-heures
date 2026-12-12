@@ -6088,7 +6088,7 @@ function spawnDeb(s,lat,h,kind,delay,water,inward=0,sc=1){const M=debMats();let 
 function debrisTick(rdt){for(let k=DEB.length-1;k>=0;k--){const d=DEB[k];if(d.done)continue;if(d.t>0){d.t-=rdt;if(d.t>0)continue;d.m.visible=true;}
     d.vy-=(d.kind==='glass'?9:20)*rdt;d.m.position.x+=d.vx*rdt;d.m.position.z+=d.vz*rdt;d.m.position.y+=d.vy*rdt;d.m.rotation.x+=d.w*rdt;d.m.rotation.z+=d.w*.7*rdt;
     const p=d.m.position,dx=p.x-PL.x,dz=p.z-PL.z;
-    if(!d.water&&p.y<=d.gy+d.sz){p.y=d.gy+d.sz;d.done=true;if(d.kind==='glass'){d.m.rotation.x=-Math.PI/2;continue;}if(d.kind==='metal'){d.m.rotation.set(R(-.15,.15),R(0,6.3),d.m.geometry.type==='CylinderGeometry'?Math.PI/2:0);if(dx*dx+dz*dz<900)sfxScrape(.35);continue;}if(d.kind!=='brick'&&d.sz>.5){d.ob={x:p.x,z:p.z,r:d.sz*1.6+.4,deb:d};OBST.push(d.ob);}
+    if(!d.water&&p.y<=d.gy+d.sz){p.y=d.gy+d.sz;d.done=true;if(d.kind==='glass'){d.m.rotation.x=-Math.PI/2;continue;}if(d.kind==='metal'){d.m.rotation.set(R(-.15,.15),R(0,6.3),d.m.geometry.type==='CylinderGeometry'?Math.PI/2:0);if(dx*dx+dz*dz<900)sfxScrape(.35);continue;}if(d.kind!=='brick'&&d.sz>.5&&!d.soft){d.ob={x:p.x,z:p.z,r:d.sz*1.6+.4,deb:d};OBST.push(d.ob);}
       if(d.sz>.5){sfxCrunch(clamp(d.sz*.35,.25,.8));NOGY=1;for(let q=0;q<9;q++)puff(V.set(p.x+R(-1,1),p.y,p.z+R(-1,1)),R(-4,4),R(1,4),R(-4,4),1,R(4,7),R(1.5,3),.55,0xa8a094);NOGY=0;}
       if(dx*dx+dz*dz<(d.sz+1.6)**2&&!PL.crash){G.shake=Math.max(G.shake,.9);PL.vx*=.55;PL.vz*=.55;sfxScrape(1);}}   // landed on the car, or just in front of it
     else if(d.water&&p.y<-44){d.done=true;d.m.visible=false;if(d.sz>.5){sfxSplash();NOGY=1;for(let q=0;q<10;q++)puff(V.set(p.x,-44.6,p.z),R(-3,3),R(4,10),R(-3,3),.8,R(3,6),R(1.2,2.2),.7,0xeef2f4);NOGY=0;}}}}
@@ -6707,7 +6707,7 @@ function trafficTick(dt,pe){oxTick(dt,pe);bubbleTick(dt);fireTick(dt);wheelsTick
         if(hero.M.tough){PL.vx/=.96;PL.vz/=.96;PL.x+=n.x*sd*.45;PL.z+=n.z*sd*.45;t.kv*=1.3;G.shake*=.6;}   // the pickup barely notices: hardly slowed or pushed aside, the other car bounces off harder
         if(hero.sherpTyres){t.kv=sd*clamp(rel*.7+12,12,26);t.spr=(Math.random()<.5?-1:1)*R(6,10);t.v=Math.max(3,t.v*.7);PL.vx/=.95;PL.vz/=.95;PL.bump=Math.max(PL.bump||0,.35);sfxScrape(.7);}}}}}   // the Sherp barely notices: whatever it hits careens away, spinning out of control   // below that a soft, rubbery bump: both bounce apart, hardly slowed, and the other one wobbles like jelly
 // owner 2026-12-04: the oil truck is solid: you bump off it, it rocks for a moment, then blows apart, flinging its pieces and whatever is around it
-function tankerBump(t,dx,dz,R0){const d=Math.hypot(dx,dz)||.01,ux=-dx/d,uz=-dz/d,vn=PL.vx*ux+PL.vz*uz;PL.x+=ux*Math.max(0,R0-d+.05);PL.z+=uz*Math.max(0,R0-d+.05);
+function tankerBump(t,dx,dz,R0){let d=Math.hypot(dx,dz);if(d<.3){const sp=Math.hypot(PL.vx,PL.vz)||1;dx=PL.vx/sp*.3;dz=PL.vz/sp*.3;d=.3;}   /* owner 2026-12-11: hit dead centre, the car is thrown back the way it came (it used to pass straight through) */const ux=-dx/d,uz=-dz/d,vn=PL.vx*ux+PL.vz*uz;PL.x+=ux*Math.max(0,R0-d+.05);PL.z+=uz*Math.max(0,R0-d+.05);
   if(vn<0){PL.vx-=ux*vn*1.45;PL.vz-=uz*vn*1.45;}
   if(!t.fz){t.fz=.9;t.wob=1;t.hvy=3.5;t.hy=t.hy||.01;t.rt=0;t.rk=.14;t.v*=.8;PL.vx*=.85;PL.vz*=.85;G.shake=Math.max(G.shake,.35);sfxBang(.9);sfxCrunch(.8);}}
 function oilBoom(t){const p=t.g.position.clone(),x=p.x,y=p.y,z=p.z,i=wrapI(Math.floor(wrapS(t.s)/SEG)),fx=Math.sin(t.g.rotation.y),fz=Math.cos(t.g.rotation.y);smInit();const S=SMSH;
@@ -7261,16 +7261,21 @@ function centTick(rdt){const C=CENT,pe=ents.find(e=>e.player);if(!DRIVE||!pe||!F
 const WQK={st:0,l:[],cr:[],V:new THREE.Vector3(),i0:null};
 function segTex(top,rim){return canvas(64,64,(c,W,H)=>{const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(.4,top);g.addColorStop(.48,rim);g.addColorStop(.6,rim);g.addColorStop(.68,'#140a06');g.addColorStop(1,'#140a06');c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(0,H*.1,W,H*.06);});}   // a body ring: glossy dark back, a bright rim round its edge, dark underside
 /* owner 2026-12-04: the millipedes stay on the freeway deck: at the edge each one either turns back along the road, or slinks down the face of the deck and drops off below. None hang in the air */
-function milEdge(k,rdt){const O=k.ov;
-  if(O){O.d+=(O.d<1.9?k.v*.4:(O.vy+=14*rdt))*rdt;const y=O.y-O.d,out=O.d>1.9?(O.out+=rdt*1.2):0;if(y<.15){k.st=0;k.ov=null;k.g.visible=false;return true;}
-    k.ph+=rdt*14;k.g.position.set(O.x+O.nx*out,y,O.z+O.nz*out);k.g.rotation.order='YXZ';k.g.rotation.set(Math.PI/2*Math.min(1,O.d/1.1),Math.atan2(O.nx,O.nz),Math.sin(k.ph*.35)*.12);
-    for(const sg of k.segs)sg.g.position.x=Math.sin(k.ph*.35-sg.z*3)*.07;for(const L of k.legs){const q=k.ph-L.n*.75;L.g.rotation.y=Math.sin(q)*.5;}return true;}
-  const i=k.fi;if(i==null||H[i]<=2.5||zoneArr[i]!==3)return false;const n=Nn[i],t=T[i],la=(k.x-P[i].x)*n.x+(k.z-P[i].z)*n.z,sd=Math.sign(la)||1,E=8.45+XW[i];
-  if(Math.abs(la)<E-1.1){k.go=undefined;return false;}
-  if(k.go===undefined)k.go=Math.random()<.55;
-  if(!k.go){const al=Math.sin(k.hd)*t.x+Math.cos(k.hd)*t.z>=0?1:-1,over=Math.abs(la)-(E-1.1);k.x-=n.x*sd*over;k.z-=n.z*sd*over;k.hd=Math.atan2(t.x*al-n.x*sd*.3,t.z*al-n.z*sd*.3);return false;}
-  const want=Math.atan2(n.x*sd,n.z*sd);k.hd+=Math.atan2(Math.sin(want-k.hd),Math.cos(want-k.hd))*Math.min(1,rdt*4);
-  if(Math.abs(la)>=E-.15){const p=E+.14-Math.abs(la);k.x+=n.x*sd*p;k.z+=n.z*sd*p;k.ov={x:k.x,z:k.z,nx:n.x*sd,nz:n.z*sd,y:P[i].y+bkY(i,sd*E)+.1,d:0,vy:1,out:0};k.life=k.t+20;}
+function milEdge(k,rdt){const O=k.ov,sc=k.sc||1,hl=1.1*sc;
+  if(O){   /* owner 2026-12-11: it bends over the lip: the segments past the edge run straight down the face of the deck, the rest stay flat on the road (no part of it sticks out into the air), then it lets go and drops straight down */
+    if(!O.f){O.c+=k.v*.4*rdt;if(O.c>hl+1.3){O.f=1;O.vy=0;for(const sg of k.segs){sg.g.position.y=0;sg.g.position.z=sg.z;sg.g.rotation.x=0;}}}
+    {const w=Math.atan2(O.nx,O.nz);O.h+=Math.atan2(Math.sin(w-O.h),Math.cos(w-O.h))*Math.min(1,rdt*6);}
+    k.ph+=rdt*(O.f?4:14);k.g.rotation.order='YXZ';
+    if(O.f){O.vy+=14*rdt;O.c+=O.vy*rdt;const y=O.y-O.c;if(y-hl<O.gy+.1){k.st=0;k.ov=null;k.g.visible=false;return true;}
+      k.g.position.set(O.x+O.nx*.12,y,O.z+O.nz*.12);k.g.rotation.set(Math.PI/2,O.h,0);}
+    else{k.g.position.set(O.x,O.y,O.z);k.g.rotation.set(0,O.h,0);const r=.12,q=r*Math.PI/2;
+      for(const sg of k.segs){const u=O.c/sc+sg.z;let y=0,z=u,a=0;if(u>0&&u<q){a=u/r;z=r*Math.sin(a);y=-(r-r*Math.cos(a));}else if(u>=q){a=Math.PI/2;z=r;y=-r-(u-q);}sg.g.position.y=y;sg.g.position.z=z;sg.g.rotation.x=a;sg.g.position.x=Math.sin(k.ph*.35-sg.z*3)*.07;}}
+    if(O.f)for(const sg of k.segs)sg.g.position.x=Math.sin(k.ph*.35-sg.z*3)*.07;for(const L of k.legs){const q=k.ph-L.n*.75;L.g.rotation.y=Math.sin(q)*.5;}return true;}
+  const i=k.fi;if(i==null||zoneArr[i]!==3)return false;const n=Nn[i],t=T[i],la=(k.x-P[i].x)*n.x+(k.z-P[i].z)*n.z,sd=Math.sign(la)||1,E=8.45+XW[i],M=hl+.1;   // M: it turns or goes over before its head passes the edge
+  if(Math.abs(la)<E-M){k.go=undefined;return false;}
+  if(k.go===undefined){const gx=P[i].x+n.x*sd*(E+3),gz=P[i].z+n.z*sd*(E+3);k.gy=groundAt(gx,gz);k.go=P[i].y+bkY(i,sd*E)-k.gy>3&&Math.random()<.55;}   // only over the edge where there is a real drop
+  if(!k.go){const al=Math.sin(k.hd)*t.x+Math.cos(k.hd)*t.z>=0?1:-1,over=Math.abs(la)-(E-M);k.x-=n.x*sd*over;k.z-=n.z*sd*over;k.hd=Math.atan2(t.x*al-n.x*sd*.3,t.z*al-n.z*sd*.3);return false;}
+  {const p=E-Math.abs(la);k.ov={x:k.x+n.x*sd*p,z:k.z+n.z*sd*p,y:P[i].y+bkY(i,sd*E)+.02,nx:n.x*sd,nz:n.z*sd,gy:k.gy,c:-p,f:0,vy:0,h:k.hd};k.life=k.t+20;}   // the lip of the deck: it walks on out over it
   return false;}
 function millTilt(k){const L=1.1*(k.sc||1),sx=Math.sin(k.hd)*L,cz=Math.cos(k.hd)*L,a=footY(k.x+sx,k.z+cz,k.fa||(k.fa={fi:k.fi})),b=footY(k.x-sx,k.z-cz,k.fb||(k.fb={fi:k.fi}));k.g.rotation.order='YXZ';k.g.rotation.set(-Math.atan2(a-b,2*L),k.hd,0);const m=(a+b)/2;if(m>k.g.position.y)k.g.position.y=m+.02;}
 function milMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const M=milMk.M||(milMk.M=[std({roughness:.3,map:segTex('#4a1a0c','#e0902e')}),std({roughness:.3,map:segTex('#24110a','#e0902e')}),std({color:0xc0702e,roughness:.5}),std({color:0x050505,roughness:.1})]),sg=milMk.sg||(milMk.sg=new THREE.SphereGeometry(1,10,6)),lg=milMk.lg||(milMk.lg=cyl(.014,.022,1,4).translate(0,-.5,0));
@@ -7833,7 +7838,7 @@ function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.fi
   for(const c of M.cts||[]){if(!(c.bt>0))continue;c.bt-=rdt;if(c.bt>0)continue;c.m.material=ctMk.ROPEN;const E=c.m.localToWorld(new THREE.Vector3(6.3,-.9,0)),D=c.m.localToWorld(new THREE.Vector3(14,-.9,0)).sub(E).normalize();
     sfxCrunch(.6);sfxHiss();say('THEY\'RE LOOSE !','GIANT MILLIPEDES !',1.8);NOGY=1;for(let q=0;q<8;q++)puff(V.set(E.x,E.y,E.z),D.x*R(2,5),R(.5,2),D.z*R(2,5),1,R(3,6),R(1,1.8),.5,0x9a8c74);NOGY=0;
     if(!M.mil)M.mil=[];while(M.mil.length<22)M.mil.push(milMk());let n=0;for(const k of M.mil){if(k.st)continue;const a=Math.atan2(D.x,D.z)+R(-1.1,1.1);Object.assign(k,{st:1,t:-n*.15,dead:0,fi:null,fa:null,fb:null,ov:null,go:undefined,x:E.x+R(-.6,.6),z:E.z+R(-.6,.6),y:Math.max(groundAt(E.x,E.z),E.y-1.2),hd:a,v:R(3,6),life:R(11,16),ph:R(0,6),tw:R(-.6,.6),sc:R(2,2.9)});k.g.scale.setScalar(k.sc);k.g.visible=false;if(++n>=12)break;}}   // millipedes stream out of the open end, one after another
-  for(const k of M.mil||[]){if(!k.st)continue;k.t+=rdt;if(k.t<0)continue;if(k.t>k.life){k.st=0;k.ov=null;k.go=undefined;k.g.visible=false;continue;}k.g.visible=true;if(!k.dead&&milEdge(k,rdt))continue;
+  for(const k of M.mil||[]){if(!k.st)continue;k.t+=rdt;if(k.t<0)continue;if(k.t>k.life){if(k.ov)for(const sg of k.segs){sg.g.position.y=0;sg.g.position.z=sg.z;sg.g.rotation.x=0;}k.st=0;k.ov=null;k.go=undefined;k.g.visible=false;continue;}k.g.visible=true;if(!k.dead&&milEdge(k,rdt))continue;
     const sp=k.dead?0:1;k.hd+=Math.sin(k.t*1.3+k.ph)*k.tw*rdt;k.x+=Math.sin(k.hd)*k.v*sp*rdt;k.z+=Math.cos(k.hd)*k.v*sp*rdt;k.ph+=rdt*14*sp;{const fy=footY(k.x,k.z,k)+.02;k.y=k.y>fy?Math.max(fy,k.y-3*rdt):fy;}k.g.position.set(k.x,k.y,k.z);millTilt(k);const ph=k.ph;
     for(const sg of k.segs){sg.g.position.x=Math.sin(ph*.35-sg.z*3)*.06;sg.g.rotation.y=Math.cos(ph*.35-sg.z*3)*.15;}for(const L of k.legs){const q2=ph-L.n*.75;L.g.rotation.y=Math.sin(q2)*.5;L.g.rotation.z=L.sd*Math.max(0,Math.cos(q2))*.25;}
     if(k.dead)k.b.scale.set(1.5,.12,1.15);else{k.b.scale.set(1,1,1);const dx=k.x-PL.x,dz=k.z-PL.z,ch=Math.sin(PL.h),cc=Math.cos(PL.h),al=dx*ch+dz*cc,ac=dx*cc-dz*ch;if(Math.abs(al)<2.8&&Math.abs(ac)<2.2&&Math.abs(pe.v)>2&&!PL.crash){k.dead=1;k.life=k.t+5;sfxSquelch();G.shake=Math.max(G.shake,.25);}}}   // run over one: smooshed flat
@@ -8793,7 +8798,7 @@ if(DRIVE){FQ.list=[[Z.tu1,Z.detour,'I-880'],[Z.i80,Z.wt1,'I-80'],[Z.gg1,Z.sq,'MA
   {const m_=x=>Math.round(x/SEG),a=Z.detour+m_(170),b=Z.toll+m_(110),n=(Math.ceil((b-a)/6)+1)*2,up=new THREE.Vector3(0,1,0),im=new THREE.InstancedMesh(new THREE.PlaneGeometry(.16,3.2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xe6e2d2,transparent:true,opacity:.82,polygonOffset:true,polygonOffsetFactor:-3}),n);let k=0;
     for(let i=a;i<b&&k<n-1;i+=6)for(const sd of[-1,1]){at(i*SEG,sd*(RW+XW[i])*.5,.05,V);Q.setFromAxisAngle(up,yaw(i));M4.compose(V,Q,S.set(1,1,1));im.setMatrixAt(k++,M4);}im.count=k;im.frustumCulled=false;scene.add(im);FQ.lines=im;}}
 function fqCrack(q,s,lat){crackRoad(s,lat);q.cr.push(CRACKS[CRACKS.length-1]);}
-function fqDeb(q,s,lat,h,delay,sc,vy){spawnDeb(s,lat,h,'chunk',delay,false,0,sc);const d=DEB[DEB.length-1];d.vy=vy;q.deb.push(d);}
+function fqDeb(q,s,lat,h,delay,sc,vy){spawnDeb(s,lat,h,'chunk',delay,false,0,sc);const d=DEB[DEB.length-1];d.vy=vy;d.soft=q.nm==='I-880';q.deb.push(d);}   // soft: I-880 rubble is never solid
 function fqClear(q){for(const m of q.cr){const k=CRACKS.indexOf(m);if(k>=0)CRACKS.splice(k,1);scene.remove(m);m.geometry.dispose();}q.cr.length=0;
   for(const d of q.deb){const k=DEB.indexOf(d);if(k>=0)DEB.splice(k,1);scene.remove(d.m);d.m.geometry.dispose();if(d.ob){const j=OBST.indexOf(d.ob);if(j>=0)OBST.splice(j,1);}}q.deb.length=0;
   const Fs=q.Fs||(q.F?[q.F]:[]);if(FQ.cm)for(const c of FQ.cm)if(Fs.includes(c.F)){c.t=0;c.o.visible=false;}
@@ -9020,6 +9025,9 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
   for(const q of FQ.list){
     if(q.st===0){if(G.state==='race'&&!PL.crash&&PL.idx>=q.ti&&PL.idx<q.ti+80){q.st=1;q.t=0;q.n=0;q.af=0;q.sd=Math.random()<.5?-1:1;q.fs=wrapS(pe.s+Math.max(280,pe.v*9));sfxRumble();say('EARTHQUAKE !','THE GROUND IS SHAKING - EASE OFF',4);}continue;}
     if(q.st!==1)continue;q.t+=rdt;const t=q.t,w=RW+XW[PL.idx];
+    if(q.nm==='I-880'&&!PL.crash&&pe.v>3)for(const d of q.deb){if(!d.done||(d.kc=(d.kc||0)-rdt)>0)continue;const p=d.m.position,dx=p.x-PL.x,dz=p.z-PL.z;if(dx*dx+dz*dz>(d.sz+1.7)**2)continue;   // owner 2026-12-11: drive through the rubble: it only slows the car (no crash), kicked up in a big cloud of dust
+      d.kc=.8;d.done=false;d.vy=R(3,6);d.vx=PL.vx*R(.4,.7)+R(-3,3);d.vz=PL.vz*R(.4,.7)+R(-3,3);d.w=R(-8,8);PL.vx*=.9;PL.vz*=.9;PL.bump=Math.max(PL.bump||0,.15);sfxScrape(.5);sfxThump(.4);
+      NOGY=1;for(let k2=0;k2<16;k2++){const a=R(0,6.283),sp=R(2,7);puff(V.set(p.x+R(-1.5,1.5),p.y+R(0,.8),p.z+R(-1.5,1.5)),Math.cos(a)*sp+PL.vx*.3,R(1,5),Math.sin(a)*sp+PL.vz*.3,R(1.2,2.6),R(6,12),R(1.6,3.2),.65,k2%3?0xb09c7c:0x8a7a62);}NOGY=0;}
     if(t<8)G.shake=Math.max(G.shake,(q.nm==='MARIN'?.3:1)*(.06+.72*sst(t,0,5)));G.qd=Math.max(G.qd||0,.45*sst(t,1,4.5));   // the shaking grows and the sky goes dark
     if(t>2.4&&t<5.6){q.n-=rdt;if(q.n<=0){q.n=.24;const u=(t-2.4)/3.2;fqCrack(q,lerp(pe.s+40,q.fs+20,u)+R(-14,14),R(-w,w));}}   // cracks run across the road ahead, out towards where it will split
     if(t>3.9&&t<5.4){q.m=(q.m||0)-rdt;if(q.m<=0){q.m=.14;const u=(t-3.9)/1.5,wf=RW+XW[wrapI(Math.floor(q.fs/SEG))];fqCrack(q,q.fs+R(-3,3),lerp(-q.sd*(wf+.5),q.sd*wf*.5,u)+R(-1,1));if(Math.random()<.4){NOGY=1;puff(at(q.fs,lerp(-q.sd*wf,q.sd*wf*.5,u),.2,V),R(-1,1),R(.5,2),R(-1,1),1,R(2,4),R(1,2),.4,0x9a9080);NOGY=0;}}}   // then a line of cracks races across the lanes where it will open, puffing dust
@@ -9029,7 +9037,7 @@ function fqTick(rdt){if(!FQ.list.length)return;const pe=ents.find(e=>e.player);i
     for(const F of q.Fs||[]){const u=t-F.t0;F.kL=sst(u,0,1.4);{let kw=0;for(let n=0;n<4;n++)kw+=.25*sst(u,.15+n*1.1,.4+n*1.1);F.kW=kw;const ns=Math.min(4,Math.floor((u-.15)/1.1)+1);if(ns>(F.stp||0)){F.stp=ns;fqStep(q,F);}}   /* it opens in four violent steps */F.wid+=((q.af?1.25:1)-F.wid)*Math.min(1,rdt*1.5);fqShape(F);
       if(u<5&&Math.random()<rdt*40){const p=F.pts[Math.random()*F.pts.length|0];if(p.h>.05){NOGY=1;puff(at(F.s+p.c,p.lat,.3,V),R(-2,2),R(1.5,5),R(-2,2),1,R(3,6),R(1.4,3),.55,0x9a9080);NOGY=0;}}   // dust out of the split
       if(u<8&&Math.random()<rdt*(u<4.6?12:3))fqCrumble(F,1);   // the edges keep breaking away and falling in
-      if(u>.3&&!F.ch&&q.nm!=='I-80'){F.ch=1;for(let k=0;k<8;k++){const p=F.pts[Math.random()*F.pts.length*.7|0];fqDeb(q,F.s+p.c+R(-1.5,1.5),p.lat,R(.4,1.2),R(0,1.4),R(.22,.4),R(4,9));}}   // chunks of road thrown up
+      if(u>.3&&!F.ch&&q.nm!=='I-80'){F.ch=1;const sm=q.nm==='I-880';for(let k=0;k<(sm?26:8);k++){const p=F.pts[Math.random()*F.pts.length*.7|0];fqDeb(q,F.s+p.c+R(-1.5,1.5)+(sm?R(-6,6):0),p.lat+(sm?R(-1.5,1.5):0),R(.4,1.2),R(0,1.4),sm?R(.1,.2):R(.22,.4),R(4,9));}}   /* owner 2026-12-11: on I-880 it is small loose rubble strewn about, not boulders */   // chunks of road thrown up
       if(!PL.crash&&PL.safe<=0&&G.state==='race'){const f=(pe.lat-F.edge)/(F.tip-F.edge),p=f>=0&&f<=1?F.pts[Math.round(f*(F.pts.length-1))]:null,ds=p?wdiff(F.s+p.c-pe.s):null;
         if(p&&F.prev!=null&&F.prev>0&&ds<=0&&p.h>.15&&q.nm==='I-80'){if(p.h>.5){F.prev=null;startDive(-F.sd,1.2,PL.idx,{room:p.h*2});break;}}   /* into a hole: down through the road */
         else if(p&&F.prev!=null&&F.prev>0&&ds<=0&&p.h>.15){const v=pe.v;G.shake=1;sfxCrunch(1);NOGY=1;for(let k=0;k<12;k++)puff(V.set(PL.x+R(-1,1),P[PL.idx].y+.3,PL.z+R(-1,1)),R(-3,3),R(1,4),R(-3,3),1,R(3,6),R(1.2,2.4),.55,0x8a8070);NOGY=0;
