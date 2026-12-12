@@ -5236,26 +5236,26 @@ function debMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),
 function debSay(txt,spoken){gpaSay(txt);if(spoken)try{if(window.speechSynthesis&&!G.paused){const u=new SpeechSynthesisUtterance(spoken),v=speechSynthesis.getVoices().filter(q=>/en[-_]US/i.test(q.lang)),w=v.find(q=>/zira|aria|jenny|samantha|female/i.test(q.name))||v[0];u.lang='en-US';if(w)u.voice=w;u.pitch=1.05;u.rate=.95;speechSynthesis.speak(u);}}catch(e){}}
 function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeBuild();const S=CAFE.i*SEG;
   if(!CAFE.done&&G.state==='race'&&!PL.crash&&!PL.auto&&!PL.air){const ahead=wdiff(S-pe.s);if(ahead<5&&ahead>-60)CAFE.done=1;
-    else if(ahead>=5&&ahead<Math.max(38,pe.v*3.2)&&pe.v>.5){const v0=Math.max(7,pe.v),c=ahead/3,lane=-(RW+XW[CAFE.i])+1.35;
-      PL.auto={t:0,T:clamp(2*ahead/v0,2.2,8),ease:'out',hold:6.2,rev:false,cafe:1,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[S-c,lane],[S,lane]]};CAFE.done=1;CAFE.ph=1;CAFE.t=0;CAFE.cw=0;say("DEBBIE'S BAKERY",'SLOWING FOR A COFFEE',2.4);}}
+    else if(ahead>=5&&ahead<Math.max(32,pe.v*2.4)&&pe.v>.5){const v0=Math.max(7,pe.v),c=ahead/3,lane=-(RW+XW[CAFE.i])+1.35;
+      PL.auto={t:0,T:clamp(2*ahead/v0,1.8,5),ease:'out',hold:3,rev:false,cafe:1,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[S-c,lane],[S,lane]]};CAFE.done=1;CAFE.ph=1;CAFE.t=0;CAFE.cw=0;say("DEBBIE'S BAKERY",'SLOWING FOR A COFFEE',2.4);}}
   const D=CAFE.deb,U=D.userData;
   if(CAFE.ph===1){if(!(PL.auto&&PL.auto.cafe)){CAFE.ph=0;D.visible=false;return;}if(PL.auto.t<PL.auto.T)return;
     CAFE.ph=2;CAFE.t=0;const f=V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=new THREE.Vector3(f.z,0,-f.x);if(n.x*(CAFE.door.x-PL.x)+n.z*(CAFE.door.z-PL.z)<0)n.negate();CAFE.n=n;CAFE.f=f.clone();
     CAFE.win=new THREE.Vector3(PL.x+n.x*1.55+f.x*.1,0,PL.z+n.z*1.55+f.z*.1);U.cup.visible=true;}
-  if(CAFE.ph!==2)return;if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.door,B=CAFE.win;D.visible=t<7.6;if(t>=7.6){CAFE.ph=0;return;}
+  if(CAFE.ph!==2)return;if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.door,B=CAFE.win;D.visible=t<4.4;if(t>=4.4){CAFE.ph=0;return;}
   let x,z,walk=0,face;const toCar=Math.atan2(-CAFE.n.x,-CAFE.n.z);
-  if(t<.5){x=A.x;z=A.z;face=Math.atan2(B.x-A.x,B.z-A.z);}
-  else if(t<2.7){const k=(t-.5)/2.2;x=lerp(A.x,B.x,k);z=lerp(A.z,B.z,k);walk=1;face=Math.atan2(B.x-A.x,B.z-A.z);}
-  else if(t<4.9){x=B.x;z=B.z;face=toCar;}
-  else{const k=Math.min(1,(t-4.9)/2.4);x=lerp(B.x,A.x,k);z=lerp(B.z,A.z,k);walk=k<1?1:0;face=Math.atan2(A.x-B.x,A.z-B.z);}
+  if(t<.2){x=A.x;z=A.z;face=Math.atan2(B.x-A.x,B.z-A.z);}
+  else if(t<1.4){const k=(t-.2)/1.2;x=lerp(A.x,B.x,k);z=lerp(A.z,B.z,k);walk=1;face=Math.atan2(B.x-A.x,B.z-A.z);}
+  else if(t<2.6){x=B.x;z=B.z;face=toCar;}
+  else{const k=Math.min(1,(t-2.6)/1.6);x=lerp(B.x,A.x,k);z=lerp(B.z,A.z,k);walk=k<1?1:0;face=Math.atan2(A.x-B.x,A.z-B.z);}
   const tt=tmNow(),sw=walk?Math.sin(tt*8.5)*.5:0;D.position.set(x,(PL.cy||A.y)+(walk?Math.abs(Math.sin(tt*8.5))*.025:0),z);let dy=face-D.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));D.rotation.y+=dy*Math.min(1,dt*9);
-  U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;const hand=sst(t,2.9,3.5)*(1-sst(t,4.3,4.8));U.arms[0].rotation.x=walk?-sw*.5-.25*(t<2.7):-hand*1.2-.1;U.arms[0].rotation.z=-hand*.15;U.arms[1].rotation.x=walk?sw*.6:-.05;U.head.rotation.x=hand*.12;
-  if(t>3.9)U.cup.visible=false;   // handed in through the window
-  if(t>2.9&&!CAFE.s1){CAFE.s1=1;debSay('“Morning! Here’s your coffee, hon. Drive safe.”','Morning! Here is your coffee, hon. Drive safe.');}
-  if(t>5.9&&CAFE.s1===1){CAFE.s1=2;debSay('');say('THANKS, DEBBIE','ON DOWN CENTRAL AVE',2.2);}
+  U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;const hand=sst(t,1.45,1.8)*(1-sst(t,2.3,2.6));U.arms[0].rotation.x=walk?-sw*.5-.25*(t<1.4):-hand*1.2-.1;U.arms[0].rotation.z=-hand*.15;U.arms[1].rotation.x=walk?sw*.6:-.05;U.head.rotation.x=hand*.12;
+  if(t>2.1)U.cup.visible=false;   // handed in through the window
+  if(t>.9&&!CAFE.s1){CAFE.s1=1;debSay('“Morning! Here’s your coffee, hon. Drive safe.”','Morning! Here is your coffee, hon. Drive safe.');}
+  if(t>3.6&&CAFE.s1===1){CAFE.s1=2;debSay('');say('THANKS, DEBBIE','ON DOWN CENTRAL AVE',2.2);}
   if(t<.05)CAFE.s1=0;}
 /* the coffee stop camera: from the street, ahead of the car and off its far side, looking across it at Debbie at the passenger window with the bakery front behind her */
-function cafeCam(rdt){if(!CAFE.ph||!CAFE.deb)return;const A=PL.auto;let w=0;if(CAFE.ph===1&&A&&A.cafe)w=sst(A.t/A.T,.45,1);else if(CAFE.ph===2)w=1-sst(CAFE.t,6.1,7.4);if(w<=0)return;
+function cafeCam(rdt){if(!CAFE.ph||!CAFE.deb)return;const A=PL.auto;let w=0;if(CAFE.ph===1&&A&&A.cafe)w=sst(A.t/A.T,.45,1);else if(CAFE.ph===2)w=1-sst(CAFE.t,2.9,3.9);if(w<=0)return;
   const f=CAFE.f||V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=CAFE.n||(CAFE.door?V2.set(CAFE.door.x-PL.x,0,CAFE.door.z-PL.z).normalize():V2.set(0,0,0)),y=PL.cy||hero.position.y;
   OPN.V.set(PL.x+f.x*4.2-n.x*5.4,y+2.3,PL.z+f.z*4.2-n.z*5.4);OPN.W.set(PL.x+n.x*3-f.x*.8,y+1.5,PL.z+n.z*3-f.z*.8);
   if(!CAFE.cw){CAFE.cp=OPN.V.clone();CAFE.cl=OPN.W.clone();CAFE.cw=1;}const k=1-Math.exp(-(rdt||.016)*3);CAFE.cp.lerp(OPN.V,k);CAFE.cl.lerp(OPN.W,k);
