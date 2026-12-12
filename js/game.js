@@ -5058,15 +5058,15 @@ function hogTrike(k,ck){ck.pigD=1;const sl=Math.sign(k.lat-ck.lat)||1,spill=Math
   sfxThump(.8);sfxBell();sfxBoing(.4);sfxSqueal(1);sfxGrunt();G.shake=Math.max(G.shake,.1);const p=ck.g.position;NOGY=1;for(let q=0;q<8;q++)puff(HOG.W.set(p.x+R(-1,1),p.y+.2,p.z+R(-1,1)),R(-3,3),R(.5,1.5),R(-3,3),.8,R(2,4),R(.6,1.1),.5,0xb59a72);NOGY=0;
   CARGO.vc=0;const L=spill?[["My groceries!",'"MY GROCERIES!"'],["Oh, you silly pig!",'"OH, YOU SILLY PIG!"']]:[["Whoa! Get out of the road!",'"WHOA! GET OUT OF THE ROAD!"'],["Shoo! Go on, shoo!",'"SHOO! GO ON, SHOO!"']];cargoSay(...L[Math.random()<.5?0:1]);
   k.y=.01;k.bk=0;k.b.rotation.set(0,0,0);k.air={vy:R(3,4.5),vs:ck.dir*R(2,4),vl:sl*R(2.5,4.5),sx:R(-4,4),sz:R(-3,3)};k.st=3;}
-function hogRam(k,pe,charge){const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;if(!charge&&v>7&&wdiff(k.s-pe.s)>.3&&Math.random()<.45){hogRoll(k,pe,v);return;}at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?5.5+Math.min(3,v*.08):2;
-  PL.vx=PL.vx*(charge?.86:.84)+lx*f;PL.vz=PL.vz*(charge?.86:.84)+lz*f;PL.x+=lx*(charge?.7:.25);PL.z+=lz*(charge?.7:.25);VS.r+=(Math.random()<.5?-1:1)*(charge?.4:.15);PL.bump=Math.max(PL.bump||0,charge?.9:.5);G.shake=Math.max(G.shake,charge?.85:.45);
-  sfxThump(charge?1.4:.9);sfxCrunch(charge?.6:.35);sfxGrunt();sfxSqueal(.8);if(charge){say(k.wt?'RAMMED BY A WARTHOG !':'RAMMED BY A WILD BOAR !','',1.7);}
+function hogRam(k,pe,charge){const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;if(!charge&&v>7&&wdiff(k.s-pe.s)>.3&&Math.random()<.45){hogRoll(k,pe,v);return;}at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?2.2+Math.min(1.2,v*.03):.8;
+  PL.vx=PL.vx*.95+lx*f;PL.vz=PL.vz*.95+lz*f;PL.x+=lx*(charge?.25:.1);PL.z+=lz*(charge?.25:.1);VS.r+=(Math.random()<.5?-1:1)*(charge?.12:.05);PL.bump=Math.max(PL.bump||0,charge?.35:.2);G.shake=Math.max(G.shake,charge?.3:.18);
+  sfxThump(charge?.8:.5);sfxCrunch(charge?.3:.15);sfxGrunt();sfxSqueal(.8);if(charge){say(k.wt?'RAMMED BY A WARTHOG !':'RAMMED BY A WILD BOAR !','',1.7);}
   k.bk=0;k.b.rotation.set(0,0,0);k.y=.01;k.air={vy:R(3.5,5.5),vs:pe.v*(charge?.15:.45)+R(-1,1),vl:-sg*R(3,6),sx:R(-3,3),sz:R(-4,4)};k.st=3;}
 function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!K.init&&Z.tu0){K.init=1;hogZone(Z.start,Z.tu0-Math.round(40/SEG),.5);   /* owner 2026-12-06: half as many wild boar in Alameda */if(Z.rb1>0)hogZone(Z.rb1,Z.i80,.34);if(Z.marina>0){hogZone(Z.b1+Math.round(300/SEG),Z.marina,.55);HOG.zones[HOG.zones.length-1].car=.15;}   /* owner 2026-12-12: San Francisco too, where they mostly chase the scooter riders */   /* owner 2026-12-06: Richmond at half Alameda again: at most 2 about */}   /* Alameda; Richmond can add its own */if(!K.zones.length)return;const zn=G.state==='race'?hogZoneAt(PL.idx):null,V=K.V,W=K.W,v=Math.abs(pe.v);
   if(!K.l.length){if(!zn)return;for(let n=0;n<14;n++){const wt=n%3===0,o=crPick(hogTemplate(wt).clone());o.wt=wt;o.sc=R(1.25,1.55);o.g.scale.setScalar(o.sc);o.g.visible=false;scene.add(o.g);Object.assign(o,{st:0,s:0,lat:0,t:R(0,9),y:0,air:null,ry:0,ph:R(0,6),ms:0,ml:0,wa:0,fl:0});K.l.push(o);}}
   K.cd-=rdt;
-  if(zn&&rdt>0){let act=0;for(const k of K.l)if(k.st)act++;const free=K.l.filter(k=>!k.st);if(act<Math.round(9*clamp(zn.dens,0,1.5))-1&&free.length>=2){   // a new sounder somewhere ahead
-      const s=wrapS(pe.s+R(110,240)),j=wrapI(Math.floor(s/SEG));if(hogZoneAt(j)===zn&&zoneArr[j]===zoneArr[PL.idx]){const n=Math.min(free.length,2+Math.floor(Math.random()*4)),sd=Math.random()<.5?-1:1,w=RW+XW[j],cross=Math.random()<.5,go=R(45,105);
+  if(zn&&rdt>0){let act=0;for(const k of K.l)if(k.st)act++;const free=K.l.filter(k=>!k.st);if(act<Math.round(7*clamp(zn.dens,0,1.5))-1&&free.length>=2){   // a new sounder somewhere ahead
+      const s=wrapS(pe.s+R(110,240)),j=wrapI(Math.floor(s/SEG));if(hogZoneAt(j)===zn&&zoneArr[j]===zoneArr[PL.idx]){const n=Math.min(free.length,2+Math.floor(Math.random()*3)),sd=Math.random()<.5?-1:1,w=RW+XW[j],cross=Math.random()<.5,go=R(45,105);
         for(let q=0;q<n;q++){const k=free[q];k.b.position.y=0;k.b.rotation.set(0,0,0);Object.assign(k,{st:cross?2:1,s:wrapS(s+R(-7,7)),lat:sd*(w+R(.8,2.8)),air:null,rl:null,pv:0,bk:0,y:0,ms:0,ml:0,wa:R(0,2),go:go+q*R(2,6),xv:R(4,6.5),xs:R(-2.5,2.5),tl:-sd*(w+R(1,2.8)),fl:0,ry:R(0,6.3)});k.g.rotation.set(0,k.ry,0);k.g.visible=true;}}}}
   const ck=CARGO.k,ckOK=zn&&ck&&ck.st&&!ck.pigD&&!ck.au&&!ck.lh&&!ck.storm&&!ck.hyp&&ck.y<.5;
   if(ckOK&&ck.pigOK&&!ck.pigA)for(const k of K.l){if(!k.st||k.air||k.rl||k.bk||k.st>=5||k.g.userData.sw)continue;const a=wdiff(k.s-ck.s)*ck.dir;if(a>7&&a<28&&Math.abs(k.lat-ck.lat)<9){k.st=6;k.fl=3.5;ck.pigA=1;sfxGrunt();break;}}   // one pig bolts out across her path
@@ -5110,9 +5110,9 @@ function tubeAnTick(rdt){const K=TUBA,pe=ents.find(e=>e.player);if(!pe||!DRIVE||
   if(i<Z.tu0-m_(400)||i>Z.tu1+m_(60)||G.state!=='race'){if(K.on){K.on=0;for(const k of K.l){k.on=0;k.g.visible=false;}}return;}
   if(!K.on){if(i<Z.tu0-m_(150)||i>=Z.tu0)return;K.on=1;
     if(!K.l.length){for(let n=0;n<6;n++){const wt=n<4,o=crPick(hogTemplate(wt).clone());o.kind=wt?'wt':'pig';o.sc=R(1.25,1.55);o.g.scale.setScalar(o.sc);o.g.visible=false;scene.add(o.g);K.l.push(o);}}   // owner 2026-12-11: no longhorn running inside the tube any more (only the one that rams you at the portal)
-    const nW=2+Math.floor(Math.random()*3),nP=Math.random()<.45?1+Math.floor(Math.random()*2):0,lh=Math.random()<.8,L=s1-s0;let w=0,p=0;
+    const nW=1+Math.floor(Math.random()*2),nP=0,lh=Math.random()<.8,L=s1-s0;let w=0,p=0;
     for(const k of K.l){const go=k.kind==='wt'?w++<nW:k.kind==='pig'?p++<nP:lh;k.on=go?1:0;k.g.visible=false;if(!go)continue;
-      Object.assign(k,{s:s0+R(70,Math.max(80,L-90)),lat:R(-1,1)*(RW-1.2),dir:Math.random()<.5?-1:1,vr:k.kind==='lh'?R(6,9):R(5,8.5),sp:0,run:0,wa:0,tl:0,y:0,air:null,cd:0,t:R(0,9),ph:R(0,6),ry:0,ml:0});}}
+      Object.assign(k,{s:s0+R(70,Math.max(80,L-90)),lat:R(-1,1)*(RW-1.2),dir:Math.random()<.5?-1:1,vr:k.kind==='lh'?R(6,9):R(5,8.5),sp:0,run:0,wa:0,tl:0,y:0,air:null,cd:0,hits:0,t:R(0,9),ph:R(0,6),ry:0,ml:0});}}
   for(const k of K.l){if(!k.on)continue;const ds=wdiff(k.s-pe.s),big=k.kind==='lh',lim=Math.max(1,RW-(big?1.6:.9));if(ds<-40){k.on=0;k.g.visible=false;continue;}k.t+=rdt;
     if(k.air){const a=k.air;a.vy-=14*rdt;k.y+=a.vy*rdt;k.s+=a.vs*rdt;k.lat=clamp(k.lat+a.vl*rdt,-lim,lim);k.g.rotation.x+=a.sx*rdt;k.g.rotation.z+=a.sz*rdt;   // bounced on up the tunnel, tumbling
       if(k.y<=0&&a.vy<0){k.y=0;k.air=null;k.cd=.3;k.sp=a.vs*.8;k.g.rotation.x=k.g.rotation.z=0;sfxThump(big?.8:.5);if(!big)sfxSqueal(.5);}}
@@ -5123,9 +5123,27 @@ function tubeAnTick(rdt){const K=TUBA,pe=ents.find(e=>e.player);if(!pe||!DRIVE||
     if(!k.air){const ms=k.sp,sp=Math.hypot(ms,k.ml);if(sp>.05){at(k.s+ms/sp,k.lat+k.ml/sp,0,W);footAt(k.s,k.lat,V);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*6);}
       if(big){const ph=k.t*Math.max(3,Math.abs(k.sp)*1.6);k.g.rotation.set(Math.sin(ph*.5)*.08,k.ry,0,'YXZ');k.g.position.y+=Math.abs(Math.sin(ph*.5))*.25*(k.run?1:0);k.legs.forEach((l,n)=>{l.rotation.x=k.run?Math.sin(ph+(n<2?0:2.4)+(n%2)*.6)*.7:0;});k.hd.rotation.x=.55+Math.sin(ph*.7)*.1;}
       else{k.g.rotation.set(0,k.ry,0);k.ph+=rdt*sp*3.2/k.sc;crGait(k.legs,k.ph,sp>.05?Math.min(.7,.2+sp*.07):0);k.b.position.y=sp>2?Math.abs(Math.sin(k.ph))*.04:0;k.hd.rotation.x=.15;}}
-    if(!k.air&&!(k.cd>0)&&!PL.crash&&v>2){const dx=k.g.position.x-PL.x,dz=k.g.position.z-PL.z,r=big?3.4:1.5+.55*k.sc;if(dx*dx+dz*dz<r*r){   // hit: it bounces on ahead of the car
+    if(!k.air&&!(k.cd>0)&&!k.hits&&!PL.crash&&v>2){const dx=k.g.position.x-PL.x,dz=k.g.position.z-PL.z,r=big?3.4:1.5+.55*k.sc;if(dx*dx+dz*dz<r*r){   // hit: it bounces on ahead of the car
       k.air={vy:big?R(3,4):R(4,5.5),vs:Math.max(0,pe.v)*(big?1:1.12)+R(3,6),vl:(Math.sign(k.lat-pe.lat)||1)*R(.5,1.5),sx:big?R(-.8,.8):R(-4,4),sz:big?R(-.8,.8):R(-3,3)};k.y=.01;k.run=1;k.dir=1;
-      const f=big?.8:.9;PL.vx*=f;PL.vz*=f;PL.bump=Math.max(PL.bump||0,big?.9:.5);G.shake=Math.max(G.shake,big?.8:.4);sfxThump(big?1.3:.9);sfxCrunch(big?.6:.3);if(big){sfxBoing(.5);boof('WHAM!');}else{sfxGrunt();sfxSqueal(.8);}}}}}
+      k.hits=(k.hits||0)+1;PL.vx*=.95;PL.vz*=.95;PL.bump=Math.max(PL.bump||0,.25);G.shake=Math.max(G.shake,.2);sfxThump(.6);sfxCrunch(.15);sfxGrunt();sfxSqueal(.8);}}}}
+/* owner 2026-12-12: the dead critters are in various states of decay. By turns: freshly sprayed, swollen and going grey-green, rotting with ribs showing through, or picked down to a skeleton.
+   The turn comes from the critter's place in the heap, so no random numbers are used up */
+const DK={m:{},g:null};
+function crDecay(o,LL,i){const st=[0,3,1,2,0,3,2,1,3,0,2][i%11];if(!st)return;const y=.26*LL+.08;
+  if(!DK.g){const L=[],bone=(a,b,r)=>{const A=new THREE.Vector3(...a),d=new THREE.Vector3(...b).sub(A),l=d.length(),g=new THREE.CylinderGeometry(r*.8,r,l,6);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));g.translate(A.x+d.x*l/2,A.y+d.y*l/2,A.z+d.z*l/2);L.push(g);};
+    const ball=(sx,sy,sz,x,y,z)=>L.push(new THREE.SphereGeometry(1,10,8).scale(sx,sy,sz).translate(x,y,z));
+    for(let k=0;k<6;k++){const g=new THREE.TorusGeometry(.15-Math.abs(k-2)*.014,.011,5,14,Math.PI*1.6);g.rotateZ(-Math.PI*.3);g.translate(0,0,.18-k*.072);L.push(g);}   // the ribs
+    const ribs=mergeGeometries(L,false);L.length=0;
+    for(let k=0;k<14;k++)ball(.028,.028,.024,0,.14-(k>10?(k-10)*.035:0),.3-k*.05);   // the backbone
+    for(let k=0;k<7;k++)bone([0,.02-k*.022,-.4-k*.038],[0,.0-k*.022,-.435-k*.038],.016-k*.0015);   // tail bones
+    ball(.08,.07,.09,0,.07,.4);bone([0,.05,.44],[0,.02,.57],.036);bone([0,.0,.38],[0,-.035,.55],.014);ball(.085,.05,.06,0,.04,-.29);   // skull, muzzle, jaw, hips
+    for(const x of[-1,1]){for(const[z,f]of[[.2,.05],[-.28,-.06]]){bone([x*.07,.06,z],[x*.17,-.07,z+f],.02);bone([x*.17,-.07,z+f],[x*.13,-y+.02,z-f*.3],.015);ball(.026,.026,.026,x*.17,-.07,z+f);ball(.03,.015,.045,x*.13,-y+.02,z-f*.3+.02);}}
+    const bones=mergeGeometries(L,false),holes=mergeGeometries([-1,1].map(x=>new THREE.SphereGeometry(.024,8,6).translate(x*.047,.095,.465)),false);
+    DK.g={ribs,bones,holes,bm:std({color:0xd9d0b4,roughness:.75}),hm:std({color:0x15100b,roughness:1})};}
+  const G_=DK.g,add=(par,geo,m,yy)=>{const q=new THREE.Mesh(geo,m);q.position.y=yy;q.castShadow=true;par.add(q);return q;};
+  if(st===3){o.b.visible=false;if(o.tp)o.tp.visible=false;add(o.g,G_.ribs,G_.bm,y);add(o.g,G_.bones,G_.bm,y);add(o.g,G_.holes,G_.hm,y);return;}   // a skeleton, dry and bone white
+  const tint=st===1?0x9aa47c:0x6e5238;o.g.traverse(q=>{if(!q.isMesh)return;const k=q.material.uuid+st;let m=DK.m[k];if(!m){m=DK.m[k]=q.material.clone();m.color.multiply(new THREE.Color(tint));if(st===2)m.roughness=.55;}q.material=m;});
+  if(st===1)o.b.scale.set(1.3,1.22,1);else{o.b.scale.y=.74;const r=add(o.b,G_.ribs,G_.bm,y/.74);r.scale.set(1.14,1.08/.74,1);}}   // swollen; or sunken, the ribs coming through
 /* the end of the drive (owner 2026-12-05): home at 1611 the engine dies and the car sits still in the drive; Rafe is still out spraying his black-grey smoke, a great pyramid of dead critters,
    X's for eyes, is piled on the lawn, and the camera lingers on it all as the last shot */
 const ENDP={g:null,t:0,V:new THREE.Vector3(),W:new THREE.Vector3(),at:[2.5,0,13.5],cam:[18,3.4,27],look:[0,1.6,9]};
@@ -5133,7 +5151,7 @@ function endPyramid(){const rf=ALM.rafe&&ALM.rafe[0];if(ENDP.g||!rf)return ENDP.
   const KD=['rat','skunk','possum','raccoon','rat','possum','skunk','raccoon','rat'],LL={rat:.75,skunk:.8,possum:.8,raccoon:1};let n=0;
   for(let l=0;l<8;l++){const R0=3.3-l*.44,y=.3+l*.46;for(let r=R0,q=0;r>-.1&&q<2;r-=1.3,q++){const N=r<.5?1:Math.round(6.283*r/1.3);for(let m=0;m<N;m++){const kd=KD[n++%KD.length],o=crInst(kd),a=m/N*6.283+l*.7+q*.4,rr=r<.45?0:r;
       o.g.position.set(Math.cos(a)*rr,y+R(-.05,.05),Math.sin(a)*rr);o.g.rotation.set(R(-.5,.5),R(0,6.283),Math.PI+R(-.7,.7));for(const L of o.legs)L.rotation.x=R(-.6,.6);if(o.tp)o.tp.rotation.y=R(-.6,.6);   // belly up, every which way, legs in the air
-      const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.4,1.7));g.add(o.g);}}}
+      const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.4,1.7));crDecay(o,LL[kd],n);g.add(o.g);}}}
   g.position.set(...ENDP.at);rf.g.add(g);g.visible=false;return ENDP.g=g;}
 function endTick(rdt){if(!DRIVE)return;const fin=G.state==='finish'&&Z.home&&!PL.crash,rf0=ALM.rafe&&ALM.rafe[0];if(!fin){if(ENDP.g)ENDP.g.visible=false;ENDP.t=0;if(rf0)rf0.rm=0;return;}const g=endPyramid();if(!g)return;g.visible=true;if(!rf0.rm)rf0.rm=Math.max(10,rf0.T?(rf0.T-7.6)*3.1:0);   // Rafe stops by the pyramid, still spraying
   if(G.stopT>0){if(!ENDP.t){ENDP.t=1e-3;if(AC){const t=AC.currentTime;tone('sawtooth',62,t,.5,.12,master,{to:30,lp:300});hit(t+.05,.25,.25,300,'lowpass',master);}}else ENDP.t+=rdt;}   // the engine coughs and dies
@@ -5146,7 +5164,7 @@ function critPile(N,R0){const g=new THREE.Group(),xm=CXM||(CXM=new THREE.SpriteM
   const KD=['rat','skunk','possum','raccoon','skunk','rat','possum'],LL={rat:.75,skunk:.8,possum:.8,raccoon:1};let n=0;
   for(let l=0;n<N;l++){const r=R0-l*.5;if(r<-.3)break;const cnt=r<.45?1:Math.round(6.283*r/1.2);for(let q=0;q<cnt&&n<N;q++){const kd=KD[(n++ +l)%KD.length],o=crInst(kd),a=q/cnt*6.283+l*.9+R(0,.3),rr=r<.45?0:r;
       o.g.position.set(Math.cos(a)*rr,.3+l*.46+R(-.05,.05),Math.sin(a)*rr);o.g.rotation.set(R(-.5,.5),R(0,6.283),Math.PI+R(-.8,.8));for(const L of o.legs)L.rotation.x=R(-.7,.7);if(o.tp)o.tp.rotation.y=R(-.6,.6);
-      const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.35,1.65));g.add(o.g);}}
+      const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.35,1.65));crDecay(o,LL[kd],n);g.add(o.g);}}
   return g;}
 /* owner 2026-12-11: a sweeping camera while the car backs out of the driveway at 1611: from high across the street, round and down to a low view along the street, Rafe and his smoke among the critters; then back to the chase camera */
 function openCam(rdt){const rf=ALM.rafe&&ALM.rafe[0];if(OPN.t<0||!rf||!rf.R)return;if(G.state!=='race'||PL.crash||OPN.t>BACKT+1.5){OPN.t=-1;return;}OPN.t+=rdt;const u=OPN.t,k=sst(u,0,BACKT+.3),a=lerp(.95,-.55,k),r=lerp(24,15,k);
@@ -5778,6 +5796,24 @@ function cargoLH(rdt,k,pe){const C=CARGO;k.t+=rdt;
   k.locks.forEach((l,n)=>{l.rotation.x=Math.sin(f.t*9+n)*.5;l.rotation.z=Math.sin(f.t*7+n*.7)*.4;});
   if(f.t>.3&&!f.said){f.said=1;bubble(k.g,'"BYE BYEEEE!"');BUB.t=4.8;BUB.up=4;C.vc=0;cargoSay('Bye byeeeeee!','"BYE BYEEEE!"');}
   if(f.t>6.5||f.y<-2){k.lh=0;k.st=0;k.y=0;k.g.visible=false;k.g.rotation.set(0,0,0);C.cd=R(20,30);}}
+/* owner 2026-12-12: the cargo-bike rider bumps into cars (moving and parked) and animals too: she bounces off to one side, her groceries hop, the animal is sent flying or bucks, and she rides on.
+   Now and then she drifts into one that is just ahead of her */
+let PKOB=null;
+function cargoBumps(rdt,k,j,lim){const C=CARGO,p=C.V,n=Nn[j],tg=T[j];if(!PKOB||!PKOB.length)PKOB=OBST.filter(o=>o.pc);
+  if(k.cbc>0)k.cbc-=rdt;k.aim=(k.aim===undefined?2:k.aim)-rdt;const look_=k.aim<=0&&!k.md&&!(k.bent>0);let aimAt=null;
+  const meet=(x,z,hl,hw,ux,uz,hit)=>{const dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz>900)return;const al=dx*ux+dz*uz,ac=dx*-uz+dz*ux;
+    if(look_&&aimAt===null){const fwd=-(dx*tg.x+dz*tg.z)*k.dir;if(fwd>6&&fwd<24){const la=k.lat-(dx*n.x+dz*n.z);if(Math.abs(la)<=lim+1.6)aimAt=clamp(la,-lim,lim);}}
+    if(Math.abs(al)>hl+1.2||Math.abs(ac)>hw+.8)return;
+    const off_=dx*n.x+dz*n.z,sd=Math.abs(k.lat-off_)>lim?-(Math.sign(k.lat)||1):(Math.sign(off_)||(Math.random()<.5?-1:1));
+    k.lat=clamp(k.lat+sd*Math.min(hw+.9-Math.abs(ac),rdt*14),-lim,lim);k.lv=sd*3.5;k.tg=clamp(k.lat+sd*2,-lim,lim);k.wt=.8;
+    if(k.cbc>0)return;k.cbc=1.4;k.hit=1;k.bj=0;k.v*=.6;hit(sd);
+    if((p.x-PL.x)**2+(p.z-PL.z)**2<55*55){sfxThump(.45);sfxBoing(.35);sfxBell();if(Math.random()<.5)cargoGr(k,1+Math.floor(Math.random()*2));if(Math.random()<.45)cargoSay("Watch where you're going!",'"WATCH WHERE YOU\'RE GOING!"');}};
+  for(const t of TRAF){if(!t.act||t.fall||t.cr||!t.g.visible)continue;const y=t.g.rotation.y;meet(t.g.position.x,t.g.position.z,(t.len||4.6)/2,1.1,Math.sin(y),Math.cos(y),()=>{t.wob=.7;});}
+  for(const o of PKOB){const y=o.pc.rotation.y;meet(o.x,o.z,2,1.7,Math.sin(y),Math.cos(y),sd=>{o.vx=(o.vx||0)-n.x*sd*1.6;o.vz=(o.vz||0)-n.z*sd*1.6;o.w=(o.w||0)+R(-.3,.3);if(PKM.indexOf(o)<0)PKM.push(o);});}
+  for(const h of HOG.l){if(!h.st||!h.g.visible||h.air)continue;meet(h.g.position.x,h.g.position.z,.8,.5,0,1,()=>{hogBuck(h,h.wt?7.5:6.5);sfxGrunt();});}
+  for(const a of SKUNK.l){if(!a.st||!a.g.visible||a.air)continue;meet(a.g.position.x,a.g.position.z,.35,.3,0,1,sd=>{a.y=0;a.air={vy:R(3.5,6),vs:k.v*k.dir*.5,vl:-sd*R(2,4),sx:R(-10,10),sz:R(-8,8)};sfxSqueak();});}
+  for(const L of[IGU.l,WCIG.l])if(L)for(const a of L){if(!a.g||!a.g.visible)continue;meet(a.g.position.x,a.g.position.z,1,.6,0,1,()=>sfxSqueak());}
+  if(look_){k.aim=R(2.5,6);if(aimAt!==null&&Math.random()<.5){k.tg=aimAt;k.wt=1.6;}}}
 function cargoRide(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,inW=i=>Z.wilma>0&&Z.tu0>Z.wilma&&i>=Z.wilma&&i<Z.tu0,i8=i=>Z.tu1>0&&i>Z.tu1+Math.round(150/SEG)&&i<Z.b0-Math.round(250/SEG),town=G.state==="race"&&(zoneArr[PL.idx]===1||inW(PL.idx)||i8(PL.idx));   /* owner 2026-12-03: she rides I-880 north too */
   if(C.vc>0)C.vc-=rdt;cargoGrTick(rdt);if(C.dust>0)C.dust-=rdt;if(k.lh){cargoLH(rdt,k,pe);return;}
   if(!k.st){if(!town||G.mist)return;C.cd-=rdt;if(C.cd>0)return;   /* owner 2026-12-11: not out in the morning fog, where she looked see-through */const fm=C.fm;C.fm=0;const wh=fm==='wh'||(!fm&&Math.random()<.65),s=wrapS(pe.s+(wh?Math.max(90,Math.abs(pe.v)*4):Math.max(fm==='hop'?30:45,Math.abs(pe.v)*3)+(fm?0:R(0,30)))),w=RW+XW[wrapI(Math.floor(s/SEG))];
@@ -5820,6 +5856,7 @@ function cargoRide(rdt){const C=CARGO,pe=ents.find(e=>e.player);if(!pe||!DRIVE)r
   if(k.md==='on'&&ds<22&&!k.au)k.wa+=(.3-k.wa)*clamp(rdt*4,0,1);else if(!k.au)k.wa+=(0-k.wa)*clamp(rdt*5,0,1);
   {const a=k.wa,ca=Math.cos(a),sa=Math.sin(a);k.b.rotation.x-=a;k.b.position.y+=.3-(.3*ca-.6*sa);k.b.position.z=-.6+.3*sa+.6*ca;}   // a wheelie: the trike pitches up about its rear axle
   k.locks.forEach((l,i)=>{l.rotation.x=Math.sin(k.t*4.5+i*1.3)*.1+.06+sx*2;l.rotation.z=Math.sin(k.t*3.3+i*.9)*.1+sx;});   // her hair locks sway as she rides
+  if(!k.au&&k.y<1)cargoBumps(rdt,k,j,lim);
   const dx=C.V.x-PL.x,dz=C.V.z-PL.z,d2=dx*dx+dz*dz;
   if(k.dir>0&&ds>3&&ds<16&&Math.abs(pe.v)>k.v+3&&!(k.bc>0)&&d2<20*20){k.bc=7;sfxBell();}   // rings her bell at a car coming up fast behind
   if(!k.pv&&d2<6*6&&Math.abs(pe.v)>12&&!k.au){k.pv=1;if(Math.random()<.3)cargoSay("Slow down. This is a residential area.",'"SLOW DOWN. RESIDENTIAL AREA."');}   // now and then as you pass close
@@ -6766,7 +6803,7 @@ function dustTick(rdt){if(!DRIVE)return;PL.dustW=Math.max(0,(PL.dustW||0)-rdt*.9
       for(const b of wb)b.m.visible=false;
       g.visible=false;scene.add(g);DUSTD.l.push({g,cs,bits,wb,on:0,s:0,lat:0,tl:0,vl:0,ph:R(0,6),gt:0,k:1,zn:0,hit:0,aim:1});}
     const hz=document.createElement('div');hz.style.cssText='position:fixed;inset:0;opacity:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(184,146,90,.5) 0,rgba(156,118,66,.82) 60%,rgba(120,88,48,.95) 100%)';document.body.appendChild(hz);DUSTD.hz=hz;}   /* the brown haze over the windscreen */
-  const V3=DUSTD.v||(DUSTD.v=new THREE.Vector3());DUSTD.t=(DUSTD.t||0)+rdt;const t=DUSTD.t,want=zn===1?7:zn===2?2:0;let act=0;for(const d of DUSTD.l)if(d.on)act++;
+  const V3=DUSTD.v||(DUSTD.v=new THREE.Vector3());DUSTD.t=(DUSTD.t||0)+rdt;const t=DUSTD.t,want=zn===1?5:zn===2?1:0;let act=0;for(const d of DUSTD.l)if(d.on)act++;
   for(const d of DUSTD.l){
     if(d.on){const ds=wdiff(d.s-pe.s);if(ds<-140||ds>720){d.on=0;d.g.visible=false;act--;}}
     if(!d.on&&act<want&&Math.random()<rdt*1.2){const s=pe.s+R(160,540),zz=dustZone(wrapI(Math.floor(wrapS(s)/SEG)));   /* a new one whips up somewhere ahead */
@@ -7655,7 +7692,7 @@ function wchTick(rdt,pe){const B=WCH;if(!pe||!Z.tu0||!HERD.length)return;const s
     {const C=CARGO;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k;Object.assign(k,{st:1,lh:1,s:wrapS(s0-4),dir:1,md:0,lat:-(w+1.6),tg:-(w+1.6),lv:0,v:2,vt:2,t:0,hit:0,hc:0,bc:0,y:0,vy:0,au:0,air:0,wa:0,storm:0,bent:0,bo:0,hyp:0,cy:null});k.g.rotation.set(0,0,0);k.g.visible=true;B.rid=k;}}   /* owner 2026-12-07: first he rams the cargo-bike rider, pedalling up the right-hand verge */
   if(B.st===3)return;B.t+=rdt;const was=B.lat;
   if(B.st===1){const want=clamp(1-(ds-2)/(Math.max(40,B.d0||75)),0,1);B.p=Math.min(1,Math.max(B.p+rdt*.12,Math.min(want,B.p+rdt*3)));const meet=clamp(pe.lat,-w+1.5,w-1.5)-3.3;B.lat=lerp(-(w+9),meet,B.p);
-    {const rk=B.rid;if(rk&&rk.lh===1&&Math.abs(rk.lat-B.lat)<2.8&&Math.abs(wdiff(rk.s-B.s))<7){rk.lh=2;rk.lhf={t:0,y:0,vy:17,vs:30,vl:4,rx:R(-3,3),ry:R(5,8),rz:R(-4,4),said:0};B.toss=.6;sfxThump(1.3);sfxCrunch(.5);sfxBell();boof("WHAM!");cargoGr(rk,4);}}   /* the rider goes flying */
+    {const rk=B.rid;if(rk&&rk.lh===1&&Math.abs(rk.lat-B.lat)<2.8&&Math.abs(wdiff(rk.s-B.s))<7){rk.lh=2;rk.lhf={t:0,y:0,vy:17,vs:30,vl:4,rx:R(-3,3),ry:R(5,8),rz:R(-4,4),said:0};B.toss=.6;sfxThump(1.3);sfxCrunch(.5);sfxBell();cargoGr(rk,4);}}   /* the rider goes flying */
     if(!B.hit&&!PL.crash&&Math.hypot(wdiff(pe.s-B.s),pe.lat-B.lat)<4.4){B.hit=1;B.toss=.7;B.st=2;at(pe.s,pe.lat,0,B.V);at(pe.s,pe.lat+1,0,B.W);const lx=B.W.x-B.V.x,lz=B.W.z-B.V.z,k=7+Math.min(5,Math.abs(pe.v)*.1);PL.vx=PL.vx*.82+lx*k;PL.vz=PL.vz*.82+lz*k;PL.x+=lx*1.1;PL.z+=lz*1.1;VS.r+=(Math.random()<.5?-1:1)*.45;PL.bump=Math.max(PL.bump||0,1.2);G.shake=Math.max(G.shake,1.1);sfxCrunch(.9);sfxThump(1.5);NOGY=1;for(let q=0;q<18;q++){const a=R(0,6.283),v=R(2,7);puff(B.W.set(PL.x+R(-1.5,1.5),(PL.cy||0)+.3,PL.z+R(-1.5,1.5)),Math.cos(a)*v,R(.5,3),Math.sin(a)*v,R(.8,1.5),R(3,6),R(1,1.8),.6,q%3?0x8a7a62:0x5a4e3e);}NOGY=0;}   /* owner 2026-12-11: no pop-up when he rams you, just the hit and a burst of dust */
     else if(ds<-6||B.p>=1&&B.t>6)B.st=2;}
   else if(B.st===2){const sp=Math.max(18,pe.v+14);B.lat+=(-(w+3.6)-B.lat)*Math.min(1,rdt*(B.toss>0?.6:2.5));if(B.toss<=0)B.s=wrapS(B.s+sp*rdt);   /* owner 2026-12-05: after the ram he runs on ahead along the right-hand side... */
@@ -8110,7 +8147,7 @@ function ctTick(rdt,pe){for(const c of EYEM.cts||[]){if(c.st!==3||!c.m.visible)c
       if(!c.hitCd){c.hitCd=1;PL.vx*=.7;PL.vz*=.7;sfxCrunch(.8);G.shake=Math.max(G.shake,.7);}}}}
 function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.find(e=>e.player);if(!pe)return;const i=PL.idx,m_=x=>Math.round(x/SEG);
   const zone=G.state==='race'&&i>Z.tu1+m_(100)&&i<Z.toll-m_(60);
-  if(!zone){if(M.on){M.on=0;M.g.visible=false;}if(i<Z.tu1||i>Z.toll)M.said=0;if(i<Z.tu1&&i>Z.tu0)for(const b of EYEB){b.down=0;b.f=0;b.no=0;b.sure=0;b.g.rotation.x=0;}return;}   // back through the tube: the boards stand again
+  if(!zone){if(M.on){M.on=0;M.g.visible=false;}if(i<Z.tu1||i>Z.toll)M.said=M.nb=0;if(i<Z.tu1&&i>Z.tu0)for(const b of EYEB){b.down=0;b.f=0;b.no=0;b.sure=0;b.g.rotation.x=0;}return;}   // back through the tube: the boards stand again
   if(!M.on)eyeMonPlace(R(850,950));
   else if(pe.s-M.s>260&&pe.s+900<Z.toll*SEG)eyeMonPlace(R(850,950));   // gone by: he turns up again further ahead, out in the fog
   M.t+=rdt;const t=M.t,g=M.g,sc=M.sc;
@@ -8140,7 +8177,7 @@ function eyeMonTick(rdt){const M=EYEM;if(!DRIVE||!Z.toll)return;const pe=ents.fi
     if(c.m.position.y<=c.gy&&c.v.y<0){c.st=3;c.m.position.y=c.gy-.12;c.m.rotation.set(R(-.07,.07),c.yw,R(-.05,.05));const d=c.m.position.distanceTo(cam),k=clamp(200/(d+40),.25,1);sfxEyeStomp(k);sfxCrunch(.9*k);G.shake=Math.max(G.shake,.6*k);
       NOGY=1;for(let q=0;q<20;q++){const a=R(0,6.283),sp=R(3,9);puff(V.set(c.m.position.x+Math.cos(a)*R(1,6),c.gy,c.m.position.z+Math.sin(a)*R(1,6)),Math.cos(a)*sp,R(1,5),Math.sin(a)*sp,R(2,4),R(6,12),R(1.4,2.4),.6,0x9a8c74);}NOGY=0;
       for(let q=0;q<3;q++){crackRoad(c.s+R(-9,9),c.lat+R(-2,2));c.cr.push(CRACKS[CRACKS.length-1]);}G.shake=Math.max(G.shake,.8*k);   // the road cracks where it lands
-      c.bt=.15;ctBreak(c);}}   // and it breaks open
+      if((M.nb|0)<3){M.nb=(M.nb|0)+1;c.bt=.15;ctBreak(c);}}}   // and it breaks open: three at most on the way through (owner 2026-12-12); any after that lands shut
   for(const c of M.cts||[]){if(!(c.bt>0))continue;c.bt-=rdt;if(c.bt>0)continue;c.m.material=ctMk.ROPEN;const E=c.m.localToWorld(new THREE.Vector3(6.3,-.9,0)),D=c.m.localToWorld(new THREE.Vector3(14,-.9,0)).sub(E).normalize();
     sfxCrunch(.6);sfxHiss();say('THEY\'RE LOOSE !','GIANT MILLIPEDES !',1.8);NOGY=1;for(let q=0;q<8;q++)puff(V.set(E.x,E.y,E.z),D.x*R(2,5),R(.5,2),D.z*R(2,5),1,R(3,6),R(1,1.8),.5,0x9a8c74);NOGY=0;
     if(!M.mil)M.mil=[];while(M.mil.length<22)M.mil.push(milMk());let n=0;for(const k of M.mil){if(k.st)continue;const a=Math.atan2(D.x,D.z)+R(-1.1,1.1);Object.assign(k,{st:1,t:-n*.15,dead:0,fi:null,fa:null,fb:null,ov:null,go:undefined,x:E.x+R(-.6,.6),z:E.z+R(-.6,.6),y:Math.max(groundAt(E.x,E.z),E.y-1.2),hd:a,v:R(3,6),life:R(11,16),ph:R(0,6),tw:R(-.6,.6),sc:R(2,2.9)});k.g.scale.setScalar(k.sc);k.g.visible=false;if(++n>=12)break;}}   // millipedes stream out of the open end, one after another
