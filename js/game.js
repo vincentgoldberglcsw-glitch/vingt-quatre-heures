@@ -54,6 +54,7 @@ const GPA={g:null,m:null,tk:null,ph:0,t:0,done:0,cam:0,said:0,el:null,w:0};
 const STK=[];
 const DRF=[];   // the flames licking out of the Richmond drum fires (flickered in cstkTick, left unbaked)
 const CSTK=[],CBRK={im:null,l:[],n:0,said:0,cr:0};   // the second, older set of Richmond stacks a little further on, crumbling as you drive by, and their falling bricks (cstkTick)
+const ROOFTK={l:null,t:0};   // the wild turkeys roosting on Grandpa's roof (roofTurkeys)
 const DSTK=[];   // two Richmond refinery stacks (and the houses beyond them), left unbaked so the grandpa beetle's stomping can topple them (dadStackTick)
 const BBQ=[];   // the roadside billboards on I-880 that fall during the quake (see bbQuakeTick)
 const VANS=[];   // the ice-cream truck and the taco truck, driving up and down Paru (see vanTick)
@@ -9155,7 +9156,15 @@ function tnkCloud(rdt){const M=TNK.mc,W=M.base??TNK.wat,S=M.sc||1,V=TNK.v;M.t+=r
 function tnkCloudOff(){const M=TNK.mc;if(!M)return;M.on=0;for(const o of M.all)o.visible=false;if(!M.ld){M.ld=1;boom.distance=140;}}
 // ---- San Quentin extras (free drive): fallout from the tanker's mushroom cloud drifting down on the road to the San Rafael bridge, faint sirens wailing at the prison, and police cars by the gate with their light bars flashing
 const ASH={on:0,t:0},SIR={},POLX={l:null},PV=new THREE.Vector3();
-function sqFxTick(rdt){ashTick(rdt);radTick(rdt);sirenTick(rdt);polTick(rdt);duskTick(rdt);}
+function sqFxTick(rdt){ashTick(rdt);radTick(rdt);sirenTick(rdt);polTick(rdt);duskTick(rdt);roofTurkeys(rdt);}
+// owner 2026-12-12: wild turkeys roost on the roof of Grandpa's house: along the ridge and down the slopes of the house and the garage, shifting about and now and then flapping
+function roofTurkeys(rdt){const R_=ROOFTK,h=GPA.tk&&GPA.tk.parent;if(!h)return;const near=Math.abs(wdiff(Z.shane*SEG-PL.idx*SEG))<700;if(!R_.l){if(!near)return;const G_=new THREE.Group();h.add(G_);R_.g=G_;
+    const hr=z=>4.86-Math.abs(z)/4.5*1.5,gr=x=>4.42-Math.abs(x+6)/4*1.3;   // the height of the two roofs
+    R_.l=[[-1,0,1,0],[.8,0,0,1],[4.4,0,1,1],[5.6,0,0,0],[7.4,0,1,0],[9,0,0,1],[2.2,2.3,0,0],[6.6,3,1,0],[8.4,-1.8,0,1],[-6,4.9,1,1],[-6,1.6,0,0],[-6,-.8,0,1],[-7.9,3.4,0,0],[-4.2,5.6,1,0]].map(([x,z,tom,sit],n)=>{const g=turkeyInst(!!tom);g.scale.setScalar(1.35);
+      const y=(x<-2?gr(x):hr(z))-(sit?.42:0);g.position.set(x,y,z);const ry=R(-.8,.8)+(n%3===0?Math.PI:0);g.rotation.y=ry;G_.add(g);return{g,y,ry,ph:R(0,6.3),fl:0};});}
+  R_.g.visible=near;if(!near)return;R_.t+=rdt;const t=R_.t;
+  for(const k of R_.l){const g=k.g;g.rotation.y=k.ry+Math.sin(t*.45+k.ph)*.5;g.position.y=k.y+Math.max(0,Math.sin(t*2.3+k.ph*3))*.04;
+    if(k.fl<=0&&Math.random()<rdt*.07)k.fl=R(.7,1.4);const up=k.fl>0?Math.abs(Math.sin(t*16+k.ph)):0;k.fl-=rdt;g.w.forEach((w,q)=>{const sx=q?-1:1;w.rotation.z=-sx*(1.3-up*1.3);});}}
 // owner 2026-12-12: coming off the Richmond bridge the sky to the left turns a dark brown-orange, thick with grit, sunlight breaking through here and there and small clouds racing across the haze
 const DUSK={g:null,t:0};
 function duskBuild(){const D=DUSK,g=D.g=new THREE.Group(),sky=D.sky=new THREE.Group();g.add(sky);const H=2.9,m_=(map,o)=>new THREE.MeshBasicMaterial(Object.assign({map,transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,opacity:0},o));
