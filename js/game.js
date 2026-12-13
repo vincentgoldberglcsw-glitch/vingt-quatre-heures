@@ -3975,6 +3975,14 @@ const mcq=new THREE.Group();
  mcq.legs=legs;inner.add(head);mcq.add(inner);mcq.inner=inner;mcq.head=head;mcq.lk={t:0,y:0,x:0};mcq.sm={t0:0,per:8};   // full size: about 1.68 m
  mcq.rotation.order='YXZ';mcq.visible=false;scene.add(mcq);}
 // the starter at the line, who waves the chequered flag on the last lap
+// the flagman's smokes (owner 2026-12-12): when you hit him the packet bursts and his cigarettes go tumbling through the air with him
+let CIGS=null;
+function smokesBurst(at_,vx,vz,vy){if(!CIGS){const g=new THREE.Group(),white=std({color:0xf4f1e8,roughness:.8}),tip=std({color:0xd08a3a,roughness:.8}),blue=std({color:0x2a4a9a,roughness:.6}),body=new THREE.CylinderGeometry(.028,.028,.2,6),end=new THREE.CylinderGeometry(.029,.029,.07,6),list=[];
+    for(let k=0;k<34;k++){const c=new THREE.Group(),a=new THREE.Mesh(body,white),b=new THREE.Mesh(end,tip);b.position.y=-.13;c.add(a,b);g.add(c);list.push({o:c});}
+    for(let k=0;k<2;k++){const c=new THREE.Mesh(new THREE.BoxGeometry(.2,.27,.08),blue);g.add(c);list.push({o:c});}scene.add(g);CIGS={g,list};}
+  CIGS.g.visible=true;CIGS.floor=at_.y+.04;for(const q of CIGS.list){q.o.position.set(at_.x+R(-.2,.2),at_.y+R(.9,1.4),at_.z+R(-.2,.2));q.o.rotation.set(R(0,6),R(0,6),R(0,6));q.v=[vx*R(.4,1.1)+R(-3,3),vy*R(.5,1.3)+R(0,2),vz*R(.4,1.1)+R(-3,3)];q.w=[R(-14,14),R(-14,14)];q.live=1;}}
+function smokesTick(dt){if(!CIGS||!CIGS.g.visible)return;for(const q of CIGS.list){if(!q.live)continue;const p=q.o.position;q.v[1]-=11*dt;const drag=Math.exp(-.7*dt);q.v[0]*=drag;q.v[2]*=drag;p.x+=q.v[0]*dt;p.y+=q.v[1]*dt;p.z+=q.v[2]*dt;q.o.rotation.x+=q.w[0]*dt;q.o.rotation.z+=q.w[1]*dt;
+    if(p.y<=CIGS.floor&&q.v[1]<0){p.y=CIGS.floor;q.o.rotation.set(Math.PI/2,0,q.o.rotation.z);q.live=0;}}}
 let flagman=null;
 if(!DRIVE){flagman=new THREE.Group();const dk=std({color:0x1c1c1e,roughness:.8});const{A,sk}=bodyBase(flagman,{legs:0x8a8d90,torso:dk,hair:0x2a2018});
   limb(flagman,dk,V3(.215,1.39,0),V3(.27,1.12,0),.052,.046);limb(flagman,dk,V3(.27,1.12,0),V3(.29,.88,.05),.044,.036);A(new THREE.SphereGeometry(.045,8,6),sk,.29,.85,.05);
@@ -4019,8 +4027,8 @@ function lmStart(pe){const K=SHP;if(!K.g)lmBuild();K.s=wrapS(pe.s+Math.max(150,p
   K.sheep.forEach((o,n)=>{const v=n===0;o.ds=v?0:(n-9)*1.7+R(-1,1);   /* owner 2026-12-12: the flock bunched close together */const p=lmPath(o.ds);if(v)o.tl=p;else{let side=n%2?1:-1;let l=p+side*R(2.5,4.3);if(Math.abs(l)>RW-.8)l=p-side*R(2.5,4.3);o.tl=clamp(l,-RW+.7,RW-.7);}
     o.lat=v?o.tl+3:RW+R(.1,2);o.dl=v?0:R(0,1);o.sp=R(2.6,3.8);o.fly=null;o.ph=R(0,6);o.m.rotation.set(0,0,0);});say('SHEEP ON THE TRACK !','',2);sfxBaa();}
 function lmTick(rdt,pe){const K=SHP;if(!rdt)return;
-  if(flagman){const F=K.F,home=F.p||(F.p=flagman.position.clone()),q=flagman.position;if(F.t<=0){if(G.state==='race'&&!PL.crash&&Math.abs(pe.v)>2&&(q.x-PL.x)**2+(q.z-PL.z)**2<2.9){const sp=Math.hypot(PL.vx,PL.vz);F.t=.001;F.vx=PL.vx*.55+R(-2,2);F.vz=PL.vz*.55+R(-2,2);F.vy=clamp(sp*.2,4,9);PL.vx*=.94;PL.vz*=.94;G.shake=Math.max(G.shake,.3);sfxBoing(.9);sfxThump(.7);say('OH LÀ LÀ ! ATTENTION !','OH DEAR! HEY! WATCH OUT!',1.5);speakFr('Eh ! Attention !');}}
-    else{F.t+=rdt;if(F.t<5){if(q.y>home.y||F.vy>0){F.vy-=18*rdt;q.x+=F.vx*rdt;q.z+=F.vz*rdt;q.y=Math.max(home.y,q.y+F.vy*rdt);flagman.rotation.x+=rdt*9;if(q.y<=home.y){F.vy=F.vy<-5?-F.vy*.35:0;if(!F.vy){flagman.rotation.x=-1.5;q.y=home.y+.2;F.vy=0;F.down=1;}}}}else{const k=Math.min(1,rdt*2.5);q.lerp(home,k);flagman.rotation.x*=1-k;if(F.t>7.5){q.copy(home);flagman.rotation.x=0;F.t=0;}}}}
+  smokesTick(rdt);if(flagman){const F=K.F,home=F.p||(F.p=flagman.position.clone()),q=flagman.position;if(F.t<=0){if(G.state==='race'&&!PL.crash&&Math.abs(pe.v)>2&&(q.x-PL.x)**2+(q.z-PL.z)**2<2.9){const sp=Math.hypot(PL.vx,PL.vz);F.t=.001;F.vx=PL.vx*.55+R(-2,2);F.vz=PL.vz*.55+R(-2,2);F.vy=clamp(sp*.2,4,9);PL.vx*=.94;PL.vz*=.94;G.shake=Math.max(G.shake,.3);sfxBoing(.9);sfxThump(.7);smokesBurst(q,F.vx,F.vz,F.vy);say('MES CLOPES ! MES CIGARETTES, MERDE !','MY SMOKES! MY CIGARETTES, DAMN IT!',2.4);speakFr('Mes clopes ! Mes cigarettes, putain de merde !');}}
+    else{F.t+=rdt;if(F.t<5){if(q.y>home.y||F.vy>0){F.vy-=18*rdt;q.x+=F.vx*rdt;q.z+=F.vz*rdt;q.y=Math.max(home.y,q.y+F.vy*rdt);flagman.rotation.x-=rdt*11;if(q.y<=home.y){F.vy=F.vy<-5?-F.vy*.35:0;if(!F.vy){flagman.rotation.x=-1.5;q.y=home.y+.2;F.vy=0;F.down=1;}}}}else{const k=Math.min(1,rdt*2.5);q.lerp(home,k);flagman.rotation.x=Math.atan2(Math.sin(flagman.rotation.x),Math.cos(flagman.rotation.x))*(1-k);if(F.t>7.5){q.copy(home);flagman.rotation.x=0;F.t=0;if(CIGS)CIGS.g.visible=false;}}}}
   if(G.state!=='race'){if(G.state==='title'||G.state==='count'){K.done=0;if(K.g)K.g.visible=false;K.st=0;}return;}
   if(!K.done){if(K.at==null)K.at=R(.3,.62);const f=pe.dist/LEN;if(f>K.at&&f<.8&&!PL.crash){lmStart(pe);K.at=null;}return;}
   if(!K.st)return;K.t+=rdt;const V=K.V,W=K.W,gap=wdiff(K.s-pe.s);
@@ -4166,9 +4174,9 @@ function paintVanGogh(g,S){let seed=1889;const rnd=()=>(seed=(seed*16807)%214748
   // the weave of the canvas
   for(let k=0;k<S*14;k++){g.fillStyle=rnd()<.5?'rgba(0,0,0,.09)':'rgba(255,0,255,.06)';g.fillRect(rnd()*S,rnd()*S,rnd()<.5?5*K:1.5*K,rnd()<.5?1.5*K:4*K);}}
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0},blue:{value:0},paint:{value:DRIVE?null:canvas(2048,2048,paintVanGogh,false)}},
+  uniforms:{sun:{value:sunDir},hz:{value:new THREE.Color()},zn:{value:new THREE.Color()},night:{value:0},cov:{value:.7},dayk:{value:1},fl:{value:0},dk:{value:0},past:{value:0},blue:{value:0},swirl:{value:0},paint:{value:DRIVE?null:canvas(2048,2048,paintVanGogh,false)}},
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past,blue;uniform sampler2D paint;
+  fragmentShader:`varying vec3 d;uniform vec3 sun,hz,zn;uniform float night,cov,dayk,fl,dk,past,blue,swirl;uniform sampler2D paint;
    float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
@@ -4180,12 +4188,16 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    cc=mix(cc,vec3(.6,.61,.63)*(.75+.35*cl),cov*.75)*mix(.06,1.,dayk);cc*=1.-dk*(.25+.4*smoothstep(.35,.85,cl+sh*.3));
    c=mix(c,cc,m*.88);
    if(past>0.){float lo=smoothstep(0.,.05,y);   /* owner 2026-12-12: lap 2 is a subtle painted Van Gogh sky that drifts between a brownish yellow and a muted starry blue */
-    vec2 uv=.5+v.xz/(length(v.xz)+1e-5)*(acos(clamp(y,0.,1.))/1.5708)*.5;vec4 tx=texture2D(paint,uv);
+    vec2 uv=.5+v.xz/(length(v.xz)+1e-5)*(acos(clamp(y,0.,1.))/1.5708)*.5;
+    /* owner 2026-12-12: the sky turns as you drive: a slow wheel about the zenith, eddies that wind and unwind, and the colours drifting through rose, violet and green */
+    vec2 cp=uv-.5;float rr=length(cp),tw=swirl*.035+sin(rr*17.-swirl*.45)*.22+(n(uv*5.+swirl*.04)-.5)*.5;cp=mat2(cos(tw),sin(tw),-sin(tw),cos(tw))*cp;
+    for(int k=0;k<3;k++){vec2 ec=vec2(cos(float(k)*2.1+swirl*.02),sin(float(k)*2.1+swirl*.02))*.22,e=cp-ec;float a=1.9*sin(swirl*.11+float(k)*2.)*exp(-dot(e,e)*55.);cp=ec+mat2(cos(a),sin(a),-sin(a),cos(a))*e;}
+    uv=.5+cp;vec4 tx=texture2D(paint,uv);
     float t=clamp(.56+(tx.r-.56)*.5*(.4+.6*lo),0.,1.);
     vec3 wm=mix(mix(vec3(.22,.14,.08),vec3(.46,.31,.13),smoothstep(.1,.45,t)),mix(vec3(.66,.49,.21),vec3(.82,.69,.42),smoothstep(.62,.95,t)),smoothstep(.4,.66,t));
     vec3 bl=mix(mix(vec3(.07,.10,.18),vec3(.14,.21,.35),smoothstep(.1,.45,t)),mix(vec3(.26,.37,.52),vec3(.52,.61,.68),smoothstep(.62,.95,t)),smoothstep(.4,.66,t));
     vec3 p=mix(wm,bl,blue);p=mix(p,mix(vec3(.9,.74,.36),vec3(.86,.82,.58),blue),tx.g*tx.g*mix(.45,.85,blue)*lo);
-    p=pow(p,vec3(2.2));p+=vec3(1.,.74,.4)*(pow(s,8.)*.1+pow(s,90.)*.22+pow(s,1200.)*2.5)*(1.-blue*.7);
+    float hu=swirl*.045+tx.r*1.6+rr*3.;p*=1.+.3*vec3(sin(hu),sin(hu+2.09),sin(hu+4.19));p=pow(max(p,0.),vec3(2.2));p+=vec3(1.,.74,.4)*(pow(s,8.)*.1+pow(s,90.)*.22+pow(s,1200.)*2.5)*(1.-blue*.7);
     c=mix(c,p,past*.95);}
    c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(3500,32,16),skyMat);scene.add(sky);
@@ -5021,7 +5033,7 @@ function setTime(h,tm){
   hemi.intensity=lerp(.34,1.1,d)*lerp(1,.82,wx.cov);hemi.color.copy(cHemiN).lerp(cHemiD,d);
   if(DRIVE&&G.gold>.01){const k=G.gold*d;u.hz.value.lerp(cGLD[0],k*.75);u.zn.value.lerp(cGLD[1],k*.45);scene.fog.color.lerp(cGLD[2],k*.6);hemi.color.lerp(cGLD[2],k*.35);if(el>.02){sun.color.lerp(cGLD[3],k);sun.intensity*=1+.3*k;}}   // the golden glow over the bay
   const past=DRIVE?0:(G.past||0)*(1-wx.wet*.55);u.past.value=past;   /* owner 2026-12-05: the second lap of Le Mans is run under an orange Van Gogh dusk, not a black sky */
-  const blue=sst(.5-.5*Math.cos(tm*.058),.12,.88);u.blue.value=blue;
+  const blue=sst(.5-.5*Math.cos(tm*.058),.12,.88);u.blue.value=blue;u.swirl.value=tm;
   if(past>.01){const mx=(a,b,c,d,e,f)=>cT.setRGB(lerp(a,d,blue),lerp(b,e,blue),lerp(c,f,blue));scene.fog.color.lerp(mx(.4,.28,.14,.13,.18,.28),past*.9);u.hz.value.lerp(mx(.45,.3,.13,.14,.2,.32),past);u.zn.value.lerp(mx(.15,.09,.04,.02,.04,.1),past);hemi.color.lerp(mx(.92,.76,.54,.6,.69,.9),past*.8);hemi.intensity=lerp(hemi.intensity,1.9,past);
     if(el>.02){sun.color.lerp(mx(1,.7,.4,.74,.78,.95),past*.8);sun.intensity=lerp(sun.intensity,2.3*wx.sunK,past);}}
   if(SFQ.k>.01){const k=SFQ.k;scene.fog.color.lerp(cT.setRGB(.2,.16,.115),k*.85);scene.fog.near=lerp(scene.fog.near,25,k);scene.fog.far=lerp(scene.fog.far,620,k);u.hz.value.lerp(cT.setRGB(.42,.3,.17),k*.85);u.zn.value.lerp(cT.setRGB(.035,.03,.03),k*.9);sun.color.lerp(cT.setRGB(1,.72,.4),k*.7);sun.intensity*=1-k*.25;hemi.intensity*=1-k*.3;}
@@ -10831,7 +10843,7 @@ function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.unif
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
     case'sweep':{const me=ents.find(x=>x.player),e=sst(u,0,.92);   // owner 2026-12-12: starts high over the road and swoops down to the car you picked (out on the road side, clear of the grandstand)
-      at(lerp(me.s-42,me.s+3.8,e),lerp(-1,me.lat-4.8,e),lerp(20,1.25,sst(u,0,.86)),camera.position);at(lerp(me.s+26,me.s,e),lerp(0,me.lat,e),lerp(0,.62,e),look);camera.fov=lerp(52,37,e);break;}
+      at(lerp(me.s-62,me.s+3.8,e),lerp(-1,me.lat-4.8,e),lerp(36,1.25,sst(u,0,.9)),camera.position);at(lerp(me.s+26,me.s,e),lerp(0,me.lat,e),lerp(0,.62,e),look);camera.fov=lerp(52,37,e);break;}
     case'car':L(1.7-u*.3,.34,3.9,camera.position);L(0,.42,.9,look);camera.fov=30;break;
     case'car2':at(S0+16,2.2+u*.4,.55,camera.position);at(S0-34,RW-2.2,.5,look);camera.fov=11;break;
     case'wheel':L(2.3,.3,1.5-u*.25,camera.position);L(.9,.33,1.25,look);camera.fov=20;break;
