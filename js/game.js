@@ -4032,22 +4032,29 @@ function gauloisesTex(){return canvas(256,352,(g,w,h)=>{g.fillStyle='#8fc0e0';g.
     g.save();g.translate(w/2,222);for(const sd of[-1,1]){g.save();g.scale(sd,1);for(let k=0;k<6;k++){g.beginPath();g.moveTo(14,6+k*4);g.quadraticCurveTo(60,-42+k*13,96-k*7,-52+k*17);g.quadraticCurveTo(62,-18+k*12,18,16+k*5);g.fill();}g.restore();}   // the winged helmet
     g.beginPath();g.arc(0,4,30,Math.PI,0);g.fill();g.fillRect(-34,4,68,12);g.fillStyle='#8fc0e0';for(let k=-2;k<=2;k++)g.fillRect(k*13-2,7,4,6);g.restore();
     g.fillStyle='#1c3f78';g.font='700 22px Georgia';g.fillText('20 CIGARETTES',w/2,318);});}
+// the cigarette the flagman is smoking as he waves (owner 2026-12-12): white paper, tan filter, a glowing tip and a curl of smoke
+let LITG=null;
+function litCig(){const K=LITG||(LITG={paper:std({color:0xf6f3ea,roughness:.8,emissive:0x55524a}),tip:std({color:0xc98b46,roughness:.8}),ash:std({color:0x8d8a84,roughness:1}),fire:new THREE.MeshBasicMaterial({color:0xff6a18}),body:new THREE.CylinderGeometry(.016,.016,.15,8),filt:new THREE.CylinderGeometry(.0165,.0165,.055,8),ashg:new THREE.CylinderGeometry(.0158,.0158,.018,8),ember:new THREE.SphereGeometry(.0164,10,8)});
+  const g=new THREE.Group(),m=(geo,mt,y)=>{const o=new THREE.Mesh(geo,mt);o.position.y=y;g.add(o);return o;};
+  m(K.filt,K.tip,-.1);m(K.body,K.paper,0);m(K.ashg,K.ash,.083);g.ember=m(K.ember,K.fire,.092);g.smoke=0;return g;}
+function litSmoke(c,dt,every,size,op){c.smoke-=dt;if(c.smoke>0)return;c.smoke=every;c.ember.getWorldPosition(V);NOGY=1;puff(V,R(-.08,.08),R(.22,.4),R(-.08,.08),.035,size,R(.9,1.4),op,0xe6e6e2);NOGY=0;}
 function smokesBurst(at_,vx,vz,vy){if(!CIGS){const g=new THREE.Group(),white=std({color:0xf4f1e6,roughness:.85}),shred=std({color:0x8a5a28,roughness:1}),blue=std({color:0x8fc0e0,roughness:.7}),gt=gauloisesTex(),face=std({map:gt,emissiveMap:gt,emissive:0xffffff,emissiveIntensity:.35,roughness:.65}),foil=std({color:0xc9c6bc,roughness:.35,metalness:.6}),brass=std({color:0xc9a24a,roughness:.28,metalness:.85}),
       body=new THREE.CylinderGeometry(.017,.017,.21,8),end=new THREE.CylinderGeometry(.0145,.0145,.214,8),stick=()=>{const c=new THREE.Group();c.add(new THREE.Mesh(body,white),new THREE.Mesh(end,shred));return c;},list=[];
     const pack=new THREE.Group();pack.add(new THREE.Mesh(new THREE.BoxGeometry(.24,.32,.1),[blue,blue,foil,blue,face,face]));
     for(let k=0;k<6;k++){const c=stick();c.position.set(-.085+k*.034,.19+(k%3)*.022,(k%2?1:-1)*.018);c.rotation.z=(k-2.5)*-.07;pack.add(c);}g.add(pack);
     const lighter=new THREE.Group(),case_=new THREE.Mesh(new THREE.BoxGeometry(.09,.11,.035),brass),lid=new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.035),brass),wheel=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.022,10),foil),flame=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),new THREE.MeshBasicMaterial({color:0xffb23a}));
     lid.position.set(.078,.068,0);lid.rotation.z=-1.1;wheel.rotation.x=Math.PI/2;wheel.position.set(.016,.068,0);flame.scale.set(1,2.4,1);flame.position.set(-.016,.098,0);lighter.add(case_,lid,wheel,flame);g.add(lighter);
-    for(let k=0;k<30;k++){const c=stick();g.add(c);list.push({o:c});}scene.add(g);CIGS={g,list,pack:{o:pack},lighter:{o:lighter}};}
+    for(let k=0;k<30;k++){const c=stick();g.add(c);list.push({o:c});}const lit=litCig();lit.scale.setScalar(1.5);g.add(lit);scene.add(g);CIGS={g,list,pack:{o:pack},lighter:{o:lighter},lit:{o:lit}};}
   const C=CIGS;C.g.visible=true;C.zt=0;C.floor=at_.y+.05;
   const toss=(q,dx,dy,up,sx,sz,spin)=>{q.o.position.set(at_.x+dx,at_.y+dy,at_.z);q.o.rotation.set(0,0,0);q.v=[vx*.22+sx,up,vz*.22+sz];q.w=[R(-spin,spin),R(-spin,spin)];q.live=1;q.o.visible=true;q.wait=0;};
   toss(C.pack,0,1.35,6.2,0,0,0);C.pack.o.rotation.set(0,Math.atan2(Nn[START_I].x,Nn[START_I].z),.5,'YXZ');C.pack.w=[0,1.5];C.pack.o.scale.setScalar(1.5);toss(C.lighter,.25,1.3,6.6,R(-.4,.4),R(-.4,.4),7);
-  C.list.forEach((q,k)=>{q.wait=.05+k*.03;q.live=0;q.o.visible=false;});}
+  C.list.forEach((q,k)=>{q.wait=.05+k*.03;q.live=0;q.o.visible=false;});
+  {const q=C.lit,n=Nn[START_I],tg=T[START_I],P0=C.pack;q.o.position.copy(P0.o.position);q.o.position.x+=n.x*.14-tg.x*.27;q.o.position.z+=n.z*.14-tg.z*.27;q.o.position.y+=.02;q.o.rotation.set(.4,0,.9);q.v=[P0.v[0],P0.v[1]+.05,P0.v[2]];q.w=[1.1,1.3];q.live=1;q.o.visible=true;q.o.smoke=0;}}
 function smokesTick(dt){const C=CIGS;if(!C||!C.g.visible)return;C.zt+=dt;
   const fly=q=>{const p=q.o.position;q.v[1]-=9*dt;p.x+=q.v[0]*dt;p.y+=q.v[1]*dt;p.z+=q.v[2]*dt;q.o.rotation.x+=q.w[0]*dt;q.o.rotation.z+=q.w[1]*dt;
     if(p.y<=C.floor&&q.v[1]<0){p.y=C.floor;q.o.rotation.set(Math.PI/2,0,q.o.rotation.z);q.live=0;}};
   for(const q of C.list){if(q.wait>0){q.wait-=dt;if(q.wait<=0){const P0=C.pack;q.o.position.copy(P0.o.position);q.o.position.y+=.18;q.o.visible=true;q.o.rotation.set(R(0,6),R(0,6),R(0,6));q.v=[P0.v[0]+R(-1,1),P0.v[1]+R(.6,2.4),P0.v[2]+R(-1,1)];q.w=[R(-12,12),R(-12,12)];q.live=1;}continue;}if(q.live)fly(q);}
-  if(C.pack.live)fly(C.pack);if(C.lighter.live)fly(C.lighter);}
+  if(C.pack.live)fly(C.pack);if(C.lighter.live)fly(C.lighter);if(C.lit.live)fly(C.lit);litSmoke(C.lit.o,dt,C.lit.live?.035:.2,C.lit.live?.2:.3,.5);}
 // the quick zoom in on the tumbling packet
 function smokesCam(){const C=CIGS;if(!C||!C.g.visible||C.zt>1.5||G.state!=='race')return;const p=C.pack.o.position,i=wrapI(START_I),k=sst(C.zt,0,.28);
   camera.position.set(p.x+Nn[i].x*2.1-T[i].x*.7,p.y-.15,p.z+Nn[i].z*2.1-T[i].z*.7);camera.fov=lerp(62,34,k);camera.updateProjectionMatrix();camera.lookAt(p.x,p.y+.12,p.z);hero.canopy.visible=true;interior.visible=false;}
@@ -4057,7 +4064,7 @@ if(!DRIVE){flagman=new THREE.Group();const dk=std({color:0x1c1c1e,roughness:.8})
   const arm=new THREE.Group();arm.position.set(-.215,1.39,0);flagman.add(arm);const am=new THREE.Mesh(cyl(.038,.05,.6,10),dk);am.position.y=.3;arm.add(am);const hd=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),sk);hd.position.y=.63;arm.add(hd);
   const pole=new THREE.Mesh(cyl(.013,.013,1.5,6),std({color:0x5a4a3a}));pole.position.y=1.25;arm.add(pole);
   const fg=new THREE.PlaneGeometry(1.35,1,8,6),fl=new THREE.Mesh(fg,std({side:THREE.DoubleSide,roughness:.9,map:canvas(128,96,(g)=>{for(let x=0;x<8;x++)for(let y=0;y<6;y++){g.fillStyle=(x+y)%2?'#f2efe6':'#141414';g.fillRect(x*16,y*16,16,16);}})}));fl.position.set(.69,1.5,0);fl.castShadow=true;arm.add(fl);
-  flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
+  const cig=litCig();cig.position.set(.035,1.6,.19);cig.rotation.set(Math.PI/2-.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
 /* owner 2026-12-04, Le Mans: a bell each lap; the starter can be bumped; and once a race a Landes shepherd on stilts lets a flock of white sheep wander on to the track. Drive straight on (owner 2026-12-12: they never slow the car):
    the first one you run into goes flying, the rest hop out of the way, and the shepherd shouts after you */
 // owner 2026-12-05: the grandstand's roar as you complete a lap: a cheer that swells in half a second and fades away over about two and a half, mixed under the engine (the noise is made once, ahead of time)
@@ -4095,7 +4102,7 @@ function lmStart(pe){const K=SHP;if(!K.g)lmBuild();K.s=wrapS(pe.s+Math.max(150,p
   K.sheep.forEach((o,n)=>{const v=n===0;o.ds=v?0:(n-9)*1.7+R(-1,1);   /* owner 2026-12-12: the flock bunched close together */const p=lmPath(o.ds);if(v)o.tl=p;else{let side=n%2?1:-1;let l=p+side*R(2.5,4.3);if(Math.abs(l)>RW-.8)l=p-side*R(2.5,4.3);o.tl=clamp(l,-RW+.7,RW-.7);}
     o.lat=v?o.tl+3:RW+R(.1,2);o.dl=v?0:R(0,1);o.sp=R(2.6,3.8);o.fly=null;o.ph=R(0,6);o.m.rotation.set(0,0,0);});say('SHEEP ON THE TRACK !','',2);sfxBaa();}
 function lmTick(rdt,pe){const K=SHP;if(!rdt)return;
-  smokesTick(rdt);if(flagman){const F=K.F,home=F.p||(F.p=flagman.position.clone()),q=flagman.position;if(F.t<=0){if(G.state==='race'&&!PL.crash&&Math.abs(pe.v)>2&&(q.x-PL.x)**2+(q.z-PL.z)**2<2.9){const sp=Math.hypot(PL.vx,PL.vz);F.t=.001;F.vx=PL.vx*.55+R(-2,2);F.vz=PL.vz*.55+R(-2,2);F.vy=clamp(sp*.2,4,9);PL.vx*=.94;PL.vz*=.94;G.shake=Math.max(G.shake,.3);sfxBoing(.9);sfxThump(.7);smokesBurst(q,F.vx,F.vz,F.vy);say('MES CIGARETTES ! MON BRIQUET ! MON DIEU !','MY CIGARETTES, MY LIGHTER, MY GOD!',2.4);speakFr('Mes cigarettes ! Mon briquet ! Mon Dieu !');}}
+  smokesTick(rdt);if(flagman){const F=K.F,home=F.p||(F.p=flagman.position.clone()),q=flagman.position;flagman.cig.visible=F.t<=0;if(F.t<=0&&(q.x-camera.position.x)**2+(q.z-camera.position.z)**2<80*80)litSmoke(flagman.cig,rdt,.22,.26,.4);if(F.t<=0){if(G.state==='race'&&!PL.crash&&Math.abs(pe.v)>2&&(q.x-PL.x)**2+(q.z-PL.z)**2<2.9){const sp=Math.hypot(PL.vx,PL.vz);F.t=.001;F.vx=PL.vx*.55+R(-2,2);F.vz=PL.vz*.55+R(-2,2);F.vy=clamp(sp*.2,4,9);PL.vx*=.94;PL.vz*=.94;G.shake=Math.max(G.shake,.3);sfxBoing(.9);sfxThump(.7);smokesBurst(q,F.vx,F.vz,F.vy);say('MES CIGARETTES ! MON BRIQUET ! MON DIEU !','MY CIGARETTES, MY LIGHTER, MY GOD!',2.4);speakFr('Mes cigarettes ! Mon briquet ! Mon Dieu !');}}
     else{F.t+=rdt;if(F.t<5){if(q.y>home.y||F.vy>0){F.vy-=18*rdt;q.x+=F.vx*rdt;q.z+=F.vz*rdt;q.y=Math.max(home.y,q.y+F.vy*rdt);flagman.rotation.x-=rdt*11;if(q.y<=home.y){F.vy=F.vy<-5?-F.vy*.35:0;if(!F.vy){flagman.rotation.x=-1.5;q.y=home.y+.2;F.vy=0;F.down=1;}}}}else{const k=Math.min(1,rdt*2.5);q.lerp(home,k);flagman.rotation.x=Math.atan2(Math.sin(flagman.rotation.x),Math.cos(flagman.rotation.x))*(1-k);if(F.t>7.5){q.copy(home);flagman.rotation.x=0;F.t=0;if(CIGS)CIGS.g.visible=false;}}}}
   if(G.state!=='race'){if(G.state==='title'||G.state==='count'){K.done=0;if(K.g)K.g.visible=false;K.st=0;}return;}
   if(!K.done){if(K.at==null)K.at=R(.3,.62);const f=pe.dist/LEN;if(f>K.at&&f<.8&&!PL.crash){lmStart(pe);K.at=null;}return;}
