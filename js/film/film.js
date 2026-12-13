@@ -279,7 +279,10 @@ export function makeFilm(c) {
     composer.render(); grade.enabled = g; pass.enabled = p; camera.zoom = zoom; camera.updateProjectionMatrix();
     return info.eng;
   }
-  const light = (time, fade, flash) => { for (const m of [pass.material, studioGrade]) { m.uniforms.time.value = time; m.uniforms.fade.value = fade; m.uniforms.flash.value = flash; } };
+  const light = (time, fade, flash) => { for (const m of [pass.material, studioGrade]) { m.uniforms.time.value = time; m.uniforms.fade.value = fade; m.uniforms.flash.value = flash; m.uniforms.old.value = 0; } };
+  // the game's own picture on the worn print (the countdown to four o'clock)
+  function worn(tm) { const u = pass.uniforms, g = grade.enabled; u.time.value = tm; u.fade.value = 1; u.flash.value = 0; u.old.value = 1; u.res.value.copy(renderer.getDrawingBufferSize(res));
+    grade.enabled = false; pass.enabled = true; composer.render(); pass.enabled = false; grade.enabled = g; u.old.value = 0; }
   // for the countdown on the grid: one panel of the storyboard as a cut of its own. u: 0..1 through the panel
   let boarded = null;
   function board(id, u, time, dt, tm, push, flash) {
@@ -443,5 +446,5 @@ export function makeFilm(c) {
     // testing: hold the film still at second t (seek(null) lets it run again)
     seek(t) { if (!run) start(null); run.hold = t; },
   };
-  return { tick, studio, studioGrade, board, unboard, get on() { return !!run; } };
+  return { tick, studio, studioGrade, worn, board, unboard, get on() { return !!run; } };
 }

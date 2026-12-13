@@ -3,7 +3,7 @@
 // the doors cut into its roof; a glazed engine deck over the flat fan and its trumpets; a short tail cut off above the frame, with a
 // raised fin at each side; below it the open frame tubes, the lamp units, the gearbox and two exhausts; very wide slick rear tyres.
 // The game's liveries (stripes, sweeps, numbers, their own lettering) are painted on it; paint is a name or the livery as JSON.
-// Right-hand drive. (The long-tail 917 is a different model in the game and is not touched.)
+// Right-hand drive. The 1969 917 and the two long-tails (owner 2026-12-12: as detailed as the K) are this car with the tail drawn out and laid down: livery field tail = 'o', 'lh' or 'lhs'.
 import * as THREE from 'three';
 import {V2, PI, phys, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
@@ -37,6 +37,8 @@ const WIN = [[.54, .70], [.38, .885], [.06, .915], [-.18, .89], [-.17, .70]];
 const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * Math.min(1, x / .62) ** 2.2;
 const deckHalf = z => z > -.46 || z < -1.46 ? 0 : .37 * Math.sqrt(Math.max(0, 1 - ((-.5 - z) / .97) ** 2));   // the glazed engine cover: a teardrop, pointed aft
 
+// k: how far the tail behind the rear arches is drawn out; drop: how far the deck falls away to the end of it
+const TAILS = {o: {k: 1.55, drop: .13, name: 'Porsche 917', year: '1969'}, lh: {k: 2.7, drop: .17, name: 'Porsche 917LH', year: '1971'}, lhs: {k: 3.15, drop: .13, name: 'Porsche 917LH Aluminium', year: '1970'}}, Z0 = -1.64;
 const lerp = (a, b, t) => a + (b - a) * t, clamp01 = t => Math.max(0, Math.min(1, t));
 const along = y => NOSE - y / 1024 * (NOSE - TAIL);   // the game's liveries are drawn in units from the nose
 
@@ -89,7 +91,7 @@ export function build(M, {paint = 'gulf'} = {}) {
   const L = paint[0] === '{' ? JSON.parse(paint) : PRESET[paint] || PRESET.gulf;
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   const gloss = color => phys({color, metalness: .06, roughness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
-  const body = gloss(L.base), alu = phys({color: 0xc4c7c8, metalness: .85, roughness: .34});
+  const body = L.bare ? phys({color: L.base, metalness: .82, roughness: .3, envMapIntensity: 1.25}) : gloss(L.base), alu = phys({color: 0xc4c7c8, metalness: .85, roughness: .34});
   const S = skin(L), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x54666e); glass.opacity = .32;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
@@ -120,6 +122,9 @@ export function build(M, {paint = 'gulf'} = {}) {
     const zf = TAIL + 4.12 * .18, half = z => lerp(.46, .15, clamp01((z - TAIL) / (zf - TAIL))), main = coat(gloss(L.stripe), -3), pin = coat(gloss(L.pin || L.stripe), -4);
     for (const sd of [-1, 1]) { lay(() => 0, z => sd * half(z), main, .004, TAIL, NOSE - .55); lay(z => sd * half(z), z => sd * (half(z) + .022), pin, .0055, TAIL, NOSE - .62, 4); }
   }
+  if (L.swirl) { const m = coat(gloss(L.swirl), -3); for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { const e = z => .1 + i * .3 + .11 * Math.sin(z * 3.1 + i * 2.1 + sd); lay(z => sd * e(z), z => sd * (e(z) + .1), m, .004 + i * .0005); } }
+  if (L.swirl) { const m = coat(gloss(L.swirl), -3); for (const sd of [-1, 1]) for (const [z0, z1] of [[-.86, .68], [-2.05, -1.66]]) for (let i = 0; i < 2; i++) sheet((u, v) => { const z = z0 + (z1 - z0) * u, mid = (z0 > -1.6 && z0 < 1 ? .3 : .6) + i * .17 + .065 * Math.sin(z * 4.3 + i * 2.4), y = mid + .075 * (v - .5) * (1 + .5 * Math.sin(z * 2.7 + i)); return [sd * (sideX(z, y) + .005), y, z]; }, [40, 3], m, 4); }
+  if (L.twin) { const m = coat(gloss(L.twin), -3); for (const sd of [-1, 1]) lay(() => sd * .5, () => sd * .6, m, .0045); }
   if (L.martini) ['#14244f', '#3d8fcf', '#c4202a'].forEach((c, i) => { const m = coat(gloss(c), -3), e = z => { const t = clamp01((NOSE - .05 - z) / 1.05); return .2 + .5 * t * t * (3 - 2 * t); };
     for (const sd of [-1, 1]) lay(z => sd * (e(z) + i * .06), z => sd * (e(z) + i * .06 + .052), m, .004 + i * .0006); });
   if (L.swoop) {   // the white sweeps: from the tip of the nose out over each wing and back to the tail
@@ -193,8 +198,8 @@ export function build(M, {paint = 'gulf'} = {}) {
 
   // ---- numbers, and the lettering each scheme already carried
   const disc = decal(roundel(L.num || '20'));
-  onDeck(disc, 0, 1.33, .42, .36);
-  for (const sd of [-1, 1]) {
+  if (!L.bare) onDeck(disc, 0, 1.33, .42, .36);
+  if (!L.bare) for (const sd of [-1, 1]) {
     onFlank(disc, sd, .2, .5, .42, .37);
     if (L.martini) onFlank(decal(tag('MARTINI RACING TEAM', null, '#14244f', 640)), sd, -.02, .25, .7, .085);
     if (L.logos === 'gulf') onFlank(decal(gulfDisc()), sd, -.5, .47, .17, .17);
@@ -204,7 +209,7 @@ export function build(M, {paint = 'gulf'} = {}) {
   if (L.logos === 'gulf') onDeck(decal(gulfDisc()), 0, 1.72, .14, .13);
   if (L.logos === 'shell') { onDeck(decal(tag('Shell', '#f3efe2', '#c4231a')), 0, 1.71, .28, .09); onDeck(decal(tag('PORSCHE', null, '#f3efe2', 480)), 0, 1.8, .36, .06); }
   if (L.logos) onDeck(disc, 0, -1.75, .26, .24);
-  for (const [x, z, t, bg, fg] of [[.74, 1.38, 'HUILES', '#f2ead2', '#a3301f'], [-.74, 1.38, 'PNEUS', '#e3b63a', '#111'], [.76, 1.14, 'BOUGIES', '#1f4f8a', '#f2ead2'], [-.76, 1.14, 'FREINS', '#f2ead2', '#111']]) onDeck(decal(tag(t, bg, fg)), x, z, .17, .055);
+  if (!L.bare) for (const [x, z, t, bg, fg] of [[.74, 1.38, 'HUILES', '#f2ead2', '#a3301f'], [-.74, 1.38, 'PNEUS', '#e3b63a', '#111'], [.76, 1.14, 'BOUGIES', '#1f4f8a', '#f2ead2'], [-.76, 1.14, 'FREINS', '#f2ead2', '#111']]) onDeck(decal(tag(t, bg, fg)), x, z, .17, .055);
 
   // ---- cockpit, right-hand drive: bare tub, two thin seats, a black switch panel, a small drilled wheel, the wooden gear knob by the door
   const leather = phys({color: 0x1b1a19, roughness: .6, clearcoat: .2}), wood = phys({color: 0xb0712c, roughness: .3, clearcoat: 1});
@@ -234,9 +239,30 @@ export function build(M, {paint = 'gulf'} = {}) {
     for (const a of [PI * 1.5, .16, PI - .16]) { add(new THREE.ExtrudeGeometry(s, {depth: .005, bevelEnabled: false}).rotateZ(a), M.iron, 0, 0, .004, w); for (const r of [.062, .096]) add(new THREE.CircleGeometry(.008, 12).rotateY(PI), M.dark, Math.cos(a) * r, Math.sin(a) * r, .003, w); }
     cyl(.036, .04, .028, M.black, 0, 0, .002, 'z', 28, w); cyl(.018, .018, .006, alu, 0, 0, -.014, 'z', 20, w); }
 
+  // ---- the long tails: everything behind the rear arches is drawn out, and the deck laid down towards the end of it
+  const T = TAILS[L.tail];
+  if (T) {
+    const zOf = z => z < Z0 ? Z0 + (z - Z0) * T.k : z, yOf = (y, z) => y - T.drop * clamp01((-1.2 - z) / .88) * clamp01((y - .5) / .3);
+    K.root.updateMatrixWorld(true);
+    const list = []; K.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh) list.push(o); });
+    const inv = new THREE.Matrix4(), box3 = new THREE.Box3();
+    for (const o of list) {
+      if (box3.setFromObject(o).min.z > -1.2) continue;
+      const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), a = geo.attributes.position;
+      if (o.material.map) { geo.computeBoundingBox(); const zc = (geo.boundingBox.min.z + geo.boundingBox.max.z) / 2, dz = zOf(zc) - zc; for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i), yOf(a.getY(i), a.getZ(i)), a.getZ(i) + dz); }   // a number or a sticker moves whole, not stretched
+      else for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i), yOf(a.getY(i), a.getZ(i)), zOf(a.getZ(i)));
+      geo.computeVertexNormals(); geo.applyMatrix4(inv.copy(o.parent.matrixWorld).invert()); o.geometry = geo; o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+    }
+    const end = zOf(TAIL), top = yOf(.83, TAIL);
+    if (T.k > 2) { const skirt = body.clone(); skirt.side = THREE.DoubleSide;   // a long tail is closed in down to the floor, hiding the frame and the gearbox
+      for (const sd of [-1, 1]) sheet((u, v) => { const z = Z0 + .06 + (end + .06 - Z0) * u, lo = .17 + .25 * u * u, hi = yOf(.66, Z0 + (z - Z0) / T.k) + .02; return [sd * (.955 - .04 * u - .035 * (1 - v) ** 2), lo + (hi - lo) * v, z]; }, [30, 8], skirt, 2).castShadow = true; }
+    if (L.tail === 'lh') box(1.8, .022, .26, body, 0, top + .1, end + .2, .008);
+    if (L.tail === 'lhs') box(1.84, .022, .34, body, 0, top + .13, end + .2, .008);   // the blade across the two fins
+  }
+
   const black = L.rim === 'black', rim = black ? phys({color: 0x17181a, metalness: .7, roughness: .35, clearcoat: .6}) : phys({color: 0xc9cbca, metalness: .9, roughness: .26}),
     spoke = black ? rim : phys({color: 0x9ea2a4, metalness: .85, roughness: .34});
   const wf = wheel(M, K, rim, spoke, TRF, .28), wr = wheel(M, K, rim, spoke, TRR, .40), wheels = [];
   for (const sd of [-1, 1]) for (const [z, of, r, x] of [[ZF, wf, TRF, .76], [ZR, wr, TRR, .76]]) { const c = of.clone(); c.position.set(sd * x, r, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of, front: z === ZF, r}); }
-  return {root: K.root, wheels, steer: helm, cockpit: {eye: [DX, .815, .02], look: [DX, .56, 2], fov: 76}, name: 'Porsche 917K', sub: '1970 · from your photos · ' + (paint[0] === '{' ? L.num : paint), length: 4.12, height: .97, centre: .45, road: true};
+  return {root: K.root, wheels, steer: helm, cockpit: {eye: [DX, .815, .02], look: [DX, .56, 2], fov: 76}, name: T ? T.name : 'Porsche 917K', sub: (T ? T.year : '1970') + ' · ' + (paint[0] === '{' ? L.num || '' : paint), length: T ? 4.12 + .44 * (T.k - 1) : 4.12, height: .97, centre: .45, road: true};
 }

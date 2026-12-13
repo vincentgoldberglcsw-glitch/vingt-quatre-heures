@@ -541,6 +541,49 @@ if(!DRIVE){ // telegraph poles + wires
 }
 const LMHERD=[];   // Le Mans paddocks of cows and sheep (for testing)
 const LMFARM=[];   // Le Mans farmhouses near the road, kept so the countryside further out keeps clear of them
+if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then, a gothic church. Own seed, so nothing else moves
+  let sq=51977;const wr=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},wR=(a,b)=>a+wr()*(b-a),used=[];
+  const spot=(clear,a,b,size)=>{for(let t=0;t<60;t++){const i=wr()*NS|0,o=(wr()<.5?-1:1)*wR(a,b),x=P[i].x+Nn[i].x*o,z=P[i].z+Nn[i].z*o;
+    if(farFromRoad(x,z,clear)&&lmLand(x,z)<.15&&!used.some(u=>Math.hypot(u[0]-x,u[1]-z)<u[2]+size)){used.push([x,z,size]);return[x,z,i];}}return null;};
+  const spire=spot.bind(null);
+  // one church, built once and repeated: a tall nave with a steep slate roof, side aisles and flying buttresses, lancet windows, a rose, and a west tower with its spire
+  const parts={stone:[],slate:[],dark:[]},put=(k,g,x,y,z,ry=0)=>{g=g.index?g.toNonIndexed():g;g.rotateY(ry);g.translate(x,y,z);parts[k].push(g);},box=(k,w,h,d,x,y,z)=>put(k,new THREE.BoxGeometry(w,h,d),x,y+h/2,z);
+  const gable=(w,h,d,x,y,z)=>{const s=new THREE.Shape([new THREE.Vector2(-w/2,0),new THREE.Vector2(w/2,0),new THREE.Vector2(0,h)]),g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);put('slate',g,x,y,z);};
+  const point=(r,h,x,y,z,k='slate',n=8)=>put(k,new THREE.ConeGeometry(r,h,n),x,y+h/2,z);
+  const lancet=(w,h,x,y,z,ry)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,h-w);s.quadraticCurveTo(w/2,h-w*.3,0,h);s.quadraticCurveTo(-w/2,h-w*.3,-w/2,h-w);s.closePath();put('dark',new THREE.ShapeGeometry(s),x,y,z,ry);};
+  box('stone',11,16,32,0,0,0);gable(12,9,32.4,0,16,0);                                   // nave
+  for(const sd of[-1,1]){box('stone',5,8,30,sd*8,0,0);const lean=new THREE.BoxGeometry(6,.4,30.4);lean.rotateZ(-sd*.42);put('slate',lean,sd*8,9,0);
+    for(let k=0;k<6;k++){const z=-14+k*5.6;box('stone',1.2,12,1.1,sd*11,0,z);point(.8,3,sd*11,12,z,'stone',4);const fly=new THREE.BoxGeometry(6.2,.5,.7);fly.rotateZ(-sd*.55);put('stone',fly,sd*8.2,12.6,z);
+      if(k<5){lancet(1.7,5,sd*10.54,1.6,z+2.8,sd*Math.PI/2);lancet(1.6,4.4,sd*5.54,10.6,z+2.8,sd*Math.PI/2);}}}
+  put('stone',new THREE.CylinderGeometry(5.5,5.5,15,10,1,false,-Math.PI/2,Math.PI),0,7.5,-16);point(6,8,0,15,-16);      // the apse
+  box('stone',9,34,9,0,0,20);for(const x of[-4.5,4.5])for(const z of[15.5,24.5]){box('stone',1.3,36,1.3,x,0,z);point(.9,7,x,36,z,'stone',4);}
+  point(5.4,27,0,34,20);box('stone',.25,3,.25,0,60.5,20);box('stone',1.4,.25,.25,0,62,20);          // spire and cross
+  for(const x of[-1.7,1.7]){lancet(1.9,8,x,22,24.56,0);}for(const sd of[-1,1])for(const z of[18.3,21.7])lancet(1.9,8,sd*4.56,22,z,sd*Math.PI/2);
+  put('dark',new THREE.CircleGeometry(2.1,20),0,15,24.56);for(let k=0;k<4;k++){const b=new THREE.BoxGeometry(4.2,.22,.1);b.rotateZ(k*Math.PI/4);put('stone',b,0,15,24.62);}lancet(3.6,7,0,0,24.56,0);
+  const stoneT=canvas(256,256,(g,W,H)=>{g.fillStyle='#b9ae95';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=16){let x=-wr()*30;while(x<W){const w=20+wr()*24;g.fillStyle=`hsl(${34+wr()*10},${12+wr()*10}%,${56+wr()*18}%)`;g.fillRect(x+1,y+1,w-2,14);x+=w;}}});
+  stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;stoneT.repeat.set(2,4);
+  const mats={stone:std({map:stoneT,roughness:1}),slate:std({color:0x4a515a,roughness:.85,side:THREE.DoubleSide}),dark:std({color:0x1b1d26,roughness:.5})};
+  const church=new THREE.Group();for(const k in parts)church.add(new THREE.Mesh(mergeGeometries(parts[k]),mats[k]));
+  for(let n=0,made=0;n<20&&made<8;n++){const s=spire(105,120,260,45);if(!s)continue;const c=church.clone(),[x,z,i]=s;c.position.set(x,0,z);c.rotation.y=Math.atan2(Nn[i].x,Nn[i].z)+Math.PI/2+wR(-.6,.6);c.scale.setScalar(wR(.85,1.2));scene.add(c);made++;}
+  // wheat: low blocks of standing corn, ripe gold, drilled in rows
+  const wheatT=canvas(256,256,(g,W,H)=>{g.fillStyle='#c9a544';g.fillRect(0,0,W,H);for(let x=0;x<W;x+=9){g.fillStyle='rgba(120,86,28,.35)';g.fillRect(x,0,3,H);}
+    for(let k=0;k<2600;k++){g.fillStyle=`hsl(${40+wr()*9},${52+wr()*24}%,${42+wr()*30}%)`;g.fillRect(wr()*W,wr()*H,1.5,4+wr()*6);}});
+  const eddT=canvas(256,64,(g,W,H)=>{g.fillStyle='#9a7a32';g.fillRect(0,0,W,H);for(let k=0;k<700;k++){g.fillStyle=`hsl(${38+wr()*10},${45+wr()*25}%,${30+wr()*40}%)`;g.fillRect(wr()*W,wr()*H*.5,1.5,H);}});
+  for(const t of[wheatT,eddT])t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  const tops=[],sides=[];
+  for(let n=0,made=0;n<300&&made<70;n++){const w=wR(50,130),d=wR(40,100),rad=Math.hypot(w,d)/2,s=spot(rad+38,rad+45,rad+330,rad*.8);if(!s)continue;made++;
+    const g=new THREE.BoxGeometry(w,1.15,d).toNonIndexed(),uv=g.attributes.uv,nm=g.attributes.normal,top=[],side=[];
+    for(let k=0;k<uv.count;k+=3){const up=Math.abs(nm.getY(k))>.5,along=Math.abs(nm.getX(k))>.5?d:w;for(let j=k;j<k+3;j++){if(up)uv.setXY(j,uv.getX(j)*w/18,uv.getY(j)*d/18);else uv.setX(j,uv.getX(j)*along/10);(up?top:side).push(j);}}
+    for(const[list,idx]of[[tops,top],[sides,side]]){const q=new THREE.BufferGeometry();for(const name of['position','normal','uv']){const a=g.attributes[name],v=new Float32Array(idx.length*a.itemSize);idx.forEach((j,m)=>{for(let c=0;c<a.itemSize;c++)v[m*a.itemSize+c]=a.array[j*a.itemSize+c];});q.setAttribute(name,new THREE.BufferAttribute(v,a.itemSize));}
+      q.rotateY(Math.atan2(Nn[s[2]].x,Nn[s[2]].z)+wR(-.25,.25));q.translate(s[0],.57+made*.001,s[1]);list.push(q);}}
+  if(tops.length){const a=new THREE.Mesh(mergeGeometries(tops),std({map:wheatT,roughness:1})),b=new THREE.Mesh(mergeGeometries(sides),std({map:eddT,roughness:1}));a.receiveShadow=true;scene.add(a,b);}
+  // distant orchards: rows of small round trees, plain on purpose, scattered afresh by the same seed
+  { const trees=[];for(let n=0,made=0;n<200&&made<28;n++){const nx=4+(wr()*6|0),nz=3+(wr()*5|0),gap=wR(8,11),rad=Math.hypot(nx,nz)*gap/2,s=spot(rad+40,rad+48,rad+300,rad*.9);if(!s)continue;made++;
+      const a=wR(0,3.14),ca=Math.cos(a),sa=Math.sin(a);for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){if(wr()<.07)continue;const u=(ix-(nx-1)/2)*gap+wR(-.6,.6),v=(iz-(nz-1)/2)*gap+wR(-.6,.6);trees.push([s[0]+u*ca-v*sa,s[1]+u*sa+v*ca,wR(.8,1.2)]);}}
+    const N=trees.length,crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),std({color:0xffffff,roughness:1,flatShading:true}),N),stem=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.24,1,5),std({color:0x4a3526,roughness:1}),N),m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),w=new THREE.Vector3(),c=new THREE.Color();
+    trees.forEach(([x,z,k],i)=>{const y=lmLand(x,z);m.compose(v.set(x,y+.9*k,z),q.identity(),w.set(k,1.8*k,k));stem.setMatrixAt(i,m);m.compose(v.set(x,y+3.2*k,z),q.identity(),w.set(2.5*k,2*k,2.5*k));crown.setMatrixAt(i,m);crown.setColorAt(i,c.setHSL(wR(.2,.28),wR(.34,.5),wR(.2,.3)));});
+    if(N){scene.add(stem,crown);for(const im of[stem,crown])splitInstanced(im);} }
+}
 if(!DRIVE){ // the sites of the cottages near the road (the cottages are built with the countryside below)
   let made=0;for(let t=0;t<200&&made<16;t++){const i=rnd()*NS|0,sd=rnd()<.5?-1:1,o=sd*rr(48,95);off(i,o,0,V);if(!farFromRoad(V.x,V.z,44))continue;if(sd>0&&i>GS0-30&&i<GS1+30)continue;made++;
     rr(9,15);rr(6,8);rr(5,6.5);LMFARM.push([V.x,V.z,Math.atan2(sd*Nn[i].x,sd*Nn[i].z)+rr(-.4,.4)]);}   // the same draws as ever, so nothing else moves
@@ -3711,20 +3754,20 @@ const LIVS={   // each car has its own set of colours
   lh:[{name:'PSYCHÉDÉLIQUE',d:'Purple with green swirls. No. 3.',base:'#4a2f7a',swirl:'#7fc46a',num:'3',helmet:'#e6e1d0'},{name:'ARGENT RAYÉ',d:'Silver with blue and red stripes. No. 21.',base:'#c9cbc8',twin:'#1f3358',stripe:'#b3241c',pin:'#7a1512',num:'21',helmet:'#1f3358'},{...GULF,d:GULF.d+' No. 18.',num:'18'},SALZ23,GULF20],
   f512:[{name:'ROSSO CORSA',d:'Racing red, white band and roundel, gold wheels. No. 7.',base:'#c4231a',band:'#f3efe2',num:'7',helmet:'#e6e1d0',rim:'gold'},{name:'GIALLO',d:'Yellow with a red stripe, gold wheels. No. 9.',base:'#e3b92e',stripe:'#b3241c',pin:'#3a0c08',num:'9',helmet:'#1a1a1a',rim:'gold'},{name:'ROSSO E BLU',d:'Red with a blue and white nose band. No. 11.',base:'#b81f18',band:'#1f3f8a',nose:'#f3efe2',num:'11',helmet:'#1f3f8a',rim:'gold'}],
   gt40:[{name:'WHITE AND BLUE',d:'White with twin blue stripes. No. 2.',base:'#ece8dc',twin:'#1f3f8a',num:'2',helmet:'#1f3f8a'},{name:'BLACK AND SILVER',d:'Black with a silver stripe. No. 1.',base:'#1c1d1f',stripe:'#b9bcc0',pin:'#55585c',num:'1',helmet:'#b9bcc0'},{...GULF,d:GULF.d+' No. 6.',num:'6',gulf6:1}],
-  lm250:[{name:'ROSSO',d:'Plain red with wire wheels, as in the photos.',base:'#b20d0a',mp:'rosso',num:'20',helmet:'#e6e1d0'},{name:'ROSSO CORSA',d:'Racing red with white roundels, wire wheels. No. 21.',base:'#b3101a',num:'21',helmet:'#e6e1d0'},{name:'ROSSO E BLU',d:'Red with a white-edged blue stripe. No. 26.',base:'#b3101a',stripe:'#1f3f8a',pin:'#f3efe2',num:'26',helmet:'#1f3f8a'},{name:'GIALLO BELGA',d:'Belgian racing yellow. No. 24.',base:'#e8c21e',num:'24',helmet:'#141414'}],
+  lm250:[{name:'GIALLO BELGA',d:'Belgian racing yellow. No. 24.',base:'#e8c21e',num:'24',helmet:'#141414'},{name:'ROSSO',d:'Plain red with wire wheels, as in the photos.',base:'#b20d0a',mp:'rosso',num:'20',helmet:'#e6e1d0'},{name:'ROSSO CORSA',d:'Racing red with white roundels, wire wheels. No. 21.',base:'#b3101a',num:'21',helmet:'#e6e1d0'},{name:'ROSSO E BLU',d:'Red with a white-edged blue stripe. No. 26.',base:'#b3101a',stripe:'#1f3f8a',pin:'#f3efe2',num:'26',helmet:'#1f3f8a'}],
   m1:[{name:'ORANGE',d:'Bright orange, as it left the factory.',base:'#e2501c',num:'41',helmet:'#e6e1d0'},{name:'PROCAR',d:'White with blue and red stripes.',base:'#ece8dc',twin:'#1f6fd0',stripe:'#c8302a',pin:'#3a2a8a',num:'40',helmet:'#1f6fd0'},{name:'NOIR',d:'Black with a silver line.',base:'#17181a',pin:'#b9bcc0',stripe:'#2a2c30',num:'42',helmet:'#b9bcc0'}],
   lr:[{name:'POPPY RED',d:'Red with a white cab roof.',base:'#b3241c',roof:'#efece2',num:'58',helmet:'#efece2'},{name:'BRONZE GREEN',d:'Dark green with a limestone roof.',base:'#3c4a34',roof:'#e4dfcc',num:'59',helmet:'#e4dfcc'},{name:'MARINE BLUE',d:'Blue with a white roof.',base:'#3a5a7a',roof:'#efece2',num:'60',helmet:'#efece2'}],
   p911:[{name:'GIALLO',d:'Signal yellow with a black side stripe.',base:'#f2c21a',side:'#141414',num:'911',helmet:'#141414'},{name:'GRAND PRIX WHITE',d:'White with a blue side stripe.',base:'#eeebe2',side:'#1d4fa8',num:'73',helmet:'#1d4fa8'},{name:'BLOOD ORANGE',d:'Orange with a black side stripe.',base:'#e2601e',side:'#141414',num:'27',helmet:'#141414'}],
   p904:[{name:'SILBER 33',d:'Works silver, white disc wheels.',base:'#c6cacd',mp:'silver33',num:'33',helmet:'#e6e1d0'},{name:'ROT 35',d:'Signal red, silver disc wheels.',base:'#d0190f',mp:'red35',num:'35',helmet:'#e6e1d0'},{name:'SILBER 98',d:'Silver with a blue and red stripe.',base:'#c2c6c9',mp:'silver98',num:'98',helmet:'#1d3f8c'}],
-  ghibli:[{name:'ROSSO CHIARO',d:'Bright red, as in the photos.',base:'#cc120a',mp:'chiaro',num:'50',helmet:'#e6e1d0'},{name:'VERDE GEMMA',d:'Metallic lime-gold green.',base:'#a8b02a',num:'51',helmet:'#e6e1d0'},{name:'BLU SERA',d:'Midnight blue.',base:'#141c36',num:'52',helmet:'#b9bcc0'},{name:'ROSSO',d:'Deep red.',base:'#b81f18',num:'53',helmet:'#1a1a1a'}],
-  bb:[{name:'ROSSO E NERO',d:'Red over a black lower body.',base:'#a8121a',edge:'#141414',mp:'rosso',num:'61',helmet:'#e6e1d0'},{name:'ARGENTO E NERO',d:'Silver over a black lower body.',base:'#bfc3c6',edge:'#141414',mp:'argento',num:'62',helmet:'#c4231a'},{name:'AZZURRO E NERO',d:'Pale blue over a black lower body.',base:'#9fb4c6',edge:'#141414',mp:'azzurro',num:'63',helmet:'#141414'}],
+  ghibli:[{name:'VERDE GEMMA',d:'Metallic lime-gold green.',base:'#a8b02a',num:'51',helmet:'#e6e1d0'},{name:'ROSSO CHIARO',d:'Bright red, as in the photos.',base:'#cc120a',mp:'chiaro',num:'50',helmet:'#e6e1d0'},{name:'BLU SERA',d:'Midnight blue.',base:'#141c36',num:'52',helmet:'#b9bcc0'},{name:'ROSSO',d:'Deep red.',base:'#b81f18',num:'53',helmet:'#1a1a1a'}],
+  bb:[{name:'AZZURRO E NERO',d:'Pale blue over a black lower body.',base:'#9fb4c6',edge:'#141414',mp:'azzurro',num:'63',helmet:'#141414'},{name:'ROSSO E NERO',d:'Red over a black lower body.',base:'#a8121a',edge:'#141414',mp:'rosso',num:'61',helmet:'#e6e1d0'},{name:'ARGENTO E NERO',d:'Silver over a black lower body.',base:'#bfc3c6',edge:'#141414',mp:'argento',num:'62',helmet:'#c4231a'}],
   cw311:[{name:'WEISS',d:'White, as built: the black mesh grille and the bb letters on the flanks.',base:'#eceae2',mp:'weiss',num:'31',helmet:'#1a1a1a'},{name:'SILBER',d:'Silver, like the later Isdera Imperator.',base:'#c0c4c6',mp:'silber',num:'32',helmet:'#c4231a'}],
   lp400:[{name:'ROSSO ARANCIO',d:'Red-orange, as in the brochure.',base:'#d8401c',mp:'rosso',num:'71',helmet:'#e6e1d0'},{name:'BLU TAHITI',d:'Bright mid blue.',base:'#2c56b8',mp:'blu',num:'72',helmet:'#e6e1d0'},{name:'ARGENTO',d:'Metallic silver.',base:'#b8bcbe',mp:'argento',num:'73',helmet:'#c4231a'},{name:'GIALLO FLY',d:'Yellow, as in the photos of chassis 1120168.',base:'#e8b414',mp:'giallo',num:'74',helmet:'#141414'}],
-  f400:[{name:'BLU SERA',d:'Deep metallic blue, chrome and wire wheels.',base:'#182c60',mp:'navy',num:'81',helmet:'#e6e1d0'},{name:'ROSSO',d:'Deep red.',base:'#9c0f12',mp:'rosso',num:'82',helmet:'#e6e1d0'},{name:'ARGENTO',d:'Silver.',base:'#c3c8ca',mp:'silver',num:'83',helmet:'#1b2a4a'}],
-  bz:[{name:'BLU NOTTE',d:'Navy blue, as in the photos.',base:'#101a42',mp:'notte',num:'90',helmet:'#e6e1d0'},{name:'ROSSO, AS FOUND',d:'Barn find: faded red, rust spots and dust.',base:'#b8402e',patina:1,num:'91',helmet:'#e6e1d0'},{name:'ROSSO RESTAURATO',d:'Restored: deep gloss red.',base:'#b3201a',num:'92',helmet:'#e6e1d0'},{name:'ARGENTO',d:'Silver.',base:'#b8bcbe',num:'93',helmet:'#b3201a'},{name:'BLU',d:'Mid blue.',base:'#2a4a8a',num:'94',helmet:'#e6e1d0'}],
-  b507:[{name:'NAVY',d:'The open roadster in deep blue, red leather inside.',base:'#172d66',mp:'navy',num:'57',helmet:'#e6e1d0'},{name:'TURQUOISE',d:'The open roadster in turquoise, with painted wheels.',base:'#0cb09a',mp:'turquoise',num:'58',helmet:'#e6e1d0'},{name:'SILBER',d:'Silver-blue, with the hardtop on.',base:'#d2e2ea',mp:'silver',num:'59',helmet:'#2a3a5a'},{name:'WEISS',d:'White, with the hardtop on.',base:'#eeebdf',mp:'white',num:'60',helmet:'#b3201a'},{name:'ROT',d:'The open roadster in red.',base:'#b3140f',mp:'red',num:'61',helmet:'#e6e1d0'}],
-  e24:[{name:'GRAPHITE METALLIC',d:'Dark graphite grey metallic, black bumpers, lattice alloys, beige leather.',base:'#474a50',num:'633',helmet:'#2c1f15'},{name:'POLARIS SILVER',d:'Silver metallic.',base:'#c2c6ca',num:'635',helmet:'#2c1f15'},{name:'DIAMOND BLACK',d:'Deep metallic black.',base:'#15171a',num:'636',helmet:'#2c1f15'},{name:'ZINNOBER RED',d:'Bright red.',base:'#9c1713',num:'637',helmet:'#2c1f15'},{name:'ROYAL BLUE',d:'Dark metallic blue.',base:'#172a4d',num:'638',helmet:'#2c1f15'}],
-  t87:[{name:'SILVER GREY',d:'Silver-grey, as on the motor-show stands.',base:'#7c858b',num:'87',helmet:'#4a3a28'},{name:'BLACK',d:'Deep gloss black with bright trim.',base:'#101113',num:'88',helmet:'#4a3a28'},{name:'BORDEAUX',d:'Dark wine red.',base:'#4e1016',num:'89',helmet:'#4a3a28'},{name:'NIGHT BLUE',d:'Dark blue.',base:'#14223c',num:'90',helmet:'#4a3a28'},{name:'IVORY',d:'Warm ivory.',base:'#d9d0b4',num:'86',helmet:'#4a3a28'}],
+  f400:[{name:'ROSSO',d:'Deep red.',base:'#9c0f12',mp:'rosso',num:'82',helmet:'#e6e1d0'},{name:'BLU SERA',d:'Deep metallic blue, chrome and wire wheels.',base:'#182c60',mp:'navy',num:'81',helmet:'#e6e1d0'},{name:'ARGENTO',d:'Silver.',base:'#c3c8ca',mp:'silver',num:'83',helmet:'#1b2a4a'}],
+  bz:[{name:'BLU',d:'Mid blue.',base:'#2a4a8a',num:'94',helmet:'#e6e1d0'},{name:'BLU NOTTE',d:'Navy blue, as in the photos.',base:'#101a42',mp:'notte',num:'90',helmet:'#e6e1d0'},{name:'ROSSO, AS FOUND',d:'Barn find: faded red, rust spots and dust.',base:'#b8402e',patina:1,num:'91',helmet:'#e6e1d0'},{name:'ROSSO RESTAURATO',d:'Restored: deep gloss red.',base:'#b3201a',num:'92',helmet:'#e6e1d0'},{name:'ARGENTO',d:'Silver.',base:'#b8bcbe',num:'93',helmet:'#b3201a'}],
+  b507:[{name:'TURQUOISE',d:'The open roadster in turquoise, with painted wheels.',base:'#0cb09a',mp:'turquoise',num:'58',helmet:'#e6e1d0'},{name:'NAVY',d:'The open roadster in deep blue, red leather inside.',base:'#172d66',mp:'navy',num:'57',helmet:'#e6e1d0'},{name:'SILBER',d:'Silver-blue, with the hardtop on.',base:'#d2e2ea',mp:'silver',num:'59',helmet:'#2a3a5a'},{name:'WEISS',d:'White, with the hardtop on.',base:'#eeebdf',mp:'white',num:'60',helmet:'#b3201a'},{name:'ROT',d:'The open roadster in red.',base:'#b3140f',mp:'red',num:'61',helmet:'#e6e1d0'}],
+  e24:[{name:'ZINNOBER RED',d:'Bright red.',base:'#9c1713',num:'637',helmet:'#2c1f15'},{name:'GRAPHITE METALLIC',d:'Dark graphite grey metallic, black bumpers, lattice alloys, beige leather.',base:'#474a50',num:'633',helmet:'#2c1f15'},{name:'POLARIS SILVER',d:'Silver metallic.',base:'#c2c6ca',num:'635',helmet:'#2c1f15'},{name:'DIAMOND BLACK',d:'Deep metallic black.',base:'#15171a',num:'636',helmet:'#2c1f15'},{name:'ROYAL BLUE',d:'Dark metallic blue.',base:'#172a4d',num:'638',helmet:'#2c1f15'}],
+  t87:[{name:'IVORY',d:'Warm ivory.',base:'#d9d0b4',num:'86',helmet:'#4a3a28'},{name:'SILVER GREY',d:'Silver-grey, as on the motor-show stands.',base:'#7c858b',num:'87',helmet:'#4a3a28'},{name:'BLACK',d:'Deep gloss black with bright trim.',base:'#101113',num:'88',helmet:'#4a3a28'},{name:'BORDEAUX',d:'Dark wine red.',base:'#4e1016',num:'89',helmet:'#4a3a28'},{name:'NIGHT BLUE',d:'Dark blue.',base:'#14223c',num:'90',helmet:'#4a3a28'}],
   ac:[{name:'GREIGE MATTE',d:'Warm matte grey-beige, black wheels.',base:'#a9a393',num:'101',helmet:'#e6e1d0',rim:'black'},{name:'NERO',d:'Satin black.',base:'#1a1b1d',num:'102',helmet:'#c9cbc8',rim:'black'},{name:'ROSSO',d:'Deep red.',base:'#a5201c',num:'103',helmet:'#e6e1d0',rim:'black'},{name:'BLEU',d:'Dark blue.',base:'#1f2f55',num:'104',helmet:'#e6e1d0',rim:'black'}],
   lm002:[{name:'RED',d:'Red, with cream leather inside.',base:'#d6210a',num:'12',helmet:'#e6e1d0'},{name:'DESERT WHITE',d:'The desert car: warm white, with red leather inside.',base:'#e8e0c6',num:'002',helmet:'#a81712'}],
   d130:[{name:'CONISTON GREEN',d:'Dark green with the white roof, as photographed: chequer plate, black flares, the aluminium canopy and the roof load.',base:'#1b3426',mp:'green',num:'130',helmet:'#e8e5da'},{name:'ARIZONA SAND',d:'Sand with a white roof.',base:'#b19c74',mp:'sand',num:'131',helmet:'#1b3426'},{name:'ALPINE WHITE',d:'White all over.',base:'#e6e5de',mp:'white',num:'132',helmet:'#1b3426'}],
@@ -10530,8 +10573,7 @@ function wornEnamel(g,x0,y0,w,h,seed,shape,sheen,wear){const d=DSH.d||1;let s=se
   // a hair scratch: through the paint
   const scratch=(x,y,a,l,o)=>{pg.globalCompositeOperation='destination-out';pg.strokeStyle='rgba(0,0,0,'+o.toFixed(2)+')';pg.lineWidth=.3+rn()*.35;pg.beginPath();pg.moveTo(x,y);pg.quadraticCurveTo(x+Math.cos(a)*l*.5+(rn()-.5)*2,y+Math.sin(a)*l*.5+(rn()-.5)*2,x+Math.cos(a)*l,y+Math.sin(a)*l);pg.stroke();};
   wear(pg,chip,scratch,rn);put(g,m);put(g,p);}
-function dshMetal(g,R){swKnob(g,R,0,R*.13,R*.2);swKnob(g,R,.62,R*.07,R*.17);swKnob(g,R,-.62,R*.07,R*.17);
-  for(const[w,c]of[[.05,'#4a4d52'],[.028,'#c9ccd0'],[.008,'#ffffff']]){g.strokeStyle=c;g.lineWidth=R*w;g.beginPath();g.arc(0,-R*1.27,R*.23,Math.PI*.82,Math.PI*2.18);g.stroke();}
+function dshMetal(g,R){   /* owner 2026-12-12: plain round dials, no stopwatch crown, pushers or hanging loop */
   swRing(g,R,dshSteel(g,-2.2,['#f8fafc','#9ea3aa','#e9ebee','#6a6e75','#585b60','#b9bdc3','#ffffff','#8a8f96','#6a6d73','#d8dbdf','#8c9097','#f8fafc']));
   g.lineWidth=.45;for(let r=R*.945;r<R*.995;r+=.8){g.strokeStyle=((r*7)|0)%2?'rgba(255,255,255,.28)':'rgba(20,22,28,.2)';g.beginPath();g.arc(0,0,r,0,7);g.stroke();}
   swRing(g,R*.94,dshSteel(g,.95,['#ffffff','#8b9097','#6a6d72','#cfd3d8','#8d9298','#f4f6f8','#70747a','#56585c','#aeb2b8','#ffffff']));swRing(g,R*.9,'#55565a');swRing(g,R*.885,dshSteel(g,-.6,['#dfe2e6','#8a8e95','#f7f9fb','#64676d','#b4b8be','#dfe2e6']));}
@@ -10770,7 +10812,7 @@ function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startI
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();hero.visible=true;
   const order=['vclock','eyes','noses','tricolor','clock','eyes','noses','vclock','wheel','eyes','tricolor','clock','noses','eyes','vclock','tach','eyes','noses','clock','tricolor','eyes','vclock','noses','eyes','clock','car','eyes','vclock','noses','eyes','clock','tricolor','eyes','noses','eyes','clock'],seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
-  G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
+  if(FILM)FILM.studio.prepare();G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<12.1){const d=Math.max(.08,.8*Math.pow(.9,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.4,v:0});t+=3.4;shots.push({type:'clock',t0:t,d:1.15,v:99});t+=1.15;
   INTRO={shots,T:t,i:-1,sw:5.5};G.state='intro';G.t=0;}
 function beginRace(){INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
@@ -10784,11 +10826,12 @@ function introTick(rdt){const I=INTRO;if(!I.hold)G.t+=rdt;if(G.t>=I.T){beginRace
   return s;}
 const MACRO={eyes:1,clock:1,vclock:1,tricolor:1,noses:1};
 function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms,S=FILM.studio,M=FILM.studioGrade,a=G.t-(INTRO.lb??-9),push=.085*(a<.05?a/.05:Math.exp(-(a-.05)*6.5))+.045*u,k=s.k||0;   // a jolt in on every heartbeat
-  g.time.value=tm;g.fade.value=1;g.flash.value=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
+  g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
   if(s.type==='eyes')S.eyes(M,k,.25+u*.2+(k%3)*.2,G.t,push);else if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else if(s.type==='tricolor')S.flag(M,k%2,u,G.t,push);else if(s.type==='noses')S.noses(M,k%3,u,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(1.15-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
-    case'sweep':{const e=sst(u,0,1);at(S0+16-e*46,1.55,lerp(1.2,3.4,e),camera.position);at(S0-24-e*40,RW+2.5,1.4,look);camera.fov=42;break;}   // a slow track along the grid at eye height
+    case'sweep':{const me=ents.find(x=>x.player),e=sst(u,0,.92);   // owner 2026-12-12: starts high over the road and swoops down to the car you picked (out on the road side, clear of the grandstand)
+      at(lerp(me.s-42,me.s+3.8,e),lerp(-1,me.lat-4.8,e),lerp(20,1.25,sst(u,0,.86)),camera.position);at(lerp(me.s+26,me.s,e),lerp(0,me.lat,e),lerp(0,.62,e),look);camera.fov=lerp(52,37,e);break;}
     case'car':L(1.7-u*.3,.34,3.9,camera.position);L(0,.42,.9,look);camera.fov=30;break;
     case'car2':at(S0+16,2.2+u*.4,.55,camera.position);at(S0-34,RW-2.2,.5,look);camera.fov=11;break;
     case'wheel':L(2.3,.3,1.5-u*.25,camera.position);L(.9,.33,1.25,look);camera.fov=20;break;
@@ -10877,6 +10920,8 @@ function frame(manual){
   if(G.state==='finish')G.finT+=rdt;
   if(!DRIVE)lmTick(rdt,pe);
   trailTick(rdt,pe);
+  // the crowd cheers you away from the grid, all the way up to the big tyre over the road
+  if(!DRIVE&&G.state==='race'&&G.raceT<60&&(PL.idx<LMBR+6||PL.idx>NS-200)&&Math.hypot(PL.vx,PL.vz)>3&&tm>=(G.cheerAt||0)){G.cheerAt=tm+1.5;sfxCrowdRoar(.55);}
   if(flagman){const near=wdiff(S0-pe.s),wave=G.state==='finish'||tm<(G.waveT||0)||G.state==='count'||(PL.lapN>=LAPS-1&&near<320&&near>-30);flagman.arm.rotation.z=wave?Math.sin(tm*9)*.75:lerp(flagman.arm.rotation.z,2.5,.1);flagman.flag.rotation.y=wave?Math.sin(tm*13)*.5:0;}
   // McQueen is out of the car, smoking, whenever he is not driving
   const w=hero.wreck,idle=G.state==='title'||(G.paused&&!w)||(G.state==='finish'&&G.stopT>.6&&!w),after=!!(PL.crash&&w&&PL.crash.t>2.4&&Math.hypot(w.vx,w.vz)<1.5&&w.y<=0);
@@ -10918,10 +10963,10 @@ function frame(manual){
   else if(G.cam===0||G.cam===4){ // chase: the camera swings round a little behind the car, so you see it turn in. Mode 4 (raised chase): 9 m back and 3.75 m up, looking down about 14 degrees, the car sitting well up in the frame
     const hi=G.cam===4;let dh=((PL.h-G.camH+Math.PI*3)%(Math.PI*2))-Math.PI;G.camH+=dh*clamp(rdt*4.5,0,1);if(first)G.camH=PL.h;
     const gy=PL.cy||0,sl=(PL.air?0:PL.slope||0)*(DRIVE?1:.2),mq=MOSQ.lift?clamp((PL.cy-PL.gy)/12,0,1):0,cd=(hi?9:7.4)+mq*4;camera.position.set(PL.x-Math.sin(G.camH)*cd+jx,(hi?3.75:hero.M.camY||1.75)+gy-sl*7.4+jy+mq*4.5+Math.sin(tm*31)*.008*f/60,PL.z-Math.cos(G.camH)*cd);camera.fov=hi?lerp(58,68,clamp(f/105,0,1)):lerp(56,74,clamp(f/105,0,1));look.set(PL.x+fx*(hi?4:9),(hi?.5:.85)+gy+sl*9-mq*3.5,PL.z+fz*(hi?4:9));
-    if(!DRIVE&&G.panT!=null&&G.panT<6.8&&G.state==='race'){const u=G.panT;G.panT+=rdt;   // Le Mans opening: from high and wide over the grid, down into a low view just behind the 917's rear wheel, then over to the chase camera (control is live throughout)
-      const sx=Math.cos(PL.h),sz=-Math.sin(PL.h),a=sst(u,0,4.2),ah=sst(u,0,3.4),b=sst(u,4.2,6.8);
-      V.set(lerp(PL.x-fx*28+sx*11,PL.x-fx*3.3-sx*1.35,a),gy+lerp(16,.42,ah),lerp(PL.z-fz*28+sz*11,PL.z-fz*3.3-sz*1.35,a)).lerp(camera.position,b);camera.position.copy(V);
-      V2.set(PL.x+fx*lerp(4,14,a),gy+lerp(.4,.55,a),PL.z+fz*lerp(4,14,a)).lerp(look,b);look.copy(V2);camera.fov=lerp(lerp(38,46,a),camera.fov,b);}}   // carried up by the mosquito: back and above, looking down past the car at the road
+    if(!DRIVE&&G.panT!=null&&G.panT<7.6&&G.state==='race'){const u=G.panT;G.panT+=rdt;   // Le Mans opening (owner 2026-12-12: nothing passes through the grandstand): starts close by the car, on the road, sweeps round it, pulls back and up, then settles into the driving view (control is live throughout)
+      const a=sst(u,0,4.6),c=sst(u,3.8,5.8),b=sst(u,5.6,7.6),th=lerp(Math.PI*1.02,Math.PI*2,a),r=lerp(5,12.5,c),cx=-fx*Math.cos(th)+Math.cos(PL.h)*Math.sin(th),cz=-fz*Math.cos(th)-Math.sin(PL.h)*Math.sin(th);
+      V.set(PL.x+cx*r,gy+lerp(lerp(1.5,2,a),6.5,c),PL.z+cz*r).lerp(camera.position,b);camera.position.copy(V);
+      V2.set(PL.x+fx*c*3,gy+.65,PL.z+fz*c*3).lerp(look,b);look.copy(V2);camera.fov=lerp(lerp(40,48,c),camera.fov,b);}}   // carried up by the mosquito: back and above, looking down past the car at the road
   else if(G.cam===1){const ey=hero.M.eye||0,ck=hero.gm&&hero.gm.cockpit,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=ck?ck.fov:74;look.set(ex-PL.steer*3,ck?eh-2.8:.68+ey,30);hero.localToWorld(look);
     interior.spin.rotation.z=PL.steer*1.5;const sw=(n,k)=>{n.rotation.z=-Math.PI*.75+clamp(k,0,1)*Math.PI*1.5;},D=interior.d,rv=PL.rpm/8400;
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
@@ -10946,7 +10991,8 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
+  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(devicePixelRatio,G.state==='intro'?1:2);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
+  if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
