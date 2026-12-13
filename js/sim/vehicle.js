@@ -42,23 +42,27 @@ const torqueAt = n => { const f = (n < 0 ? 0 : n > TMAX ? TMAX : n) * (NT / TMAX
 
 // What each car is made of. m: kg with driver and fuel. hp: engine. cla: downforce area. wf: share of weight on the
 // front axle. mu: tyre grip (racing slicks of the period against road tyres). h: height of the centre of gravity.
+// Matched by lap time (owner 2026-12-12): hp and mu are tuned so the racing cars all lap within about 2 % of each other, and
+// the classics likewise. Changing one car's mass, downforce, grip or top speed means timing it again.
 const SPEC = {
-  k:      { m: 900,  hp: 620, cla: 1.55, wf: 0.42, mu: 1.45, h: 0.37 },
-  o:      { m: 880,  hp: 585, cla: 0.95, wf: 0.43, mu: 1.45, h: 0.37, aeroF: 0.56 },   // 1969 tail: little rear downforce, light at speed
-  lh:     { m: 920,  hp: 620, cla: 1.05, wf: 0.42, mu: 1.45, h: 0.37 },
-  lhs:    { m: 925,  hp: 620, cla: 0.98, wf: 0.42, mu: 1.43, h: 0.37 },   // bare-aluminium long tail: a little less downforce and grip
-  f512:   { m: 940,  hp: 610, cla: 1.45, wf: 0.43, mu: 1.45, h: 0.38 },
-  gt40:   { m: 1060, hp: 430, cla: 0.60, wf: 0.44, mu: 1.42, h: 0.40 },
-  lm250:  { m: 920,  hp: 320, cla: 0.35, wf: 0.43, mu: 1.40, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
-  m1:     { m: 1420, hp: 277, cla: 0.18, wf: 0.44, mu: 1.12, h: 0.47 },
-  t87:    { m: 1250, hp: 640, cla: 1.35, wf: 0.48, mu: 1.42, h: 0.37, aeroF: 0.40, smooth: 1 },   // Tatra T87, tuned far past the factory's 75 bhp: huge power, planted, and set up to be calm - never the tail-happy original
-  e24:    { m: 1380, hp: 680, cla: 1.30, wf: 0.50, mu: 1.42, h: 0.40, aeroF: 0.42, smooth: 1 },   // BMW 6-series coupe, tuned far past the showroom car: very powerful, planted and calm
-  p904:   { m: 760,  hp: 180, cla: 0.10, wf: 0.44, mu: 1.12, h: 0.44 },
-  ghibli: { m: 1650, hp: 330, cla: 0.05, wf: 0.52, mu: 1.08, h: 0.52 },
-  bb:     { m: 1580, hp: 360, cla: 0.12, wf: 0.43, mu: 1.12, h: 0.47 },
-  lp400:  { m: 1310, hp: 375, cla: 0.08, wf: 0.42, mu: 1.12, h: 0.45, aeroF: 0.62 },   // light, little rear downforce: quick to rotate
-  f400:   { m: 1480, hp: 340, cla: 0.06, wf: 0.52, mu: 1.10, h: 0.50 },
-  b507:   { m: 1330, hp: 210, cla: 0.04, wf: 0.51, mu: 1.08, h: 0.50 },   // 1950s V8 roadster with its hardtop: soft and even
+  k:      { m: 900,  hp: 527, cla: 1.55, wf: 0.42, mu: 1.347, h: 0.37 },
+  o:      { m: 880,  hp: 662, cla: 0.95, wf: 0.43, mu: 1.534, h: 0.37, aeroF: 0.56 },   // 1969 tail: little rear downforce, light at speed
+  lh:     { m: 920,  hp: 652, cla: 1.05, wf: 0.42, mu: 1.484, h: 0.37 },
+  lhs:    { m: 925,  hp: 701, cla: 0.98, wf: 0.42, mu: 1.512, h: 0.37 },   // bare-aluminium long tail: a little less downforce and grip
+  f512:   { m: 940,  hp: 567, cla: 1.45, wf: 0.43, mu: 1.403, h: 0.38 },
+  gt40:   { m: 1060, hp: 573, cla: 0.60, wf: 0.44, mu: 1.618, h: 0.40 },
+  lm250:  { m: 920,  hp: 399, cla: 0.35, wf: 0.43, mu: 1.547, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
+  m1:     { m: 1420, hp: 693, cla: 0.18, wf: 0.44, mu: 1.65, h: 0.47 },
+  t87:    { m: 1250, hp: 511, cla: 1.35, wf: 0.48, mu: 1.282, h: 0.37, aeroF: 0.40, smooth: 1 },   // Tatra T87, tuned far past the factory's 75 bhp: huge power, planted, and set up to be calm - never the tail-happy original
+  e24:    { m: 1380, hp: 549, cla: 1.30, wf: 0.50, mu: 1.288, h: 0.40, aeroF: 0.42, smooth: 1 },   // BMW 6-series coupe, tuned far past the showroom car: very powerful, planted and calm
+  p904:   { m: 760,  hp: 371, cla: 0.10, wf: 0.44, mu: 1.555, h: 0.44 },
+  ghibli: { m: 1650, hp: 1058, cla: 0.05, wf: 0.52, mu: 1.7, h: 0.52 },
+  bb:     { m: 1580, hp: 824, cla: 0.12, wf: 0.43, mu: 1.632, h: 0.47 },
+  lp400:  { m: 1310, hp: 831, cla: 0.08, wf: 0.42, mu: 1.608, h: 0.45, aeroF: 0.62 },   // light, little rear downforce: quick to rotate
+  cw311:  { m: 1250, hp: 793, cla: 0.10, wf: 0.44, mu: 1.574, h: 0.45 },
+  bz:     { m: 1250, hp: 880, cla: 0.08, wf: 0.48, mu: 1.641, h: 0.46 },
+  f400:   { m: 1480, hp: 1090, cla: 0.06, wf: 0.52, mu: 1.7, h: 0.50 },
+  b507:   { m: 1330, hp: 673, cla: 0.04, wf: 0.51, mu: 1.7, h: 0.50 },   // 1950s V8 roadster with its hardtop: soft and even
   lr:     { m: 1400, hp: 115, cla: 0.00, wf: 0.52, mu: 1.26, h: 0.5 },   // 1950s Land Rover pickup: heavy for its power, chunky tyres that grip, weight even, so it is steady and pushes gently wide rather than spinning
   p911:   { m: 1075, hp: 210, cla: 0.03, wf: 0.39, mu: 1.12, h: 0.46, aeroF: 0.66 },   // early-70s 911 Carrera: light, the engine hung out behind the rear axle (most of the weight at the back), little rear downforce: turns in eagerly and the tail swings out when you lift or turn in hard
   lm002:  { m: 2600, hp: 450, cla: 0.00, wf: 0.49, mu: 1.20, h: 0.62 },   // Lamborghini LM002: very heavy with a Countach V12, on wide soft tyres, and tall
