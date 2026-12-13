@@ -136,6 +136,25 @@ function prototype(key, paint, env) {
   return CACHE[id] = {body, steer, wheels, M, cockpit: v.cockpit};
 }
 
+// the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty)
+let HANDS = null;
+function driverHands(steer) {
+  if (!HANDS) HANDS = {suit: new THREE.MeshStandardMaterial({color: 0xdcd9cf, roughness: .85}), glove: new THREE.MeshStandardMaterial({color: 0x5a3a24, roughness: .65}), stripe: new THREE.MeshStandardMaterial({color: 0x1f3f8a, roughness: .7})};
+  const box = new THREE.Box3(); steer.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); } });
+  const r = Math.min(.2, Math.max(.12, (box.max.x - box.min.x) / 2 - .014)), g = new THREE.Group(), up = new THREE.Vector3(0, 1, 0);
+  const add = (geo, m, p) => { const o = new THREE.Mesh(geo, m); o.position.copy(p); g.add(o); return o; };
+  const limb = (a, b, r0, r1, m) => { const d = b.clone().sub(a), o = add(new THREE.CylinderGeometry(r1, r0, d.length(), 12), m, a.clone().add(b).multiplyScalar(.5)); o.quaternion.setFromUnitVectors(up, d.normalize()); };
+  for (const s of [-1, 1]) {
+    const hand = new THREE.Vector3(s * r * .94, r * .3, -.018), wrist = new THREE.Vector3(s * (r + .02), r * .02, -.07), elbow = new THREE.Vector3(s * (r + .12), -.17, -.27), shoulder = new THREE.Vector3(s * (r + .08), -.03, -.56);
+    add(new THREE.SphereGeometry(.034, 16, 12), HANDS.glove, hand).scale.set(.9, 1.25, 1);
+    for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(.0125, 10, 8), HANDS.glove, new THREE.Vector3(hand.x - s * .02, hand.y - .026 + k * .018, .014));
+    add(new THREE.SphereGeometry(.012, 10, 8), HANDS.glove, new THREE.Vector3(hand.x - s * .032, hand.y + .022, -.022));
+    limb(wrist, hand, .026, .03, HANDS.glove); limb(elbow, wrist, .046, .03, HANDS.suit); limb(wrist.clone().lerp(elbow, .14), wrist.clone().lerp(elbow, .24), .037, .037, HANDS.stripe);
+    add(new THREE.SphereGeometry(.047, 14, 10), HANDS.suit, elbow); limb(shoulder, elbow, .056, .046, HANDS.suit);
+  }
+  g.visible = false; steer.add(g); return g;
+}
+
 export function dressOffroad(key, o, env) {
   const def = OFFROAD[key], P = prototype(key, def.paint(o), env), root = new THREE.Group();
   const glass = P.M.glass.clone(), tail = P.M.red.clone(); tail.emissive.set(0x4a0502); tail.emissiveIntensity = 1.8; env.shine(glass); env.shine(tail);
@@ -144,8 +163,9 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
+  const hands = steer ? driverHands(steer) : null;
   let inside = false, seated = false;
-  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; };
+  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();
   return {root, wheels, tail, lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
