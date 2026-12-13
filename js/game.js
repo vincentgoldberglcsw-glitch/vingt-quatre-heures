@@ -7,7 +7,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
-import {OFFROAD,dressOffroad} from './offroad/dress.js';
+import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
 import {shapeE24,dressE24,wheelE24,cockpitE24,soundE24} from './e24.js';
 import {makeMoto} from './moto.js';
 import {buildTables,makeCar as makeDyn,createVehicle,createInput,createEnv,resetVehicle,stepVehicle,latCap,MU_REF} from './sim/vehicle.js';
@@ -3737,7 +3737,7 @@ function makeCar(o){
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(9,22),new THREE.MeshBasicMaterial({map:glowTex,color:0xffe2a8,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));pool.rotation.x=-Math.PI/2;pool.position.set(0,.06,ZF+9);car.add(pool);car.pool=pool.material;
   car.wheels=[];car.knuckles=[];car.corners=[];car.tail=tailM;
   WZ.forEach((z,k)=>{for(const sd of[-1,1]){const wd=k?.42:.32,kn=new THREE.Group(),holder=new THREE.Group();kn.position.set(sd*(M.trk?M.trk[k]:.965-wd/2),.33,z);holder.rotation.z=-sd*Math.PI/2;
-    const w=wheel(k,M.wh==='cap'||T87?paintOf(o.base):o.rim==='gold'?rimGold:o.rim==='black'?rimDark:rimSilver,M.wh,SHOW[o.model]);if(M.road){if(!SHOW[o.model])w.children.pop();w.scale.y=M.road;}holder.add(w);kn.add(holder);car.add(kn);w.userData.dir=sd;car.wheels.push(w);car.corners.push(kn);if(!k)car.knuckles.push(kn);}});
+    const w=wheel(k,M.wh==='cap'||T87?paintOf(o.base):o.rim==='gold'?rimGold:o.rim==='black'?rimDark:rimSilver,M.wh,SHOW[o.model]);if(M.road){if(!SHOW[o.model])w.children.pop();w.scale.y=M.road;}if(E24){const t=tyreLettering('MICHELIN',.232,.305,0);t.rotation.z=Math.PI/2;t.position.y=WHEELG[k].h+.004;w.add(t);}holder.add(w);kn.add(holder);car.add(kn);w.userData.dir=sd;car.wheels.push(w);car.corners.push(kn);if(!k)car.knuckles.push(kn);}});
   if(T87)dressT87(M,o,{THREE,FL,car,add,body,can,paint:bodyPaint(bodyMat,o),chrome,dark,tailM,std,canvas,env:reflEnv(),REFL,zR});
   if(E24)dressE24(M,o,{THREE,FL,car,add,body,can,paint:bodyPaint(bodyMat,o),chrome,dark,tailM,std,canvas,env:reflEnv(),REFL,zR});
   if(o.model==='p911'||o.model==='lr'||CNT)for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool&&!car.corners.includes(c))c.visible=false;   // 911: only its own body and the wheels

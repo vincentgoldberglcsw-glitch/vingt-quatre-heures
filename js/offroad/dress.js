@@ -67,6 +67,56 @@ function bake(group) {
   return out;
 }
 
+// ---------- wheel detail, added to every road and racing car's wheel before it is baked ----------
+// the make moulded into the sidewall, by car; race cars in white paint, road cars in the faint grey of the rubber itself
+const TYRE = {o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLOP', p904: 'DUNLOP', b507: 'CONTINENTAL', m1: 'PIRELLI', cw311: 'PIRELLI', bb: 'PIRELLI', lp400: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
+const RACE = {k: 1, o: 1, lh: 1, lhs: 1, f512: 1, gt40: 1, lm250: 1, p904: 1};
+const WORDS = {};
+// a ring of lettering facing +x, reading twice round the tyre
+export function tyreLettering(word, r0, r1, race) {
+  const id = word + race + r0.toFixed(3) + r1.toFixed(3); if (!WORDS[id]) {
+    const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), R = S / 2, rm = R * (r0 + r1) / 2 / r1, fs = R * (r1 - r0) / r1 * .68;
+    g.fillStyle = race ? 'rgba(236,232,218,.95)' : 'rgba(150,147,138,.68)'; g.font = `900 ${fs}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const deg of [0, 180]) { const ws = [...word].map(ch => g.measureText(ch).width * 1.12), total = ws.reduce((a, b) => a + b, 0); let a = deg * Math.PI / 180 - total / rm / 2;
+      [...word].forEach((ch, i) => { const at = a + ws[i] / rm / 2; g.save(); g.translate(R + Math.sin(at) * rm, R - Math.cos(at) * rm); g.rotate(at); g.fillText(ch, 0, 0); g.restore(); a += ws[i] / rm; }); }
+    g.lineWidth = 3; g.strokeStyle = race ? 'rgba(236,232,218,.45)' : 'rgba(150,148,140,.4)'; for (const q of [r0 + (r1 - r0) * .06, r1 - (r1 - r0) * .06]) { g.beginPath(); g.arc(R, R, R * q / r1, 0, 7); g.stroke(); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    WORDS[id] = {geo: new THREE.RingGeometry(r0, r1, 64).rotateY(Math.PI / 2), mat: new THREE.MeshStandardMaterial({map: tex, transparent: true, roughness: .75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3})};
+  }
+  return new THREE.Mesh(WORDS[id].geo, WORDS[id].mat);
+}
+function wheelDetail(key, paint, wheel, r, M) {
+  wheel.updateMatrixWorld(true);
+  const inv = wheel.matrixWorld.clone().invert(), p = new THREE.Vector3(); let bead = 9, half = 0, rim = null;
+  wheel.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.material === M.rubber) { const mx = inv.clone().multiply(o.matrixWorld), a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(mx); bead = Math.min(bead, Math.hypot(p.y, p.z)); half = Math.max(half, p.x); } }
+    else if (!rim && o.geometry.type === 'LatheGeometry') rim = o.material;
+  });
+  if (!rim || bead > .3 || half < .05) return;
+  // what can be seen looking into the wheel, a hand's breadth out from the hub: the spokes in front, the back of the dish behind
+  const ray = new THREE.Raycaster(), dir = new THREE.Vector3(-1, 0, 0); let near = -9, far = 9;
+  for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; ray.set(p.set(1, Math.cos(a) * bead * .58, Math.sin(a) * bead * .58), dir); const h = ray.intersectObject(wheel, true)[0]; if (h) { near = Math.max(near, h.point.x); far = Math.min(far, h.point.x); } }
+  const add = (geo, m, x = 0, y = 0, z = 0) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = false; wheel.add(e); return e; };
+  const along = g => g.rotateZ(-Math.PI / 2);
+  if (near - far > .02) {   // open spokes: a drilled brake disc shows through them
+    const disc = new THREE.MeshStandardMaterial({color: 0x8d8a84, metalness: .85, roughness: .42}), bell = new THREE.MeshStandardMaterial({color: 0x34332f, metalness: .7, roughness: .5}), x = far + .007;
+    add(along(new THREE.CylinderGeometry(bead * .8, bead * .8, .008, 48)), disc, x);
+    add(along(new THREE.CylinderGeometry(bead * .42, bead * .42, .012, 32)), bell, x + .001);
+    for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, q = bead * (i % 2 ? .57 : .69); add(along(new THREE.CylinderGeometry(.0055, .0055, .001, 8)), M.dark, x + .0046, Math.cos(a) * q, Math.sin(a) * q); }
+  }
+  // a deeper dish: the rim carried out to a proud lip, with a second step inside it
+  const lip = half * .95, back = Math.min(half * .6, near);
+  const barrel = rim.clone(); barrel.side = THREE.DoubleSide;
+  add(along(new THREE.CylinderGeometry(bead + .006, bead - .004, lip - back, 64, 1, true)), barrel, (lip + back) / 2);
+  add(new THREE.TorusGeometry(bead + .004, .0075, 10, 64).rotateY(Math.PI / 2), rim, lip);
+  add(new THREE.TorusGeometry(bead - .012, .004, 8, 64).rotateY(Math.PI / 2), rim, lip - (lip - back) * .45);
+  if (RACE[key]) for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; add(along(new THREE.CylinderGeometry(.0048, .0048, .008, 6)), M.iron, lip + .005, Math.cos(a) * (bead - .004), Math.sin(a) * (bead - .004)); }   // the bolts of a split rim
+  add(along(new THREE.CylinderGeometry(.004, .006, .03, 8)), M.chrome, lip, bead * .9, 0);   // valve stem
+  const r0 = bead + .022, r1 = Math.min(r - .016, r0 + .075);
+  if (r1 - r0 > .035) { const word = key === 'k' && /"logos":"shell"|^salzburg$/.test(paint) ? 'GOODYEAR' : TYRE[key]; const ring = tyreLettering(word, r0, r1, !!RACE[key]); ring.position.x = half + .0015; wheel.add(ring); }
+}
+
 const CACHE = {};
 function prototype(key, paint, env) {
   const id = key + paint; if (CACHE[id]) return CACHE[id];
@@ -74,7 +124,7 @@ function prototype(key, paint, env) {
   v.root.updateMatrixWorld(true);
   const made = new Map(), wheels = v.wheels.map(w => {
     v.root.remove(w.node);
-    if (!made.has(w.of)) made.set(w.of, bake(w.of));
+    if (!made.has(w.of)) { if (TYRE[key]) wheelDetail(key, paint, w.of, w.r, M); made.set(w.of, bake(w.of)); }
     const node = made.get(w.of).clone(); node.quaternion.copy(w.node.quaternion); node.scale.copy(w.node.scale);
     return {node, at: w.node.position.clone(), front: w.front, r: w.r};
   });
