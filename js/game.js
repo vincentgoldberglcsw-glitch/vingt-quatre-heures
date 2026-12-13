@@ -10552,7 +10552,7 @@ addEventListener('keydown',e=>{const c=codeOf(e);keys[c]=true;if(['ArrowUp','Arr
     if(c==='ArrowRight'||c==='ArrowLeft')stepModel(c==='ArrowRight'?1:-1);
     if(c==='KeyD'||c==='KeyA'){const n=LIVS[G.model].length;pickLiv((G.liv%n+(c==='KeyD'?1:n-1))%n);}
     if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:WKEYS.length-1))%WKEYS.length];refreshTitle();}
-    if(c==='Enter'){if(DRIVE)startDrive();else startIntro();}
+    if(c==='Enter'&&G.ready){if(DRIVE)startDrive();else startIntro();}
     if(c==='Digit1'||c==='Numpad1'||e.key==='1'){pickTrack(false);return;}if(c==='Digit2'||c==='Numpad2'||e.key==='2'){pickTrack(true);return;}
     if(c==='KeyF'){const q=new URLSearchParams();if(!DRIVE)q.set('mode','drive');q.set('go','1');q.set('model',G.model);q.set('liv',G.liv);q.set('wx',G.weather);if(DRIVE)q.set('film','1');location.search=q.toString();}   // switch between the race and the free drive
     return;}
@@ -11049,3 +11049,4 @@ function oilTick(rdt){if(!DRIVE||G.state!=='race'||PL.crash)return;OILB.t-=rdt;
     for(let q=0;q<22;q++){const a=R(0,6.283),sp=R(1,7)*s;puff(V.set(p.x,p.y+6,p.z),Math.cos(a)*sp,R(10,26)*s,Math.sin(a)*sp,R(6,10)*s,R(24,44)*s,R(3,6),.75,0x151311);}   // and the black cloud over it
     BURN.push({x:p.x,y:p.y+1,z:p.z,s:3.2*s});
     const k2=clamp(1-d/1600,.15,1);G.shake=Math.max(G.shake,.55*k2);sfxThump(2.2*k2);sfxCrunch(k2);if(b.big&&d<900&&oilSeen(p))say('A TANKER BLOWS UP !','',2);}}
+G.ready=true;   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
