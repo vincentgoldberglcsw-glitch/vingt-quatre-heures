@@ -6534,11 +6534,11 @@ function wschTick(rdt){const K=WSCH,pe=ents.find(e=>e.player);if(!DRIVE||!pe||!Z
   if((K.cd=(K.cd??2)-rdt)<=0&&G.state==='race'){K.cd=R(2.5,5);const cars=TRAF.filter(t=>t.wc&&t.act&&!t.clip&&t.kind==='car'),m=K.l.flatMap(F=>F.l).filter(k=>k.g.visible&&!k.air&&!k.off);
     for(const t of cars){const k=m.find(k=>{const d=wdiff(k.s0-t.s);return d>22&&d<60;});if(k){t.clip={s:k.s0};break;}}}
   for(const F of K.l){if(near&&(F.s===null||F.s<pe.s-35||F.s>pe.s+N*gap+40)){const lead=Math.max(pe.s+25,a+F.len,...K.l.filter(o=>o!==F&&o.s!==null&&o.s>pe.s-35&&o.s<pe.s+N*gap+40).map(o=>o.s+gap));F.s=lead;}
-    if(F.s!==null&&!G.paused)F.s+=.9*rdt;
+    if(F.s!==null&&!G.paused)F.s+=2.2*rdt;
     for(const k of F.l){k.s0=F.s===null?0:F.s-k.back;if(k.air){const A=k.air;A.vy-=15*rdt;A.y+=A.vy*rdt;k.off+=A.vs*rdt;A.vs*=Math.exp(-.5*rdt);k.g.rotation.x+=A.w*rdt;if(A.y<=0&&A.vy<0){A.y=0;if(A.vy<-5){A.vy*=-.45;sfxThump(.25);}else k.air=null;}}else if(k.off)k.off=k.off<.3?0:Math.max(0,k.off-Math.max(1.5,k.off*.35)*rdt);
       else if(k.g.visible)for(const t of TRAF){if(!t.wc||!t.act||t.v<4)continue;if(Math.abs(wdiff(t.s-k.s0))<3&&Math.abs(t.lat+(t.wo||0)+(RW+XW[wrapI(Math.floor(t.s/SEG))]+3.2))<2){k.air={y:.01,vy:R(6,9),vs:t.v*.6+R(2,6),w:R(5,11)};k.off=.3;sfxBoing(.6);break;}}
       const s=F.s===null?0:k.s0+(k.off||0),vis=near&&F.s!==null&&s>a&&s<b&&s-pe.s<220&&s-pe.s>-40;k.g.visible=vis;if(!vis)continue;const i=wrapI(Math.floor(s/SEG)),lat=-(RW+XW[i]+3.2);
-      at(s,lat,.012+(k.air?k.air.y:0),K.V);at(s+1,lat,.012,K.W);k.g.position.copy(K.V);k.g.rotation.set(k.air?k.g.rotation.x:0,Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z),0);k.ph+=.9*rdt*7/k.sc;crGait(k.legs,k.ph,.4);if(k.b)k.b.position.y=Math.abs(Math.sin(k.ph))*.025;}}}
+      at(s,lat,.012+(k.air?k.air.y:0),K.V);at(s+1,lat,.012,K.W);k.g.position.copy(K.V);k.g.rotation.set(k.air?k.g.rotation.x:0,Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z),0);k.ph+=2.2*rdt*7/k.sc;crGait(k.legs,k.ph,.4);if(k.b)k.b.position.y=Math.abs(Math.sin(k.ph))*.025;}}}
 function wcIguTick(rdt){const W_=WCIG;if(!DRIVE||!Z.wilma||!Z.tu0)return;const pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),WL=Math.min(Z.tu0-Z.wilma,m_(464)),a=Math.round(Z.wilma+WL*.66),b=Z.tu0-m_(40);if(b-a<m_(40))return;
   const vl=j=>RW+XW[j]+4;   // where they wait, just off the tarmac
   if(!W_.l){W_.l=[[1,.25],[-1,.55]].map(([sd,f])=>{const o=bigIguMk(),sc=7.5;o.g.scale.setScalar(sc);o.g.rotation.order='YXZ';const s=(a+(b-a)*f)*SEG;return Object.assign(o,{sc,sd,s,s0:s,lat:sd*vl(Math.round(s/SEG)),st:0,tl:0,y:0,vy:0,vs:0,vl:0,ro:0,rx:0,sp:0,cd:R(0,.5),kc:0,dir:1,h:0,ph:0,pz:0,t:R(0,5),dd:0,sw:0,sws:1,swh:0,swc:0});});}
@@ -8074,9 +8074,24 @@ function deadTick(t,H,near){const L=ALM.dead;if(!L)return;const dt=clamp(t-(dead
 /* owner 2026-12-13: longhorns snort brown-black steam from both nostrils: two jets blown forward and down, then it billows */
 function longSnort(g,hd,v=1){const fx=Math.sin(g.rotation.y),fz=Math.cos(g.rotation.y),k=g.scale.x/6.8;g.updateMatrixWorld();NOGY=1;for(const sd of[-1,1])for(let n=0;n<4;n++){hd.localToWorld(HDS.set(sd*.07,-.05,.87));const sp=R(3,9)*v;puff(HDS,fx*sp+fz*sd*R(1,2.5),R(-2,.6),fz*sp-fx*sd*R(1,2.5),R(.8,1.3)*k,R(3,5.5)*k,R(.8,1.5),.85,n%2?0x2a1a10:0x4a3220);}NOGY=0;}
 const HDS=new THREE.Vector3();
+/* owner 2026-12-13: after the warning the first pair run off down the road, one behind the other: the ground shakes, the tarmac cracks under their hooves and the dust boils up. A bump from one shoves you aside, never a wreck */
+function herdRun(H_,rdt,pe){const I=H_.intro;if(G.paused)return;I.v=Math.min(24,I.v+9*rdt);I.d+=I.v*rdt;let near=1e9,crack=0;if((I.ck+=I.v*rdt)>5){I.ck=0;crack=1;}
+  for(const c of H_.pair){const g=c.g,so=H_.s+c.sd*11+I.d,i=wrapI(Math.floor(wrapS(so)/SEG)),done=I.st===5||so>Z.tu0*SEG-200;for(const o of c.ob)o.x=1e9;if(done){if(g.visible){g.visible=false;I.st=5;}continue;}
+    const lane=c.sd>0?-RW*.45:RW*.4,from=-(25+XW[i]),k=sst(I.t,0,2.2),lat=lerp(from,lane,k),x0=g.position.x,z0=g.position.z,ph=I.t*11+c.sd,b=Math.abs(Math.sin(ph));
+    at(so,lat,0,g.position);if(Math.abs(lat)>13.5+XW[i])g.position.y=groundAt(g.position.x,g.position.z);const gy=g.position.y;g.position.y+=b*.9;
+    const dx=g.position.x-x0,dz=g.position.z-z0;if(dx*dx+dz*dz>1e-4){const hy=Math.atan2(dx,dz),d=Math.atan2(Math.sin(hy-g.rotation.y),Math.cos(hy-g.rotation.y));g.rotation.y+=d*Math.min(1,rdt*5);}g.rotation.set(Math.sin(ph)*.07,g.rotation.y,0,'YXZ');
+    g.visible=true;g.hd.rotation.x=.75;g.legs.forEach((l,n)=>{l.rotation.x=Math.sin(ph+(n<2?0:2.4)+(n%2)*.6)*.75;});
+    const pd=Math.hypot(PL.x-g.position.x,PL.z-g.position.z);near=Math.min(near,pd);
+    if(Math.random()<rdt*16)herdDust({x:g.position.x-Math.sin(g.rotation.y)*6,y:gy,z:g.position.z-Math.cos(g.rotation.y)*6},3,3.5,6);
+    if(crack&&Math.abs(lat)<RW+XW[i]){crackRoad(so+R(-3,3),lat+R(-1.5,1.5));{const m=CRACKS[CRACKS.length-1];m.scale.setScalar(1.7);I.cr.push(m);}}
+    if((c.cd-=rdt)<=0){c.cd=R(.5,.9);longSnort(g,g.hd,1.4);}
+    if(c.kc>0)c.kc-=rdt;else if(pd<6&&!PL.crash){c.kc=1.2;const sd=Math.sign(pe.lat-lat)||1,j=wrapI(PL.idx),n=Nn[j];PL.vx=PL.vx*.8+n.x*sd*8;PL.vz=PL.vz*.8+n.z*sd*8;PL.bump=Math.max(PL.bump||0,.9);G.shake=Math.max(G.shake,.9);sfxThump(1.3);sfxCrunch(.6);}}
+  const q=clamp(1-near/150,0,1);if(q>0&&I.st===4){G.shake=Math.max(G.shake,.55*q*q+.08*q);if((I.th=(I.th||0)-rdt)<=0){I.th=.27;sfxThump(.3+1.1*q);}}}
 function herdWarn(H_,rdt){const I=H_.intro,pe=ents.find(e=>e.player);if(!pe)return;const ds=wdiff(H_.s-pe.s);
-  if(I.st&&(Math.abs(ds)>750||G.state!=='race'))I.st=0;if(!I.st){I.trees=null;I.t=0;I.snort=0;I.said=0;if(G.state==='race'&&ds>0&&ds<230)I.st=1;}
+  if(I.st&&(Math.abs(ds)>750||G.state!=='race')){I.st=0;for(const m of I.cr||[]){scene.remove(m);m.geometry.dispose();const j=CRACKS.indexOf(m);if(j>=0)CRACKS.splice(j,1);}I.cr=[];}if(!I.st){I.trees=null;I.t=0;I.snort=0;I.said=0;if(G.state==='race'&&ds>0&&ds<230)I.st=1;}
   I.t+=rdt;if(I.st===1&&I.t>7){I.st=2;I.t=0;}else if(I.st===2&&I.t>1.4){I.st=3;I.t=0;}
+  if(I.st===3&&I.t>3.5&&ds<150&&ds>-40){I.st=4;I.t=0;I.d=0;I.v=4;I.ck=0;I.cr=I.cr||[];say('STAMPEDE !','THE LONGHORNS TAKE OFF DOWN THE ROAD',2.2);sfxThump(1.6);}
+  if(I.st>=4){herdRun(H_,rdt,pe);return;}
   const u=I.st===1?I.t/7:I.st>1?1:0;
   for(const c of H_.pair){const g=c.g,so=H_.s+c.sd*11,i=wrapI(Math.floor(wrapS(so)/SEG)),n=Nn[i],lat=lerp(-62,-(25+XW[i]),u),hy=Math.atan2(n.x,n.z),walk=I.st===1,ph=I.t*6+c.sd;
     g.visible=!!I.st;at(so,lat,0,g.position);g.position.y=groundAt(g.position.x,g.position.z);g.rotation.set(0,hy,0,'YXZ');
