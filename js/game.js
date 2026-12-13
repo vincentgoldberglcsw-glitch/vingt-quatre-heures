@@ -5748,13 +5748,27 @@ function gasFuse(dt,pe){const g=GAS.g,c=GAS.cig;
   if(!GAS.st2){const d=wdiff(pe.s-GAS.i*SEG);if(G.state==='race'&&!PL.crash&&d>-85&&d<-10&&Math.abs(pe.v)>3){GAS.st2=1;GAS.u=0;GAS.struck=0;say('CIGARETTE BREAK','HE STRIKES A MATCH',1.8);}return;}
   if(GAS.st2===1){GAS.u=Math.min(1,GAS.u+dt/2.1);const u=GAS.u,H_=gasHand(),yw=PL.h,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw);
     if(Math.abs(pe.v)>16&&!G.paused){const k=Math.exp(-.9*dt);PL.vx*=k;PL.vz*=k;}
-    const out=sst(u,0,.2);H_.g.visible=true;H_.g.position.set(PL.x+rx*(.75+.35*out),(PL.cy||GAS.at.y)+1.05,PL.z+rz*(.75+.35*out));H_.g.rotation.set(0,Math.atan2(rx,rz),0);
+    const out=sst(u,0,.2);H_.g.visible=true;H_.g.position.set(PL.x+rx*(.75+.35*out)+fx*.45,(PL.cy||GAS.at.y)+1.05,PL.z+rz*(.75+.35*out)+fz*.45);H_.g.rotation.set(0,Math.atan2(rx,rz),0);
     if(u>.3&&!GAS.struck){GAS.struck=1;sfxScrape(.3);}
     H_.match.visible=u>.3;const near_=sst(u,.34,.5)*(1-sst(u,.72,.86)),fl=sst(u,.82,1);H_.match.position.set(.2-.18*near_,.04+.05*near_,.3+.06*near_+fl*.4);H_.flame.scale.setScalar(.22+.06*Math.sin(tmNow()*31));H_.tip.scale.setScalar(u>.55?.14+.03*Math.sin(tmNow()*9):.001);
     if(u>.6&&Math.random()<dt*22){NOGY=1;puff(H_.tip.getWorldPosition(V),R(-.3,.3),R(.5,1.1),R(-.3,.3),.1,.7,.9,.45,0xd8d8d4);NOGY=0;}
     if(u>=1){GAS.st2=2;GAS.u=0;H_.match.getWorldPosition(GAS.A);GAS.B.copy(g.localToWorld(new THREE.Vector3(5,.12,18.2)));c.visible=true;H_.match.visible=false;say('FLICK !','THERE GOES THE MATCH',1.2);}return;}
-  if(GAS.st2===2){GAS.u=Math.min(1,GAS.u+dt/.8);const u=GAS.u;c.position.lerpVectors(GAS.A,GAS.B,u);c.position.y+=Math.sin(u*Math.PI)*3.4;c.rotation.set(u*17,u*5,u*11);c.scale.setScalar(1.5);if(u>.25&&GAS.hand)GAS.hand.g.visible=false;if(Math.random()<dt*30){NOGY=1;puff(V.copy(c.position),R(-.4,.4),R(.4,1),R(-.4,.4),.15,.8,.6,.5,0xd8d8d4);NOGY=0;}
-    if(u>=1){GAS.st2=3;GAS.u=0;c.visible=false;sfxThump(.5);}return;}
+  if(GAS.st2===2){/* owner 2026-12-13: a proper toss: the wrist cocks back and flicks, the burning match tumbles end over end on a high arc trailing fire and smoke, hits, hops and flares */
+    GAS.u=Math.min(1,GAS.u+dt/1.9);const u=GAS.u,H_=GAS.hand,yw=PL.h,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw),W=.2;
+    if(!GAS.tr){GAS.tr=[];for(let k=0;k<14;k++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:k<5?0xffd070:0xff6a20,depthWrite:false,blending:THREE.AdditiveBlending}));o.visible=false;scene.add(o);GAS.tr.push(o);}GAS.past=[];GAS.fl=false;}
+    if(Math.abs(pe.v)>10&&!G.paused){const k=Math.exp(-1.4*dt);PL.vx*=k;PL.vz*=k;}
+    if(H_&&u<.42){const back=sst(u,0,W*.7)*(1-sst(u,W*.7,W)),snap=sst(u,W*.7,W);H_.g.visible=true;H_.g.position.set(PL.x+rx*(1.1-.22*back+.3*snap)+fx*(.45-.2*back+.25*snap),(PL.cy||GAS.at.y)+1.05+.16*back+.1*snap,PL.z+rz*(1.1-.22*back+.3*snap)+fz*(.45-.2*back+.25*snap));H_.g.rotation.set(.7*back-.55*snap,Math.atan2(rx,rz),.35*back-.2*snap,'YXZ');
+      H_.match.visible=u<W;if(u<W){H_.match.position.set(.02,.07,.3+.12*snap-.1*back);H_.match.getWorldPosition(GAS.A);c.visible=false;GAS.fl=false;return;}}else if(H_)H_.g.visible=false;
+    if(!GAS.fl){GAS.fl=true;GAS.past.length=0;c.visible=true;H_&&(H_.match.visible=false);sfxScrape(.45);}
+    const k=clamp((u-W)/(.9-W),0,1),h=1-Math.pow(1-k,1.35),hop=clamp((u-.9)/.1,0,1),dx=GAS.B.x-GAS.A.x,dz=GAS.B.z-GAS.A.z,dl=Math.hypot(dx,dz)||1;
+    c.position.lerpVectors(GAS.A,GAS.B,h);c.position.y+=Math.sin(k*Math.PI)*4.2+Math.sin(hop*Math.PI)*.45;c.position.x+=dx/dl*hop*.7;c.position.z+=dz/dl*hop*.7;
+    c.scale.setScalar(1.7);c.quaternion.setFromAxisAngle(V.set(dz/dl,0,-dx/dl),k*19-k*k*5+hop*4);
+    const tip=V.set(0,.4,0).applyQuaternion(c.quaternion).multiplyScalar(1.7).add(c.position);GAS.past.unshift(tip.clone());if(GAS.past.length>28)GAS.past.pop();
+    GAS.tr.forEach((o,n)=>{const p=GAS.past[n*2];if(!p){o.visible=false;return;}const q=1-n/GAS.tr.length;o.visible=true;o.position.copy(p);o.position.y+=n*.012;o.scale.setScalar((n?.3+1.1*q*q:2.1)*(1+.18*Math.sin(tmNow()*37+n*2)));o.material.opacity=n?q*.85:1;});
+    if(Math.random()<dt*42){NOGY=1;puff(tip,R(-.2,.2),R(.3,.8),R(-.2,.2),.12,R(.7,1.2),R(.7,1.2),.4,0xc8c6c0);NOGY=0;}
+    if(Math.random()<dt*14)spark(tip,R(-1.5,1.5),R(.5,2.5),R(-1.5,1.5));NOGY=1;for(let n=0;n<2;n++)if(Math.random()<dt*60)flame(V.set(tip.x+R(-.05,.05),tip.y,tip.z+R(-.05,.05)),R(-.2,.2),R(.5,1.3),R(-.2,.2),R(.22,.4),R(.55,1.05),R(.15,.35),n?0xffd060:0xff7a1a);NOGY=0;
+    if(u>=.9&&hop<.3&&!GAS.hit){GAS.hit=1;sfxThump(.3);for(let n=0;n<10;n++)spark(c.position,R(-3,3),R(1,4),R(-3,3));}
+    if(u>=1){GAS.st2=3;GAS.u=0;GAS.hit=0;GAS.fl=false;c.visible=false;for(const o of GAS.tr)o.visible=false;sfxThump(.5);}return;}
 if(GAS.st2===3){GAS.u+=dt/.7;const n=GAS.path.length-1,w=Math.min(n-.001,GAS.u*n),k=Math.floor(w),P_=new THREE.Vector3().lerpVectors(GAS.path[k],GAS.path[k+1],w-k);g.localToWorld(P_);NOGY=1;for(let q=0;q<4;q++)flame(V.set(P_.x+R(-.9,.9),P_.y+.2,P_.z+R(-.9,.9)),R(-1,1),R(2,6),R(-1,1),R(.4,.9),R(1.2,2.6),R(.35,.8),q%2?0xff8a2a:0xffd060);NOGY=0;
     if(GAS.u>=1){gasBoom();}}}
 function gasBoom(){const x=GAS.at.x,y=GAS.at.y,z=GAS.at.z;GAS.boom=1;GAS.t=0;for(const q of GAS.p)q.visible=false;for(const o of GAS.o)o.x=1e9;GAS.spill.visible=false;GAS.cig.visible=false;GAS.st2=4;if(GAS.hand)GAS.hand.g.visible=false;
@@ -5764,7 +5778,7 @@ function gasBoom(){const x=GAS.at.x,y=GAS.at.y,z=GAS.at.z;GAS.boom=1;GAS.t=0;for
   TNK.v=TNK.v||new THREE.Vector3();if(!TNK.mc)tnkCloudBuild();const M=TNK.mc;M.on=1;M.t=0;M.ld=0;M.pa=0;M.near=1;M.x=x;M.z=z;M.base=y;M.sc=.6;M.wd=R(0,6.283);for(const o of M.all)o.visible=false;
   sfxMushroom(1);sfxThump(2.2);G.shake=Math.max(G.shake,1.3);$('flash').style.opacity=.8;say('KABOOM !','THE QUIK MART GOES UP',1.6);}
 function gasTick(dt,pe){if(!DRIVE||!GAS.g)return;if(!GAS.p)gasBuild();gasFuse(dt,pe);
-  if(GAS.st2&&!GAS.boom&&Math.abs(wdiff((PL.idx-GAS.i)*SEG))>600){GAS.st2=0;GAS.cig.visible=false;if(GAS.hand)GAS.hand.g.visible=false;if(GAS.st){GAS.st=0;G.autoSt=null;}}
+  if(GAS.st2&&!GAS.boom&&Math.abs(wdiff((PL.idx-GAS.i)*SEG))>600){GAS.st2=0;GAS.cig.visible=false;for(const o of GAS.tr||[])o.visible=false;GAS.fl=false;if(GAS.hand)GAS.hand.g.visible=false;if(GAS.st){GAS.st=0;G.autoSt=null;}}
   if(!GAS.boom&&GAS.st2&&!PL.crash&&!PL.auto&&!(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)){const lk=wrapI(PL.idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG)),w=RW+XW[lk],la=clamp(pe.lat,-(w-2.5),w-2.5),tx=P[lk].x+Nn[lk].x*la-PL.x,tz=P[lk].z+Nn[lk].z*la-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;G.autoSt=clamp(dh*3,-1,1);GAS.st=1;}
   if(!GAS.boom){if(G.state==='race'&&Math.hypot(pe.v)>1.5)for(const o of GAS.o)if((PL.x-o.x)**2+(PL.z-o.z)**2<2.9*2.9&&Math.abs(PL.cy-GAS.at.y)<4){gasBoom();break;}return;}
   GAS.t+=dt;if(GAS.t<20&&TNK.mc&&TNK.mc.on&&!TNK.on)TNK.mc.t+=dt*.8;   // the cloud rises and clears sooner
@@ -5772,7 +5786,7 @@ function gasTick(dt,pe){if(!DRIVE||!GAS.g)return;if(!GAS.p)gasBuild();gasFuse(dt
     const lk=wrapI(PL.idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG)),w=RW+XW[lk],la=clamp(pe.lat,-(w-2.5),w-2.5),tx=P[lk].x+Nn[lk].x*la-PL.x,tz=P[lk].z+Nn[lk].z*la-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;G.autoSt=clamp(dh*3,-1,1);GAS.st=1;}
   else if(GAS.st){GAS.st=0;G.autoSt=null;}
   if(GAS.t>60&&Math.abs(wdiff((PL.idx-GAS.i)*SEG))>600){GAS.boom=0;for(const q of GAS.p)q.visible=true;for(const o of GAS.o)o.x=o.x0;GAS.spill.visible=true;GAS.st2=0;}}   // all put back once you are well away
-function gasCam(rdt){if(PL.crash)return;if(!GAS.boom&&(GAS.st2===1||GAS.st2===2&&GAS.u<.45)){const yw=PL.h,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw),y=PL.cy||GAS.at.y,w=GAS.st2===1?sst(GAS.u,0,.25):1;GAS.cam.set(PL.x+rx*3.1+fx*1.5,y+1.6,PL.z+rz*3.1+fz*1.5);GAS.look.set(PL.x+rx*.9+fx*.1,y+1.05,PL.z+rz*.9+fz*.1);camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,42,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;}return;}if(!GAS.boom||GAS.t>4)return;const pe=ents.find(e=>e.player),w=sst(GAS.t,.1,.8)*(1-sst(GAS.t,3,4));if(w<=0)return;
+function gasCam(rdt){if(PL.crash)return;if(!GAS.boom&&GAS.st2===2&&GAS.u>=.2&&GAS.fl){const c=GAS.cig.position,dx=GAS.B.x-GAS.A.x,dz=GAS.B.z-GAS.A.z,dl=Math.hypot(dx,dz)||1,w=sst(GAS.u,.2,.34);let sx=-dz/dl,sz=dx/dl;if(sx*(PL.x-GAS.B.x)+sz*(PL.z-GAS.B.z)<0){sx=-sx;sz=-sz;}GAS.cam.set(c.x+sx*4.6-dx/dl*2.2,c.y+.5,c.z+sz*4.6-dz/dl*2.2);GAS.look.copy(c);camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,46,w);return;}if(!GAS.boom&&(GAS.st2===1||GAS.st2===2&&GAS.u<.2)){const yw=PL.h,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw),y=PL.cy||GAS.at.y,w=GAS.st2===1?sst(GAS.u,0,.25):1;GAS.cam.set(PL.x+rx*3.1+fx*1.5,y+1.6,PL.z+rz*3.1+fz*1.5);GAS.look.set(PL.x+rx*.9+fx*.1,y+1.05,PL.z+rz*.9+fz*.1);camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,42,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;}return;}if(!GAS.boom||GAS.t>4)return;const pe=ents.find(e=>e.player),w=sst(GAS.t,.1,.8)*(1-sst(GAS.t,3,4));if(w<=0)return;
   at(Math.min(pe.s+80,Z.tu0*SEG-30),0,26,GAS.cam);GAS.B.set(PL.x,PL.cy||GAS.at.y,PL.z);GAS.look.set(GAS.at.x,GAS.at.y+46,GAS.at.z).lerp(GAS.B,.3);
   camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,74,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;}}
 function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeBuild();const S=CAFE.i*SEG;
