@@ -4950,7 +4950,7 @@ function sim(dt){const pe=ents.find(e=>e.player);
   if(G.state==='race'){G.doomT-=dt;if(G.doomT<=0){G.doomT=R(38,70);const c=ents.filter(e=>!e.player&&e.out<=0&&!e.doom&&wdiff(e.s-pe.s)>45&&wdiff(e.s-pe.s)<230&&e.v>35);if(c.length){const e=c[Math.random()*c.length|0];e.doom=Math.random()<.5?-1:1;}else G.doomT=6;}
     if(!DRIVE&&pe.dist>=LAPS*LEN+3.8){G.state='finish';   /* owner 2026-12-12: the race ends as you pass the flag waver (he stands just past the line) */G.finT=0;G.slow=.3;G.slowT=3.2;first=true;sfxCheer();say('DRAPEAU À DAMIER','P'+(standings().indexOf(pe)+1)+' · '+LAPS+' LAPS',4);announce("Le drapeau à damier ! Les vingt-quatre heures sont terminées !");}}
   driveHome(pe);cafeTick(dt,pe);gasTick(dt,pe);if(G.state==='finish'&&DRIVE){VS.u*=Math.exp(-1.6*dt);VS.v*=Math.exp(-3*dt);}   // home: the car rolls to a stop at the kerb
-  if(G.state==='finish'){if(Math.abs(pe.v)<.5&&!(PL.auto&&!PL.auto.fin))G.stopT+=dt;if((DRIVE?ENDP.dt>11||G.stopT>25:G.stopT>.6)&&$('res').style.display!=='block')showResults();}
+  if(G.state==='finish'){if(Math.abs(pe.v)<.5&&!(PL.auto&&!PL.auto.fin))G.stopT+=dt;if(G.stopT>(DRIVE?2.5:.6)&&$('res').style.display!=='block')showResults();}
 }
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2);};
 function standings(){return [...ents].sort((a,b)=>b.dist-a.dist);}
@@ -5438,43 +5438,16 @@ function crDecay(o,LL,i){const st=[0,3,1,2,0,3,2,1,3,0,2][i%11];if(!st)return;co
   if(st===1)o.b.scale.set(1.3,1.22,1);else{o.b.scale.y=.74;const r=add(o.b,G_.ribs,G_.bm,y/.74);r.scale.set(1.14,1.08/.74,1);}}   // swollen; or sunken, the ribs coming through
 /* the end of the drive (owner 2026-12-05): home at 1611 the engine dies and the car sits still in the drive; Rafe is still out spraying his black-grey smoke, a great pyramid of dead critters,
    X's for eyes, is piled on the lawn, and the camera lingers on it all as the last shot */
-const ENDP={g:null,t:0,V:new THREE.Vector3(),W:new THREE.Vector3(),at:[7.2,0,13.8],cam:[19,6,30],look:[3,1,11.5],near:[4.4,2.5,13.7],look2:[.9,1.3,10.2]};
+const ENDP={g:null,t:0,V:new THREE.Vector3(),W:new THREE.Vector3(),at:[2.5,0,13.5]};
 function endPyramid(){const rf=ALM.rafe&&ALM.rafe[0];if(ENDP.g||!rf)return ENDP.g;const g=new THREE.Group(),xm=new THREE.SpriteMaterial({map:canvas(64,64,c=>{c.lineCap='round';for(const[col,w]of[['rgba(235,228,205,.75)',13],['rgba(18,14,10,.95)',6]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(16,16);c.lineTo(48,48);c.moveTo(48,16);c.lineTo(16,48);c.stroke();}}),transparent:true,depthWrite:false});
   const KD=['rat','skunk','possum','raccoon','rat','possum','skunk','raccoon','rat'],LL={rat:.75,skunk:.8,possum:.8,raccoon:1};let n=0;
   for(let l=0;l<8;l++){const R0=3.3-l*.44,y=.3+l*.46;for(let r=R0,q=0;r>-.1&&q<2;r-=1.3,q++){const N=r<.5?1:Math.round(6.283*r/1.3);for(let m=0;m<N;m++){const kd=KD[n++%KD.length],o=crInst(kd),a=m/N*6.283+l*.7+q*.4,rr=r<.45?0:r;
       o.g.position.set(Math.cos(a)*rr,y+R(-.05,.05),Math.sin(a)*rr);o.g.rotation.set(R(-.5,.5),R(0,6.283),Math.PI+R(-.7,.7));for(const L of o.legs)L.rotation.x=R(-.6,.6);if(o.tp)o.tp.rotation.y=R(-.6,.6);   // belly up, every which way, legs in the air
       const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.4,1.7));crDecay(o,LL[kd],n);g.add(o.g);}}}
-  g.position.set(...ENDP.at);rf.g.add(g);g.visible=false;for(const o of g.children)o.userData.h0=[o.position.clone(),o.rotation.clone()];return ENDP.g=g;}
-function endTick(rdt){if(!DRIVE)return;const fin=G.state==='finish'&&Z.home&&!PL.crash,rf0=ALM.rafe&&ALM.rafe[0];if(!fin){if(ENDP.g&&(ENDP.t||ENDP.hit)){endReset();}if(ENDP.g)ENDP.g.visible=false;ENDP.t=0;if(rf0)rf0.rm=0;return;}const g=endPyramid();if(!g)return;g.visible=true;if(!rf0.rm)rf0.rm=Math.max(10,rf0.T?(rf0.T-7.6)*3.1:0);   // Rafe stops by the pyramid, still spraying
-  if(G.stopT>0&&!ENDP.off){ENDP.off=1;if(AC){const t=AC.currentTime;tone('sawtooth',62,t,.5,.12,master,{to:30,lp:300});hit(t+.05,.25,.25,300,'lowpass',master);}}   // the engine coughs and dies
-  const near=g.getWorldPosition(ENDP.W);if(ENDP.t||G.stopT>0||Math.hypot(PL.x-near.x,PL.z-near.z)<26)ENDP.t+=Math.max(rdt,1e-3);
-  if(!G.paused){endHit(Math.min(.05,rdt));endPie(Math.min(.05,rdt));}
+  g.position.set(...ENDP.at);rf.g.add(g);g.visible=false;return ENDP.g=g;}
+function endTick(rdt){if(!DRIVE)return;const fin=G.state==='finish'&&Z.home&&!PL.crash,rf0=ALM.rafe&&ALM.rafe[0];if(!fin){if(ENDP.g)ENDP.g.visible=false;ENDP.t=0;if(rf0)rf0.rm=0;return;}const g=endPyramid();if(!g)return;g.visible=true;if(!rf0.rm)rf0.rm=Math.max(10,rf0.T?(rf0.T-7.6)*3.1:0);   // Rafe stops by the pyramid, still spraying
+  if(G.stopT>0&&!ENDP.t){ENDP.t=1;if(AC){const t=AC.currentTime;tone('sawtooth',62,t,.5,.12,master,{to:30,lp:300});hit(t+.05,.25,.25,300,'lowpass',master);}}   // the engine coughs and dies
   const rf=ALM.rafe[0];if(!G.paused)rf.tick(tmNow());if(rf.on&&rf.SP&&Math.random()<rdt*14){const V=ENDP.V,W=ENDP.W;rf.SP.localToWorld(V.set(0,0,.5));rf.SP.localToWorld(W.set(0,0,2.5));W.sub(V);puff(V,W.x*1.6+R(-.5,.5),W.y*1.6+R(0,.8),W.z*1.6+R(-.5,.5),.4,2.4,R(1.4,2.4),.55,Math.random()<.5?0x1e1d1c:0x4a4744);}}   // his sprayer still pumping out black-grey smoke
-function endReset(){for(const c of ENDP.g.children){const h=c.userData.h0;c.position.copy(h[0]);c.rotation.copy(h[1]);c.userData.f=null;c.userData.cd=0;}ENDP.hit=ENDP.blown=ENDP.off=0;ENDP.dt=undefined;ENDP.said=0;if(ENDP.deb){ENDP.deb.visible=false;debSay('');}}
-/* owner 2026-12-12: the car drives nose first through the great pile of dead critters, then backs out again and sends them flying; they tumble and bounce until they lie still */
-function endHit(dt){const g=ENDP.g,A=PL.auto,spd=Math.hypot(PL.vx,PL.vz),th=g.parent.rotation.y,cs=Math.cos(th),sn=Math.sin(th),L=g.worldToLocal(ENDP.V.set(PL.x,g.parent.position.y,PL.z)),cx=L.x,cz=L.z,hx=Math.sin(PL.h),hz=Math.cos(PL.h),fx=hx*cs-hz*sn,fz=hx*sn+hz*cs,vx=PL.vx*cs-PL.vz*sn,vz=PL.vx*sn+PL.vz*cs,back=!!(A&&A.back);
-  const fling=(c,hs,up,ax,az,spin)=>{const n=Math.hypot(ax,az)||1;c.userData.f={vx:ax/n*hs,vz:az/n*hs,vy:up,wx:R(-spin,spin),wy:R(-spin,spin),wz:R(-spin,spin),b:0};c.userData.cd=.6;};
-  if(spd>.3)for(const c of g.children){const dx=c.position.x-cx,dz=c.position.z-cz,al=dx*fx+dz*fz,ac=dx*fz-dz*fx;if(c.userData.cd>0||Math.abs(al)>2.8||Math.abs(ac)>1.45||c.position.y>2.4)continue;const sd=ac>=0?1:-1;
-    if(!ENDP.hit){ENDP.hit=1;sfxThump(.8);sfxCrunch(.5);G.shake=Math.max(G.shake,.3);for(const o of g.children)fling(o,R(.3,2.2),R(0,2.5),o.position.x+R(-1,1),o.position.z+R(-1,1),4);}   // the whole heap comes down
-    fling(c,back?R(3,8):R(1.5,4),back?R(6,12):R(2,5),sd*fz*R(.5,1.6)+vx/spd*.5,-sd*fx*R(.5,1.6)+vz/spd*.5,9);if(Math.random()<.12)sfxThump(.3);}
-  if(back&&!ENDP.blown&&spd>.8){ENDP.blown=1;sfxThump(1);sfxCrunch(.7);G.shake=Math.max(G.shake,.5);for(const c of g.children){const dx=c.position.x-cx,dz=c.position.z-cz;if(Math.hypot(dx,dz)<9)fling(c,R(2,8),R(7,15),dx+R(-2,2),dz+R(-2,2),10);}}   // backing out: up they all go
-  for(const c of g.children){if(c.userData.cd>0)c.userData.cd-=dt;const f=c.userData.f;if(!f)continue;f.vy-=18*dt;c.position.x+=f.vx*dt;c.position.y+=f.vy*dt;c.position.z+=f.vz*dt;c.rotation.x+=f.wx*dt;c.rotation.y+=f.wy*dt;c.rotation.z+=f.wz*dt;
-    if(c.position.y<.3&&f.vy<0){c.position.y=.3;if(f.vy<-2.5&&f.b<3){f.b++;f.vy*=-.38;f.vx*=.55;f.vz*=.55;f.wx*=.45;f.wy*=.45;f.wz*=.45;if(f.b===1&&Math.random()<.12)sfxThump(.3);}else c.userData.f=null;}}}
-/* owner 2026-12-12: once the critters have stopped bouncing, Debbie (the same Debbie as at the bakery) comes out of the front door of 1611 with a freshly baked pie */
-function endPie(dt){if(ENDP.dt===undefined){if(!(G.stopT>.8&&(G.stopT>7||ENDP.g.children.every(c=>!c.userData.f))))return;ENDP.dt=0;
-    if(!ENDP.deb){const D=ENDP.deb=debMk(),P_=new THREE.Group(),tin=std({color:0xb9bcc0,roughness:.35,metalness:.7}),crust=std({color:0xc98a3c,roughness:.8}),dark=std({color:0x8e2a30,roughness:.6}),add=(geo,m,y)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;o.castShadow=true;P_.add(o);return o;};
-      add(new THREE.CylinderGeometry(.21,.16,.07,28),tin,0);add(new THREE.CylinderGeometry(.195,.195,.02,28),dark,.04);add(new THREE.TorusGeometry(.195,.028,10,36),crust,.05).rotation.x=Math.PI/2;
-      for(let k=-2;k<=2;k++){const len=2*Math.sqrt(.19*.19-(k*.07)**2);add(new THREE.BoxGeometry(.033,.016,len),crust,.056).position.x=k*.07;add(new THREE.BoxGeometry(len,.016,.033),crust,.064).position.z=k*.07;}   // a lattice top over the cherries
-      D.userData.cup.visible=false;D.userData.pie=P_;D.add(P_);ENDP.g.parent.add(D);}}
-  ENDP.dt+=dt;const t=ENDP.dt,D=ENDP.deb,U=D.userData,K=[[0,-3.4,3.3,.6],[1.5,-3.4,5.7,.6],[2.4,-3.4,6.9,.05],[5.4,1.4,10.6,.05]];let q=1;while(q<K.length-1&&K[q][0]<t)q++;const a=K[q-1],b=K[q],f=clamp((t-a[0])/(b[0]-a[0]),0,1),x=lerp(a[1],b[1],f),z=lerp(a[2],b[2],f),walk=t<5.4;
-  const sw=walk?Math.sin(t*8)*.45:0;D.visible=true;D.position.set(x,lerp(a[3],b[3],f)+(walk?Math.abs(Math.sin(t*8))*.025:0),z);const face=walk?Math.atan2(b[1]-a[1],b[2]-a[2]):Math.atan2(ENDP.near[0]-x,ENDP.near[2]-z);let dy=face-D.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));D.rotation.y+=dy*Math.min(1,dt*8);
-  U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.set(-1.05,0,.16);U.arms[1].rotation.set(-1.05,0,-.16);U.head.rotation.x=.08;
-  D.updateMatrixWorld(true);const h0=U.arms[0].userData.f.localToWorld(ENDP.W.set(-.018,-.29,.105)),h1=U.arms[1].userData.f.localToWorld(ENDP.V.set(.018,-.29,.105));h0.add(h1).multiplyScalar(.5);D.worldToLocal(h0);U.pie.position.set(h0.x,h0.y+.06,h0.z+.03);
-  if(Math.random()<dt*7){U.pie.localToWorld(ENDP.V.set(R(-.1,.1),.12,R(-.1,.1)));NOGY=1;puff(ENDP.V,R(-.06,.06),R(.25,.45),R(-.06,.06),.07,.38,R(1,1.7),.3,0xf4f2ee);NOGY=0;}
-  if(!ENDP.said&&t>4.6){ENDP.said=1;say('WELCOME HOME','DEBBIE HAS BAKED YOU A PIE',3);debSay('“Welcome home, hon! I baked you a pie, fresh out of the oven.”','Welcome home, hon! I baked you a pie, fresh out of the oven.');}
-  if(ENDP.said===1&&t>10){ENDP.said=2;debSay('');}}
-function endCam(rdt){const rf=ALM.rafe[0],u=ENDP.t,k=ENDP.dt===undefined?0:sst(ENDP.dt,.8,5),c=ENDP.cam,n=ENDP.near,at_=ENDP.look,l2=ENDP.look2;rf.g.localToWorld(ENDP.V.set(lerp(c[0],n[0],k),lerp(c[1],n[1],k),lerp(c[2],n[2],k)));camP.lerp(ENDP.V,u<.05?1:clamp(rdt*2,0,1));camera.position.copy(camP);camera.fov=lerp(camera.fov,lerp(52,44,k),.05);
-  rf.g.localToWorld(ENDP.W.set(lerp(at_[0],l2[0],k),lerp(at_[1],l2[1],k),lerp(at_[2],l2[2],k)));look.lerp(ENDP.W,u<.05?1:clamp(rdt*2,0,1));hero.canopy.visible=true;interior.visible=false;}
 /* owner 2026-12-11, the start of the Bay drive: a heap of the critters Rafe's spray got, belly up every which way with X's for eyes (as in the pyramid at the end) */
 let CXM=null;
 function critPile(N,R0){const g=new THREE.Group(),xm=CXM||(CXM=new THREE.SpriteMaterial({map:canvas(64,64,c=>{c.lineCap='round';for(const[col,w]of[['rgba(235,228,205,.75)',13],['rgba(18,14,10,.95)',6]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(16,16);c.lineTo(48,48);c.moveTo(48,16);c.lineTo(16,48);c.stroke();}}),transparent:true,depthWrite:false}));
@@ -5723,9 +5696,9 @@ function crackScreen(){let el=$('crack');if(!el){el=document.createElement('div'
 function clearCrack(){const el=$('crack');if(el)el.style.opacity='0';}
 // the free drive ends where it began: back outside 1611 San Antonio Ave after the whole loop, the car rolls to a stop and the time is shown
 function driveHome(pe){if(!DRIVE)return;const H0=Z.home;if(!H0||G.state!=='race'||PL.crash||PL.auto||pe.dist<LEN*.97)return;const ahead=wdiff(H0.s-pe.s);if(ahead<14||ahead>150)return;
-  const lane=-(RW+XW[wrapI(Math.round(H0.s/SEG))])/2,v0=Math.max(8,Math.abs(pe.v)),go=ahead+12,near=Math.min(ahead*.5,26),out=H0.lat+9.5,hs=pe.s+ahead;   // owner 2026-12-12: turn in nose first through the pile, then back out through it
-  PL.auto={t:0,T:clamp(2*go/v0,4,9),ease:'out',hold:.9,rev:false,p:[[pe.s,pe.lat],[hs-near,lane],[hs,lane],[hs,H0.lat]],
-    next:{t:0,T:3.2,rev:true,back:true,hold:.3,p:[[hs,H0.lat],[hs,H0.lat+3],[hs,H0.lat+6.5],[hs,out]],next:{t:0,T:.1,rev:true,fin:true,p:[[hs,out],[hs,out],[hs,out],[hs,out]]}}};
+  const lane=-(RW+XW[wrapI(Math.round(H0.s/SEG))])/2,v0=Math.max(8,Math.abs(pe.v)),go=ahead+12,c=Math.min(go/3,30),e=pe.s+go;   // pull up past the driveway, then back into it (the start's reverse-out, run the other way)
+  PL.auto={t:0,T:clamp(2*go/v0,2.5,9),ease:'out',hold:.5,rev:false,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[e-c,lane],[e,lane]],
+    next:{t:0,T:6.5,rev:true,fin:true,p:[[e,lane],[e-12,lane-.4],[e-12,H0.lat+5.5],[e-12,H0.lat]]}};
   G.state='finish';G.finT=0;G.stopT=0;sfxCheer();say('HOME','1611 SAN ANTONIO AVE · ROUND THE BAY IN '+fmt(G.raceT),6);homeParty();}
 function homeParty(){try{const st=document.createElement("style");st.textContent="@keyframes cfl{to{transform:translateY(105vh) rotate(720deg)}}";document.head.appendChild(st);const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50";const bn=document.createElement("div");bn.textContent="YOU'RE HOME !";bn.style.cssText="position:absolute;top:22%;width:100%;text-align:center;font:900 clamp(48px,11vw,150px) Georgia,serif;color:#ffd23c;text-shadow:0 4px 0 #b3201a,0 0 30px #000";w.appendChild(bn);const C=["#e8432e","#2fb7e8","#f2c230","#7ad13a","#e85bd0","#fff"];for(let k=0;k<160;k++){const c=document.createElement("i");c.style.cssText="position:absolute;top:-20px;left:"+Math.random()*100+"vw;width:10px;height:16px;background:"+C[k%6]+";animation:cfl "+(2.5+Math.random()*3)+"s linear "+Math.random()*2+"s forwards";w.appendChild(c);}document.body.appendChild(w);setTimeout(()=>{w.remove();st.remove();},8000);for(let k=1;k<4;k++)setTimeout(sfxCheer,k*900);}catch(e){}}
 // the start of the free drive: the car is in the driveway at 1611, nose to the house, and backs out across the pavement, swinging into the lane facing the right way.
@@ -10924,7 +10897,6 @@ function frame(manual){
   else if(walk)walkCam(rdt);
   else if(gridShot){ // the 1970 start photograph: long lens, high behind the grid, looking down the pit straight
     at(S0-96+Math.sin(tm*.15)*2,8.6,6.2,camera.position);camera.fov=25;at(S0+30,1.5,.4,look);hero.canopy.visible=true;interior.visible=false;}
-  else if(DRIVE&&G.state==='finish'&&ENDP.t>0&&ENDP.g&&!PL.crash)endCam(rdt);   // home: the last, lingering shot of the car, Rafe and the pyramid
   else if(idle){const a=QS.has('a')?+QS.get('a'):G.state==='title'?-.85+Math.sin(tm*.12)*.55:-.85+tm*.2;camP.set(hero.position.x+Math.sin(hero.rotation.y+a)*8.8,1.15+Math.sin(tm*.2)*.2,hero.position.z+Math.cos(hero.rotation.y+a)*8.8);camera.position.copy(camP);camera.fov=27;look.copy(hero.position).setY(.75);V.set(G.state==='title'?-1.5:-.5,0,.6);look.add(V.applyAxisAngle(YAX,hero.rotation.y));}
   else if(diving&&PL.crash.lake)lakeCam(PL.crash,rdt,jx);
   else if(diving){const D=PL.crash;   // watch the fall from the deck, then come down to the water for the rescue
