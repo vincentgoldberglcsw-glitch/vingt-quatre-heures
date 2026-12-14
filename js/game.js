@@ -533,6 +533,19 @@ if(!DRIVE){ // telegraph poles + wires
 }
 const LMHERD=[];   // Le Mans paddocks of cows and sheep (for testing)
 const LMFARM=[];   // Le Mans farmhouses near the road, kept so the countryside further out keeps clear of them
+const LMBURN=[];let lmBurnT=0,lmBurnSp=null;
+const burntT=canvas(128,128,(g,W,H)=>{let q=77;const r=()=>(q=(q*16807)%2147483647)/2147483647;g.fillStyle='#1d1915';g.fillRect(0,0,W,H);for(let k=0;k<1500;k++){g.fillStyle=r()<.8?`rgba(${r()*40|0},${r()*30|0},${r()*22|0},.8)`:`rgba(120,108,92,${r()*.5})`;g.fillRect(r()*W,r()*H,1+r()*3,1+r()*5);}});
+function lmBurnTick(dt){if(DRIVE||!LMBURN.length)return;lmBurnT+=dt;
+  if(!lmBurnSp){const soft=(c0,c1)=>canvas(64,64,g=>{const r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,c0);r.addColorStop(1,c1);g.fillStyle=r;g.fillRect(0,0,64,64);}),sm=soft('rgba(255,255,255,.9)','rgba(255,255,255,0)'),fm=soft('rgba(255,215,120,1)','rgba(255,70,10,0)');
+    lmBurnSp=LMBURN.map(b=>{const mk=(o)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial(o));scene.add(s);return s;};return{sm:Array.from({length:34},(_,k)=>mk({map:sm,color:[0x5e564e,0x453e38,0x8a8177][k%3],transparent:true,depthWrite:false})),fl:Array.from({length:30},()=>mk({map:fm,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}))};});}
+  LMBURN.forEach((b,i)=>{const S=lmBurnSp[i],front=((lmBurnT*.006+b.ph)%1-.5)*b.d*.8;
+    const at_=(u,v)=>[b.x+u*b.ca-v*b.sa,b.z+u*b.sa+v*b.ca];
+    S.fl.forEach((o,k)=>{const u=(k/29-.5)*b.w*.92+Math.sin(k*7.1)*2,[x,z]=at_(u,front+Math.sin(k*2.3+lmBurnT*.4)*2.5),h=5+2.6*Math.sin(lmBurnT*(7+k%4)+k*3)+Math.sin(k*5.3);o.position.set(x,b.y+h*.45,z);o.scale.set(6.5,Math.max(2,h),1);o.material.opacity=.95;});
+    S.sm.forEach((o,k)=>{const f=(lmBurnT*.022+k/34+b.ph)%1,u=(((k*7)%34)/33-.5)*b.w*.9,[x,z]=at_(u,front),sz=16+f*70;o.position.set(x+f*f*150+Math.sin(k*3+f*6)*7*f,b.y+2+f*62-f*f*18,z+f*f*55+Math.cos(k*2+f*5)*6*f);o.scale.set(sz*1.5,sz,1);o.material.opacity=.85*Math.min(1,f*14)*(1-f*f);});});}
+// how hazy it is just now (0..1): the smoke drifts over the circuit in slow waves, thicker close to a burning field
+let lmHazeK=0;
+function lmHaze(){let near=0;for(const b of LMBURN){const d=Math.hypot(b.x-PL.x,b.z-PL.z);near=Math.max(near,clamp((420-d)/300,0,1));}
+  const wave=sst(Math.sin(lmBurnT*.085-1.1),0,.85),to=clamp(wave*.85+near*.35,0,1);lmHazeK+=(to-lmHazeK)*.02;return lmHazeK;}
 // smoke standing up off the burnt-out churches (a few soft puffs each, rising, spreading and fading, over and over), and small fires still flickering in them
 const LMSMOKE=[];let lmSmokeT=0;
 function lmSmokeTick(dt){if(DRIVE||!LMSMOKE.length)return;lmSmokeT+=dt;
@@ -551,7 +564,7 @@ if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then,
   let cq=4417;const rq=()=>{cq=(cq*16807)%2147483647;return cq/2147483647;},rQ=(a,b)=>a+rq()*(b-a);
   {const g=stoneT.image.getContext('2d');for(let k=0;k<70;k++){const x=rq()*256,y=rq()*256;g.fillStyle=`rgba(${rq()<.6?"38,32,26":"70,80,44"},${rQ(.07,.2)})`;g.beginPath();g.ellipse(x,y,rQ(4,22),rQ(6,40),0,0,7);g.fill();}stoneT.needsUpdate=true;}   // soot, damp and moss
   stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;stoneT.repeat.set(2,4);const wallT=stoneT.clone();wallT.repeat.set(.22,.26);wallT.needsUpdate=true;
-  const church=burnt=>{const parts={stone:[],wall:[],slate:[],dark:[],char:[],ember:[]},put=(k,g,x=0,y=0,z=0,ry=0)=>{g=g.index?g.toNonIndexed():g;g.rotateY(ry);g.translate(x,y,z);parts[k].push(g);},box=(k,w,h,d,x,y,z,ry)=>put(k,new THREE.BoxGeometry(w,h,d),x,y+h/2,z,ry);
+  const church=burnt=>{const parts={stone:[],wall:[],slate:[],dark:[],char:[],ember:[],ivy:[]},put=(k,g,x=0,y=0,z=0,ry=0)=>{g=g.index?g.toNonIndexed():g;g.rotateY(ry);g.translate(x,y,z);parts[k].push(g);},box=(k,w,h,d,x,y,z,ry)=>put(k,new THREE.BoxGeometry(w,h,d),x,y+h/2,z,ry);
     const beam=(x,y,z,len,rx,ry,rz)=>{const g=new THREE.BoxGeometry(.42,.42,len);g.rotateX(rx);g.rotateZ(rz);put('char',g,x,y,z,ry);};
     const point=(r,h,x,y,z,k='slate',n=8)=>put(k,new THREE.ConeGeometry(r,h,n),x,y+h/2,z);
     const lancet=(w,h,x,y,z,ry)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,h-w);s.quadraticCurveTo(w/2,h-w*.3,0,h);s.quadraticCurveTo(-w/2,h-w*.3,-w/2,h-w);s.closePath();put('dark',new THREE.ShapeGeometry(s),x,y,z,ry);};
@@ -561,31 +574,29 @@ if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then,
     const rubble=(x,z,n,r,h)=>{for(let k=0;k<n;k++){const a=rQ(0,6.3),d=Math.sqrt(rq())*r,g=new THREE.DodecahedronGeometry(rQ(.35,1.3),0);g.scale(1,rQ(.4,.8),1);put(burnt&&k%3===0?'char':'stone',g,x+Math.cos(a)*d,rQ(0,h*(1-d/r)),z+Math.sin(a)*d,rQ(0,3));}};
     const glass=sd=>{for(let k=0;k<5;k++){const z=-14+k*5.6+2.8;lancet(1.7,5,sd*10.54,1.6,z,sd*Math.PI/2);}};
     if(burnt){
-      for(const sd of[-1,1]){ragged(32,7,15,.9,sd*5.5,0,Math.PI/2);ragged(30,2,7.6,.8,sd*10.5,0,Math.PI/2);for(let k=0;k<6;k++){const z=-14+k*5.6;box('stone',1.2,rQ(3,11),1.1,sd*11,0,z);if(k<5&&rq()<.55)lancet(1.5,3.6,sd*5.97,4.4,z+2.8,sd*Math.PI/2);}}
+      for(const sd of[-1,1]){ragged(32,7,13,.9,sd*5.5,0,Math.PI/2);ragged(30,2,7.6,.8,sd*10.5,0,Math.PI/2);for(let k=0;k<6;k++){const z=-14+k*5.6;box('stone',1.2,rQ(3,11),1.1,sd*11,0,z);if(k<5&&rq()<.55)lancet(1.5,3.6,sd*5.97,4.4,z+2.8,sd*Math.PI/2);}}
       ragged(11,6,13,.9,0,-16,0);ragged(3.6,9,18,.9,-3.7,16,0);ragged(3.6,5,12,.9,3.7,16,0);
       // the tower: broken off halfway up, one corner still standing tall
-      for(const[dx,dz,ry]of[[0,4.1,0],[0,-4.1,0],[4.1,0,Math.PI/2],[-4.1,0,Math.PI/2]])ragged(9,dz<0?12:17,dz<0?22:29,.9,dx,20+dz,ry);box('stone',1.4,33,1.4,-4.5,0,24.5);
-      for(const y of[13,21]){lancet(1.9,6,-1.7,y-6,24.58,0);lancet(1.9,6,1.7,y-6,24.58,0);}lancet(3.6,7,0,0,24.58,0);
+      for(const[dx,dz,ry]of[[0,4.1,0],[0,-4.1,0],[4.1,0,Math.PI/2],[-4.1,0,Math.PI/2]])ragged(9,dz<0?9:15,dz<0?19:26,.9,dx,20+dz,ry);box('stone',1.4,29,1.4,-4.5,0,24.5);
+      lancet(1.9,6,-1.7,7,24.58,0);lancet(1.9,6,1.7,7,24.58,0);rubble(-6,-12,40,6,2.6);rubble(7,6,40,6,2.6);lancet(3.6,7,0,0,24.58,0);
       box('dark',10,.3,30,0,.02,0);for(let k=0;k<22;k++)beam(rQ(-4,4),rQ(.6,5),rQ(-14,13),rQ(5,11),rQ(-.75,.75),rQ(0,3.14),rQ(-.3,.3));   // the fallen roof timbers, black
       for(let k=0;k<7;k++)beam(rQ(-5,5),rQ(9,13),-13+k*4.4,rQ(5,9),0,Math.PI/2,rQ(-.35,.35));
       {const g=new THREE.ConeGeometry(4.4,19,8);g.rotateZ(1.45);put('slate',g,17,2.6,21,rQ(-.4,.4));}   // the spire, where it came down
       rubble(0,-2,90,8,3.2);rubble(3,22,50,9,4);rubble(-12,4,24,5,1.6);rubble(12,-9,24,5,1.6);
       for(let k=0;k<60;k++){const g=new THREE.DodecahedronGeometry(rQ(.12,.42),0);put('ember',g,rQ(-4.6,4.6),rQ(.3,2.2),rQ(-15,22),rQ(0,3));}
-    }else{
-      box('stone',11,16,32,0,0,0);box('char',11.1,.25,31.6,0,15.9,0);
-      for(let k=0;k<8;k++){const z=-14+k*4,hole=k===2||k===3||k===6;
-        if(!hole){const sh=new THREE.Shape([new THREE.Vector2(-6,0),new THREE.Vector2(6,0),new THREE.Vector2(0,9)]);put('slate',new THREE.ExtrudeGeometry(sh,{depth:4.05,bevelEnabled:false}).translate(0,0,-2.02),0,16,z);}
-        else for(let j=0;j<4;j++){const zz=z-1.6+j*1.05;for(const sd of[-1,1])if(rq()<.8){const g=new THREE.BoxGeometry(.3,rQ(5,10.8),.3);g.rotateZ(sd*.59);put('char',g,sd*3,16+4.4,zz);}}}
-      for(const sd of[-1,1]){box('stone',5,8,30,sd*8,0,0);for(const[z,d]of[[-10,10],[5,8],[12.5,5]]){const lean=new THREE.BoxGeometry(6,.4,d);lean.rotateZ(-sd*.42);put('slate',lean,sd*8,9,z);}
-        for(let k=0;k<6;k++){const z=-14+k*5.6,lost=rq()<.4;box('stone',1.2,lost?rQ(5,10):12,1.1,sd*11,0,z);if(!lost){point(.8,3,sd*11,12,z,'stone',4);const fly=new THREE.BoxGeometry(6.2,.5,.7);fly.rotateZ(-sd*.55);put('stone',fly,sd*8.2,12.6,z);}if(k<5)lancet(1.6,4.4,sd*5.54,10.6,z+2.8,sd*Math.PI/2);}glass(sd);}
-      put('stone',new THREE.CylinderGeometry(5.5,5.5,15,10,1,false,-Math.PI/2,Math.PI),0,7.5,-16);point(6,8,0,15,-16);
-      box('stone',9,34,9,0,0,20);for(const x of[-4.5,4.5])for(const z of[15.5,24.5]){const lost=x>0&&z>20;box('stone',1.3,lost?27:36,1.3,x,0,z);if(!lost)point(.9,7,x,36,z,'stone',4);}
-      put('slate',new THREE.CylinderGeometry(3.6,5.4,8,8,1,true),0,38,20);for(let k=0;k<8;k++){const a=k*.785+.4;point(1,rQ(1.5,8),Math.cos(a)*3.1,41.5,20+Math.sin(a)*3.1,'slate',4);}   // the spire snapped off, its stump splintered
-      for(const x of[-1.7,1.7])lancet(1.9,8,x,22,24.56,0);for(const sd of[-1,1])for(const z of[18.3,21.7])lancet(1.9,8,sd*4.56,22,z,sd*Math.PI/2);
-      put('dark',new THREE.CircleGeometry(2.1,20),0,15,24.56);lancet(3.6,7,0,0,24.56,0);
-      rubble(9,23,40,7,3);rubble(-9,-4,18,4,1.2);
+    }else{   // owner 2026-12-13: more in ruins - the walls broken open, most of the roof gone, the tower split, ivy taking over
+      for(const sd of[-1,1]){ragged(32,6,16,.9,sd*5.5,0,Math.PI/2);ragged(30,1.6,7,.8,sd*10.5,0,Math.PI/2);
+        for(let k=0;k<6;k++){const z=-14+k*5.6,h=rQ(2.5,11);box('stone',1.2,h,1.1,sd*11,0,z);if(h>8.5&&rq()<.4){const fly=new THREE.BoxGeometry(rQ(2.5,4.5),.5,.7);fly.rotateZ(-sd*.55);put('stone',fly,sd*9.6,h-.2,z);}if(k<5&&rq()<.45)lancet(1.5,3.4,sd*5.97,2.4,z+2.8,sd*Math.PI/2);}}
+      for(const z of[10,14]){const sh=new THREE.Shape([new THREE.Vector2(-6,0),new THREE.Vector2(-1,7.5),new THREE.Vector2(-.3,4),new THREE.Vector2(1.5,5.2),new THREE.Vector2(.5,0)]);put('slate',new THREE.ExtrudeGeometry(sh,{depth:rQ(1.5,3),bevelEnabled:false}),0,rQ(9,11),z);}   // two torn scraps of roof still up
+      for(let k=0;k<8;k++)beam(rQ(-4,4),rQ(5,11),-14+k*4,rQ(4,8),rQ(-.4,.4),Math.PI/2,rQ(-.5,.5));
+      ragged(11,4,12,.9,0,-16,0);ragged(3.6,8,19,.9,-3.7,16,0);ragged(3.6,3,9,.9,3.7,16,0);
+      for(const[dx,dz,ry]of[[0,4.1,0],[0,-4.1,0],[4.1,0,Math.PI/2],[-4.1,0,Math.PI/2]])ragged(9,dx>0?9:16,dx>0?19:31,.9,dx,20+dz,ry);box('stone',2,26,2,-4.5,0,24.5);box('stone',1.3,22,1.3,-4.5,0,15.5);
+      lancet(1.9,6,-1.7,7,24.58,0);lancet(3.6,7,0,0,24.58,0);
+      for(let k=0;k<14;k++)beam(rQ(-4,4),rQ(.5,3),rQ(-13,13),rQ(4,9),rQ(-.6,.6),rQ(0,3.14),rQ(-.3,.3));
+      rubble(0,-2,110,9,3.6);rubble(4,22,70,10,4.5);rubble(-13,3,34,6,2);rubble(13,-9,34,6,2);rubble(2,-18,26,5,2);
+      for(let k=0;k<70;k++){const g=new THREE.IcosahedronGeometry(rQ(.6,1.7),0);g.scale(1,rQ(.7,1.5),.5);const sd=k%2?1:-1;put('ivy',g,sd*(k%3?10.6:5.6)+rQ(-.3,.3),rQ(.2,k%3?3.5:6),rQ(-15,15),sd*Math.PI/2+rQ(-.3,.3));}
     }
-    const mats={stone:std({map:stoneT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),wall:std({map:wallT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),slate:std({color:burnt?0x23252a:0x3c434b,roughness:.9,side:THREE.DoubleSide}),dark:std({color:0x141318,roughness:.8,side:THREE.DoubleSide}),char:std({color:0x17120e,roughness:1}),ember:std({color:0x2a0d04,emissive:0xff5a14,emissiveIntensity:2.6,roughness:1})};
+    const mats={stone:std({map:stoneT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),wall:std({map:wallT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),slate:std({color:burnt?0x23252a:0x3c434b,roughness:.9,side:THREE.DoubleSide}),dark:std({color:0x141318,roughness:.8,side:THREE.DoubleSide}),char:std({color:0x17120e,roughness:1}),ember:std({color:0x2a0d04,emissive:0xff5a14,emissiveIntensity:2.6,roughness:1}),ivy:std({color:0x3c4a22,roughness:1,flatShading:true})};
     const g=new THREE.Group();for(const k in parts)if(parts[k].length)g.add(new THREE.Mesh(mergeGeometries(parts[k]),mats[k]));return g;};
   const BURNT=church(true),WORN=church(false),at_=(c,x,y,z)=>new THREE.Vector3(x,y,z).multiplyScalar(c.scale.x).applyAxisAngle(new THREE.Vector3(0,1,0),c.rotation.y).add(c.position);
   for(let n=0,made=0;n<20&&made<8;n++){const s=spire(105,120,260,45);if(!s)continue;const burnt=made%2===0,c=(burnt?BURNT:WORN).clone(),[x,z,i]=s;c.position.set(x,0,z);c.rotation.y=Math.atan2(Nn[i].x,Nn[i].z)+Math.PI/2+wR(-.6,.6);c.scale.setScalar(wR(.85,1.2));scene.add(c);made++;
@@ -602,6 +613,11 @@ if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then,
     for(const[list,idx]of[[tops,top],[sides,side]]){const q=new THREE.BufferGeometry();for(const name of['position','normal','uv']){const a=g.attributes[name],v=new Float32Array(idx.length*a.itemSize);idx.forEach((j,m)=>{for(let c=0;c<a.itemSize;c++)v[m*a.itemSize+c]=a.array[j*a.itemSize+c];});q.setAttribute(name,new THREE.BufferAttribute(v,a.itemSize));}
       q.rotateY(Math.atan2(Nn[s[2]].x,Nn[s[2]].z)+wR(-.25,.25));q.translate(s[0],.57+made*.001,s[1]);list.push(q);}}
   if(tops.length){const a=new THREE.Mesh(mergeGeometries(tops),std({map:wheatT,roughness:1})),b=new THREE.Mesh(mergeGeometries(sides),std({map:eddT,roughness:1}));a.receiveShadow=true;scene.add(a,b);}
+  // owner 2026-12-13: far off, the stubble being burnt: a black patch, a low line of flame creeping along it, and a long bank of grey-brown smoke leaning downwind (lmBurnTick)
+  for(let n=0,made=0;n<60&&made<7;n++){const w=wR(60,120),d=wR(40,80),rad=Math.hypot(w,d)/2,s=spot(rad+90,rad+110,rad+380,rad);if(!s)continue;made++;
+    const a=wR(0,3.14),ca=Math.cos(a),sa=Math.sin(a),g=new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2);g.rotateY(-a);
+    const m=new THREE.Mesh(g,std({map:burntT,roughness:1}));m.position.set(s[0],lmLand(s[0],s[1])+.35+made*.002,s[1]);scene.add(m);
+    LMBURN.push({x:s[0],z:s[1],y:m.position.y,w,d,ca,sa,ph:wr()});}
   // distant orchards: rows of small round trees, plain on purpose, scattered afresh by the same seed
   { const trees=[];for(let n=0,made=0;n<200&&made<28;n++){const nx=4+(wr()*6|0),nz=3+(wr()*5|0),gap=wR(8,11),rad=Math.hypot(nx,nz)*gap/2,s=spot(rad+40,rad+48,rad+300,rad*.9);if(!s)continue;made++;
       const a=wR(0,3.14),ca=Math.cos(a),sa=Math.sin(a);for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){if(wr()<.07)continue;const u=(ix-(nx-1)/2)*gap+wR(-.6,.6),v=(iz-(nz-1)/2)*gap+wR(-.6,.6);trees.push([s[0]+u*ca-v*sa,s[1]+u*sa+v*ca,wR(.8,1.2)]);}}
@@ -637,7 +653,7 @@ if(!DRIVE){ // owner 2026-12-12: church ruins out in the open ground, after the 
     K.wall([[-5.3,0],[-2.2,0],[-2.2,4],[-3.4,6.8],[-5.3,7.6]],[],.9,0,0,L/2,0);K.wall([[5.3,0],[2.2,0],[2.2,4.6],[3.2,6],[4,5.4],[5.3,6.4]],[],.9,0,0,L/2,0);
     K.rubble(6,6,14,2.5);K.rubble(-2,L/2+2,10,3);return K.done();};
   const tower=()=>{const K=kit();
-    K.box('stone',5,16,5,-8,0,0);K.box('stone',5.5,.5,5.5,-8,10.6,0);K.box('stone',5.6,.6,5.6,-8,15.8,0);K.put('stone',new THREE.ConeGeometry(3.9,4.6,4).rotateY(Math.PI/4),-8,18.7,0);K.box('stone',.2,1.3,.2,-8,20.8,0);
+    K.box('stone',5,16,5,-8,0,0);K.box('stone',5.5,.5,5.5,-8,10.6,0);K.box('stone',5.6,.6,5.6,-8,15.8,0);for(const[dx,dz,h]of[[-2,-2,3.4],[2,-2,1.2],[-2,2,2],[.3,-2.3,.8]])K.box('stone',1,h,1,-8+dx,16.2,dz);K.rubble(-8,3,30,4);
     for(const[dx,dz,ry]of[[0,2.52,0],[0,-2.52,Math.PI],[2.52,0,Math.PI/2],[-2.52,0,-Math.PI/2]]){const s=new THREE.Shape();s.moveTo(-.65,0);s.lineTo(.65,0);s.lineTo(.65,1.7);s.quadraticCurveTo(.65,2.6,0,2.8);s.quadraticCurveTo(-.65,2.6,-.65,1.7);s.closePath();K.put('dark',new THREE.ShapeGeometry(s),-8+dx,12,dz,ry);}
     const ragged=[[-5.5,0],[7,0],[7,6.4],[6,7.4],[5,6.6],[3.8,8.8],[2.6,8.2],[1.4,10.4],[.4,9.8],[-.8,10.9],[-2,8.6],[-3.2,8.9],[-4.2,7],[-5.5,7.6]];
     K.wall(ragged,[[0,0,3.2,3.6,5.6],[0,7.2,.9,8.1,8.8]],1,0,0,2,0);K.wall([[-5.5,0],[7,0],[7,5.4],[4,4.4],[2,6],[-1,4.6],[-3,5.8],[-5.5,5]],[[-2.5,1.6,1.1,3.2,4.2],[2.5,1.6,1.1,3.2,4.2]],.9,0,0,-6,0);
@@ -645,11 +661,11 @@ if(!DRIVE){ // owner 2026-12-12: church ruins out in the open ground, after the 
     K.rubble(3,4.5,22,4);K.rubble(-10,4,12,2.5);K.bush(6.5,6.8,2,.8);K.bush(-5,.4,3,1.1);K.bush(-8,16.4,2.4,.6);return K.done();};
   const chapel=()=>{const K=kit();
     K.wall([[-4.2,0],[4.2,0],[4.2,7.4],[-4.2,7.4]],[[0,0,2.6,3.6,5.6],[-2.8,.8,1.2,3,4.4],[2.8,.8,1.2,3,4.4]],.8,0,0,0,0);
-    K.box('dark',8,5.6,.2,0,0,-.9);K.box('stone',8.4,.45,1.2,0,7.3,0);K.box('stone',7.6,7,9,0,0,-5.6);K.put('slate',new THREE.ExtrudeGeometry(new THREE.Shape([V2_(-4.2,0),V2_(4.2,0),V2_(0,4)]),{depth:9,bevelEnabled:false}),0,7,-10.1);
+    K.box('dark',8,5.6,.2,0,0,-.9);K.box('stone',8.4,.45,1.2,0,7.3,0);K.box('stone',7.6,7,9,0,0,-5.6);K.put('slate',new THREE.ExtrudeGeometry(new THREE.Shape([V2_(-4.2,0),V2_(-.6,3.4),V2_(.2,1.6),V2_(1.4,2.2),V2_(.8,0)]),{depth:3.5,bevelEnabled:false}),0,7,-10.1);K.rubble(3,4,34,4.5);K.rubble(-5,-3,20,3);
     for(const x of[-4.3,4.3]){K.box('stone',.9,9,1,x,0,.2);K.put('stone',new THREE.ConeGeometry(.6,2.8,4).rotateY(Math.PI/4),x,10.4,.2);for(let k=0;k<3;k++)K.box('stone',.75-k*.16,.16,.75-k*.16,x,9.5+k*.6,.2);}
     K.wall([[-2.6,7.6],[2.6,7.6],[2.6,11.4],[0,13.8],[-2.6,11.4]],[[-.8,8.2,1,10,11.2],[.8,8.2,1,10,11.2],[0,11.5,.8,12,12.6]],.7,0,0,0,0);
     for(const x of[-2.8,2.8]){K.box('stone',.5,5,.6,x,7.6,0);K.put('stone',new THREE.ConeGeometry(.42,2.4,4).rotateY(Math.PI/4),x,13.8,0);}
-    K.put('slate',new THREE.ConeGeometry(1.15,7,8),0,17,0);K.box('stone',.14,1.4,.14,0,20.4,0);K.box('stone',.7,.12,.12,0,21.2,0);
+    K.put('slate',new THREE.CylinderGeometry(.55,1.15,2.2,8,1,true),0,14.6,0);
     for(let k=0;k<26;k++)K.bush(Q(-7,7),Q(.2,1),Q(.8,4.5),Q(.6,1.4));for(const x of[-4.4,4.4])K.bush(x,Q(2,5),.7,.8);return K.done();};
   const made=[nave(),tower(),chapel()];
   [[.236,1,0,58],[.262,1,2,66],[.5,1,1,62],[.73,1,0,70],[.752,-1,1,64],[.478,-1,2,60]].forEach(([f,sd,kind,o])=>{const i=Math.round(f*NS)%NS;for(let d=o;d<o+60;d+=8){const x=P[i].x+Nn[i].x*sd*d,z=P[i].z+Nn[i].z*sd*d;if(!farFromRoad(x,z,34))continue;
@@ -850,8 +866,8 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
   // ---- small chapels: stone nave, slate roof, a slate-hung bell turret with a spire and a cross, ivy, a heap of stones beside
   const chapel=s=>{const g=grp(s.x,s.z,s.ry+cR(-.5,.5));const h=house(g,{L:8,D:5,fl:1,wall:ST,roof:SL,shut:WD,ruin:1,chim:0,rh:3.4,ra:4.2});
     g.children.filter(o=>o.material===WD).forEach(o=>o.visible=false);
-    const tx=2.6,ty=3.4+3.4*.85;mk(g,BX,SL,tx,ty+1,0,1.7,2.4,1.7);for(const q of[-1,1])mk(g,BX,DARK,tx,ty+1.3,q*.87,.5,.8,.04);mk(g,SPIRE,SL,tx,ty+2.2+1.6,0,1.25,3.2,1.25,0,Math.PI/8,0);
-    mk(g,BX,IRON,tx,ty+5.8,0,.08,1.1,.08);mk(g,BX,IRON,tx,ty+5.95,0,.08,.08,.6);mk(g,BX,DARK,4.07,1.2,0,.06,2.2,1.2);mk(g,BX,ST,4.1,2.5,0,.08,.4,1.5);
+    const tx=2.6,ty=3.4+3.4*.85;mk(g,BX,SL,tx,ty+1,0,1.7,2.4,1.7);for(const q of[-1,1])mk(g,BX,DARK,tx,ty+1.3,q*.87,.5,.8,.04);mk(g,SPIRE,SL,tx+.2,ty+2.2+.5,0,1.25,1,1.25,0,Math.PI/8,.3);
+    rubble(g,4,2.5,26,2);mk(g,BX,DARK,4.07,1.2,0,.06,2.2,1.2);mk(g,BX,ST,4.1,2.5,0,.08,.4,1.5);
     ivy(g,0,2.2,-2.6,0,-1,1.8,6);ivy(g,4.2,2.4,0,1,0,1.4,4);ivy(g,-4.2,2,0,-1,0,1.6,4);rubble(g,5.5,-3.5,18,1.6);mk(g,BX,RK,6,.3,-2,1.6,.3,.8,0,.3,0);mk(g,BX,RK,6.1,.55,-2.1,1.4,.25,.7,0,.1,.05);
     track(s.x,s.z,off(s.i,s.sd*48).x,off(s.i,s.sd*48).z,2.4);};
   {const s=spot(110,240,100,16);if(s)chapel(s);}{const s=spot(240,460,200,16);if(s)chapel(s);}
@@ -3971,8 +3987,8 @@ function heroMake(model,liv){
   const lamp=new THREE.Mesh(new THREE.CircleGeometry(.012,10),new THREE.MeshBasicMaterial({color:0x330000}));lamp.position.set(-.318,.728,.644);lamp.rotation.y=Math.PI;interior.add(lamp);interior.lamp=lamp;
   if(E24){for(const c of interior.children.slice())own.add(c);}
   // he drives with a cigarette in his right hand; the smoke hangs in the cabin
-  const cig=new THREE.Mesh(cyl(.005,.005,.075,6),std({color:0xf4f0e6}));cig.rotation.z=.6;cig.position.set(-.165,.105,-.02);
-  const ctip=new THREE.Mesh(new THREE.SphereGeometry(.007,6,4),new THREE.MeshBasicMaterial({color:0xff6a20}));ctip.position.set(-.187,.136,-.02);
+  const cig=new THREE.Mesh(cyl(.005,.005,.075,10),std({color:0xf4f0e6}));cig.rotation.z=.6;cig.position.set(-.165,.105,-.02);cigEnds(cig,.005,.075,'y');
+  const ctip=new THREE.Mesh(new THREE.SphereGeometry(.007,6,4),new THREE.MeshBasicMaterial({color:0xff6a20}));ctip.position.set(-.187,.136,-.02);ctip.visible=false;
   interior.smoke=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdcdad4,transparent:true,depthWrite:false,opacity:0}));s.userData={t:i/28*5,L:5,sx:R(-1,1),sz:R(-1,1)};interior.add(s);interior.smoke.push(s);}
   const tilt=new THREE.Group();tilt.position.set(-.24,.62,.5);tilt.rotation.x=-.42;const spin=new THREE.Group();tilt.add(spin);interior.add(tilt);interior.spin=spin;spin.add(cig,ctip);
   if(E24){const c=cockpitE24(interior,{THREE,std,canvas,dial,spin,suit});interior.needle=c.needle;Object.assign(interior.d,c.d);interior.add(interior.lamp);interior.lamp.position.set(-.236,.726,.64);}
@@ -4051,7 +4067,7 @@ const mcq=new THREE.Group();
    for(const s of[-1,1]){const q=hp(1.06,s*.88,V(0,0,0),R+.003);sp(g,mt({color:0xd8dce0,metalness:1,roughness:.2}),.007,q.x,q.y,q.z,1,1,1,10,8);}
    return g;}
  function headPt(x,y,z,Q,C){let px=x*.074,py=y*.106,pz=z*.09;
-   if(z<0)pz*=1+.1*Math.max(0,y+.3);const t=Math.max(0,-y);px*=1-.3*t**1.6;pz*=z<0?1-.4*t*t:1-.1*t*t;
+   if(z<0)pz*=1+.1*Math.max(0,y+.3);const t=Math.max(0,-y);px*=1-.2*t**1.6;pz*=z<0?1-.4*t*t:1-.1*t*t;
    const fz=s3(.15,.55,z),Gs=(cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
    let a=fz*(.024*Gs(0,-.2,.09,.09)+.013*Gs(0,-.02,.065,.17)-.013*(Gs(.34,.12,.15,.1)+Gs(-.34,.12,.15,.1))+.008*(Gs(.32,.25,.22,.06)+Gs(-.32,.25,.22,.06))+.007*(Gs(.52,-.1,.18,.16)+Gs(-.52,-.1,.18,.16))
      +.006*Gs(0,-.45,.2,.06)-.004*Gs(0,-.5,.22,.02)+.01*Gs(0,-.82,.22,.14)-.005*(Gs(.24,-.32,.12,.16)+Gs(-.24,-.32,.12,.16)));
@@ -4077,7 +4093,7 @@ const mcq=new THREE.Group();
  Ms(grid(3,48,(u,v,P,C)=>{torsoPt(.998+u*.034,v*2*PI,P);P.x*=1.035;P.z*=1.05;C.setHex(WHITE);}),suit,inner);
  {const b=Ms(RB(.05,.03,.01,.004),chromeM,inner),P=torsoPt(1.015,0,V(0,0,0));b.position.set(0,1.015,P.z*1.05+.006);}
  Ms(new THREE.LatheGeometry([V2(.057,1.425),V2(.062,1.46),V2(.06,1.472),V2(.054,1.47)],32),suit,inner).scale.z=.95;
- tube(inner,[V(0,1.4,0),V(0,1.53,.008)],skin,{r0:.05,r1:.046,rad:20,seg:4,caps:false});
+ tube(inner,[V(0,1.4,0),V(0,1.53,.008)],skin,{r0:.058,r1:.053,rad:20,seg:4,caps:false});
  // legs and boots, each on its hip pivot
  const LEGR=[[0,.088],[.2,.078],[.45,.058],[.5,.056],[.65,.058],[.85,.046],[1,.043]];
  for(const sd of[-1,1]){const L=legs[sd<0?0:1],tmp=new THREE.Group();
@@ -4089,14 +4105,14 @@ const mcq=new THREE.Group();
    for(const o of[...tmp.children]){o.position.x-=L.position.x;o.position.y-=.9;L.add(o);}}
  // arms: the left one hangs, holding the helmet; the right one (smoking) is posed by updateMcq
  const AR=[[0,.054],[.12,.05],[.3,.045],[.47,.04],[.53,.042],[.7,.04],[.92,.031],[1,.029]];
- {const S=V(.178,1.372,-.005),E=V(.214,1.1,-.035),W=V(.24,.865,.02),sd=1;
-  tube(inner,[S,S.clone().lerp(E,.5).add(V(sd*.006,0,0)),E,E.clone().lerp(W,.5),W],suit,{rF:t=>crT(AR,t),seg:48,rad:18,caps:false,cF:stripe(sd)});sp(inner,suit,.054,S.x,S.y,S.z,1,1,1,24,16);
+ {const S=V(.166,1.368,-.005),E=V(.214,1.1,-.035),W=V(.24,.865,.02),sd=1;
+  tube(inner,[S,S.clone().lerp(E,.5).add(V(sd*.006,0,0)),E,E.clone().lerp(W,.5),W],suit,{rF:t=>crT(AR,t),seg:48,rad:18,caps:false,cF:stripe(sd)});sp(inner,suit,.047,S.x,S.y,S.z,1,.95,1,24,16);
   tube(inner,[W.clone().add(V(0,.012,0)),W.clone().add(V(0,-.008,0))],suit,{r0:.031,r1:.03,rad:18,seg:2,caps:false,cF:(t,C)=>C.setHex(NAVY)});
   sp(inner,skin,.042,W.x-sd*.004,W.y-.058,W.z+.008,.42,1.15,.92,20,14);
   const FL=[.85,1,.95,.75];[-.024,-.008,.008,.024].forEach((dz,k)=>{const b=W.clone().add(V(-sd*.004,-.09,dz+.008)),f=FL[k]*.06;tube(inner,[b,b.clone().add(V(-sd*.006,-f*.55,0)),b.clone().add(V(-sd*.017,-f,.003))],skin,{r0:.0095,r1:.0072,rad:8,seg:10,capSeg:8});});
   tube(inner,[W.clone().add(V(0,-.035,.032)),W.clone().add(V(-sd*.01,-.065,.048)),W.clone().add(V(-sd*.018,-.085,.045))],skin,{r0:.0115,r1:.0085,rad:8,seg:10,capSeg:8});
   const fp=S.clone().lerp(E,.22).add(V(.054,0,0)),f=Ms(new THREE.PlaneGeometry(.05,.032),mt({map:patchTex.flag,roughness:.85}),inner);f.position.copy(fp);f.rotation.y=PI/2;f.rotation.z=-.1;}   // sleeve flag
- sp(inner,suit,.054,-.178,1.372,-.005,1,1,1,24,16);                                                                                                       // right shoulder
+ sp(inner,suit,.047,-.166,1.368,-.005,1,.95,1,24,16);                                                                                                       // right shoulder
  mcq.up_=Ms(new THREE.CylinderGeometry(.042,.054,1,20),mt({color:WHITE,roughness:.78}),inner);mcq.fore=Ms(new THREE.CylinderGeometry(.03,.041,1,20),mt({color:WHITE,roughness:.78}),inner);
  mcq.elb=sp(inner,mt({color:WHITE,roughness:.78}),.042,0,0,0,1,1,1,18,12);
  {const hand=new THREE.Group(),W=V(0,.06,-.01),sd=-1;   // the right hand, built round its centre (the wrist above it), fingers curled round where the cigarette sits
@@ -4105,7 +4121,7 @@ const mcq=new THREE.Group();
   const FL=[.85,1,.95,.75];[-.024,-.008,.008,.024].forEach((dz,k)=>{const b=W.clone().add(V(-sd*.004,-.09,dz+.008)),f=FL[k]*.05;tube(hand,[b,b.clone().add(V(-sd*.01,-f*.4,.01)),b.clone().add(V(-sd*.02,-f*.6,.03))],skin,{r0:.0095,r1:.0072,rad:8,seg:10,capSeg:8});});
   tube(hand,[W.clone().add(V(0,-.035,.032)),W.clone().add(V(-sd*.01,-.05,.05)),W.clone().add(V(-sd*.02,-.04,.06))],skin,{r0:.0115,r1:.0085,rad:8,seg:10,capSeg:8});
   inner.add(hand);mcq.hand=hand;}
- mcq.cig=Ms(new THREE.CylinderGeometry(.0042,.0042,.07,8).rotateX(PI/2),mt({color:0xf4f0e6,roughness:.7}),inner);mcq.tip=Ms(new THREE.SphereGeometry(.0048,10,8),std({color:0x331100,emissive:0xff5a14,emissiveIntensity:3}),inner);
+ mcq.cig=Ms(new THREE.CylinderGeometry(.0042,.0042,.07,8).rotateX(PI/2),mt({color:0xf4f0e6,roughness:.7}),inner);cigEnds(mcq.cig,.0042,.07,'z');mcq.tip=Ms(new THREE.SphereGeometry(.0048,10,8),std({color:0x331100,emissive:0xff5a14,emissiveIntensity:3}),inner);
  // head: sculpted face and wavy hair, eyes with lids, ears, on the pivot that looks around
  {const hg=new THREE.Group();hg.position.set(0,.06,.014);head.add(hg);Ms(headGeo(80,60,false),headM,hg);Ms(headGeo(80,60,true),hairM,hg);
   const eW=mt({color:0xf3efe8,roughness:.15,clearcoat:1}),eI=mt({color:0x3d74b0,roughness:.2,clearcoat:1}),eP=mt({color:0x0b0b0b,roughness:.1}),lidM=mt({color:0xc99678,roughness:.55});
@@ -4114,6 +4130,10 @@ const mcq=new THREE.Group();
     const lid=Ms(new THREE.SphereGeometry(.0127,20,10,0,2*PI,0,1.2),lidM,hg);lid.position.copy(c);lid.rotation.x=.55;
     const e=headPt(sd,-.04,-.08,V(0,0,0));sp(hg,skin,.03,e.x+sd*.004,e.y,e.z,.36,1,.62,16,12).rotation.y=sd*.3;
     const r=Ms(new THREE.TorusGeometry(.019,.0035,8,20,PI*1.3),skin,hg);r.position.set(e.x+sd*.009,e.y+.002,e.z-.002);r.rotation.set(0,sd*PI/2,PI*.35);r.scale.set(.75,1.35,1);}}
+  // owner 2026-12-13: a better face - heavy sandy brows and a set mouth
+  {const hg=head.children[0],on=(x,y,lift)=>{const z=Math.sqrt(Math.max(0,1-x*x-y*y)),Q=headPt(x,y,z,V(0,0,0));return Q.add(V(0,0,lift));},browM=mt({color:0x6e5230,roughness:.9}),lipM=mt({color:0x8e4e42,roughness:.5});
+    for(const sd of[-1,1])tube(hg,[on(sd*.12,.25,.001),on(sd*.34,.29,.0025),on(sd*.56,.24,0)],browM,{rF:t=>.0034-.002*t,rad:8,seg:14});
+    tube(hg,[on(-.23,-.47,0),on(-.09,-.45,.001),on(0,-.46,.001),on(.09,-.45,.001),on(.23,-.47,0)],lipM,{rF:t=>.0006+.0017*Math.sin(t*PI),rad:8,seg:20});}
  // suit patches, zip, epaulettes
  patch(inner,1.27,.5,.062,.04,patchTex.flag);patch(inner,1.275,-.5,.085,.022,patchTex.name);patch(inner,1.135,-.52,.042,.042,patchTex.num);patch(inner,1.125,.5,.08,.04,patchTex.oval);
  {const zp=[];for(let y=1.44;y>=1.0;y-=.02)zp.push(torsoPt(y,0,V(0,0,0)).add(V(0,0,.003)));tube(inner,zp,mt({color:0x3a3d42,metalness:.8,roughness:.35}),{r0:.0035,r1:.0035,rad:6,seg:40});}
@@ -4132,14 +4152,22 @@ function gauloisesTex(){return canvas(256,352,(g,w,h)=>{g.fillStyle='#8fc0e0';g.
     g.fillStyle='#1c3f78';g.font='700 22px Georgia';g.fillText('20 CIGARETTES',w/2,318);});}
 // the cigarette the flagman is smoking as he waves (owner 2026-12-12): white paper, tan filter, a glowing tip and a curl of smoke
 let LITG=null;
-function litCig(){const K=LITG||(LITG={paper:std({color:0xf6f3ea,roughness:.8,emissive:0x55524a}),tip:std({color:0xc98b46,roughness:.8}),ash:std({color:0x8d8a84,roughness:1}),fire:new THREE.MeshBasicMaterial({color:0xff6a18}),body:new THREE.CylinderGeometry(.016,.016,.15,8),filt:new THREE.CylinderGeometry(.0165,.0165,.055,8),ashg:new THREE.CylinderGeometry(.0158,.0158,.018,8),ember:new THREE.SphereGeometry(.0164,10,8)});
+function litCig(){const K=LITG||(LITG=(()=>{const paperT=canvas(64,128,(g,w,h)=>{g.fillStyle='#f7f4ea';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=4){g.fillStyle='rgba(150,140,120,.09)';g.fillRect(0,y,w,1);}g.fillStyle='#8a7a5a';g.font='700 9px Georgia';g.save();g.translate(20,104);g.rotate(-Math.PI/2);g.fillText('GAULOISES',0,0);g.restore();g.fillStyle='rgba(120,80,30,.45)';g.fillRect(0,0,w,5);g.fillStyle='rgba(40,28,16,.7)';g.fillRect(0,0,w,2);}),
+      corkT=canvas(64,64,(g,w,h)=>{let q=31;const r=()=>(q=(q*16807)%2147483647)/2147483647;g.fillStyle='#c98b46';g.fillRect(0,0,w,h);for(let k=0;k<420;k++){g.fillStyle=r()<.5?'rgba(120,70,26,.7)':'rgba(236,190,120,.7)';g.fillRect(r()*w,r()*h,1+r()*2,1+r()*2);}g.fillStyle='#d9b45a';g.fillRect(0,4,w,4);}),
+      ashT=canvas(64,64,(g,w,h)=>{let q=91;const r=()=>(q=(q*16807)%2147483647)/2147483647;g.fillStyle='#9a968f';g.fillRect(0,0,w,h);for(let k=0;k<500;k++){const v=r()<.5?50+r()*50:170+r()*70|0;g.fillStyle=`rgb(${v|0},${v|0},${v*.96|0})`;g.fillRect(r()*w,r()*h,1+r()*4,1+r()*3);}});
+    const lumpy=(g,a)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1+a*Math.sin(p.getX(i)*900+y*700)*Math.cos(p.getZ(i)*800-y*500);p.setX(i,p.getX(i)*k+Math.max(0,y)*Math.max(0,y)*3);p.setZ(i,p.getZ(i)*k);}g.computeVertexNormals();return g;};
+    return{paper:std({map:paperT,roughness:.8,emissive:0x44413a}),tip:std({map:corkT,roughness:.75}),ash:std({map:ashT,roughness:1,emissive:0x2a2826}),ring:std({color:0x2a0a02,emissive:0xff5a10,emissiveIntensity:2.8}),fire:new THREE.MeshBasicMaterial({color:0xff7a20}),
+      body:new THREE.CylinderGeometry(.016,.016,.14,16),filt:new THREE.CylinderGeometry(.0165,.0165,.058,16),ringg:new THREE.CylinderGeometry(.0163,.0163,.009,16),ashg:lumpy(new THREE.CylinderGeometry(.0105,.0155,.052,14,6),.16),ember:new THREE.SphereGeometry(.0085,10,8)};})());
   const g=new THREE.Group(),m=(geo,mt,y)=>{const o=new THREE.Mesh(geo,mt);o.position.y=y;g.add(o);return o;};
-  m(K.filt,K.tip,-.1);m(K.body,K.paper,0);m(K.ashg,K.ash,.083);g.ember=m(K.ember,K.fire,.092);g.smoke=0;return g;}
+  m(K.filt,K.tip,-.099);m(K.body,K.paper,0);m(K.ringg,K.ring,.0745);m(K.ashg,K.ash,.104);g.ember=m(K.ember,K.fire,.078);g.smoke=0;return g;}
+// a filter, a ring of fire and a finger of grey ash for the driver's thinner cigarettes (the white stick runs along +z or +y)
 function litSmoke(c,dt,every,size,op){c.smoke-=dt;if(c.smoke>0)return;c.smoke=every;c.ember.getWorldPosition(V);NOGY=1;puff(V,R(-.08,.08),R(.22,.4),R(-.08,.08),.035,size,R(.9,1.4),op,0xe6e6e2);NOGY=0;}
+function cigEnds(c,r,len,axis){const add=(rr0,rr1,l,at,mt)=>{const geo=new THREE.CylinderGeometry(rr1,rr0,l,10,3);if(axis==='z')geo.rotateX(Math.PI/2);const o=new THREE.Mesh(geo,mt);o.position[axis]=at;c.add(o);return o;};
+  add(r*1.08,r*1.08,len*.3,-len*.36,std({color:0xc98b46,roughness:.75}));add(r*1.06,r*1.06,len*.06,len*.5,std({color:0x2a0a02,emissive:0xff5a10,emissiveIntensity:3}));add(r*.98,r*.62,len*.28,len*.66,std({color:0x9a968f,roughness:1,emissive:0x2a2826}));}
 function smokesBurst(at_,vx,vz,vy){if(!CIGS){const g=new THREE.Group(),white=std({color:0xf4f1e6,roughness:.85}),shred=std({color:0x8a5a28,roughness:1}),blue=std({color:0x8fc0e0,roughness:.7}),gt=gauloisesTex(),face=std({map:gt,emissiveMap:gt,emissive:0xffffff,emissiveIntensity:.35,roughness:.65}),foil=std({color:0xc9c6bc,roughness:.35,metalness:.6}),brass=std({color:0xc9a24a,roughness:.28,metalness:.85}),
       body=new THREE.CylinderGeometry(.017,.017,.21,8),end=new THREE.CylinderGeometry(.0145,.0145,.214,8),stick=()=>{const c=new THREE.Group();c.add(new THREE.Mesh(body,white),new THREE.Mesh(end,shred));return c;},list=[];
-    const pack=new THREE.Group();pack.add(new THREE.Mesh(new THREE.BoxGeometry(.24,.32,.1),[blue,blue,foil,blue,face,face]));
-    for(let k=0;k<6;k++){const c=stick();c.position.set(-.085+k*.034,.19+(k%3)*.022,(k%2?1:-1)*.018);c.rotation.z=(k-2.5)*-.07;pack.add(c);}g.add(pack);
+    const pack=new THREE.Group();pack.add(new THREE.Mesh(new THREE.BoxGeometry(.24,.32,.1),[blue,blue,foil,blue,face,face]));{const add=(w,h,d,x,y,z,m,rz=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rz;pack.add(o);},tax=std({color:0xd8c9a0,roughness:.8}),red=std({color:0x8a2a22,roughness:.7});add(.09,.014,.102,-.07,.166,0,foil,.1);add(.03,.018,.102,-.106,.172,0,foil,-.3);add(.052,.09,.104,.035,.128,0,tax);add(.03,.03,.106,.035,.12,0,red);add(.246,.008,.106,0,.095,0,foil);}
+    for(let k=0;k<7;k++){const c=litCig();c.remove(...c.children.slice(2));c.scale.setScalar(.62);c.position.set(-.01+k*.017,.14+(k%3)*.014,(k%2?1:-1)*.018);c.rotation.set(Math.PI,0,(k-3)*-.05);pack.add(c);}g.add(pack);
     const lighter=new THREE.Group(),case_=new THREE.Mesh(new THREE.BoxGeometry(.09,.11,.035),brass),lid=new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.035),brass),wheel=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,.022,10),foil),flame=new THREE.Mesh(new THREE.SphereGeometry(.018,8,8),new THREE.MeshBasicMaterial({color:0xffb23a}));
     lid.position.set(.078,.068,0);lid.rotation.z=-1.1;wheel.rotation.x=Math.PI/2;wheel.position.set(.016,.068,0);flame.scale.set(1,2.4,1);flame.position.set(-.016,.098,0);lighter.add(case_,lid,wheel,flame);g.add(lighter);
     for(let k=0;k<30;k++){const c=stick();g.add(c);list.push({o:c});}const lit=litCig();lit.scale.setScalar(1.5);g.add(lit);scene.add(g);CIGS={g,list,pack:{o:pack},lighter:{o:lighter},lit:{o:lit}};}
@@ -4159,6 +4187,17 @@ function smokesCam(){const C=CIGS;if(!C||!C.g.visible||C.zt>1.5||G.state!=='race
 let flagman=null;
 if(!DRIVE){flagman=new THREE.Group();const dk=std({color:0x1c1c1e,roughness:.8});const{A,sk}=bodyBase(flagman,{legs:0x8a8d90,torso:dk,hair:0x2a2018});
   limb(flagman,dk,V3(.215,1.39,0),V3(.27,1.12,0),.052,.046);limb(flagman,dk,V3(.27,1.12,0),V3(.29,.88,.05),.044,.036);A(new THREE.SphereGeometry(.045,8,6),sk,.29,.85,.05);
+  // owner 2026-12-13: a better-looking starter: black beret, brows, eyes, a thick moustache, white collar, red tie, jacket lapels, buttons and an armband
+  {const hair=std({color:0x241a12,roughness:1}),white=std({color:0xf2efe6,roughness:.8}),red=std({color:0xa8231c,roughness:.7}),felt=std({color:0x17171c,roughness:1}),eye=std({color:0x1a120c,roughness:.25}),lip=std({color:0x9a5648,roughness:.6}),gold=std({color:0xc9a24a,metalness:.8,roughness:.3});
+    const put=(geo,m,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(sx,sy,sz);o.castShadow=true;flagman.add(o);return o;},ball=new THREE.SphereGeometry(1,14,10),box=new THREE.BoxGeometry(1,1,1);
+    put(ball,felt,.012,1.762,-.008,-.14,0,-.16,.128,.045,.13);put(ball,felt,.02,1.805,-.012,0,0,0,.012,.018,.012);
+    for(const s of[-1,1]){put(ball,white,s*.033,1.676,.087,0,0,0,.014,.0085,.008);put(ball,eye,s*.033,1.676,.094,0,0,0,.006,.006,.004);put(box,hair,s*.035,1.696,.094,0,s*.25,-s*.12,.04,.008,.012);
+      put(ball,hair,s*.023,1.622,.098,0,0,-s*.42,.028,.0095,.012);
+      put(box,felt,s*.052,1.35,.118,-.12,s*.3,s*.36,.034,.2,.012);put(box,white,s*.026,1.452,.082,-.5,s*.4,-s*.55,.026,.062,.01);}
+    put(new THREE.CircleGeometry(1,3),white,0,1.405,.128,-.14,0,-Math.PI/2,.075,.05,1);put(box,red,0,1.385,.132,-.14,0,0,.017,.1,.006);put(box,red,0,1.44,.11,-.3,0,0,.03,.026,.016);
+    put(ball,lip,0,1.603,.092,0,0,0,.022,.006,.008);
+    for(const y of[1.2,1.11,1.02])put(ball,gold,.026,y,.11,0,0,0,.01,.01,.006);
+    put(new THREE.CylinderGeometry(.055,.053,.07,14,1,true),red,.243,1.27,0,0,0,.234);}
   const arm=new THREE.Group();arm.position.set(-.215,1.39,0);flagman.add(arm);const am=new THREE.Mesh(cyl(.038,.05,.6,10),dk);am.position.y=.3;arm.add(am);const hd=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),sk);hd.position.y=.63;arm.add(hd);
   const pole=new THREE.Mesh(cyl(.013,.013,1.5,6),std({color:0x5a4a3a}));pole.position.y=1.25;arm.add(pole);
   const fg=new THREE.PlaneGeometry(1.35,1,8,6),fl=new THREE.Mesh(fg,std({side:THREE.DoubleSide,roughness:.9,map:canvas(128,96,(g)=>{for(let x=0;x<8;x++)for(let y=0;y<6;y++){g.fillStyle=(x+y)%2?'#f2efe6':'#141414';g.fillRect(x*16,y*16,16,16);}})}));fl.position.set(.69,1.5,0);fl.castShadow=true;arm.add(fl);
@@ -4297,7 +4336,7 @@ const FOLK=[];if(!DRIVE){const capG=new THREE.CapsuleGeometry(1,1,3,8),sph=new T
   const coats=[0xb08a50,0x6b6a3a,0x8a4a2a,0xd8cfb8,0x3a4a5a,0x9a3a2a],trou=[0x2a2a30,0x4a3a2a,0x6a6a60,0x1e2a40];
   for(let k=0;k<9;k++){const i=88+k*7+rnd()*5,sd=k%3===2?1:-1;FOLK.push({g:person(std({color:coats[rnd()*coats.length|0],roughness:.9}),std({color:trou[rnd()*trou.length|0],roughness:.9}),'snap'),snap:1,s0:i*SEG,s:i*SEG,sd,lat:0,walk:1,dir:rnd()<.5?1:-1,st:0,t:rnd()*3,rng:6+rnd()*6,ft:0});}}
 const between=(m,a,b)=>{m.position.copy(a).add(b).multiplyScalar(.5);V.copy(b).sub(a);const L=V.length();m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(YAX,V.divideScalar(L));};
-const mSh=new THREE.Vector3(-.178,1.372,-.005),mH=new THREE.Vector3(),mE=new THREE.Vector3();
+const mSh=new THREE.Vector3(-.168,1.368,-.005),mH=new THREE.Vector3(),mE=new THREE.Vector3();
 function updateMcq(tm,rdt){if(!mcq.visible)return;const sm=mcq.sm;if(tm<sm.t0||tm>sm.t0+sm.per){sm.t0=tm;sm.per=R(6.5,11);}   // a drag on the cigarette now and then, not on a metronome
   const ph=(tm-sm.t0)/sm.per,up=sst(ph,.55,.66)-sst(ph,.82,.93);
   const I=mcq.inner,lk=mcq.lk;I.rotation.z=Math.sin(tm*.63)*.02+Math.sin(tm*1.7)*.004;I.rotation.y=Math.sin(tm*.29)*.07;I.position.x=Math.sin(tm*.63)*.018;I.scale.y=1+Math.sin(tm*1.5)*.007;   // weight shifting from foot to foot, and breathing
@@ -4703,7 +4742,7 @@ function updateWrecks(dt){gmShardTick(Math.min(dt,.05));mowTick(Math.min(dt,.05)
   else if(w.t>.3&&Math.random()<dt*9)puff(V.set(w.x,(DRIVE?0:gy)+w.y+.7,w.z),R(-.5,.5),R(1,2.5),R(-.5,.5),.8,3.5,R(1.5,3),.35,0xb8b8b4);
   if(w.defT>0){w.defT-=dt;const a=car.body.geometry.attributes.position,arr=a.array,tg=w.tgt,k=clamp(dt*15,0,1);for(let i=0;i<arr.length;i++)arr[i]+=(tg[i]-arr[i])*k;a.needsUpdate=true;car.body.geometry.computeVertexNormals();}
   car.position.set(w.x,gy+w.y+.45*(1-Math.cos(w.roll)),w.z);if(DRIVE)car.rotation.set(0,w.h,w.roll);else{const c=Math.cos(w.h-yaw(bi));car.rotation.set(-lmPitch(bi)*c,w.h,w.roll+Math.atan(BK[bi])*c,'YXZ');}}}
-function updateFx(dt,rdt){updateParts(dt);baleTick(dt);rwTick(dt);rdTick(dt);lmSignTick(dt);memTick(dt);lmSmokeTick(dt);
+function updateFx(dt,rdt){updateParts(dt);baleTick(dt);rwTick(dt);rdTick(dt);lmSignTick(dt);memTick(dt);lmSmokeTick(dt);lmBurnTick(dt);
   for(const d of debris){if(d.life<=0)continue;d.life-=dt;if(d.life<=0){d.m.visible=false;continue;}d.v.y-=20*dt;d.m.position.addScaledVector(d.v,dt);
     const fl=(d.wheel?.33:.05)+(DRIVE?d.g||0:groundAt(d.m.position.x,d.m.position.z));if(d.m.position.y<fl){d.m.position.y=fl;if(d.v.y<-1){d.v.y*=-.42;d.v.x*=.75;d.v.z*=.75;d.w.multiplyScalar(.7);}else{d.v.y=0;d.v.x*=1-2*dt;d.v.z*=1-2*dt;d.w.multiplyScalar(1-3*dt);}}
     d.m.rotation.x+=d.w.x*dt;d.m.rotation.y+=d.w.y*dt;d.m.rotation.z+=d.w.z*dt;}
@@ -4860,7 +4899,10 @@ function spillTick(rdt){const K=SPILL,pe=ents.find(e=>e.player);if(!pe||!DRIVE||
     if(K.st===3&&Math.random()<rdt*5)puff(V.set(K.V.x,2.5,K.V.z),R(-.5,.5),R(1,3),R(-.5,.5),.8,2.5,R(.8,1.5),.35,0xaab8aa);
     if(ds<-420||ds>900){K.st=0;K.gr.visible=false;K.pm.visible=false;}}
   const tg=K.st===3&&Math.hypot(PL.x-K.pc.x,PL.z-K.pc.z)<K.R?.3:1;K.g+=(tg-K.g)*clamp(rdt*6,0,1);}
-function crashPlayer(sev,atWall){if(PL.crash||PL.safe>0)return;if(hero.M&&hero.M.tough&&!atWall&&sev<16){G.shake=Math.max(G.shake,.6);sfxCrunch(.5);PL.vx*=.85;PL.vz*=.85;PL.safe=Math.max(PL.safe,.6);return;}   /* the tough pickup shrugs off a knock that would wreck another car */if(SAFEZ()){PL.vx*=.8;PL.vz*=.8;G.shake=Math.max(G.shake,.4);return;}   /* no crashing before the Posey Tube: a hit only bounces and slows */ohNo();const pe=ents.find(e=>e.player);if(!DRIVE){PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s,cine:{t:0,sev,atWall,vx:PL.vx,vz:PL.vz}};PL.vx=PL.vz=0;pe.v=0;G.slow=.06;G.slowT=99;endSkid();return;}   PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s};startWreck(pe,PL.vx,PL.vz,sev,atWall);PL.vx=PL.vz=0;pe.v=0;G.slow=.3;G.slowT=2.6;say('ACCIDENT','No. '+LIV().num+' · McQUEEN',3);endSkid();announce('Accident ! La Porsche de McQueen est sortie de la piste !');}
+// owner 2026-12-13: an accident must not slow you down - a split-second jolt (crunch, sparks, a panel flying off), then on at the same speed. Only the scripted falls (over an edge, into water, down the crack, onto the dome) still play out
+function joltPlayer(){const pe=ents.find(e=>e.player),sp=VS.u;PL.jolt={t:.3,u:sp};PL.safe=2;PL.ghost=1.2;PL.vx*=.6;PL.vz*=.6;G.shake=1;ohNo();sfxCrunch(1);sfxBang(1);for(let k=0;k<30;k++)spark(V.set(PL.x+R(-1,1),(PL.cy||0)+R(.2,1.1),PL.z+R(-1,1)),Math.sin(PL.h)*sp*.6+R(-6,6),R(1,8),Math.cos(PL.h)*sp*.6+R(-6,6));for(let k=0;k<6;k++)puff(V.set(PL.x+R(-1,1),(PL.cy||0)+.7,PL.z+R(-1,1)),R(-2,2),R(1,3),R(-2,2),1,4,R(.5,1),.5,0x3a3634);shedPanel(hero,1,Math.sin(PL.h)*sp,Math.cos(PL.h)*sp);say('ACCIDENT','',.9);if(pe)pe.v=sp*.6;}
+function joltTick(dt,pe){if(PL.ghost>0)PL.ghost-=dt;const J=PL.jolt;if(!J)return;J.t-=dt;if(J.t>0)return;PL.jolt=null;PL.h=yaw(PL.idx);PL.vx=Math.sin(PL.h)*J.u;PL.vz=Math.cos(PL.h)*J.u;resetVehicle(VS,hero.M.dyn,J.u);VS.x=PL.x;VS.z=PL.z;VS.h=PL.h;pe.v=J.u;}
+function crashPlayer(sev,atWall,fall){if(PL.crash||PL.safe>0)return;if(!fall&&!DOME.hit){joltPlayer();return;}if(hero.M&&hero.M.tough&&!atWall&&sev<16){G.shake=Math.max(G.shake,.6);sfxCrunch(.5);PL.vx*=.85;PL.vz*=.85;PL.safe=Math.max(PL.safe,.6);return;}   /* the tough pickup shrugs off a knock that would wreck another car */if(SAFEZ()){PL.vx*=.8;PL.vz*=.8;G.shake=Math.max(G.shake,.4);return;}   /* no crashing before the Posey Tube: a hit only bounces and slows */ohNo();const pe=ents.find(e=>e.player);if(!DRIVE){PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s,cine:{t:0,sev,atWall,vx:PL.vx,vz:PL.vz}};PL.vx=PL.vz=0;pe.v=0;G.slow=.06;G.slowT=99;endSkid();return;}   PL.crash={t:0,sd:Math.sign(pe.lat)||1,s:pe.s};startWreck(pe,PL.vx,PL.vz,sev,atWall);PL.vx=PL.vz=0;pe.v=0;G.slow=.3;G.slowT=2.6;say('ACCIDENT','No. '+LIV().num+' · McQUEEN',3);endSkid();announce('Accident ! La Porsche de McQueen est sortie de la piste !');}
 // owner 2026-12-12, Le Mans: when a crash is certain, the driver's own moment first: his eyes, widening; then what is in front of him, in slow motion; a split second of black; then the helicopter shot
 const CINE={on:0,k:null,cv:null,base:null};
 // his eyes, painted: the band of face that shows between the helmet and the balaclava. w: 0 narrowed in concentration, 1 wide with fright
@@ -4920,9 +4962,9 @@ function fallOff(sd,vn,bi){const n=Nn[bi],h=H[bi],vx=PL.vx,vz=PL.vz;crashPlayer(
   w.free=1;w.y=h;w.vy=2;w.x+=n.x*sd*2.4;w.z+=n.z*sd*2.4;w.vx=vx*.8+n.x*sd*out;w.vz=vz*.8+n.z*sd*out;w.wr=sd*R(2.5,4.5);w.fire=R(1.9,2.6);PL.crash.cam=1;camP.set(PL.x+n.x*sd*26+T[bi].x*20,2.4,PL.z+n.z*sd*26+T[bi].z*20);say('OVER THE EDGE','No. '+LIV().num+' - McQUEEN',3);}
 function HRL(bi){return DRIVE&&((bi>Z.tu1&&bi<Z.b0)||(bi>=Z.i80&&bi<Z.berkeley+Math.round(400/SEG)));}   // where the freeway rail holds the car up to 150 mph: I-880, and I-80 towards Berkeley
 function crashAI(e,sev,lv=0){if(e.car.wreck)return;e.spin=0;e.slide=0;e.limp=null;e.hurt=0;const i=wrapI(Math.floor(e.s/SEG));e.out=10;rollWheels(e,e.v);startWreck(e,T[i].x*e.v+Nn[i].x*lv,T[i].z*e.v+Nn[i].z*lv,sev,lv!==0);e.doom=0;e.v=0;
-  if(!PL.crash&&camera.position.distanceTo(e.car.position)<260){G.slow=.4;G.slowT=1.6;say('ACCIDENT','No. '+e.num+' · '+e.name,2.6);announce('Accident pour la voiture numéro '+e.num+' !');}}
+  if(!PL.crash&&camera.position.distanceTo(e.car.position)<260){say('ACCIDENT','No. '+e.num+' · '+e.name,2.6);announce('Accident pour la voiture numéro '+e.num+' !');}}
 // a lightning strike sets the car alight where it is: it coasts to a stop burning, no tumble
-function struck(e){const car=e.car;if(e.player&&SAFEZ())return;boltTo(car.position.x,car.position.z);let w;
+function struck(e){const car=e.car;if(e.player&&SAFEZ())return;boltTo(car.position.x,car.position.z);if(e.player){if(PL.crash)return;PL.safe=0;joltPlayer();for(let k=0;k<24;k++)flame(V.set(PL.x+R(-.8,.8),(PL.cy||0)+R(.4,1.2),PL.z+R(-1.4,1.4)),R(-1,1),R(1,3),R(-1,1),R(.3,.6),R(.8,1.4),R(.2,.5),0xffa53a);say('FOUDRE !','LIGHTNING STRIKE',1.4);return;}let w;
   if(e.player){PL.crash={t:0,sd:Math.sign(e.lat)||1,s:e.s};w=startWreck(e,PL.vx,PL.vz,0,true);PL.vx=PL.vz=0;G.slow=.35;G.slowT=2.2;say('FOUDRE !','LIGHTNING STRIKE · No. '+LIV().num,3);endSkid();announce('La foudre ! La Porsche de McQueen est en feu !');}
   else{const i=wrapI(Math.floor(e.s/SEG));e.out=10;w=startWreck(e,T[i].x*e.v,T[i].z*e.v,0,true);e.v=0;say('FOUDRE !','No. '+e.num+' · '+e.name,2.4);announce('La foudre a frappé la voiture numéro '+e.num+' !');}
   w.fire=.01;w.wy=R(-.5,.5);w.brake=15;}
@@ -5095,7 +5137,7 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
   pe.lat=lat;
   // other cars, including wrecks left on the road
   for(const e of ents){if(e.player)continue;const isW=!!e.car.wreck;if(e.out>0&&!isW)continue;const ex=e.car.position.x-PL.x,ez=e.car.position.z-PL.z,dzf=ex*fx+ez*fz,dxs=ex*fz-ez*fx;
-    if(ex*ex+ez*ez>64)continue;   /* owner 2026-12-05: solid all round: each car is a rounded shape along its OWN heading, so noses, tails, corners and flanks all make contact */
+    if(ex*ex+ez*ez>64||PL.ghost>0)continue;   /* owner 2026-12-05: solid all round: each car is a rounded shape along its OWN heading, so noses, tails, corners and flanks all make contact */
     const A=carExt(pe),B=carExt(e),bh=e.car.rotation.y,gx=Math.sin(bh),gz=Math.cos(bh),C=segClose(PL.x-fx*(A.r-A.hw),PL.z-fz*(A.r-A.hw),PL.x+fx*(A.f-A.hw),PL.z+fz*(A.f-A.hw),e.car.position.x-gx*(B.r-B.hw),e.car.position.z-gz*(B.r-B.hw),e.car.position.x+gx*(B.f-B.hw),e.car.position.z+gz*(B.f-B.hw)),MIN=A.hw+B.hw+.06;
     if(C.d<MIN){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;let nx=C.ax-C.bx,nz=C.az-C.bz,pen=MIN-C.d;if(C.d<.05){nx=-ex;nz=-ez;pen=MIN;}const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
       if(racing&&PL.safe<=0&&(isW?!DRIVE&&v>8:close>30&&v>(DRIVE?78.2:80.47))){if(!isW)crashAI(e,close*.5);crashPlayer(isW?Math.max(v*.5,12):close*.5,false);return;}   // owner 2026-12-05: at Le Mans, run into a crashed car and you crash too; otherwise a hit above 150 mph (67 m/s) is a crash
@@ -5196,7 +5238,7 @@ function sim(dt){const pe=ents.find(e=>e.player);
   if(G.state==='race')heatTick(dt,pe);
   if(G.state==='race'&&G.cam===1&&!PL.crash){PL.cough=(PL.cough??R(3,6))-dt;if(PL.cough<=0){PL.cough=R(6,13);sfxCough();}}   // the smoke gets to him
   if(PL.safe>0)PL.safe-=dt;
-  playerUpdate(dt,pe);wallTick(dt,pe);if(DRIVE){brkTick(dt);wchTick(dt,pe);}for(const e of ents)if(!e.player)aiUpdate(e,dt,pe);fieldBump();updateWrecks(dt);debrisHitAI();placeAll(dt);
+  joltTick(dt,pe);playerUpdate(dt,pe);wallTick(dt,pe);if(DRIVE){brkTick(dt);wchTick(dt,pe);}for(const e of ents)if(!e.player)aiUpdate(e,dt,pe);fieldBump();updateWrecks(dt);debrisHitAI();placeAll(dt);
   if(wx.wet>.5&&!PL.crash&&pe.v>20&&Math.random()<dt*26)puff(V.set(PL.x-Math.sin(PL.h)*2.6,.5,PL.z-Math.cos(PL.h)*2.6),R(-1.5,1.5),R(1,3),R(-1.5,1.5),1.2,5.5,R(.7,1.2),.34,0xd0d6da);
   if(PL.crash&&PL.crash.dive)diveTick(dt,pe);
   else if(PL.crash){const w=hero.wreck,still=!w||(Math.hypot(w.vx,w.vz)<1&&w.y<=0&&!w.wr);tubeFire(dt);const tb=PL.crash.tf>2.3;
@@ -5252,6 +5294,7 @@ function setTime(h,tm){
   hemi.intensity=lerp(.34,1.1,d)*lerp(1,.82,wx.cov);hemi.color.copy(cHemiN).lerp(cHemiD,d);
   if(DRIVE&&G.gold>.01){const k=G.gold*d;u.hz.value.lerp(cGLD[0],k*.75);u.zn.value.lerp(cGLD[1],k*.45);scene.fog.color.lerp(cGLD[2],k*.6);hemi.color.lerp(cGLD[2],k*.35);if(el>.02){sun.color.lerp(cGLD[3],k);sun.intensity*=1+.3*k;}}   // the golden glow over the bay
   const storm=DRIVE?0:G.storm||0;if(storm>.01){u.hz.value.multiplyScalar(1-.45*storm);u.zn.value.multiplyScalar(1-.6*storm);scene.fog.color.multiplyScalar(1-.42*storm);}   // Le Mans, lap 2: the sky darkens before the downpour
+  if(!DRIVE){const k=lmHaze()*(1-wx.cov*.3);if(k>.01){const c=cT.setRGB(.6,.51,.4).multiplyScalar(.12+.88*d);scene.fog.color.lerp(c,k*.85);u.hz.value.lerp(c,k*.8);u.zn.value.lerp(c,k*.3);scene.fog.near=lerp(scene.fog.near,20,k);scene.fog.far=lerp(scene.fog.far,Math.min(scene.fog.far,620),k);sun.color.lerp(cT.setRGB(1,.68,.38),k*.6);sun.intensity*=1-k*.25;}}   // owner 2026-12-13: smoke from the burning fields hazes the air at times
   if(SFQ.k>.01){const k=SFQ.k;scene.fog.color.lerp(cT.setRGB(.2,.16,.115),k*.85);scene.fog.near=lerp(scene.fog.near,25,k);scene.fog.far=lerp(scene.fog.far,620,k);u.hz.value.lerp(cT.setRGB(.42,.3,.17),k*.85);u.zn.value.lerp(cT.setRGB(.035,.03,.03),k*.9);sun.color.lerp(cT.setRGB(1,.72,.4),k*.7);sun.intensity*=1-k*.25;hemi.intensity*=1-k*.3;}
   if(DRIVE)dustSky(u);
   if(LT.flash>.01){hemi.intensity+=LT.flash*1.5;scene.fog.color.lerp(cT.setRGB(.8,.85,1),LT.flash*.3);}u.fl.value=LT.flash;
