@@ -11,7 +11,7 @@ const TR = .4, WX = .745, ZF = 1.45, ZR = -1.78, W = .83;
 // body, roof
 const COL = {green: [0x1b3426, 0xe8e5da], sand: [0xb19c74, 0xe8e5da], white: [0xe6e5de, 0xe6e5de]};
 // a Defender arch: a flattened half-round from the front foot over to the rear foot
-const arch = (zc, hw, h, y0, n = 16) => Array.from({length: n + 1}, (_, i) => { const t = i / n * PI, c = Math.cos(t), s = Math.sin(t); return [zc + hw * Math.sign(c) * Math.abs(c) ** .6, y0 + h * s ** .6]; });
+const arch = (zc, hw, h, y0, n = 16) => Array.from({length: n + 1}, (_, i) => { const t = i / n * PI, c = Math.cos(t), s = Math.sin(t); return [zc + hw * Math.sign(c) * Math.abs(c) ** .82, y0 + h * s ** .72]; });
 
 function wheel(M, K, steel) {
   const g = new THREE.Group();
@@ -58,19 +58,19 @@ export function build(M, {paint = 'green'} = {}) {
   for (const sd of [-1, 1]) {
     const x = v => sd * v, on = (zy, o = .003) => zy.map(([z, y]) => [x(sx(y) + o), y, z]);
     // front wing: flat top, flat face, the arch cut square into it
-    prism([[2.16, .62], [2.16, 1.14], [.94, 1.14], [.94, .62], ...arch(ZF, .46, .36, .62).reverse()], x(.44), x(W), body, {r: .018, bev: .01});
+    prism([[2.16, .62], [2.16, 1.14], [.94, 1.14], [.94, .62], ...arch(ZF, .46, .36, .62).reverse()], x(.44), x(W), body, {r: .09, bev: .045});
     box(.38, .3, .95, M.dark, x(.6), .82, ZF);
     // the cab below the waist, the bed side behind it with its arch
-    prism([[.94, .55], [.94, 1.32], [-.98, 1.32], [-.98, .55]], x(.74), x(W), body, {r: .012, bev: .008});
-    prism([[-.98, .62], [-.98, 1.31], [-2.7, 1.31], [-2.7, .62], ...arch(ZR, .5, .36, .62)], x(.74), x(W), body, {r: .015, bev: .01});
+    prism([[.94, .55], [.94, 1.32], [-.98, 1.32], [-.98, .55]], x(.74), x(W), body, {r: .06, bev: .03});
+    prism([[-.98, .62], [-.98, 1.31], [-2.7, 1.31], [-2.7, .62], ...arch(ZR, .5, .36, .62)], x(.74), x(W), body, {r: .07, bev: .035});
     box(.36, .3, 1.0, M.dark, x(.6), .82, ZR); box(.06, .035, 1.72, body, x(.81), 1.33, -1.84, .012);
     // the black flares round both arches
-    for (const [zc, hw] of [[ZF, .46], [ZR, .5]]) prism([...arch(zc, hw + .1, .44, .6), ...arch(zc, hw, .36, .6).reverse()], x(W - .015), x(W + .065), flare, {r: .01, bev: .012});
+    for (const [zc, hw] of [[ZF, .46], [ZR, .5]]) prism([...arch(zc, hw + .1, .44, .6), ...arch(zc, hw, .36, .6).reverse()], x(W - .015), x(W + .065), flare, {r: .03, bev: .032});
     // above the waist: one panel leaning in, the door glass let into it
     const hole = (z0, z1, zt) => [[z0, 1.42], [zt, 1.85], [z1, 1.85], [z1, 1.42]].map(([z, y]) => [x(sx(y)), y, z]);
     const holes = [hole(.84, .1, .8), hole(-.06, -.74, -.06)];
-    plate([[x(sx(1.32)), 1.32, .945], [x(sx(1.94)), 1.94, .865], [x(sx(1.94)), 1.94, -.98], [x(sx(1.32)), 1.32, -.98]], .03, body, {holes, r: .02, hr: .03, bev: .006});
-    for (const h of holes) { plate(h.map(p => [p[0] - x(.012), p[1], p[2]]), .004, M.glass, {r: .03, bev: 0}); tube(h.map(p => [p[0] + x(.002), p[1], p[2]]), .007, M.dark, {closed: true, bend: .03}); }
+    plate([[x(sx(1.32)), 1.32, .945], [x(sx(1.94)), 1.94, .865], [x(sx(1.94)), 1.94, -.98], [x(sx(1.32)), 1.32, -.98]], .03, body, {holes, r: .06, hr: .07, bev: .012});
+    for (const h of holes) { plate(h.map(p => [p[0] - x(.012), p[1], p[2]]), .004, M.glass, {r: .07, bev: 0}); tube(h.map(p => [p[0] + x(.002), p[1], p[2]]), .007, M.dark, {closed: true, bend: .07}); }
     box(.035, .03, 1.93, body, x(.815), 1.33, -.02, .01);   // the ledge at the waist
     { const b = box(.012, .075, 1.86, roof, x(sx(1.905) + .006), 1.905, -.07, .004); b.rotation.z = sd * .1; }   // the white band between the door glass and the roof
     // shut lines of the four doors, their hinges and handles
@@ -86,7 +86,7 @@ export function build(M, {paint = 'green'} = {}) {
     rivets([[x(W + .002), 1.1, .97], [x(W + .002), .68, .97]], .07, .006, body, [sd, 0, 0]);
     line([[x(W + .003), 1.17, -1.02], [x(W + .003), 1.17, -2.68]], .003, M.dark);   // the swage along the bed side
     // the headlamp in its grey surround on the wing face, the side lamp and indicator outboard of it
-    box(.33, .3, .02, grey, x(.635), .88, 2.165, .03);
+    box(.33, .3, .02, grey, x(.635), .88, 2.165, .09);
     { const g = lamp(.088, x(.6), .88, 2.172, {bezel: M.chrome}); g.scale.z = .6; }
     lamp(.028, x(.75), .95, 2.172, {rings: 0}); lamp(.028, x(.75), .8, 2.172, {lensM: M.amber, rings: 0});
     for (let k = 0; k < 3; k++) box(.05, .008, .01, M.dark, x(.75), .855 + k * .016, 2.178, .002);
@@ -96,7 +96,7 @@ export function build(M, {paint = 'green'} = {}) {
       g.fillStyle = '#f2f1ec'; g.textAlign = 'center'; g.font = `bold ${w * .34}px Arial`; g.fillText('130', w / 2, s + w * .42); g.font = `${w * .2}px Arial`; g.fillText('Tdi', w / 2, h - 10); }, x(W + .004), 1.0, 1.05, {ry: sd * PI / 2, px: 256});
     // the square mirrors on their arms from the front door
     tube([[x(W + .01), 1.42, .86], [x(.93), 1.5, .84], [x(.95), 1.55, .82]], .012, satin, {bend: .04});
-    box(.035, .22, .17, satin, x(.99), 1.6, .82, .015); box(.004, .19, .14, M.chrome, x(.99), 1.6, .8, .002).position.z = .79;
+    box(.045, .22, .17, satin, x(.99), 1.6, .82, .045); box(.004, .19, .14, M.chrome, x(.99), 1.6, .8, .002).position.z = .79;
     // mud flaps behind each wheel
     box(.26, .3, .012, flare, x(.7), .42, ZF - .6, .004); box(.3, .4, .012, flare, x(.7), .4, ZR - .6, .004);
     // the tail: the end of the bed side with its upright lamp cluster
@@ -108,12 +108,12 @@ export function build(M, {paint = 'green'} = {}) {
   box(.88, .5, .06, M.dark, 0, .87, 2.12, .01);
   for (let k = 0; k < 9; k++) box(.84, .022, .03, satin, 0, .67 + k * .05, 2.15, .005);
   box(.9, .04, .04, grey, 0, 1.115, 2.155, .01);
-  prism([[2.18, 1.12], [2.18, 1.165], [2.13, 1.2], [.96, 1.23], [.96, 1.12]], -.45, .45, body, {r: .015, bev: .01});
-  label(.5, .045, (g, w, h) => { g.fillStyle = '#b8bbbb'; g.font = `bold ${h * .86}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; g.fillText('DEFENDER', w / 2, h / 2 + 1); }, 0, 1.15, 2.182);
-  box(1.78, .17, .14, satin, 0, .52, 2.24, .012); box(1.2, .14, .2, M.iron, 0, .44, 2.1, .02);
+  slab([[-.46, 1.11], [.46, 1.11], [.45, 1.18], [.38, 1.225], [.2, 1.245], [-.2, 1.245], [-.38, 1.225], [-.45, 1.18]], .96, 2.16, body, {r: .06, bev: .035});
+  label(.5, .045, (g, w, h) => { g.fillStyle = '#b8bbbb'; g.font = `bold ${h * .86}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '6px'; g.fillText('DEFENDER', w / 2, h / 2 + 1); }, 0, 1.15, 2.2);
+  box(1.78, .17, .14, satin, 0, .52, 2.24, .05); box(1.2, .14, .2, M.iron, 0, .44, 2.1, .02);
   label(.44, .1, plateTex(false, 'L130 VQH'), -.26, .52, 2.312, {px: 520});
   // the A-frame bull bar: two posts flaring out to the bumper, a top rail, and the spot lamps on it
-  for (const s of [-1, 1]) { tube([[s * .62, .48, 2.33], [s * .45, .62, 2.36], [s * .43, 1.14, 2.36]], .045, satin, {bend: .08}); box(.08, .2, .14, satin, s * .45, .52, 2.3, .015);
+  for (const s of [-1, 1]) { tube([[s * .62, .48, 2.33], [s * .45, .62, 2.36], [s * .43, 1.14, 2.36]], .045, satin, {bend: .16}); box(.08, .2, .14, satin, s * .45, .52, 2.3, .015);
     const g = lamp(.1, s * .21, .99, 2.4, {bezel: M.chrome, rings: 2}); cyl(.1, .085, .1, M.black, 0, 0, -.06, 'z', 32, g); tube([[0, -.1, -.03], [0, -.16, -.04]], .015, satin, {par: g});
     for (const a of [0, PI / 2]) { const b = box(.19, .008, .006, M.black, 0, 0, .03, .002, g); b.rotation.z = a + PI / 4; } }
   tube([[-.43, 1.14, 2.36], [.43, 1.14, 2.36]], .045, satin, {cap: false}); box(.88, .05, .05, satin, 0, .84, 2.35, .01);
@@ -122,8 +122,8 @@ export function build(M, {paint = 'green'} = {}) {
   for (const s of [-1, 1]) { box(.34, .07, .02, flare, s * .36, 1.29, 1.02, .008); for (let k = 0; k < 4; k++) box(.3, .006, .01, M.dark, s * .36, 1.27 + k * .013, 1.032, .001); }
   { const zy = y => .985 - (y - 1.35) * .105 / .58, hw = y => .8 - .05 * (y - 1.35) / .58;
     const panes = [-1, 1].map(s => [[s * .035, 1.42], [s * (hw(1.42) - .06), 1.42], [s * (hw(1.86) - .06), 1.86], [s * .035, 1.86]].map(([x, y]) => [x, y, zy(y)]));
-    plate([[-.8, 1.35, zy(1.35)], [.8, 1.35, zy(1.35)], [.75, 1.93, zy(1.93)], [-.75, 1.93, zy(1.93)]], .035, body, {holes: panes, r: .02, hr: .025, bev: .006, inside: [0, 1.5, 0]});
-    for (const p of panes) { plate(p.map(q => [q[0], q[1], q[2] - .015]), .004, M.glass, {r: .025, bev: 0, inside: [0, 1.5, 0]}); tube(p.map(q => [q[0], q[1], q[2] + .004]), .006, M.dark, {closed: true, bend: .025}); }
+    plate([[-.8, 1.35, zy(1.35)], [.8, 1.35, zy(1.35)], [.75, 1.93, zy(1.93)], [-.75, 1.93, zy(1.93)]], .035, body, {holes: panes, r: .07, hr: .06, bev: .012, inside: [0, 1.5, 0]});
+    for (const p of panes) { plate(p.map(q => [q[0], q[1], q[2] - .015]), .004, M.glass, {r: .06, bev: 0, inside: [0, 1.5, 0]}); tube(p.map(q => [q[0], q[1], q[2] + .004]), .006, M.dark, {closed: true, bend: .06}); }
     for (const s of [-1, 1]) { const x0 = s * (s < 0 ? .7 : .12); line([[x0, 1.44, zy(1.44) + .03], [x0 + .5, 1.47, zy(1.47) + .03]], .006, M.black); tube([[x0, 1.36, zy(1.36) + .04], [x0, 1.44, zy(1.44) + .03]], .008, M.black, {cap: false}); } }
   // the snorkel: out of the left wing, up the screen pillar to a ram head above the roof
   { const s = 1; tube([[s * .86, 1.02, 1.02], [s * .87, 1.3, .99], [s * .86, 1.95, .88], [s * .86, 2.13, .86]], .048, satin, {bend: .1});
@@ -132,15 +132,15 @@ export function build(M, {paint = 'green'} = {}) {
     box(.13, .12, .17, satin, s * .86, 2.17, .87, .03); box(.11, .1, .01, M.dark, s * .86, 2.17, .957, .004); }
 
   // ---- the cab roof in white with its gutters, the cab back, the bed's tail and the plate
-  box(1.52, .07, 1.92, roof, 0, 1.97, -.06, .03);
+  slab([[-.775, 1.925], [.775, 1.925], [.76, 1.98], [.69, 2.025], [.45, 2.055], [-.45, 2.055], [-.69, 2.025], [-.76, 1.98]], -.99, .88, roof, {r: .07, bev: .045});   // a crowned roof, rounded into its sides
   for (const s of [-1, 1]) line([[s * .755, 1.935, .87], [s * .755, 1.935, -1.0]], .008, roof);
   box(1.6, 1.4, .04, body, 0, 1.25, -.985, .01);
   box(1.5, .64, .04, body, 0, .95, -2.69, .012); box(1.52, .04, .07, body, 0, 1.29, -2.69, .01);
-  box(1.6, .15, .14, satin, 0, .52, -2.74, .012); cyl(.03, .03, .14, M.iron, 0, .5, -2.84, 'z', 12);
+  box(1.6, .15, .14, satin, 0, .52, -2.74, .045); cyl(.03, .03, .14, M.iron, 0, .5, -2.84, 'z', 12);
   label(.44, .1, plateTex(true, 'L130 VQH'), -.3, .75, -2.716, {ry: PI, px: 520});
 
   // ---- the canopy: brushed aluminium, rounded along the top, seams down its sides and a door in its back
-  slab([[-.79, 1.31], [.79, 1.31], [.79, 1.86], [.69, 1.96], [-.69, 1.96], [-.79, 1.86]], -2.66, -1.03, alu, {r: .03, bev: .012});
+  slab([[-.79, 1.31], [.79, 1.31], [.79, 1.77], [.765, 1.865], [.7, 1.93], [.56, 1.965], [-.56, 1.965], [-.7, 1.93], [-.765, 1.865], [-.79, 1.77]], -2.66, -1.03, alu, {r: .06, bev: .045});
   for (const s of [-1, 1]) { for (const z of [-1.58, -2.12]) line([[s * .792, 1.32, z], [s * .792, 1.85, z]], .004, M.alloy); line([[s * .8, 1.33, -1.04], [s * .8, 1.33, -2.65]], .01, M.black); }
   tube([[-.7, 1.35, -2.665], [.7, 1.35, -2.665], [.7, 1.88, -2.665], [-.7, 1.88, -2.665]], .006, M.dark, {closed: true, bend: .04});
   for (const s of [-1, 1]) box(.08, .03, .02, M.black, s * .5, 1.5, -2.672, .006);
@@ -153,20 +153,20 @@ export function build(M, {paint = 'green'} = {}) {
 
   // ---- the cage over the canopy and the rack over the cab, and what they carry
   const zs = [-1.06, -1.85, -2.66];
-  for (const s of [-1, 1]) { for (const z of zs) tube([[s * .84, 1.31, z], [s * .84, 2.12, z]], .019, satin, {bend: .05, cap: false}); for (const y of [1.66, 2.12]) tube([[s * .84, y, -1.06], [s * .84, y, -2.66]], .019, satin, {cap: false}); }
-  for (const z of zs) tube([[-.84, 2.12, z], [.84, 2.12, z]], .019, satin, {cap: false});
+  for (const s of [-1, 1]) { for (const z of [-1.45, -2.26]) tube([[s * .84, 1.66, z], [s * .84, 1.31, z]], .016, satin, {cap: false}); for (const y of [1.66, 1.93]) tube([[s * .84, y, -1.06], [s * .84, y, -2.66]], .019, satin, {cap: false}); }
+  for (const z of zs) tube([[-.84, 1.31, z], [-.84, 2.12, z], [.84, 2.12, z], [.84, 1.31, z]], .022, satin, {bend: .24, cap: false});   // bent hoops
   for (const s of [-1, 1]) { tube([[s * .72, 2.08, .82], [s * .72, 2.08, -1.06]], .016, satin, {cap: false}); for (const z of [.78, .2, -.4, -.95]) box(.05, .1, .04, satin, s * .74, 2.03, z, .008); }
   for (let k = 0; k < 9; k++) box(1.44, .018, .04, satin, 0, 2.08, .78 - k * .22, .006);
   // the roof-top tent: a long black hard shell on the cage, ribbed lid, clamps along its sides
-  box(1.5, .2, 2.05, shell, 0, 2.24, -1.78, .07);
+  box(1.5, .22, 2.05, shell, 0, 2.24, -1.78, .11);
   for (const x of [-.45, -.15, .15, .45]) box(.08, .015, 1.9, shell, x, 2.345, -1.78, .006);
   for (const s of [-1, 1]) for (const z of [-1.1, -2.46]) box(.03, .08, .05, M.alloy, s * .755, 2.2, z, .006);
   label(.34, .06, (g, w, h) => { g.fillStyle = '#e6e6e2'; g.fillRect(0, 0, w, h); g.fillStyle = '#121212'; g.font = `bold ${h * .7}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ROOF TENT', w / 2, h / 2 + 1); }, .76, 2.24, -1.3, {ry: PI / 2, px: 256});
   // two hard cases on the cab rack, with latches and a label, and the soft bag behind them
-  for (const [w, h, d, x, z] of [[.66, .3, .46, .12, .45], [.5, .27, .4, -.36, -.12]]) { box(w, h, d, case_, x, 2.09 + h / 2, z, .03);
+  for (const [w, h, d, x, z] of [[.66, .3, .46, .12, .45], [.5, .27, .4, -.36, -.12]]) { box(w, h, d, case_, x, 2.09 + h / 2, z, .08);
     for (const s of [-1, 1]) box(.07, .06, .02, M.black, x + s * w * .28, 2.09 + h * .6, z + d / 2 + .006, .008);
     box(.14, .04, .004, phys({color: 0xd8d8d2, roughness: .5}), x, 2.09 + h * .8, z + d / 2 + .003, .002); }
-  box(.95, .2, .36, bag, -.05, 2.19, -.72, .08); for (const s of [-1, 1]) box(.03, .205, .37, M.black, s * .3, 2.19, -.72, .006);
+  box(.95, .2, .36, bag, -.05, 2.19, -.72, .1); for (const s of [-1, 1]) box(.03, .205, .37, M.black, s * .3, 2.19, -.72, .006);
 
   // ---- underneath: chassis rails, axles, diffs
   for (const s of [-1, 1]) box(.1, .16, 4.9, satin, s * .43, .52, -.25, .01);
