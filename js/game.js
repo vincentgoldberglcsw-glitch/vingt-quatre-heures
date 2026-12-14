@@ -4021,7 +4021,7 @@ const mcq=new THREE.Group();
 // eyes, lids and ears, hands with fingers, the white 1971-style suit with blue and red stripes, patches, zip and epaulettes, and the open-face helmet in his left hand.
 // The parts are sorted onto the same rig as before: an inner group that sways and breathes, a head pivot that looks around, hip pivots for the legs,
 // and the right (smoking) arm as an upper arm, elbow, forearm and hand that updateMcq poses every frame.
-{const V=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new THREE.Vector2(x,y),PI=Math.PI,s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
+function makeMan(mcq,o){const V=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new THREE.Vector2(x,y),PI=Math.PI,s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);};
  const crT=(T,x)=>{const n=T.length;if(x<=T[0][0])return T[0][1];if(x>=T[n-1][0])return T[n-1][1];let i=1;while(x>T[i][0])i++;const a=T[Math.max(i-2,0)][1],b=T[i-1][1],c=T[i][1],d=T[Math.min(i+1,n-1)][1],k=(x-T[i-1][0])/(T[i][0]-T[i-1][0]);
    return .5*(2*b+(-a+c)*k+(2*a-5*b+4*c-d)*k*k+(-a+3*b-3*c+d)*k*k*k);};
  const mt=o=>new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,vertexColors:true,roughness:.5,...o});
@@ -4044,13 +4044,15 @@ const mcq=new THREE.Group();
    const mesh=Ms(g,m,p);
    if(o.caps!==false&&!o.closed){for(const t of[0,1]){const r=rF(t);if(r>.004){curve.getPointAt(t,P);sp(p,o.capM||m,r,P.x,P.y,P.z,1,1,1,o.capSeg||14,o.capSeg?o.capSeg*.7|0:10);}}}
    return mesh;}
- const WHITE=0xf1eee6,NAVY=0x1d2f5a,RED=0xb3241c,SKIN=0xd2a080,HAIR=0xb08b50,BOOT=0x27324e;
+ const WHITE=0xf1eee6,NAVY=0x1d2f5a,RED=o.flag?0xf1eee6:0xd2561e,SKIN=o.flag?0xc08a6a:0xc69070,HAIR=o.flag?0x1d1612:0x7d5c3a,BOOT=o.flag?0x1b1715:0xe9e6de,LEG=o.flag?0x45464b:WHITE;
  const patchTex={
+   heuer:canvas(128,96,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#f4f1ea';g.strokeStyle='#14161c';g.lineWidth=7;g.beginPath();g.moveTo(6,6);g.lineTo(122,6);g.lineTo(122,62);g.lineTo(64,92);g.lineTo(6,62);g.closePath();g.fill();g.stroke();g.fillStyle='#14161c';g.textAlign='center';g.textBaseline='middle';g.font='900 32px Arial';g.fillText('HEUER',64,32);g.font='700 12px Arial';g.fillText('CHRONOGRAPHS',64,58);}),
+   gulf:canvas(128,104,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#1d2f5a';g.beginPath();g.ellipse(64,52,63,51,0,0,7);g.fill();g.fillStyle='#e8651c';g.beginPath();g.ellipse(64,52,55,43,0,0,7);g.fill();g.fillStyle='#14234a';g.textAlign='center';g.textBaseline='middle';g.font='italic 900 44px Georgia';g.fillText('Gulf',64,55);}),
    flag:canvas(128,80,(g,w,h)=>{for(let k=0;k<7;k++){g.fillStyle=k%2?'#f4f1ea':'#b3241c';g.fillRect(0,k*h/7,w,h/7+1);}g.fillStyle='#1d2f5a';g.fillRect(0,0,w*.44,h*4/7);g.fillStyle='#f4f1ea';for(let y=0;y<4;y++)for(let x=0;x<5;x++){g.beginPath();g.arc(6+x*10+(y%2)*5,6+y*10,1.8,0,7);g.fill();}g.strokeStyle='#1d2f5a';g.lineWidth=5;g.strokeRect(0,0,w,h);}),
    name:canvas(256,64,(g,w,h)=>{g.fillStyle='#1d2f5a';g.fillRect(0,0,w,h);g.fillStyle='#f4f1ea';g.font='italic 700 40px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('McQueen',w/2,h/2+2);}),
    num:canvas(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#1d2f5a';g.beginPath();g.arc(64,64,63,0,7);g.fill();g.fillStyle='#f4f1ea';g.beginPath();g.arc(64,64,54,0,7);g.fill();g.fillStyle='#16181a';g.font='900 66px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('20',64,68);}),
    oval:canvas(256,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#b3241c';g.beginPath();g.ellipse(128,64,126,62,0,0,7);g.fill();g.fillStyle='#f4f1ea';g.beginPath();g.ellipse(128,64,116,53,0,0,7);g.fill();g.fillStyle='#1d2f5a';g.font='700 25px Arial';g.textAlign='center';g.fillText('VINGT-QUATRE',128,60);g.font='700 23px Arial';g.fillText('HEURES',128,88);})};
- const TOR=[[.74,.07,.05,.06],[.79,.15,.085,.095],[.86,.168,.09,.112],[.94,.162,.088,.1],[1.03,.143,.084,.084],[1.13,.152,.095,.084],[1.22,.168,.11,.09],[1.3,.18,.104,.088],[1.36,.184,.086,.08],[1.405,.152,.066,.066],[1.435,.085,.055,.055],[1.46,.056,.05,.05]];
+ const TOR=[[.74,.11,.066,.078],[.79,.16,.09,.102],[.86,.168,.09,.112],[.94,.162,.088,.1],[1.03,.136,.082,.082],[1.13,.152,.095,.084],[1.22,.168,.11,.09],[1.3,.188,.104,.088],[1.36,.204,.088,.082],[1.4,.188,.072,.07],[1.43,.128,.06,.06],[1.462,.062,.052,.052]];
  const TW=TOR.map(r=>[r[0],r[1]]),TF=TOR.map(r=>[r[0],r[2]]),TB=TOR.map(r=>[r[0],r[3]]);
  const torsoPt=(y,th,P)=>{const w=crT(TW,y),zf=crT(TF,y),zb=crT(TB,y),s=Math.sin(th),c=Math.cos(th),e=2/2.6;return P.set(w*Math.sign(s)*Math.abs(s)**e,y,(c>0?zf:zb)*Math.sign(c)*Math.abs(c)**e);};
  const patch=(g,y,th,w,h,tx,lift=.004)=>{const P=torsoPt(y,th,V(0,0,0)),A=torsoPt(y,th+.01,V(0,0,0)).sub(P),B=torsoPt(y+.01,th,V(0,0,0)).sub(P),n=B.cross(A).normalize();
@@ -4076,44 +4078,44 @@ const mcq=new THREE.Group();
    if(C){C.setHex(SKIN);const lip=fz*Gs(0,-.46,.19,.05),brow=fz*Math.max(Gs(.33,.27,.19,.04),Gs(-.33,.27,.19,.04)),blush=fz*Math.max(Gs(.5,-.15,.2,.18),Gs(-.5,-.15,.2,.18));
      C.lerp(new THREE.Color(0xb06a58),s3(.35,.7,lip));C.lerp(new THREE.Color(0x8a6a3c),s3(.35,.7,brow)*.85);C.lerp(new THREE.Color(0xd08a72),blush*.35);if(y<-.55&&z>-.2)C.multiplyScalar(1-.06*s3(-.55,-.9,y));}
    return Q;}
- const hairMask=(x,y,z)=>{const lim=z>=0?.2+.32*z**1.4+.04*x:.2-.6*(-z)**1.3;let m=s3(lim-.05,lim+.05,y);m=Math.max(m,s3(.82,.92,Math.abs(x))*s3(-.32,-.2,y)*s3(.38,.25,z)*s3(-.2,-.05,z));return m;};
+ const hairMask=(x,y,z)=>{const lim=z>=0?.3+.36*z**1.5+.07*x*x+.04*Math.sin(x*23)*z:.3-.72*(-z)**1.2;let m=s3(lim-.05,lim+.05,y);m=Math.max(m,s3(.82,.92,Math.abs(x))*s3(-.32,-.2,y)*s3(.38,.25,z)*s3(-.2,-.05,z));return m;};
  function headGeo(ws,hs,hair){let g=new THREE.SphereGeometry(1,ws,hs);g.deleteAttribute('normal');g.deleteAttribute('uv');g=mergeVertices(g);
    const p=g.attributes.position,col=new Float32Array(p.count*3),C=new THREE.Color(),Q=V(0,0,0);
    for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);headPt(x,y,z,Q,C);
-     if(hair){const m=hairMask(x,y,z),th=.0075*m+.006*m*s3(.4,1,y)-(1-m)*.004;Q.x+=x*th;Q.y+=y*th;Q.z+=z*th;const nz=.85+.3*(.5+.5*Math.sin(x*61+y*47)*Math.sin(z*53-y*29));C.setHex(HAIR).multiplyScalar(nz);}
+     if(hair){const m=hairMask(x,y,z),sweep=Math.sin(x*26+z*9+y*5)*Math.sin(x*11-z*31),th=(.0045+.0085*s3(.45,.95,y)*(1+.35*x)+.0022*sweep)*m-(1-m)*.004;Q.x+=x*th;Q.y+=y*th;Q.z+=z*th;const nz=.8+.45*(.5+.5*Math.sin(x*83+z*19)*Math.sin(x*29-z*61+y*37));C.setHex(HAIR).multiplyScalar(nz);}
      p.setXYZ(i,Q.x,Q.y,Q.z);col[i*3]=C.r;col[i*3+1]=C.g;col[i*3+2]=C.b;}
    g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();return g;}
- const inner=new THREE.Group(),head=new THREE.Group();head.position.set(0,1.5,0);
- const legs=[-1,1].map(sx=>{const q=new THREE.Group();q.position.set(sx*.1,.9,0);inner.add(q);return q;});   // hip joints, so he can stand with his weight on one leg
- const suit=mt({roughness:.78,sheen:.5,sheenColor:new THREE.Color(0xffffff),sheenRoughness:.6}),skin=mt({color:SKIN,roughness:.55,sheen:.3,sheenColor:new THREE.Color(0xffd9c0)}),
-   headM=mt({roughness:.55,sheen:.3,sheenColor:new THREE.Color(0xffd9c0)}),hairM=mt({roughness:.75}),boot=mt({roughness:.85}),chromeM=mt({color:0xd0d4d8,metalness:1,roughness:.22});
- const stripe=sd=>(t,C,N)=>{const o=N.x*sd;C.setHex(o>.965?NAVY:o>.93?RED:WHITE);};
+ const root=new THREE.Group(),inner=new THREE.Group(),head=new THREE.Group();head.position.set(0,1.5,0);head.scale.setScalar(.92);root.add(inner);inner.position.y=.09;
+ const legs=[-1,1].map(sx=>{const q=new THREE.Group();q.position.set(sx*.1,.99,0);q.scale.y=1.1;root.add(q);return q;});   // hip joints, so he can stand with his weight on one leg
+ const suit=mt({roughness:.78,sheen:.5,sheenColor:new THREE.Color(0xffffff),sheenRoughness:.6}),skin=mt({color:SKIN,emissive:0x1c0e07,roughness:.55,sheen:.3,sheenColor:new THREE.Color(0xffd9c0)}),
+   headM=mt({emissive:0x1c0e07,roughness:.55,sheen:.3,sheenColor:new THREE.Color(0xffd9c0)}),hairM=mt({roughness:.75}),boot=mt({roughness:.85}),chromeM=mt({color:0xd0d4d8,metalness:1,roughness:.22});
+ const stripe=col=>(t,C,N)=>{C.setHex(col).multiplyScalar(.955+.045*Math.sin(t*61+N.x*5)*Math.sin(t*23+N.z*3));};   // cloth folds
  // body: the suit as one lofted surface, belt, buckle, collar, neck
- Ms(grid(60,48,(u,v,P,C)=>{const y=.74+u*.72;torsoPt(y,v*2*PI,P);const s=Math.abs(Math.sin(v*2*PI));C.setHex(y>1.178&&y<1.205?NAVY:y>1.21&&y<1.219?RED:s>.992&&y<1.17?NAVY:WHITE);}),suit,inner);
- Ms(grid(3,48,(u,v,P,C)=>{torsoPt(.998+u*.034,v*2*PI,P);P.x*=1.035;P.z*=1.05;C.setHex(WHITE);}),suit,inner);
+ Ms(grid(60,192,(u,v,P,C)=>{const y=.74+u*.72;torsoPt(y,v*2*PI,P);const fr=Math.cos(v*2*PI)>0,x=P.x;C.setHex(o.flag&&y<1.0?LEG:!o.flag&&fr&&y>1.02&&y<1.42?((x>.044&&x<.068)||(x>.084&&x<.108)?NAVY:x>=.068&&x<.076?RED:WHITE):WHITE);C.multiplyScalar(.955+.045*Math.sin(y*90+Math.sin(v*31)*2)*Math.sin(v*44+y*17));}),suit,inner);
+ Ms(grid(3,48,(u,v,P,C)=>{torsoPt(.998+u*.034,v*2*PI,P);P.x*=1.035;P.z*=1.05;C.setHex(o.flag?0x2a211a:WHITE);}),suit,inner);
  {const b=Ms(RB(.05,.03,.01,.004),chromeM,inner),P=torsoPt(1.015,0,V(0,0,0));b.position.set(0,1.015,P.z*1.05+.006);}
  Ms(new THREE.LatheGeometry([V2(.057,1.425),V2(.062,1.46),V2(.06,1.472),V2(.054,1.47)],32),suit,inner).scale.z=.95;
  tube(inner,[V(0,1.4,0),V(0,1.53,.008)],skin,{r0:.058,r1:.053,rad:20,seg:4,caps:false});
  // legs and boots, each on its hip pivot
- const LEGR=[[0,.088],[.2,.078],[.45,.058],[.5,.056],[.65,.058],[.85,.046],[1,.043]];
+ const LEGR=[[0,.093],[.2,.089],[.45,.071],[.5,.07],[.65,.069],[.85,.058],[1,.055]];
  for(const sd of[-1,1]){const L=legs[sd<0?0:1],tmp=new THREE.Group();
-   tube(tmp,[V(sd*.09,.9,0),V(sd*.097,.68,.012),V(sd*.1,.47,.02),V(sd*.104,.28,0),V(sd*.106,.11,-.01)],suit,{rF:t=>crT(LEGR,t),seg:48,rad:20,caps:false,cF:stripe(sd)});
+   tube(tmp,[V(sd*.09,.9,0),V(sd*.097,.68,.012),V(sd*.1,.47,.02),V(sd*.104,.28,0),V(sd*.106,.11,-.01)],o.flag?mt({roughness:.9}):suit,{rF:t=>crT(LEGR,t)*(1+.045*Math.sin(t*47+sd)*Math.sin(t*19)),seg:64,rad:20,caps:false,cF:stripe(LEG)});
    const bx=sd*.107;tube(tmp,[V(bx,.03,-.012),V(bx,.155,-.01)],boot,{r0:.047,r1:.045,rad:20,seg:3,caps:false,cF:(t,C)=>C.setHex(BOOT)});
    const FW=[[0,.006],[.06,.03],[.15,.04],[.5,.043],[.82,.04],[.96,.022],[1,.004]],FH=[[0,.09],[.25,.095],[.5,.065],[.8,.045],[1,.028]];
    Ms(grid(36,24,(u,v,P,C)=>{const z=-.07+u*.27,w=crT(FW,u),top=crT(FH,u),th=v*2*PI,s=Math.sin(th),c=Math.cos(th),e=.7,yy=top*.5*(1+Math.sign(s)*Math.abs(s)**e);
-     P.set(bx+w*Math.sign(c)*Math.abs(c)**e,yy,z);C.setHex(yy<.013?0x161616:BOOT);if(u>.45&&u<.8&&Math.abs(c)<.25&&s>.8&&Math.sin(u*90)>.3)C.setHex(0xe8e4da);}),boot,tmp);
+     P.set(bx+w*Math.sign(c)*Math.abs(c)**e,yy,z);C.setHex(yy<.013?0x161616:BOOT);if(!o.flag&&u>.45&&u<.8&&Math.abs(c)<.25&&s>.8&&Math.sin(u*90)>.3)C.setHex(0xe8e4da);}),boot,tmp);
    for(const o of[...tmp.children]){o.position.x-=L.position.x;o.position.y-=.9;L.add(o);}}
  // arms: the left one hangs, holding the helmet; the right one (smoking) is posed by updateMcq
- const AR=[[0,.054],[.12,.05],[.3,.045],[.47,.04],[.53,.042],[.7,.04],[.92,.031],[1,.029]];
- {const S=V(.166,1.368,-.005),E=V(.214,1.1,-.035),W=V(.24,.865,.02),sd=1;
-  tube(inner,[S,S.clone().lerp(E,.5).add(V(sd*.006,0,0)),E,E.clone().lerp(W,.5),W],suit,{rF:t=>crT(AR,t),seg:48,rad:18,caps:false,cF:stripe(sd)});sp(inner,suit,.047,S.x,S.y,S.z,1,.95,1,24,16);
-  tube(inner,[W.clone().add(V(0,.012,0)),W.clone().add(V(0,-.008,0))],suit,{r0:.031,r1:.03,rad:18,seg:2,caps:false,cF:(t,C)=>C.setHex(NAVY)});
+ const AR=[[0,.058],[.12,.055],[.3,.05],[.47,.043],[.53,.045],[.7,.042],[.92,.032],[1,.029]];
+ {const S=V(.178,1.368,-.005),E=V(.214,1.1,-.035),W=V(.24,.865,.02),sd=1;
+  tube(inner,[S,S.clone().lerp(E,.5).add(V(sd*.006,0,0)),E,E.clone().lerp(W,.5),W],suit,{rF:t=>crT(AR,t),seg:48,rad:18,caps:false,cF:o.flag?(t,C)=>C.setHex(t<.4?WHITE:SKIN).multiplyScalar(t<.4?1:1.12):stripe(WHITE)});sp(inner,suit,.047,S.x,S.y,S.z,1,.95,1,24,16);
+  if(!o.flag)tube(inner,[W.clone().add(V(0,.012,0)),W.clone().add(V(0,-.008,0))],suit,{r0:.031,r1:.03,rad:18,seg:2,caps:false,cF:(t,C)=>C.setHex(NAVY)});
   sp(inner,skin,.042,W.x-sd*.004,W.y-.058,W.z+.008,.42,1.15,.92,20,14);
   const FL=[.85,1,.95,.75];[-.024,-.008,.008,.024].forEach((dz,k)=>{const b=W.clone().add(V(-sd*.004,-.09,dz+.008)),f=FL[k]*.06;tube(inner,[b,b.clone().add(V(-sd*.006,-f*.55,0)),b.clone().add(V(-sd*.017,-f,.003))],skin,{r0:.0095,r1:.0072,rad:8,seg:10,capSeg:8});});
   tube(inner,[W.clone().add(V(0,-.035,.032)),W.clone().add(V(-sd*.01,-.065,.048)),W.clone().add(V(-sd*.018,-.085,.045))],skin,{r0:.0115,r1:.0085,rad:8,seg:10,capSeg:8});
   const fp=S.clone().lerp(E,.22).add(V(.054,0,0)),f=Ms(new THREE.PlaneGeometry(.05,.032),mt({map:patchTex.flag,roughness:.85}),inner);f.position.copy(fp);f.rotation.y=PI/2;f.rotation.z=-.1;}   // sleeve flag
- sp(inner,suit,.047,-.166,1.368,-.005,1,.95,1,24,16);                                                                                                       // right shoulder
- mcq.up_=Ms(new THREE.CylinderGeometry(.042,.054,1,20),mt({color:WHITE,roughness:.78}),inner);mcq.fore=Ms(new THREE.CylinderGeometry(.03,.041,1,20),mt({color:WHITE,roughness:.78}),inner);
+ if(!o.flag)sp(inner,suit,.047,-.176,1.368,-.005,1,.95,1,24,16);                                                                                                       // right shoulder
+ if(!o.flag){mcq.up_=Ms(new THREE.CylinderGeometry(.047,.056,1,20),mt({color:WHITE,roughness:.78}),inner);mcq.fore=Ms(new THREE.CylinderGeometry(.032,.046,1,20),mt({color:WHITE,roughness:.78}),inner);
  mcq.elb=sp(inner,mt({color:WHITE,roughness:.78}),.042,0,0,0,1,1,1,18,12);
  {const hand=new THREE.Group(),W=V(0,.06,-.01),sd=-1;   // the right hand, built round its centre (the wrist above it), fingers curled round where the cigarette sits
   tube(hand,[W.clone().add(V(0,.012,0)),W.clone().add(V(0,-.008,0))],suit,{r0:.031,r1:.03,rad:16,seg:2,caps:false,cF:(t,C)=>C.setHex(NAVY)});
@@ -4121,7 +4123,7 @@ const mcq=new THREE.Group();
   const FL=[.85,1,.95,.75];[-.024,-.008,.008,.024].forEach((dz,k)=>{const b=W.clone().add(V(-sd*.004,-.09,dz+.008)),f=FL[k]*.05;tube(hand,[b,b.clone().add(V(-sd*.01,-f*.4,.01)),b.clone().add(V(-sd*.02,-f*.6,.03))],skin,{r0:.0095,r1:.0072,rad:8,seg:10,capSeg:8});});
   tube(hand,[W.clone().add(V(0,-.035,.032)),W.clone().add(V(-sd*.01,-.05,.05)),W.clone().add(V(-sd*.02,-.04,.06))],skin,{r0:.0115,r1:.0085,rad:8,seg:10,capSeg:8});
   inner.add(hand);mcq.hand=hand;}
- mcq.cig=Ms(new THREE.CylinderGeometry(.0042,.0042,.07,8).rotateX(PI/2),mt({color:0xf4f0e6,roughness:.7}),inner);cigEnds(mcq.cig,.0042,.07,'z');mcq.tip=Ms(new THREE.SphereGeometry(.0048,10,8),std({color:0x331100,emissive:0xff5a14,emissiveIntensity:3}),inner);
+ mcq.cig=Ms(new THREE.CylinderGeometry(.0042,.0042,.07,8).rotateX(PI/2),mt({color:0xf4f0e6,roughness:.7}),inner);cigEnds(mcq.cig,.0042,.07,'z');mcq.tip=Ms(new THREE.SphereGeometry(.0048,10,8),std({color:0x331100,emissive:0xff5a14,emissiveIntensity:3}),inner);}
  // head: sculpted face and wavy hair, eyes with lids, ears, on the pivot that looks around
  {const hg=new THREE.Group();hg.position.set(0,.06,.014);head.add(hg);Ms(headGeo(80,60,false),headM,hg);Ms(headGeo(80,60,true),hairM,hg);
   const eW=mt({color:0xf3efe8,roughness:.15,clearcoat:1}),eI=mt({color:0x3d74b0,roughness:.2,clearcoat:1}),eP=mt({color:0x0b0b0b,roughness:.1}),lidM=mt({color:0xc99678,roughness:.55});
@@ -4135,12 +4137,22 @@ const mcq=new THREE.Group();
     for(const sd of[-1,1])tube(hg,[on(sd*.12,.25,.001),on(sd*.34,.29,.0025),on(sd*.56,.24,0)],browM,{rF:t=>.0034-.002*t,rad:8,seg:14});
     tube(hg,[on(-.23,-.47,0),on(-.09,-.45,.001),on(0,-.46,.001),on(.09,-.45,.001),on(.23,-.47,0)],lipM,{rF:t=>.0006+.0017*Math.sin(t*PI),rad:8,seg:20});}
  // suit patches, zip, epaulettes
- patch(inner,1.27,.5,.062,.04,patchTex.flag);patch(inner,1.275,-.5,.085,.022,patchTex.name);patch(inner,1.135,-.52,.042,.042,patchTex.num);patch(inner,1.125,.5,.08,.04,patchTex.oval);
+ if(!o.flag){patch(inner,1.33,-.5,.066,.05,patchTex.heuer);patch(inner,1.285,.56,.082,.066,patchTex.gulf,.009);patch(inner,1.245,-.52,.085,.022,patchTex.name);
  {const zp=[];for(let y=1.44;y>=1.0;y-=.02)zp.push(torsoPt(y,0,V(0,0,0)).add(V(0,0,.003)));tube(inner,zp,mt({color:0x3a3d42,metalness:.8,roughness:.35}),{r0:.0035,r1:.0035,rad:6,seg:40});}
  for(const sd of[-1,1]){const ep=Ms(RB(.11,.008,.03,.003),suit,inner);ep.position.set(sd*.13,1.405,0);ep.rotation.z=-sd*.42;sp(inner,chromeM,.005,sd*.085,1.43,0,1,.5,1,8,6);}
- {const hm=helmet();hm.position.set(.315,.71,.03);hm.rotation.set(0,PI/2,-.2);inner.add(hm);}                                                          // the helmet in his left hand
- mcq.legs=legs;inner.add(head);mcq.add(inner);mcq.inner=inner;mcq.head=head;mcq.lk={t:0,y:0,x:0};mcq.sm={t0:0,per:8};   // full size: about 1.68 m
- mcq.rotation.order='YXZ';mcq.visible=false;scene.add(mcq);}
+ {const hm=helmet();hm.position.set(.315,.71,.03);hm.rotation.set(0,PI/2,-.2);inner.add(hm);}}   // the helmet in his left hand
+ // the flag man (owner's photo, 2026-12-13): white Le Mans T-shirt, grey trousers, short dark hair; his right arm is the one that waves
+ if(o.flag){const arm=new THREE.Group();arm.position.set(-.188,1.385,0);inner.add(arm);
+  tube(arm,[V(0,0,0),V(-.004,.13,0),V(-.006,.27,.004)],suit,{r0:.052,r1:.04,rad:18,seg:12,caps:false});sp(arm,suit,.046,0,0,0,1,.95,1,20,14);
+  tube(arm,[V(-.006,.25,.004),V(-.008,.31,.006),V(-.004,.43,.012),V(0,.55,.012)],skin,{rF:t=>crT([[0,.036],[.3,.038],[1,.022]],t),rad:18,seg:24,caps:false});
+  sp(arm,skin,.036,0,.595,.012,.62,1.3,.95,18,12);for(const dz of[-.02,-.004,.012,.028])tube(arm,[V(0,.615,dz),V(.014,.648,dz),V(.03,.63,dz)],skin,{r0:.009,r1:.0075,rad:8,seg:10,capSeg:8});
+  tube(arm,[V(-.004,.575,.03),V(.02,.61,.044),V(.028,.635,.032)],skin,{r0:.011,r1:.0085,rad:8,seg:10,capSeg:8});mcq.arm=arm;
+  const print=canvas(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#27407a';g.textAlign='center';g.textBaseline='middle';g.font='900 40px Georgia';g.fillText('24 HEURES',128,42);g.fillText('LE MANS',128,214);g.strokeStyle='#27407a';g.lineWidth=9;g.beginPath();g.arc(128,128,48,0,7);g.stroke();g.lineWidth=5;g.beginPath();g.moveTo(128,92);g.lineTo(128,128);g.lineTo(156,142);g.stroke();g.beginPath();for(const s of[-1,1])for(let k=0;k<3;k++){g.moveTo(128+s*54,116+k*12);g.lineTo(128+s*(108-k*14),108+k*14);}g.stroke();});
+  patch(inner,1.255,0,.17,.17,print,.006);
+  sp(inner,mt({color:0xd9d6cc,metalness:.7,roughness:.3}),.014,.238,.9,.022,1,1,.6,12,8);}   // his wristwatch
+ mcq.legs=legs;inner.add(head);mcq.add(root);mcq.inner=inner;mcq.head=head;mcq.lk={t:0,y:0,x:0};mcq.sm={t0:0,per:8};   // full size: about 1.68 m
+}
+makeMan(mcq,{});mcq.scale.setScalar(1.09);mcq.rotation.order='YXZ';mcq.visible=false;scene.add(mcq);
 // the starter at the line, who waves the chequered flag on the last lap
 // the flagman's smokes (owner 2026-12-12): when you hit him, his open packet of Gauloises and his lighter go tumbling through the air, the cigarettes spilling out, and the camera zooms in on them
 let CIGS=null;
@@ -4185,23 +4197,10 @@ function smokesTick(dt){const C=CIGS;if(!C||!C.g.visible)return;C.zt+=dt;
 function smokesCam(){const C=CIGS;if(!C||!C.g.visible||C.zt>1.5||G.state!=='race')return;const p=C.pack.o.position,i=wrapI(START_I),k=sst(C.zt,0,.28);
   camera.position.set(p.x+Nn[i].x*2.1-T[i].x*.7,p.y-.15,p.z+Nn[i].z*2.1-T[i].z*.7);camera.fov=lerp(62,34,k);camera.updateProjectionMatrix();camera.lookAt(p.x,p.y+.12,p.z);hero.canopy.visible=true;interior.visible=false;}
 let flagman=null;
-if(!DRIVE){flagman=new THREE.Group();const dk=std({color:0x1c1c1e,roughness:.8});const{A,sk}=bodyBase(flagman,{legs:0x8a8d90,torso:dk,hair:0x2a2018});
-  limb(flagman,dk,V3(.215,1.39,0),V3(.27,1.12,0),.052,.046);limb(flagman,dk,V3(.27,1.12,0),V3(.29,.88,.05),.044,.036);A(new THREE.SphereGeometry(.045,8,6),sk,.29,.85,.05);
-  // owner 2026-12-13: a better-looking starter: black beret, brows, eyes, a thick moustache, white collar, red tie, jacket lapels, buttons and an armband
-  {const hair=std({color:0x241a12,roughness:1}),white=std({color:0xf2efe6,roughness:.8}),red=std({color:0xa8231c,roughness:.7}),felt=std({color:0x17171c,roughness:1}),eye=std({color:0x1a120c,roughness:.25}),lip=std({color:0x9a5648,roughness:.6}),gold=std({color:0xc9a24a,metalness:.8,roughness:.3});
-    const put=(geo,m,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(sx,sy,sz);o.castShadow=true;flagman.add(o);return o;},ball=new THREE.SphereGeometry(1,14,10),box=new THREE.BoxGeometry(1,1,1);
-    put(ball,felt,.012,1.762,-.008,-.14,0,-.16,.128,.045,.13);put(ball,felt,.02,1.805,-.012,0,0,0,.012,.018,.012);
-    for(const s of[-1,1]){put(ball,white,s*.033,1.676,.087,0,0,0,.014,.0085,.008);put(ball,eye,s*.033,1.676,.094,0,0,0,.006,.006,.004);put(box,hair,s*.035,1.696,.094,0,s*.25,-s*.12,.04,.008,.012);
-      put(ball,hair,s*.023,1.622,.098,0,0,-s*.42,.028,.0095,.012);
-      put(box,felt,s*.052,1.35,.118,-.12,s*.3,s*.36,.034,.2,.012);put(box,white,s*.026,1.452,.082,-.5,s*.4,-s*.55,.026,.062,.01);}
-    put(new THREE.CircleGeometry(1,3),white,0,1.405,.128,-.14,0,-Math.PI/2,.075,.05,1);put(box,red,0,1.385,.132,-.14,0,0,.017,.1,.006);put(box,red,0,1.44,.11,-.3,0,0,.03,.026,.016);
-    put(ball,lip,0,1.603,.092,0,0,0,.022,.006,.008);
-    for(const y of[1.2,1.11,1.02])put(ball,gold,.026,y,.11,0,0,0,.01,.01,.006);
-    put(new THREE.CylinderGeometry(.055,.053,.07,14,1,true),red,.243,1.27,0,0,0,.234);}
-  const arm=new THREE.Group();arm.position.set(-.215,1.39,0);flagman.add(arm);const am=new THREE.Mesh(cyl(.038,.05,.6,10),dk);am.position.y=.3;arm.add(am);const hd=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),sk);hd.position.y=.63;arm.add(hd);
+if(!DRIVE){flagman=new THREE.Group();makeMan(flagman,{flag:1});const arm=flagman.arm;
   const pole=new THREE.Mesh(cyl(.013,.013,1.5,6),std({color:0x5a4a3a}));pole.position.y=1.25;arm.add(pole);
   const fg=new THREE.PlaneGeometry(1.35,1,8,6),fl=new THREE.Mesh(fg,std({side:THREE.DoubleSide,roughness:.9,map:canvas(128,96,(g)=>{for(let x=0;x<8;x++)for(let y=0;y<6;y++){g.fillStyle=(x+y)%2?'#f2efe6':'#141414';g.fillRect(x*16,y*16,16,16);}})}));fl.position.set(.69,1.5,0);fl.castShadow=true;arm.add(fl);
-  const cig=litCig();cig.position.set(.035,1.6,.19);cig.rotation.set(Math.PI/2-.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
+  flagman.scale.setScalar(1.07);const cig=litCig();cig.scale.setScalar(.45);cig.position.set(.024,1.588,.151);cig.rotation.set(Math.PI/2+.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
 /* owner 2026-12-04, Le Mans: a bell each lap; the starter can be bumped; and once a race a Landes shepherd on stilts lets a flock of white sheep wander on to the track. Drive straight on (owner 2026-12-12: they never slow the car):
    the first one you run into goes flying, the rest hop out of the way, and the shepherd shouts after you */
 // owner 2026-12-05: the grandstand's roar as you complete a lap: a cheer that swells in half a second and fades away over about two and a half, mixed under the engine (the noise is made once, ahead of time)
@@ -4336,7 +4335,7 @@ const FOLK=[];if(!DRIVE){const capG=new THREE.CapsuleGeometry(1,1,3,8),sph=new T
   const coats=[0xb08a50,0x6b6a3a,0x8a4a2a,0xd8cfb8,0x3a4a5a,0x9a3a2a],trou=[0x2a2a30,0x4a3a2a,0x6a6a60,0x1e2a40];
   for(let k=0;k<9;k++){const i=88+k*7+rnd()*5,sd=k%3===2?1:-1;FOLK.push({g:person(std({color:coats[rnd()*coats.length|0],roughness:.9}),std({color:trou[rnd()*trou.length|0],roughness:.9}),'snap'),snap:1,s0:i*SEG,s:i*SEG,sd,lat:0,walk:1,dir:rnd()<.5?1:-1,st:0,t:rnd()*3,rng:6+rnd()*6,ft:0});}}
 const between=(m,a,b)=>{m.position.copy(a).add(b).multiplyScalar(.5);V.copy(b).sub(a);const L=V.length();m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(YAX,V.divideScalar(L));};
-const mSh=new THREE.Vector3(-.168,1.368,-.005),mH=new THREE.Vector3(),mE=new THREE.Vector3();
+const mSh=new THREE.Vector3(-.178,1.368,-.005),mH=new THREE.Vector3(),mE=new THREE.Vector3();
 function updateMcq(tm,rdt){if(!mcq.visible)return;const sm=mcq.sm;if(tm<sm.t0||tm>sm.t0+sm.per){sm.t0=tm;sm.per=R(6.5,11);}   // a drag on the cigarette now and then, not on a metronome
   const ph=(tm-sm.t0)/sm.per,up=sst(ph,.55,.66)-sst(ph,.82,.93);
   const I=mcq.inner,lk=mcq.lk;I.rotation.z=Math.sin(tm*.63)*.02+Math.sin(tm*1.7)*.004;I.rotation.y=Math.sin(tm*.29)*.07;I.position.x=Math.sin(tm*.63)*.018;I.scale.y=1+Math.sin(tm*1.5)*.007;   // weight shifting from foot to foot, and breathing
