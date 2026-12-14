@@ -4381,8 +4381,11 @@ function updateParts(dt){for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l
   p.s.position.x+=p.vx*dt;p.s.position.y+=p.vy*dt;p.s.position.z+=p.vz*dt;if(p.s.position.y<p.fl+.05&&p.grav>0){p.s.position.y=p.fl+.05;p.vy*=-.4;}
   p.s.scale.set(s,s,1);p.s.material.opacity=p.op*(k<.1?k*10:1-(k-.1)/.9);}}
 // loose bodywork and wheels
-const debris=[];{const dg=new THREE.BoxGeometry(1,1,1),tg=cyl(.33,.33,.34,16).rotateZ(Math.PI/2);
-  for(let i=0;i<170;i++){const m=new THREE.Mesh(i<6?tg:dg,i<6?tyreMat:new THREE.MeshStandardMaterial({roughness:.5}));m.visible=false;m.castShadow=true;scene.add(m);debris.push({m,life:0,v:new THREE.Vector3(),w:new THREE.Vector3(),wheel:i<6});}}
+const debris=[];{const torn=()=>{const n=7+(Math.random()*5|0),bx=R(-22,22),bz=R(-22,22),V_=[[0,R(-3,3),0]],P_=[];   /* owner 2026-12-12: torn, bent bits of bodywork, not little boxes (the heights are large because the pieces are scaled very thin) */
+    for(const[r0,r1]of[[.2,.36],[.3,.72]])for(let k=0;k<n;k++){const a=(k+R(-.35,.35))/n*6.283,r=R(r0,r1),x=Math.cos(a)*r,z=Math.sin(a)*r;V_.push([x,bx*x*x+bz*z*z+R(-3,3),z]);}
+    for(let k=0;k<n;k++){const j=(k+1)%n,a=1+k,b=1+j,c=1+n+k,d=1+n+j;for(const q of[0,b,a,a,b,c,b,d,c])P_.push(...V_[q]);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.computeVertexNormals();return g;};
+  const dGs=[0,1,2,3,4,5,6,7,8,9].map(torn),tg=cyl(.33,.33,.34,16).rotateZ(Math.PI/2);
+  for(let i=0;i<170;i++){const m=new THREE.Mesh(i<6?tg:dGs[i%10],i<6?tyreMat:new THREE.MeshStandardMaterial({roughness:.5,metalness:.25,side:THREE.DoubleSide}));m.visible=false;m.castShadow=true;scene.add(m);debris.push({m,life:0,v:new THREE.Vector3(),w:new THREE.Vector3(),wheel:i<6});}}
 function shed(pos,vx,vz,n,col){for(const d of debris){if(n<=0)break;if(d.life>0||d.wheel)continue;n--;d.life=R(6,10);d.hitE=null;d.m.visible=true;d.g=GY;const gl=DRIVE?GY:groundAt(pos.x,pos.z);d.m.position.set(pos.x+R(-.8,.8),pos.y+R(0,.4)+(gl>.6&&pos.y<gl-.5?gl:0),pos.z+R(-.8,.8));
   d.v.set(vx*R(.3,.95)+R(-7,7),R(2,9),vz*R(.3,.95)+R(-7,7));d.w.set(R(-12,12),R(-12,12),R(-12,12));d.m.scale.set(R(.15,.75),R(.012,.03),R(.15,.6));d.m.material.color.setHex(Math.random()<.7?col:0x18181a);}}
 function shedWheel(pos,vx,vz){const d=debris.find(d=>d.wheel&&d.life<=0);if(!d)return;d.life=10;d.hitE=null;d.m.visible=true;d.g=GY;d.m.position.set(pos.x,.5+(DRIVE?GY:groundAt(pos.x,pos.z)),pos.z);d.v.set(vx*R(.7,1.05)+R(-5,5),R(3,8),vz*R(.7,1.05)+R(-5,5));d.w.set(R(-4,4),R(-3,3),R(-14,14));}
@@ -4393,7 +4396,8 @@ function rwClear(){for(const r of RWH)scene.remove(r.g);RWH.length=0;}
 function rollWheels(e,v,num){if(DRIVE)return;const car=e.car,on=car.corners.filter(c=>c.visible);let n=Math.min(on.length,num||(Math.random()<.45?2:1));
   while(n-->0){const kn=on.splice(Math.random()*on.length|0,1)[0];kn.visible=false;const k=kn.clone();k.visible=true;k.position.set(0,0,0);k.rotation.set(0,0,0);k.traverse(m=>{m.visible=true;if(m.isMesh)m.castShadow=true;});
     const g=new THREE.Group();g.rotation.order='YXZ';g.add(k);scene.add(g);const bb=new THREE.Box3().setFromObject(k),r=Math.max(.25,(bb.max.y-bb.min.y)/2);const wh=k.children[0]&&k.children[0].children[0]||null;
-    const sd=Math.sign(kn.position.x)||1;RWH.push({g,k,wh,r,s:e.s+kn.position.z+R(1,3),lat:e.lat+sd*R(.6,1.2),y:r,v:Math.max(14,v)*R(.55,.85),vl:sd*R(.4,1.8)*(Math.random()<.25?-1:1),vy:0,spin:0,lean:0,t:R(0,6),life:R(16,22),fly:0,flat:0,hitT:0,tw:new THREE.Vector3()});}}
+    const sd=Math.sign(kn.position.x)||1;RWH.push({g,k,wh,r,s:e.s+kn.position.z+R(1,3),lat:e.lat+sd*R(.6,1.2),y:r,v:Math.max(14,v)*R(.55,.85),vl:sd*R(.4,1.8)*(Math.random()<.25?-1:1),vy:0,spin:0,lean:0,t:R(0,6),life:R(16,22),fly:0,flat:0,hitT:0,fire:Math.random()<.45?R(9,15):0,tw:new THREE.Vector3()});
+    const q=RWH[RWH.length-1];if(q.fire){q.v=Math.max(20,v)*R(.75,1.05);q.k.traverse(m=>{if(m.isMesh&&m.material&&!Array.isArray(m.material)&&m.material.color){m.material=m.material.clone();m.material.color.multiplyScalar(.4);if(m.material.emissive){m.material.emissive.setHex(0x1c0600);}}});}}}
 function rwTick(dt){if(!RWH.length)return;const pe=ents.find(e=>e.player);
   for(let n=RWH.length-1;n>=0;n--){const w=RWH[n];w.life-=dt;w.t+=dt;w.hitT-=dt;if(w.life<=0){scene.remove(w.g);RWH.splice(n,1);continue;}
     const off=Math.abs(w.lat)>RW+.5,i=wrapI(Math.floor(wrapS(w.s)/SEG));
@@ -4404,7 +4408,12 @@ function rwTick(dt){if(!RWH.length)return;const pe=ents.find(e=>e.player);
       if(Math.abs(w.lean)>=Math.PI/2-.01){w.flat=1;sfxThump(.2);}
       w.y=w.r*Math.cos(w.lean)+.14*Math.sin(w.lean);w.g.rotation.set(0,yaw(i)+Math.atan2(w.vl,Math.max(w.v,.5)),w.lean,'YXZ');}
     else{w.v=Math.max(0,w.v-9*dt);w.vl*=Math.exp(-6*dt);w.s+=w.v*dt;w.lat+=w.vl*dt;w.y=.14;}
+    if(!w.fly&&Math.abs(w.lat)>RW+.3&&w.lat*w.vl>0){w.vl*=-.6;w.lat=clamp(w.lat,-(RW+.3),RW+.3);}   /* it glances off the rail and carries on down the track */
     at(w.s,w.lat,w.y,w.g.position);
+    if(w.fire>0){w.fire-=dt;const p=w.g.position,k=Math.min(1,w.fire/3),vx=T[i].x*w.v*.55,vz=T[i].z*w.v*.55;
+      if(Math.random()<dt*34*k)flame(V.set(p.x+R(-.2,.2),p.y+R(-.1,.35),p.z+R(-.2,.2)),vx+R(-.6,.6),R(1.5,3.5),vz+R(-.6,.6),R(.8,1.2),R(1.6,2.8),R(.3,.65),Math.random()<.5?0xffa53a:0xff5a1a);
+      if(Math.random()<dt*12*k)puff(V.set(p.x,p.y+.7,p.z),vx*.4+R(-.4,.4),R(1,2.4),vz*.4+R(-.4,.4),.5,R(2.5,4.5),R(1.5,2.8),.55,0x1a1816);
+      if(Math.random()<dt*6*k&&!w.fly)flame(V.set(p.x,p.y-w.y+.12,p.z),R(-.2,.2),R(.3,.9),R(-.2,.2),R(.35,.6),R(.5,.9),R(.8,1.6),0xff7a2a);}
     if(w.hitT>0||G.state!=='race')continue;
     // the player's car: a solid hit
     if(pe&&!PL.crash&&!pe.car.wreck){const dx=w.g.position.x-PL.x,dz=w.g.position.z-PL.z;if(dx*dx+dz*dz<1.7*1.7){const sp=Math.hypot(PL.vx,PL.vz);w.hitT=.6;w.fly=1;w.flat=0;
@@ -4442,10 +4451,10 @@ function breakOff(w,sev,blast){const car=w.car,M=car.M,zR=M.zR,t=w.tgt;if(!t)ret
     case 1:case 5:{const sx=P===1?-1:1;reg((x,y,z)=>x*sx>.5&&z>-.5&&z<1.15&&y>.1,i=>{t[i]*=.6;t[i+1]=Math.max(.06,t[i+1]*.8);});out(sx,.3,1.1,.95,R(4,8));break;}
     case 2:reg((x,y,z)=>z>1.25,i=>{const k=clamp((t[i+2]-1.25)/(ZF-1.25),0,1),a=hs(t[i],t[i+1],t[i+2],2);t[i+1]=Math.max(.035,t[i+1]-k*(.6+.3*a)*Math.max(t[i+1],.2));t[i]*=1+k*.3*a;t[i+2]-=k*(.3+.4*a);});flingPanel(wx(0,1.8),y0,wz(0,1.8),vx*1.3+R(-5,5),R(6,10)*bv,vz*1.3+R(-5,5),1.5,.9,col,9);break;
     case 3:{const can=car.canopy;can.scale.y=.06;can.position.y=CYB*(1-.06);for(let k=0;k<9;k++)flingPanel(wx(R(-.5,.5),R(.2,.9)),y0+.4,wz(R(-.5,.5),R(.2,.9)),vx+R(-6,6),R(3,9),vz+R(-6,6),R(.12,.35),R(.12,.3),0xb9d2dc,16);flingPanel(wx(0,-.3),y0+.5,wz(0,-.3),vx+R(-4,4),R(7,12)*bv,vz+R(-4,4),1.2,1.1,col,8);break;}
-    case 4:case 7:{const on=car.corners.filter(q=>q.visible);if(on.length>2&&(P===4||Math.random()<.6)){on[Math.random()*on.length|0].visible=false;shedWheel(V.set(w.x,0,w.z),w.vx+R(-4,4)*bv,w.vz+R(-4,4)*bv);}break;}
+    case 4:case 7:{const on=car.corners.filter(q=>q.visible);if(on.length>2&&(P===4||Math.random()<.6)){if(!DRIVE)rollWheels(w.e,Math.hypot(w.vx,w.vz),1);else{on[Math.random()*on.length|0].visible=false;shedWheel(V.set(w.x,0,w.z),w.vx+R(-4,4)*bv,w.vz+R(-4,4)*bv);}}break;}
     case 6:reg((x,y,z)=>z<zR+1.3,i=>{const k=clamp((zR+1.3-t[i+2])/1.3,0,1),a=hs(t[i],t[i+1],t[i+2],3);t[i+1]=Math.max(.035,t[i+1]-k*(.6+.3*a)*Math.max(t[i+1],.2));t[i]*=1+k*.35*a;t[i+2]+=k*(.2+.3*a);});flingPanel(wx(0,zR+.4),y0,wz(0,zR+.4),vx*.8+R(-5,5),R(5,9)*bv,vz*.8+R(-5,5),1.6,1,col,9);break;
     case 8:for(let k=0;k<10;k++)flingPanel(wx(R(-.4,.4),zR+R(.5,1.3)),y0+.2,wz(R(-.4,.4),zR+R(.5,1.3)),vx+R(-7,7),R(4,13)*bv,vz+R(-7,7),R(.18,.55),R(.15,.45),k%3?0x2a2826:0x8a8e92,14);break;   // the engine comes to bits
-    case 9:{const on=car.corners.filter(q=>q.visible);if(on.length>1){on[Math.random()*on.length|0].visible=false;shedWheel(V.set(w.x,0,w.z),w.vx+R(-6,6)*bv,w.vz+R(-6,6)*bv);}break;}
+    case 9:{const on=car.corners.filter(q=>q.visible);if(on.length>1){if(!DRIVE)rollWheels(w.e,Math.hypot(w.vx,w.vz),1);else{on[Math.random()*on.length|0].visible=false;shedWheel(V.set(w.x,0,w.z),w.vx+R(-6,6)*bv,w.vz+R(-6,6)*bv);}}break;}
     case 10:for(const sx of[-1,1]){reg((x,y,z)=>x*sx>.4&&y<.5,i=>{t[i]*=.72;t[i+1]=Math.max(.035,t[i+1]*.7);});out(sx,0,2,.3,R(3,7));out(sx,.9,.8,.6,R(5,10));out(sx,-.9,.9,.7,R(5,10));}break;   // both flanks ripped away
     case 11:case 12:case 13:reg((x,y,z)=>hs(x,y,z,P)<.45,i=>{t[i+1]=Math.max(.035,t[i+1]*(.6+.3*hs(t[i],t[i+1],t[i+2],P+1)));t[i]+=(hs(t[i],t[i+1],t[i+2],P+2)-.5)*.16;t[i+2]+=(hs(t[i],t[i+1],t[i+2],P+3)-.5)*.2;});break;}
   for(let k=0;k<6;k++){const lx=R(-.9,.9),lz=R(zR,ZF);flingPanel(wx(lx,lz),y0+R(-.2,.4),wz(lx,lz),vx+R(-9,9),R(2,11)*bv,vz+R(-9,9),R(.1,.5),R(.08,.4),k<4?col:0x24211f,16);}   /* owner 2026-12-12: the car breaks up much more: a spray of small fragments at every blow */
@@ -4458,12 +4467,12 @@ function gmBreak(w,n,keep){const car=w.car;if(!car.gm)return;const root=car.gm.r
     root.traverse(m=>{if(!m.isMesh||Array.isArray(m.material))return;if(m.isInstancedMesh){if(m.visible){m.visible=false;hid.push(m);}return;}
       const orig=m.geometry,g=orig.index?orig.toNonIndexed():orig.clone();m.geometry=g;const it={m,orig,g,rel:inv.clone().multiply(m.matrixWorld)},P_=g.attributes.position;list.push(it);
       for(let t=0;t+2<P_.count;t+=3){c.set(0,0,0);for(let k=0;k<3;k++)c.add(a.fromBufferAttribute(P_,t+k).applyMatrix4(it.rel));c.divideScalar(3);
-        if(Math.abs(c.x)<.55&&c.y<.42&&Math.abs(c.z)<1)continue;const key=Math.floor(c.x/.6)+','+Math.floor(c.y/.45)+','+Math.floor(c.z/.62);let q=cells.get(key);if(!q)cells.set(key,q={c:new THREE.Vector3(),n:0,tris:[]});q.c.add(c);q.n++;q.tris.push([it,t]);}});
+        if(Math.abs(c.x)<.55&&c.y<.42&&Math.abs(c.z)<1)continue;const key=Math.floor((c.x+.2*Math.sin(7.3*c.z+5.1*c.y)+.09*Math.sin(19*c.y+13*c.z))/.6)+','+Math.floor((c.y+.13*Math.sin(8*c.x+9*c.z))/.45)+','+Math.floor((c.z+.22*Math.sin(6.1*c.x+4.3*c.y)+.09*Math.sin(17*c.x+11*c.y))/.62);let q=cells.get(key);if(!q)cells.set(key,q={c:new THREE.Vector3(),n:0,tris:[]});q.c.add(c);q.n++;q.tris.push([it,t]);}});
     const order=[...cells.values()];for(const q of order){q.c.divideScalar(q.n);q.r=Math.abs(q.c.x)*.8+Math.abs(q.c.z)*.5+q.c.y+Math.random()*1.4;}order.sort((p,q)=>q.r-p.r);car.brk={list,hid,order,k:0};}
   const B_=car.brk,wq=root.getWorldQuaternion(new THREE.Quaternion()),v=new THREE.Vector3(),gy=car.position.y;
   for(let j=0;j<n&&B_.order.length;j++){const q=B_.order.shift(),g=new THREE.Group(),by=new Map();for(const[it,t]of q.tris){let l=by.get(it);if(!l)by.set(it,l=[]);l.push(t);}
     for(const[it,l]of by){const geo=new THREE.BufferGeometry();for(const nm in it.g.attributes){const src=it.g.attributes[nm],sz=src.itemSize,arr=new Float32Array(l.length*3*sz);let o=0;for(const t of l)for(let k=0;k<3;k++)for(let e=0;e<sz;e++)arr[o++]=src.getComponent(t+k,e);geo.setAttribute(nm,new THREE.BufferAttribute(arr,sz));}
-      geo.applyMatrix4(it.rel);geo.translate(-q.c.x,-q.c.y,-q.c.z);const mm=it.m.material,piece=new THREE.Mesh(geo,mm);piece.castShadow=true;g.add(piece);
+      geo.applyMatrix4(it.rel);geo.translate(-q.c.x,-q.c.y,-q.c.z);{const Q_=geo.attributes.position,cu=Math.sin(q.c.x*31+q.c.z*17)*.7;for(let i=0;i<Q_.count;i++){const x=Q_.getX(i),y=Q_.getY(i),z=Q_.getZ(i);Q_.setXYZ(i,x+.06*Math.sin(y*17+z*11),y+.07*Math.sin(x*13+z*19)+cu*(x*x+z*z),z+.06*Math.sin(x*15+y*9));}}const mm=it.m.material,piece=new THREE.Mesh(geo,mm);piece.castShadow=true;g.add(piece);
       const P_=it.g.attributes.position;for(const t of l){v.fromBufferAttribute(P_,t);P_.setXYZ(t+1,v.x,v.y,v.z);P_.setXYZ(t+2,v.x,v.y,v.z);}P_.needsUpdate=true;}
     g.position.copy(root.localToWorld(q.c.clone()));g.quaternion.copy(wq);scene.add(g);v.set(q.c.x,0,q.c.z).normalize().applyQuaternion(wq);
     SHARDS.push({g,gy,t:R(11,15),v:new THREE.Vector3(w.vx*R(.35,.85)+v.x*R(3,10),R(2,9),w.vz*R(.35,.85)+v.z*R(3,10)),w:new THREE.Vector3(R(-7,7),R(-6,6),R(-7,7))});}
@@ -4477,7 +4486,7 @@ function shedPanel(car,n,vx,vz){const p=car.position,col=new THREE.Color(car.o.b
 function spinOut(e,k,side){e.spin=R(1.6,3)*k;e.spinR=(Math.random()<.5?-1:1)*R(4,7);e.slide=side*R(3,9)*k;e.decel=R(6,13);e.v*=R(.78,.92);e.rollT=tmNow()+2.5;sfxScrape(clamp(40/(camera.position.distanceTo(e.car.position)+10),.2,1));}
 // what a bump from you does to a rival is down to chance, weighted by how hard it was: often next to nothing, sometimes a shove, a spin, or a wheel torn off
 function lmBumpFx(e,im,dir){if(e.car.wreck||e.limp||e.doom||e.spin>0||e.rollT>tmNow())return;e.rollT=tmNow()+1.6;
-  const hard=clamp(im/25,0,1),r=Math.random(),pw=.04+.15*hard,ps=.12+.28*hard;
+  const hard=clamp(im/25,0,1),r=Math.random(),pw=.07+.18*hard,ps=.12+.28*hard;
   if(r<pw){rollWheels(e,e.v,1);e.limp={t:R(.6,1.3),d:dir};e.hurt=1;e.rollT=tmNow()+9;shedPanel(e.car,1,Math.sin(e.car.rotation.y)*e.v,Math.cos(e.car.rotation.y)*e.v);sfxCrunch(.8);}
   else if(r<pw+ps){spinOut(e,.7+.6*hard,dir);if(Math.random()<.4+.5*hard)shedPanel(e.car,hard>.5?2:1,Math.sin(e.car.rotation.y)*e.v,Math.cos(e.car.rotation.y)*e.v);}
   else if(r<pw+ps+.3){e.lat=clamp(e.lat+dir*R(.5,1.8),-(RW-.8),RW-.8);e.v*=R(.86,.97);if(Math.random()<.2+.5*hard)shedPanel(e.car,1,Math.sin(e.car.rotation.y)*e.v,Math.cos(e.car.rotation.y)*e.v);}}
