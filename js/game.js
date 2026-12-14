@@ -2149,10 +2149,36 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     const B=(sx,sy,sz,mm,x,y,z,ry=0,par=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mm);o.position.set(x,y,z);o.rotation.y=ry;par.add(o);return o;},i=Z.tu0-m(330),g=new THREE.Group(),asp=std({color:0x3a3b3e,roughness:.95}),wal=std({color:0xe8e4d6,roughness:.85}),stl=std({color:0x9aa0a4,metalness:.6,roughness:.4}),glw=std({color:0x1f2a30,roughness:.1,metalness:.4}),
       lit=(w,h,fn)=>new THREE.MeshBasicMaterial({map:canvas(w,h,fn),side:THREE.DoubleSide});
     off(i,-(RW+XW[i]+20),0,V);g.position.set(V.x,H[i]-.05,V.z);g.rotation.y=yaw(i)+Math.PI/2;   // local +z faces the road
-    B(40,.06,30,asp,0,.03,0,0,g);B(18,4.2,9,wal,0,2.1,-9,0,g);B(18.4,.9,9.4,std({color:0xc8241c,roughness:.7}),0,3.9,-9,0,g);B(18.4,.4,9.4,std({color:0xf2c230,roughness:.7}),0,3.35,-9,0,g);B(11,2.4,.1,glw,0,1.6,-4.45,0,g);
-    const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.5),lit(512,96,(c,w,h)=>{c.fillStyle='#c8241c';c.fillRect(0,0,w,h);c.fillStyle='#f2c230';c.font='900 64px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('QUIK MART · 24 HRS',w/2,h/2+3,w-20);}));sg.position.set(0,5.4,-4.4);g.add(sg);
-    B(18,.4,9,wal,5,5.2,4,0,g);for(const x of[-2,12])for(const z of[1,7])B(.4,5,.4,stl,x,2.5,z,0,g);/* the two pumps are built by gasBuild, so they can be blown up */
-    const pm=new THREE.Mesh(new THREE.PlaneGeometry(2.4,3.6),lit(128,192,(c,w,h)=>{c.fillStyle='#1c1c1e';c.fillRect(0,0,w,h);c.fillStyle='#f2c230';c.font='900 26px Arial Black,Arial';c.textAlign='center';c.fillText('QUIK',w/2,34);c.fillStyle='#fff';c.font='900 34px Arial';for(let k=0;k<3;k++)c.fillText(['3.89','4.19','4.49'][k],w/2,84+k*40);}));pm.position.set(-14,8.5,10);g.add(pm);B(.3,7,.3,stl,-14,3.5,10,0,g);g.updateMatrixWorld(true);GAS.i=i;GAS.g=g;for(const[x,z,r]of[[-2,1,.6],[-2,7,.6],[12,1,.6],[12,7,.6],[-14,10,.6]]){const p=g.localToWorld(new THREE.Vector3(x,0,z));OBST.push({x:p.x,z:p.z,r});}   /* pumps, canopy posts and the price sign are solid */
+    /* owner 2026-12-14: Uncle Vince's Gas Station, after the owner's photo of an old white streamline station: glass office on the left, gridded garage doors on the right, a rounded canopy on two green posts, red pumps, a striped roof drum and winged round signs */
+    const red=std({color:0xb8121e,roughness:.5}),white=std({color:0xf4f2ea,roughness:.55}),green=std({color:0x14533c,roughness:.5});
+    const C=(r,h,mm,x,y,z)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,36),mm);o.position.set(x,y,z);g.add(o);return o;};
+    const face=(w,h,tex,x,y,z,ry=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,color:0xdedede}));o.position.set(x,y,z);o.rotation.y=ry;g.add(o);return o;};
+    const wings=(c,x,y,s,col)=>{c.fillStyle=col;for(const d of[-1,1])for(let k=0;k<4;k++){c.beginPath();c.moveTo(x+d*s*.06,y+s*(k*.07-.08));c.quadraticCurveTo(x+d*s*.45,y-s*(.42-k*.1),x+d*s*(1-k*.13),y-s*(.3-k*.11));c.quadraticCurveTo(x+d*s*.5,y+s*(k*.09-.04),x+d*s*.06,y+s*(k*.07+.04));c.fill();}c.beginPath();c.ellipse(x,y+s*.04,s*.09,s*.24,0,0,7);c.fill();c.beginPath();c.arc(x,y-s*.24,s*.08,0,7);c.fill();};
+    const round=canvas(512,512,(c,w,h)=>{c.fillStyle='#b8121e';c.fillRect(0,0,w,h);c.strokeStyle='#f4f2ea';c.lineWidth=14;c.beginPath();c.arc(256,256,236,0,7);c.stroke();c.fillStyle='#f4f2ea';c.textAlign='center';c.textBaseline='middle';c.font='italic 900 66px Georgia,serif';c.fillText("UNCLE VINCE'S",256,118,350);c.font='900 58px "Arial Black",Arial';c.fillText('GAS STATION',256,400,340);wings(c,256,262,185,'#f4f2ea');});
+    const disc=(r,x,y,z,ry)=>{const m_=new THREE.MeshBasicMaterial({map:round,color:0xdedede}),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.4,40),[red,m_,m_]);o.rotation.order='YXZ';o.rotation.set(Math.PI/2,ry,0);o.position.set(x,y,z);
+      for(const k of[1,2]){const q=new THREE.Mesh(new THREE.CircleGeometry(r*.98,40),m_);q.position.set(x+Math.sin(ry)*(k===1?.22:-.22),y,z+Math.cos(ry)*(k===1?.22:-.22));q.rotation.y=ry+(k===1?0:Math.PI);g.add(q);}o.material=red;g.add(o);return o;};
+    const band=canvas(1536,160,(c,w,h)=>{c.fillStyle='#b8121e';c.fillRect(0,0,w,h);c.strokeStyle='#f4f2ea';c.lineWidth=8;c.strokeRect(10,10,w-20,h-20);c.fillStyle='#f4f2ea';c.textAlign='center';c.textBaseline='middle';c.font='italic 900 92px "Arial Black",Arial';c.fillText("UNCLE VINCE'S",370,h/2+4,620);c.fillText('GAS STATION',1166,h/2+4,620);wings(c,768,h/2+8,100,'#f4f2ea');});
+    B(40,.06,30,asp,0,.03,0,0,g);
+    /* the building */
+    B(12,4.6,8,white,-5,2.3,-9,0,g);B(13,5,7.4,white,7.5,2.5,-8.9,0,g);B(13.3,.3,7.7,white,7.5,5.1,-8.9,0,g);
+    for(const[w,x,z]of[[12.1,-5,-4.96],[13.1,7.5,-5.16]]){B(w,.35,.1,green,x,.3,z,0,g);B(w,.16,.12,red,x,.08,z,0,g);}
+    B(9,2.7,.1,glw,-5.6,2.05,-4.96,0,g);for(let k=0;k<=4;k++)B(.1,2.8,.14,stl,-10.1+k*2.25,2.05,-4.92,0,g);B(9.1,.1,.14,stl,-5.6,2.9,-4.92,0,g);   // the office windows
+    B(.1,2.7,5,glw,-11.04,2.05,-7.6,0,g);for(let k=0;k<=2;k++)B(.14,2.8,.1,stl,-11.07,2.05,-10.1+k*2.5,0,g);
+    B(1.3,2.8,.12,std({color:0x3a1c14,roughness:.6}),0,1.45,-4.94,0,g);
+    for(const x of[4.3,10.7]){B(5.6,3.1,.1,glw,x,2.15,-5.17,0,g);for(let k=0;k<=5;k++)B(.1,3.2,.14,white,x-2.8+k*1.12,2.15,-5.13,0,g);for(let k=0;k<=3;k++)B(5.7,.1,.14,white,x,.6+k*1.03,-5.13,0,g);}   // the gridded garage doors
+    face(6.2,.82,canvas(768,100,(c,w,h)=>{c.fillStyle='#f4f2ea';c.fillRect(0,0,w,h);c.fillStyle='#8a1520';c.textAlign='center';c.textBaseline='middle';c.font='900 70px Georgia,serif';c.fillText("UNCLE VINCE'S GARAGE",w/2,h/2+3,w-20);}),10.7,4.45,-5.18);
+    /* the canopy: rounded corners, running out from the office over the pumps */
+    const slab=(x0,x1,z0,z1,r,h,y,mm)=>{const s=new THREE.Shape();s.moveTo(x0,-z0);s.lineTo(x1,-z0);s.lineTo(x1,-(z1-r));s.quadraticCurveTo(x1,-z1,x1-r,-z1);s.lineTo(x0+r,-z1);s.quadraticCurveTo(x0,-z1,x0,-(z1-r));s.closePath();const o=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:14}),mm);o.rotation.x=-Math.PI/2;o.position.y=y;g.add(o);return o;};
+    slab(-7,7.5,-5.2,6.4,2.6,1.3,4.9,white);slab(-7.15,7.65,-5.2,6.55,2.7,.16,6.2,white);slab(-7.05,7.55,-5.2,6.45,2.65,.1,4.86,red);
+    face(10.4,1,band,.25,5.55,6.6);face(7.6,.8,band,7.72,5.55,-.6,Math.PI/2);face(7.6,.8,band,-7.22,5.55,-.6,-Math.PI/2);
+    for(const x of[.5,3.5])C(.2,4.9,green,x,2.45,4);
+    /* the striped drum on the roof and the signs */
+    C(3,.9,white,-6.5,5.05,-8);C(3.05,.22,green,-6.5,5.4,-8);C(2.5,.9,white,-6.5,5.95,-8);C(2.55,.18,red,-6.5,6.45,-8);
+    C(.1,2.4,stl,-6.5,7.6,-8);disc(1.15,-6.5,9.6,-8,.6);
+    C(.28,1.1,white,3.5,6.9,2);disc(2.4,3.5,9.8,2,.6);
+    B(.35,6,.35,white,15,3,10,0,g);disc(2.1,15,8,10,.95);
+    face(2.6,2.2,canvas(256,216,(c,w,h)=>{c.fillStyle='#f4f2ea';c.fillRect(0,0,w,h);c.fillStyle='#b8121e';c.fillRect(0,0,w,52);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='900 34px "Arial Black",Arial';c.fillText('GASOLINE',w/2,28,w-16);c.fillStyle='#141414';c.font='900 40px Arial';['3.89','4.19','4.49'].forEach((t,k)=>c.fillText(t,w/2,86+k*48));}),15.02,4.3,10.22,.3);
+    g.updateMatrixWorld(true);GAS.i=i;GAS.g=g;for(const[x,z,r]of[[.5,4,.4],[3.5,4,.4],[15,10,.6]]){const p=g.localToWorld(new THREE.Vector3(x,0,z));OBST.push({x:p.x,z:p.z,r});}   /* pumps (built by gasBuild, so they can be blown up), canopy posts and the tall sign are solid */
     for(const[d,a,b_,bg,fg]of[[560,'DANGER','NO OPEN FLAME','#b8140e','#fff6e0'],[500,'NO SMOKING','NO MATCHES  \u00b7  NO LIGHTERS','#f2c230','#141414'],[440,'PETROL VAPOUR','ONE SPARK AND WE ALL GO','#141414','#f2c230'],[385,'STOP!','PUT OUT THAT CIGARETTE','#b8140e','#ffffff']]){
       const j=Z.tu0-m(d),sg_=new THREE.Group(),tx=canvas(1024,512,(c,w,h)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.strokeStyle=fg;c.lineWidth=18;c.strokeRect(20,20,w-40,h-40);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font='900 150px "Arial Black",Arial';c.fillText(a,w/2,185,w-90);c.font='900 72px "Arial Black",Arial';c.fillText(b_,w/2,370,w-100);
         c.beginPath();c.moveTo(70,455);c.quadraticCurveTo(48,420,82,392);c.quadraticCurveTo(84,416,96,420);c.quadraticCurveTo(120,440,96,462);c.fill();});
@@ -5942,12 +5968,12 @@ function debSay(txt,spoken){gpaSay(txt);if(spoken)try{if(window.speechSynthesis&
 function gasBuild(){const g=new THREE.Group();g.position.copy(GAS.g.position);g.rotation.copy(GAS.g.rotation);scene.add(g);GAS.g=g;   /* a fresh group: the station itself is baked into the scenery, so nothing added to it would show */
   const red=std({color:0xc8241c,roughness:.45}),wht=std({color:0xf0ece0,roughness:.6}),blk=std({color:0x141414,roughness:.7});g.updateMatrixWorld(true);
   const box=(par,sx,sy,sz,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);q.position.set(x,y,z);q.castShadow=true;par.add(q);return q;};
-  GAS.isl=box(g,9,.18,1.6,std({color:0xb9b4a6,roughness:.9}),5,.12,4);
-  GAS.p=[2,8].map(x=>{const q=new THREE.Group();q.position.set(x,.2,4);box(q,.8,1.6,.55,red,0,.8,0);box(q,.9,.3,.65,wht,0,1.75,0);
+  GAS.isl=box(g,9,.18,1.6,std({color:0xb9b4a6,roughness:.9}),2,.12,4);
+  GAS.p=[-1,2,5].map(x=>{const q=new THREE.Group();q.position.set(x,.2,4);box(q,.8,1.6,.55,red,0,.8,0);box(q,.9,.3,.65,wht,0,1.75,0);
     for(const z of[-.29,.29]){box(q,.56,.4,.03,wht,0,1.2,z);box(q,.4,.14,.04,blk,0,1.28,z*1.02);box(q,.09,.3,.12,blk,.28,.8,z);}
     const h=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,6,16,Math.PI*1.3),blk);h.position.set(.44,.8,0);h.rotation.set(0,Math.PI/2,-.6);q.add(h);g.add(q);
-    const lamp=canvas(256,160,(c,w,h_)=>{c.fillStyle='#ffd21e';c.fillRect(0,0,w,h_);c.strokeStyle='#c8241c';c.lineWidth=18;c.strokeRect(9,9,w-18,h_-18);c.fillStyle='#c8241c';c.textAlign='center';c.textBaseline='middle';c.font='900 100px Impact,Arial Black,Arial';c.fillText('GAS',w/2,h_/2+4);});
-    box(q,.12,.55,.12,blk,0,2.15,0);const top=new THREE.Mesh(new THREE.BoxGeometry(1.1,.7,.24),new THREE.MeshBasicMaterial({map:lamp}));top.position.set(0,2.6,0);q.add(top);q.scale.setScalar(1.6);
+    const lamp=canvas(256,256,(c,w,h_)=>{c.fillStyle='#b8121e';c.fillRect(0,0,w,h_);c.strokeStyle='#f4f2ea';c.lineWidth=12;c.beginPath();c.arc(128,128,112,0,7);c.stroke();c.fillStyle='#f4f2ea';c.textAlign='center';c.textBaseline='middle';c.font='italic 900 48px Georgia,serif';c.fillText("VINCE'S",128,92,190);c.fillText('GAS',128,164,150);});
+    box(q,.12,.55,.12,blk,0,2.15,0);const lm=new THREE.MeshBasicMaterial({map:lamp,color:0xdedede}),top=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.22,32).rotateX(Math.PI/2),[red,lm,lm]);top.position.set(0,2.62,0);for(const z of[-.112,.112]){const d=new THREE.Mesh(new THREE.CircleGeometry(.45,32),lm);d.position.set(0,2.62,z);d.rotation.y=z<0?Math.PI:0;q.add(d);}top.material=red;q.add(top);q.scale.setScalar(1.6);
     const w=g.localToWorld(new THREE.Vector3(x,0,4)),o={x:w.x,z:w.z,r:1.1,x0:w.x};OBST.push(o);GAS.o.push(o);return q;});
   GAS.at=g.localToWorld(new THREE.Vector3(5,0,2));
   const sp=GAS.spill=new THREE.Group();g.add(sp);const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -5969,7 +5995,7 @@ function gasHand(){if(GAS.hand)return GAS.hand;const g=new THREE.Group(),M=(geo,
 // the toss and the fuse: the butt flies out of the driver's window, lands in the petrol, and the fire runs back along the hose to the pumps
 function gasFuse(dt,pe){const g=GAS.g,c=GAS.cig;
   if(GAS.spill.visible&&!GAS.boom){const near=Math.abs(wdiff((PL.idx-GAS.i)*SEG))<320;if(near){const a=GAS.spray.geometry.attributes.position,q=a.array,t=tmNow();for(let k=0;k<q.length/3;k++){const u=(t*1.6+k/140*7.3)%1,sx=((k*37)%19-9)/19,sz=((k*53)%23)/23;q[k*3]=5.1+sx*2.6*u;q[k*3+1]=Math.max(.12,.95+u*4.2-u*u*5.1);q[k*3+2]=17.4+u*(1.6+sz*2.6);}a.needsUpdate=true;}}
-  if(!GAS.st2){const d=wdiff(pe.s-GAS.i*SEG);if(G.state==='race'&&!PL.crash&&d>-85&&d<-10&&Math.abs(pe.v)>3){GAS.st2=1;GAS.u=0;GAS.struck=0;say('CIGARETTE BREAK','AT THE QUIK MART',2);}return;}
+  if(!GAS.st2){const d=wdiff(pe.s-GAS.i*SEG);if(G.state==='race'&&!PL.crash&&d>-85&&d<-10&&Math.abs(pe.v)>3){GAS.st2=1;GAS.u=0;GAS.struck=0;say('CIGARETTE BREAK',"AT UNCLE VINCE'S",2);}return;}
   if(GAS.st2===1){GAS.u=Math.min(1,GAS.u+dt/4.4);const u=GAS.u,H_=gasHand(),F_=gasFace(),yw=PL.h,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw);
     if(Math.abs(pe.v)>7&&!G.paused){const k=Math.exp(-1.6*dt);PL.vx*=k;PL.vz*=k;}
     const y=PL.cy||GAS.at.y,drag=sst(u,.08,.18)*(1-sst(u,.36,.46))+sst(u,.72,.8)*(1-sst(u,.88,.93)),flick=sst(u,.93,1),mo=GAS.mouth;
@@ -6001,7 +6027,7 @@ function gasBoom(){const x=GAS.at.x,y=GAS.at.y,z=GAS.at.z;GAS.boom=1;GAS.t=0;for
   for(let k=0;k<22;k++){const a=R(0,6.283),sp=R(1,7);puff(V.set(x,y+6,z),Math.cos(a)*sp,R(12,26),Math.sin(a)*sp,R(6,10),R(24,40),R(3,5.5),.8,0x151311);}
   for(let k=0;k<26;k++){const a=R(0,6.283),sp=R(8,24);flame(V.set(x,y+2,z),Math.cos(a)*sp,R(8,20),Math.sin(a)*sp,R(1,2.5),R(3,6),R(1,1.8),0xff8a2a);spark(V.set(x,y+1,z),R(-16,16),R(6,20),R(-16,16));}NOGY=0;
   TNK.v=TNK.v||new THREE.Vector3();if(!TNK.mc)tnkCloudBuild();const M=TNK.mc;M.on=1;M.t=0;M.ld=0;M.pa=0;M.near=1;M.x=x;M.z=z;M.base=y;M.sc=.6;M.wd=R(0,6.283);for(const o of M.all)o.visible=false;
-  sfxMushroom(1);sfxThump(2.2);G.shake=Math.max(G.shake,1.3);$('flash').style.opacity=.8;say('KABOOM !','THE QUIK MART GOES UP',1.6);}
+  sfxMushroom(1);sfxThump(2.2);G.shake=Math.max(G.shake,1.3);$('flash').style.opacity=.8;say('KABOOM !',"UNCLE VINCE'S GOES UP",1.6);}
 function gasTick(dt,pe){if(!DRIVE||!GAS.g)return;if(!GAS.p)gasBuild();gasFuse(dt,pe);
   if(GAS.st2&&!GAS.boom&&Math.abs(wdiff((PL.idx-GAS.i)*SEG))>600){GAS.st2=0;hero.visible=true;GAS.cig.visible=false;for(const o of GAS.tr||[])o.visible=false;GAS.fl=false;if(GAS.hand)GAS.hand.g.visible=false;if(GAS.face)GAS.face.g.visible=false;if(GAS.st){GAS.st=0;G.autoSt=null;}}
   if(!GAS.boom&&GAS.st2&&!PL.crash&&!PL.auto&&!(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)){const lk=wrapI(PL.idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG)),w=RW+XW[lk],la=clamp(pe.lat,-(w-2.5),w-2.5),tx=P[lk].x+Nn[lk].x*la-PL.x,tz=P[lk].z+Nn[lk].z*la-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;G.autoSt=clamp(dh*3,-1,1);GAS.st=1;}
