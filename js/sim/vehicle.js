@@ -58,7 +58,6 @@ const SPEC = {
   p904:   { m: 760,  hp: 371, cla: 0.10, wf: 0.44, mu: 1.555, h: 0.44 },
   ghibli: { m: 1650, hp: 1058, cla: 0.05, wf: 0.52, mu: 1.7, h: 0.52 },
   bb:     { m: 1580, hp: 824, cla: 0.12, wf: 0.43, mu: 1.632, h: 0.47 },
-  lp400:  { m: 1310, hp: 831, cla: 0.08, wf: 0.42, mu: 1.608, h: 0.45, aeroF: 0.62 },   // light, little rear downforce: quick to rotate
   cw311:  { m: 1250, hp: 793, cla: 0.10, wf: 0.44, mu: 1.574, h: 0.45 },
   bz:     { m: 1250, hp: 880, cla: 0.08, wf: 0.48, mu: 1.641, h: 0.46 },
   f400:   { m: 1480, hp: 1090, cla: 0.06, wf: 0.52, mu: 1.7, h: 0.50 },

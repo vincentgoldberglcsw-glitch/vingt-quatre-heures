@@ -9,7 +9,7 @@ import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, rnd} from './kit.js'
 
 const TR = .4, WX = .745, ZF = 1.45, ZR = -1.78, W = .83;
 // body, roof
-const COL = {green: [0x1b3426, 0xe8e5da], sand: [0xb19c74, 0xe8e5da], white: [0xe6e5de, 0xe6e5de]};
+const COL = {green: [0x1b3426, 0xe8e5da], sand: [0xb19c74, 0xe8e5da], white: [0xe6e5de, 0xe6e5de], silver: [0xa7abb0, 0xc9ccd0], slate: [0x3f464e, 0xc9ccd0]};
 // a Defender arch: a flattened half-round from the front foot over to the rear foot
 const arch = (zc, hw, h, y0, n = 16) => Array.from({length: n + 1}, (_, i) => { const t = i / n * PI, c = Math.cos(t), s = Math.sin(t); return [zc + hw * Math.sign(c) * Math.abs(c) ** .82, y0 + h * s ** .72]; });
 
