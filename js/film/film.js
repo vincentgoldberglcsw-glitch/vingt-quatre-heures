@@ -73,10 +73,10 @@ export function makeFilm(c) {
     if (cars) return;
     const mk = o => { const car = c.mk(o); car.visible = false; return car; }, seat = (car, d) => { car.add(d); return d; };
     const road = porsche(c.shine, 'slate'), blue = porsche(c.shine, 'bleu'); scene.add(road, blue); road.visible = blue.visible = false;
-    road.man = seat(road, driver({ nod: .05 }));
-    blue.man = seat(blue, driver({ turn: .85, nod: .06 }));
+    road.man = seat(road, driver({ nod: .05, head: c.starHead(-.09) }));
+    blue.man = seat(blue, driver({ turn: .85, nod: .06, head: c.starHead(-.09) }));
     // the final beat: the same man in his white helmet
-    { const h = head({ hair: '#2e1d12', brow: '#2a1a10', age: .65, seed: 5, hairy: false }); h.add(helmet('#eeebe2', '#e0612a'));
+    { const h = c.starHead(-.09); h.add(helmet('#eeebe2', '#e0612a'));
       const d = sitter({ head: h, top: '#e6e2d6', sheen: '#ffffff', glove: '#d9d2c0', holes: false, nod: .09, lean: -.06,
         hands: [{ at: [-.14, .31, .31], dir: [.18, .62, .75], up: [-.85, .1, .35], elbow: [-.26, .15, .13] }, { at: [.15, .31, .31], dir: [-.18, .62, .75], up: [.85, .1, .35], elbow: [.27, .15, .13] }] });
       d.position.set(.33, .498, -.2); blue.add(d); blue.racer = d; }
@@ -102,7 +102,7 @@ export function makeFilm(c) {
       mech: [0, 1].map(i => figure({ ...grey, i: i + 2, head: face(i + 4) })),
       press: [[0x5a4a30, 0x2c2a28], [0x2a2d33, 0x23242a], [0x8a7a58, 0x34383c], [0x3b4a38, 0x26262a], [0x6a3a2a, 0x2c303a], [0x9a948a, 0x3a3630], [0x26304a, 0x1c1c20], [0x7a5a36, 0x2a2a2c]].map(([top, low], i) => figure({ i: i % 6, top, low, cam: 1 })),
       mill: [[0xb02a1e, 0x23262c], [0x2f4f7a, 0x2a2a2e], [0xd0c8b4, 0x4a4438], [0x30343a, 0x24242a], [0xc8601e, 0x2a3040], [0x56603c, 0x302c28], [0x8c8478, 0x2c2c32], [0x222a48, 0x1e1e24], [0xa8261c, 0x33312c], [0x6c6a66, 0x28282c]].map(([top, low], i) => figure({ i: i % 6, top, low })),
-      walker: figure({ i: 1, k: .91, top: 0x0f0f11, low: 0x16161a, head: head({ glasses: true, hair: '#2e1d12', hair2: '#4f3422', brow: '#2a1a10', age: .65, seed: 5 }) }),
+      walker: figure({ i: 1, k: .91, top: 0x0f0f11, low: 0x16161a, head: c.starHead(-.09) }),
       starter: figure({ ...dark, i: 4 }),
       leaner: figure({ i: 3, top: 0x2b3c5c, low: 0x2a3448 }),
       flag: pennant(), wheel: wideWheel(.37, .4), balloon: new THREE.Mesh(new THREE.SphereGeometry(.26, 32, 22), phys({ color: 0x8e1410, roughness: .42, clearcoat: .6 })), lid: new THREE.Group(),
