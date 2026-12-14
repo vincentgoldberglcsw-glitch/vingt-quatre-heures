@@ -7,6 +7,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {footprints,plantRealTrees} from './world/realtrees.js';
+import {goldenGate,sfStreets} from './world/sfdetails.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
 import {manShape,manGeo,onBody,sleeve,elbow,handGeo,gripHands,SHOULDER,WRIST_L} from './body.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
@@ -1336,7 +1337,7 @@ await BOOT.step('LAND AND WATER',.22);
   const flat=(pts,mm,y=.04)=>{const g=new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))));g.rotateX(-Math.PI/2);g.translate(0,y,0);const me=new THREE.Mesh(g,mm);me.receiveShadow=true;scene.add(me);return me;};
   land([[-1350,350],[900,350],[900,-1500],[-600,-1640],[-1350,-1640]],landM);                                                                   // Alameda
   land([[-1780,-2130],[4200,-2130],[4200,-12800],[-2500,-12800],[-3330,-10300],[-3330,-9200],[-1650,-8100],[-1950,-6000],[-2520,-5680],[-2520,-5300],[-1900,-4900]],landM);   // Oakland, Emeryville, Berkeley, Richmond
-  land([[-5960,-2400],[-5960,-4350],[-5300,-4450],[-5300,-5300],[-5920+SFCUT,-5700],[-6080+SFCUT,-6670],[-7700,-6670],[-8900,-6510],[-8900,-2400]],urbanM);                              // San Francisco
+  land([[-5960,-2400],[-5960,-4350],[-5300,-4450],[-5300,-5300],[-5920+SFCUT,-5700],[-6080+SFCUT,-6670],[-6900,-6670],[-7040,-6050],[-7600,-6050],[-7700,-6670],[-8900,-6510],[-8900,-2400]],urbanM);                              // San Francisco
   land([[-9200,-8108],[-6900,-8108],[-6200,-8780],[-5560,-9250],[-5560,-10150],[-6300,-10700],[-9200,-12800]],landM);                           // Marin
   flat([[-1780,-2150],[-1150,-2150],[-1180,-4700],[-1890,-4820]],urbanM);flat([[-1950,-5300],[-1500,-5250],[-1500,-5760],[-2500,-5700],[-2500,-5330]],urbanM);   // the port yards, and the flats by the toll plaza
   flat([[-1500,-5300],[600,-5300],[600,-6400],[-1500,-6400]],urbanM);flat([[-200,-2300],[1600,-2300],[1600,-4200],[-200,-4200]],urbanM);                 // Emeryville and downtown Oakland
@@ -2675,7 +2676,7 @@ await BOOT.step('SPANNING THE BAY · THREE BRIDGES',.49);
       for(const sd of[-1,1]){ribbon(i=>sd*(8.4+XW[i]),i=>sd*(6.6+XW[i]),.14,.14,side,3,a,b);const rl=ribbon(i=>sd*(8.3+XW[i]),i=>sd*(8.3+XW[i]),.14,1.2,o.open?std({map:openT,color:0x9aa1a6,alphaTest:.5,side:D2,roughness:.5,metalness:.6}):o.rail?std({color:col,roughness:.6,side:D2}):railM,2,a,b);rl.castShadow=!o.open;ribbon(i=>sd*(8.5+XW[i]),i=>sd*(8.5+XW[i]),-6,0,trussM,6,a,b);}
       const und=std({color:0x4a4e52,roughness:.8,side:D2}),gap=QK&&a<QK.a&&b>QK.b;   // the underside of the deck; where the Bay Bridge's right-hand lanes fall away it stops at the centre line, so the hole opens onto the water
       if(gap){ribbon(i=>8.5+XW[i],i=>-8.5-XW[i],-6,-6,und,6,a,QK.a);ribbon(i=>8.5+XW[i],i=>-8.5-XW[i],-6,-6,und,6,QK.b,b);ribbon(i=>8.5+XW[i],QK.ls,-6,-6,und,6,QK.a,QK.b);}else ribbon(i=>8.5+XW[i],i=>-8.5-XW[i],-6,-6,und,6,a,b);
-      for(let i=a+m(30);i<b-m(20);i+=m(o.pier||60)){if(gap&&i>QK.a-m(12)&&i<QK.b+m(12))continue;const h=45+H[i]-6;B(4,h,15+2*XW[i],mat('pier',{color:0x8a8a84,roughness:.9}),P[i].x,-45+h/2,P[i].z,yaw(i));}
+      for(let i=a+m(30);i<b-m(20);i+=m(o.pier||60)){if(gap&&i>QK.a-m(12)&&i<QK.b+m(12))continue;if(o.noPier&&i>=a+(b-a)*o.noPier[0]&&i<=a+(b-a)*o.noPier[1])continue;const h=45+H[i]-6;B(4,h,15+2*XW[i],mat('pier',{color:0x8a8a84,roughness:.9}),P[i].x,-45+h/2,P[i].z,yaw(i));}
       if(o.truss)for(const[t0,t1,hh]of o.truss){const c0=a+Math.round((b-a)*t0),c1=a+Math.round((b-a)*t1);for(const sd of[-1,1])ribbon(i=>sd*(9.2+XW[i]),i=>sd*(9.2+XW[i]),1.2,hh,trussM,8.3,c0,c1).castShadow=true;ribbon(i=>9.2+XW[i],i=>-9.2-XW[i],hh,hh,trussM,8.3,c0,c1);
         {const rv=std({roughness:.5,metalness:.55,color:col,map:canvas(128,128,g=>{g.fillStyle='#d8d8d8';g.fillRect(0,0,128,128);for(let k=0;k<260;k++){g.fillStyle=k%3?'rgba(120,70,40,.18)':'rgba(40,40,40,.16)';g.fillRect(Math.random()*128,Math.random()*128,2+Math.random()*5,2+Math.random()*14);}g.strokeStyle='rgba(30,30,30,.5)';g.lineWidth=3;g.strokeRect(6,6,116,116);for(let k=14;k<120;k+=20)for(const[x,y]of[[k,14],[k,114],[14,k],[114,k]]){g.fillStyle='#4a4a4a';g.beginPath();g.arc(x+1,y+1,4.5,0,7);g.fill();g.fillStyle='#f0f0f0';g.beginPath();g.arc(x,y,3,0,7);g.fill();}})});
           const strut=(a_,b_,w_)=>{const d=b_.clone().sub(a_),o=new THREE.Mesh(new THREE.BoxGeometry(w_,w_,d.length()),rv);o.position.copy(a_).addScaledVector(d,.5);o.lookAt(b_);o.castShadow=true;scene.add(o);},P3=(i,l,y)=>off(i,l,y,new THREE.Vector3());
@@ -2709,7 +2710,7 @@ await BOOT.step('SPANNING THE BAY · THREE BRIDGES',.49);
       ribbon(i=>-(9.9+XW[i]),i=>9.9+XW[i],-2.6,-2.6,con,6,a,b);
       for(let i=a+m(28);i<b-m(10);i+=m(46)){const y=H[i];for(const sd of[-1,1]){const p=new THREE.Mesh(cyl(1.5,1.9,y+43,10),con);off(i,sd*(5.5+XW[i]),0,p.position);p.position.y-=(y+43)/2+2.6;p.castShadow=true;scene.add(p);}
         const cap=new THREE.Mesh(new THREE.BoxGeometry(2*(8.6+XW[i]),1.6,3.2),con);off(i,0,0,cap.position);cap.position.y-=3.4;cap.rotation.y=yaw(i);scene.add(cap);}}
-    bridge(Z.gg0,Z.gg1,{col:0xc0392b,cable:0xb8402e,TH:150,sup:[0,.18,.82,1],deco:1,leg:4.2,legD:5,cr:.9,rail:1,pier:90});grab("gg");
+    bridge(Z.gg0,Z.gg1,{col:0xc0392b,cable:0xb8402e,TH:150,sup:[0,.18,.82,1],deco:1,leg:4.2,legD:5,cr:.9,rail:1,pier:90,noPier:[0,1]});if(DRIVE)goldenGate({scene,Z,P,Nn,XW,H,off,yaw,std,canvas,SEG,TH:150});grab("gg");
     bridge(Z.rb0,Z.rb1,{col:0x8a7f6a,TH:0,truss:[[.194,.446,14],[.64,.803,14]],pier:40});grab("rb");
     // street lights for the freeways and the San Rafael bridge: tall poles with an arm and a cobra head, and under each a pool of light on the road at night
     // (a glow laid on the tarmac, not a real light, so hundreds cost almost nothing). noPost: only the pools, under lamps that are already there.
@@ -2785,7 +2786,8 @@ await BOOT.step('SAN FRANCISCO',.55);
     flat([[-6500,-6560],[-7300,-6560],[-7300,-6520],[-6500,-6520]],lawnM,.05);
     // street lamps up and over the hill
     const n=Math.floor((Z.gg0-Z.b1)/12)*2+4,posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,7,.16),steelM,n),bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.22,8,6),lampMat,n);let k=0;
-    for(let i=Z.b1+6;i<Z.gg0-m(320)&&k<n;i+=12)for(const sd of[-1,1]){if(sd>0&&SFX.some(c=>Math.abs(i-c)<8))continue;M4.compose(off(i,sd*(9.9+XW[i]),3.5,V),Q.identity(),S.set(1,1,1));posts.setMatrixAt(k,M4);M4.compose(off(i,sd*(9.3+XW[i]),7,V),Q,S);bulbs.setMatrixAt(k++,M4);}posts.count=bulbs.count=k;scene.add(posts,bulbs);}
+    for(let i=Z.b1+6;i<Z.gg0-m(320)&&k<n;i+=12)for(const sd of[-1,1]){if(sd>0&&SFX.some(c=>Math.abs(i-c)<8))continue;M4.compose(off(i,sd*(9.9+XW[i]),3.5,V),Q.identity(),S.set(1,1,1));posts.setMatrixAt(k,M4);M4.compose(off(i,sd*(9.3+XW[i]),7,V),Q,S);bulbs.setMatrixAt(k++,M4);}posts.count=bulbs.count=k;scene.add(posts,bulbs);
+    sfStreets({scene,Z,P,Nn,XW,H,off,yaw,m,std,canvas,ribbon,OBST,PKC,farFromRoad,SEG,edgeAt,SFCUT,seed:5521});}
   { // ---- hills: a level shelf either side of the road, then a bank running down to the flat ground (Hyde St, the Marin headlands, Shane Drive)
     const grass=std({color:0x5f7239,roughness:1,side:D2}),cg=std({color:0x7a7c78,roughness:.95,side:D2});
     const bank=(a,b,mm,sh,k,sds=[-1,1])=>{for(const sd of sds){ribbon(i=>sd*(9.6+XW[i]),sd*sh,-.03,-.03,mm,8,a,b);ribbon(sd*sh,i=>sd*(sh+H[i]*k),-.03,i=>-H[i],mm,8,a,b);}};
@@ -7430,6 +7432,17 @@ return{g,len:4.7,r:2,vb:R(26,31)};}};
   CABLE=[];const red=std({color:0xa8241c,roughness:.6}),crm=std({color:0xe8dcb8,roughness:.7}),wd=std({color:0x5a3a22,roughness:.8});for(const dir of[1,-1]){const g=new THREE.Group();g.wh=[];
     box(g,2.5,1,8.4,red,0,.9,0);box(g,2.4,1.3,4.4,crm,0,2.05,0);box(g,2.6,.18,8.8,wd,0,3.3,0);box(g,2.2,.4,8.2,crm,0,3.55,0);for(const z of[-3.9,-2.3,2.3,3.9])for(const x of[-1.15,1.15])box(g,.08,1.6,.08,wd,x,2.1,z);
     const rds=[];for(let k=0;k<7;k++){const rg=new THREE.Group();rg.position.set((k%2?1:-1)*1.25,1,-3.4+k*1.1);g.add(rg);rider(rg,0,0,0,pick([0x2a3a5a,0x8a3a30,0xc9a84a,0x3a5a3a,0xe8e4d6]),k===3);rds.push({g:rg,home:rg.position.clone()});}{const rf=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,8.6,18,16,true,-Math.PI/2,Math.PI).rotateX(-Math.PI/2),crm);rf.scale.y=.34;rf.position.y=3.66;g.add(rf);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),std({color:0xfff0c0,emissive:0xffdc80,emissiveIntensity:.8}));lamp.position.set(0,1.2,4.3);g.add(lamp);for(const z of[-3.9,3.9]){const bp=new THREE.Mesh(cyl(.09,.09,2.6,10).rotateZ(Math.PI/2),std({color:0xc8a84a,metalness:.8,roughness:.3}));bp.position.set(0,.6,z*1.12);g.add(bp);}}const sg=new THREE.Mesh(new THREE.PlaneGeometry(2,.4),new THREE.MeshBasicMaterial({map:canvas(256,52,(c)=>{c.fillStyle='#e8dcb8';c.fillRect(0,0,256,52);c.fillStyle='#a8241c';c.font='900 30px Georgia';c.textAlign='center';c.fillText('HYDE & BEACH',128,36);})}));sg.position.set(0,3.3,4.42);g.add(sg);
+    {const gold=std({color:0xc8a84a,metalness:.8,roughness:.35}),glass=std({color:0x1c2830,roughness:.15,metalness:.5}),dk=std({color:0x2a2420,roughness:.8});   /* owner 2026-12-14, after the photo: windows, gilt trim, the raised clerestory roof, running boards, number boards, flags and the gripman */
+      for(const x of[-1.21,1.21]){for(const z of[-1.6,-.55,.55,1.6])box(g,.04,.8,.85,glass,x,2.15,z);box(g,.05,.08,8.4,gold,x*1.04,1.42,0);box(g,.05,.06,4.5,gold,x,2.66,0);box(g,.45,.1,8,wd,x*1.18,.42,0);}
+      box(g,1.3,.34,6,crm,0,4.08,0);box(g,1.45,.1,6.3,red,0,4.28,0);for(const x of[-.66,.66])for(let z=-2.6;z<=2.6;z+=.65)box(g,.03,.2,.45,glass,x,4.08,z);
+      const num=canvas(128,128,c=>{c.fillStyle='#e8781c';c.fillRect(0,0,128,128);c.strokeStyle='#f4ead0';c.lineWidth=10;c.strokeRect(6,6,116,116);c.fillStyle='#fff8e0';c.font='900 92px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('5',64,70);}),
+        side=canvas(512,64,c=>{c.fillStyle='#141414';c.fillRect(0,0,512,64);c.fillStyle='#e8c860';c.font='900 40px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('POWELL  &  HYDE  STS',256,34,490);}),
+        dash=canvas(256,128,c=>{c.fillStyle='#e8dcb8';c.fillRect(0,0,256,128);c.strokeStyle='#a8241c';c.lineWidth=10;c.strokeRect(8,8,240,112);c.fillStyle='#a8241c';c.font='900 70px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('24',128,68);});
+      const pl=(w,h,tex,x,y,z,ry)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,color:0xd8d8d8}));o.position.set(x,y,z);o.rotation.y=ry;g.add(o);};
+      for(const e of[1,-1]){const ry=e>0?0:Math.PI;box(g,.75,.75,.1,gold,0,4.45,e*4.15);pl(.66,.66,num,0,4.45,e*4.21,ry);pl(1.4,.7,dash,0,1.02,e*4.22,ry);
+        for(const x of[-.95,.95]){box(g,.04,.7,.04,gold,x,3.95,e*4.3);box(g,.42,.26,.02,std({color:0xb81e28,roughness:.8}),x+.22,4.17,e*4.3);box(g,.18,.13,.03,std({color:0x1c3a78,roughness:.8}),x+.1,4.23,e*4.3);}}
+      for(const x of[-1.27,1.27])pl(4.2,.42,side,x,1.15,0,x>0?Math.PI/2:-Math.PI/2);
+      rider(g,0,1.4,dir*3.3,0x22262e,true);box(g,.08,1.2,.08,dk,.35,2,dir*3.55);}
     for(const[x,z]of[[-.8,3],[.8,3],[-.8,-3],[.8,-3]])wheel(g,x,z,.35);g.rotation.order='YXZ';g.visible=false;scene.add(g);wireSkin(g);const cc={g,dir,riders:rds,lat:-2.4*dir,s:0,act:false,bell:2+dir,obs:[{x:1e9,z:1e9,r:2},{x:1e9,z:1e9,r:2},{x:1e9,z:1e9,r:2}]};cc.obs.forEach(o=>OBST.push(o));CABLE.push(cc);}   // two cars: one climbing in the right-hand track, one coming down in the left
   // the passenger train beside I-880: a locomotive and double-deck cars
   {const g=new THREE.Group(),st=std({color:0xc9ccd0,roughness:.45,metalness:.5}),stripe=std({color:0x22407a,roughness:.5}),red=std({color:0xb3241c,roughness:.5}),win=std({color:0x1b2328,roughness:.15});g.cars=[];
@@ -8261,7 +8274,7 @@ function wireSkin(g,fillOp=.8,lk=.45){return;   /* owner 2026-12-05: no wire fra
 
 function sqHydTick(rdt){if(!DRIVE)return;const pe=ents.find(e=>e.player);if(!pe)return;HYD.t+=rdt;const t=HYD.t,i0=PL.idx,city=i0>=Z.b1&&i0<Z.gg0;
   for(const w of HYD.walk){if(!city){if(w.g.visible){w.g.visible=false;w.o.x=1e9;}continue;}w.s+=w.dir*w.sp*rdt;if(w.s>w.hi){w.s=w.hi;w.dir=-1;}if(w.s<w.lo){w.s=w.lo;w.dir=1;}
-    const i=wrapI(Math.floor(w.s/SEG)),q=Math.sin(t*w.sp*5.5+w.ph)*.5;at(w.s,w.sd*(8.1+XW[i]),.13,w.g.position);w.g.rotation.y=yaw(i)+(w.dir<0?Math.PI:0);w.g.visible=true;
+    const i=wrapI(Math.floor(w.s/SEG)),q=Math.sin(t*w.sp*5.5+w.ph)*.5;at(w.s,w.sd*(9.15+XW[i]),.13,w.g.position);w.g.rotation.y=yaw(i)+(w.dir<0?Math.PI:0);w.g.visible=true;
     w.g.legs[0].rotation.x=q;w.g.legs[1].rotation.x=-q;w.g.arms[0].rotation.x=-q*.8;w.g.arms[1].rotation.x=q*.8;w.o.x=w.g.position.x;w.o.z=w.g.position.z;}
   const bot=(Z.marina-Math.round(40/SEG))*SEG;
   if(i0<Z.hyde)HYD.go=0;else if(i0>=Z.hyde+mh_(345))HYD.go=1;   // the downhill kids start rolling when you reach the top of Hyde St
