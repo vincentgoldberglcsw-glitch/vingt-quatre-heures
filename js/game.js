@@ -5050,6 +5050,17 @@ function gpaStomp(t){const H_=GPA.g,U=H_.userData;if(U.y0===undefined){U.y0=H_.p
   GST.hop=k<.6?Math.sin(Math.PI*k/.6):k<.95?.3*Math.sin(Math.PI*(k-.6)/.35):0;G.shake=Math.max(G.shake,1.2*Math.exp(-k*1.6));
   const a=Math.exp(-k*1.9);H_.position.x+=Math.sin(k*41)*.13*a;H_.position.z+=Math.sin(k*33+1)*.08*a;H_.position.y+=Math.abs(Math.sin(k*17))*.28*a;H_.rotation.z=Math.sin(k*29)*.011*a;H_.updateMatrixWorld(true);}
 /* owner 2026-12-13: the wild turkeys trot after Grandpa in a line, one behind another, as if he were their mother; the backflip startles them */
+/* owner 2026-12-13: while Grandpa stands talking he holds his arms out and the turkeys roost on him: one on his shoulder, one on each forearm, the others gathered round his feet (never through him) */
+const RST_={a:new THREE.Vector3(),b:new THREE.Vector3()};
+function gpaRoost(t){const M=GPA.m,U=M&&M.userData,K=GPA.tks;if(!U||!K)return;const a=sst(t,3.3,3.8)*(1-sst(t,7.7,8));if(a<=0)return;
+  for(let q=0;q<2;q++){const arm=U.arms[q],s=q?1:-1;arm.rotation.x=lerp(arm.rotation.x,-.08,a);arm.rotation.z=lerp(arm.rotation.z,s*1.45,a);const f=arm.userData.f;f.rotation.set(f.rotation.x*(1-a),0,f.rotation.z*(1-a));}
+  M.updateMatrixWorld(true);const P_=RST_.a;
+  K.forEach((m,k)=>{const u=sst(t,3.6+k*.14,4.3+k*.14)*(1-sst(t,7.2+k*.03,7.8+k*.03));if(u<=0)return;let face=M.rotation.y,sc=m.scale.x;
+    if(k===0){U.tor.localToWorld(P_.set(-.29,.61,-.02));P_.y-=.17;sc=.55;}
+    else if(k<3){const arm=U.arms[k===1?0:1],s=k===1?-1:1;arm.userData.f.localToWorld(P_.set(s*.012,-.13,.04));P_.y-=.12;sc=.55;}
+    else{const an=M.rotation.y+[1.25,-1.25,0][k-3],r=[.85,.85,1.15][k-3];P_.set(M.position.x+Math.sin(an)*r,M.position.y,M.position.z+Math.cos(an)*r);face=an+Math.PI;sc=.6;}
+    m.position.lerp(P_,u);m.position.y+=Math.sin(u*Math.PI)*.55;m.scale.setScalar(lerp(k<2?.95:.72,sc,u));m.rotation.set(0,face+(k<3?Math.sin(t*1.3+k*2)*.35:0),0,'YXZ');
+    if(m.w[0]){const fl=u<.97?Math.sin(t*24+k)*.9:-1.3;m.w[0].rotation.z=fl;m.w[1].rotation.z=-fl;m.w[0].scale.x=m.w[1].scale.x=u<.97?1:.8;}});}
 function gpaTurkeys(t){const M=GPA.m;if(!M||!M.visible)return;if(!GPA.tks)GPA.tks=Array.from({length:6},(_,k)=>{const m=turkeyInst(k%3===0);m.scale.setScalar(k<2?.95:.72);scene.add(m);return m;});
   if(!GPA.trail||t<.4)GPA.trail=[M.position.clone()];const T_=GPA.trail;if(T_[0].distanceTo(M.position)>.12){T_.unshift(M.position.clone());if(T_.length>120)T_.pop();}
   const back=M.getWorldDirection(W_).multiplyScalar(-1);back.y=0;back.normalize();
@@ -5093,6 +5104,7 @@ function gpaDrive(dt,pe){const H_=GPA.g;if(!H_||!DRIVE)return false;const away=w
     gpaTurkeys(t);gpaStomp(t+3.1);const wp=H_.localToWorld(new THREE.Vector3(gx,gy,gz));M.position.copy(wp);const tx=walk?(w2>0?C[0]-B_[0]:0):2.2,tz=walk?(w2>0?C[1]-B_[1]:1):6.5;M.rotation.y=H_.rotation.y+Math.atan2(tx,tz)+(walk?0:-.12);M.rotation.x=0;
     const s=walk?Math.sin(t*8)*.42:0;U.legs[0].rotation.x=s;U.legs[1].rotation.x=-s;U.arms[0].rotation.set(-s*.7,0,-.04);M.position.y+=walk?Math.abs(Math.sin(t*8))*.025:0;U.tor.rotation.x=.07;
     const talk=t>3.5&&t<10.4;if(!walk&&t>3.3&&t<5.4){U.arms[1].rotation.set(0,0,2.25);U.arms[1].userData.f.rotation.z=.55+Math.sin(t*9)*.35;}else if(talk&&t>6.9){U.arms[1].rotation.set(-.55+Math.sin(t*5)*.12,0,.18);U.arms[1].userData.f.rotation.set(-1.05,0,0);}else{U.arms[1].rotation.set(s*.7,0,.04);U.arms[1].userData.f.rotation.set(0,0,0);}
+    gpaRoost(t);
     const jk=t-8,TJ=1.15;   /* owner 2026-12-05: when the foot comes down he leaps three times as high (3.45 m), turns a full backflip, tucked, and lands on his feet with a little dip of the knees */
     if(jk>0&&jk<TJ+.35){const u=Math.min(1,jk/TJ),th=-6.2832*sst(u,.08,.9),hh=1.05,tk=Math.sin(Math.PI*sst(u,.05,.95)),ry=M.rotation.y,dip=u>=1?.12*Math.sin(Math.PI*Math.min(1,(jk-TJ)/.35)):0;
       M.rotation.x=th;M.position.y+=3.45*4*u*(1-u)+hh*(1-Math.cos(th))-dip;M.position.x-=Math.sin(ry)*hh*Math.sin(th);M.position.z-=Math.cos(ry)*hh*Math.sin(th);
@@ -6090,7 +6102,7 @@ function crackScreen(){let el=$('crack');if(!el){el=document.createElement('div'
       {g.lineWidth=1.6;g.beginPath();for(let k=0;k<=24;k++){const a=k/24*6.283,q=rr*(.85+Math.random()*.3);k?g.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q):g.moveTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q);}g.stroke();}
     const rg=g.createRadialGradient(cx,cy,0,cx,cy,60);rg.addColorStop(0,'rgba(240,245,250,.75)');rg.addColorStop(1,'rgba(240,245,250,0)');g.fillStyle=rg;g.fillRect(cx-60,cy-60,120,120);
     el.style.background=`url(${c.toDataURL()}) center/cover no-repeat`;document.body.appendChild(el);}
-  if(el.style.opacity!=='1'){if((G.crackN|0)>=2){sfxThump(.8);return;}G.crackN=(G.crackN|0)+1;   /* owner 2026-12-05: two cracked windscreens a drive at most; after that a turkey is just a thud */el.style.opacity='1';say('GOBBLE !','A TURKEY HAS CRACKED THE WINDSCREEN',2.6);sfxCrunch(.7);clearTimeout(crackScreen.to);crackScreen.to=setTimeout(clearCrack,2000);}}
+  if(el.style.opacity!=='1'){if((G.crackN|0)>=1||Math.random()<.65){sfxThump(.8);return;}G.crackN=(G.crackN|0)+1;   /* owner 2026-12-13: seldom now, and one cracked windscreen a drive at most; otherwise a turkey is just a thud */el.style.opacity='1';say('GOBBLE !','A TURKEY HAS CRACKED THE WINDSCREEN',2.6);sfxCrunch(.7);clearTimeout(crackScreen.to);crackScreen.to=setTimeout(clearCrack,2000);}}
 function clearCrack(){const el=$('crack');if(el)el.style.opacity='0';}
 // the free drive ends where it began: back outside 1611 San Antonio Ave after the whole loop, the car rolls to a stop and the time is shown
 function driveHome(pe){if(!DRIVE)return;const H0=Z.home;if(!H0||G.state!=='race'||PL.crash||PL.auto||pe.dist<LEN*.97)return;const ahead=wdiff(H0.s-pe.s);if(ahead<14||ahead>150)return;
@@ -7071,7 +7083,7 @@ function driveTick(rdt){const zn=zoneOf(PL.idx);
   leavesTick(rdt,zn!=='tunnel'&&zn!=='bridge'&&zn!=='freeway');G.tun=lerp(G.tun,zn==='tunnel'?1:0,clamp(rdt*3.5,0,1));G.brg=lerp(G.brg,zn==='bridge'&&PL.idx>=Z.gg0&&PL.idx<Z.gg1?clamp(.3+.6*Math.sin(PL.idx*.0105+tmNow()*.035),0,.8):0,clamp(rdt*.7,0,1));   /* fog banks roll through the Golden Gate only */jazzTick(rdt,(G.state==='race'||G.state==='finish')&&!G.paused&&!QS.has('mute'));   // on the bridge you drive through banks of fog and out into the sun again
   endTick(rdt);if(G.state!=='race'||G.paused)return;
   // the driver, once per pass through Emeryville (after the place name, so the place banner never covers it)
-  {const pl=placeOf(PL.idx);if(pl[1]!==DA.zn){DA.zn=pl[1];say(pl[1],pl[2],2.6);}}{const dE=PL.idx-(Z.emeryville+Math.round(250/SEG));if(dE<-200||dE>Math.round(1500/SEG))DA.emy=0;else if(dE>=0&&!DA.emy){DA.emy=1;say('"THIS IS THE WORST TRAFFIC I HAVE EVER SEEN"','',3.2);speak('This is the worst traffic I have ever seen',.9,.8);}}turkeysTick(rdt);shopTick(rdt);vanTick(rdt);bbQuakeTick(rdt);conesTick(rdt);bearsTick(rdt);rsrTick(rdt);smTick(rdt);bitsTick(rdt);dustTick(rdt);sfSmokeTick(rdt);litterTick(rdt);rtkTick(rdt);stormTick(rdt);tollSeaTick(rdt);bayTick(rdt);crowsTick(rdt);birdsTick(rdt);owlsTick(rdt);skunksTick(rdt);iguanaTick(rdt);bigIguTick(rdt);woodIguTick(rdt);wcIguTick(rdt);catTick(rdt);fwIguTick(rdt);tubeIguTick(rdt);rigiTick(rdt);nudgeTick(rdt);iguMoreTick(rdt);spillTick(rdt);toxTick(rdt);tubeMilTick(rdt);chopTick(rdt);mosqTick(rdt);lakeRailTick(rdt);beetleTick(rdt);eyeMonTick(rdt);dadBeetleTick(rdt);bigfootTick(rdt);seaMonTick(rdt);sfBldTick(rdt);sfPyrTick(rdt);sfCanTick(rdt);scootTick(rdt);clayTick(rdt);hydMosqTick(rdt);hydIguTick(rdt);tnkTick(rdt);pennyTick(rdt);cargoTick(rdt);shootTick(rdt);snapTick(rdt);millTick(rdt);craneTick(rdt);refTick(rdt);planesTick(rdt);pedsTick(rdt);exhaustTick(rdt);papersTick(rdt);ducksTick(rdt);streetCritTick(rdt);hogTick(rdt);tubeAnTick(rdt);roosterTick(rdt);groundGuard();debrisTick(rdt);sweepTick(rdt);oncTick(rdt);marinLifeTick(rdt);wch2Tick(rdt);burnCarsTick(rdt);brkTrees();for(const f of FLARES){const q=tmNow()*6+f.ph,k=.85+Math.sin(q)*.08+Math.sin(q*2.7)*.06;f.sp.scale.set(26*k,52*k*(1+Math.sin(q*1.9)*.08),1);f.sp.position.y=f.b+Math.sin(q*1.3)*1.2;}quakeTick(rdt);cityQuakeTick(rdt);fqTick(rdt);centTick(rdt);wqTick(rdt);ggqTick(rdt);marinTick(rdt);extrasTick(rdt);almTick(rdt);sqHydTick(rdt);if(!MAR.hold)marinaTick(rdt);ggCloudTick(rdt);
+  {const pl=placeOf(PL.idx);if(pl[1]!==DA.zn){DA.zn=pl[1];say(pl[1],pl[2],2.6);}}{const dE=PL.idx-(Z.emeryville+Math.round(250/SEG));if(dE<-200||dE>Math.round(1500/SEG))DA.emy=0;else if(dE>=0&&!DA.emy){DA.emy=1;say('"THIS IS THE WORST TRAFFIC I HAVE EVER SEEN"','',3.2);speak('This is the worst traffic I have ever seen',.9,.8);}}turkeysTick(rdt);shopTick(rdt);vanTick(rdt);bbQuakeTick(rdt);conesTick(rdt);bearsTick(rdt);rsrTick(rdt);smTick(rdt);bitsTick(rdt);dustTick(rdt);sfSmokeTick(rdt);litterTick(rdt);rtkTick(rdt);stormTick(rdt);tollSeaTick(rdt);bayTick(rdt);crowsTick(rdt);birdsTick(rdt);owlsTick(rdt);skunksTick(rdt);iguanaTick(rdt);bigIguTick(rdt);woodIguTick(rdt);wcIguTick(rdt);catTick(rdt);fwIguTick(rdt);tubeIguTick(rdt);rigiTick(rdt);nudgeTick(rdt);iguMoreTick(rdt);spillTick(rdt);toxTick(rdt);tubeMilTick(rdt);chopTick(rdt);mosqTick(rdt);lakeRailTick(rdt);beetleTick(rdt);eyeMonTick(rdt);dadBeetleTick(rdt);bigfootTick(rdt);seaMonTick(rdt);sfBldTick(rdt);sfPyrTick(rdt);sfCanTick(rdt);scootTick(rdt);clayTick(rdt);hydMosqTick(rdt);hydIguTick(rdt);tnkTick(rdt);pennyTick(rdt);cargoTick(rdt);shootTick(rdt);snapTick(rdt);millTick(rdt);craneTick(rdt);refTick(rdt);planesTick(rdt);pedsTick(rdt);exhaustTick(rdt);papersTick(rdt);ducksTick(rdt);streetCritTick(rdt);hogTick(rdt);tubeAnTick(rdt);roosterTick(rdt);groundGuard();debrisTick(rdt);sweepTick(rdt);oncTick(rdt);marinLifeTick(rdt);shrubTick(rdt);wch2Tick(rdt);burnCarsTick(rdt);brkTrees();for(const f of FLARES){const q=tmNow()*6+f.ph,k=.85+Math.sin(q)*.08+Math.sin(q*2.7)*.06;f.sp.scale.set(26*k,52*k*(1+Math.sin(q*1.9)*.08),1);f.sp.position.y=f.b+Math.sin(q*1.3)*1.2;}quakeTick(rdt);cityQuakeTick(rdt);fqTick(rdt);centTick(rdt);wqTick(rdt);ggqTick(rdt);marinTick(rdt);extrasTick(rdt);almTick(rdt);sqHydTick(rdt);if(!MAR.hold)marinaTick(rdt);ggCloudTick(rdt);
   {const sp=Math.hypot(PL.vx,PL.vz);howlTick((zn==='bridge'?1:zn==='freeway'?clamp(H[PL.idx]/9,0,1):0)*clamp(sp/45,.4,1)*(PL.crash?.3:1));
     if(zn==='town'){DA.caw=(DA.caw??5)-rdt;if(DA.caw<=0){DA.caw=R(7,16);sfxCaw();}}
     G.smk=clamp((G.smk||0)+(zn==='tunnel'?rdt/15:-rdt/2.5),0,1);
@@ -7648,10 +7660,10 @@ function dustTick(rdt){if(!DRIVE)return;PL.dustW=Math.max(0,(PL.dustW||0)-rdt*.9
       for(const b of wb)b.m.visible=false;
       g.visible=false;scene.add(g);DUSTD.l.push({g,cs,bits,wb,on:0,s:0,lat:0,tl:0,vl:0,ph:R(0,6),gt:0,k:1,zn:0,hit:0,aim:1});}
     const hz=document.createElement('div');hz.style.cssText='position:fixed;inset:0;opacity:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(184,146,90,.5) 0,rgba(156,118,66,.82) 60%,rgba(120,88,48,.95) 100%)';document.body.appendChild(hz);DUSTD.hz=hz;}   /* the brown haze over the windscreen */
-  const V3=DUSTD.v||(DUSTD.v=new THREE.Vector3());DUSTD.t=(DUSTD.t||0)+rdt;const t=DUSTD.t,want=zn===1?2:zn===2?1:0;let act=0;for(const d of DUSTD.l)if(d.on)act++;
+  const V3=DUSTD.v||(DUSTD.v=new THREE.Vector3());DUSTD.t=(DUSTD.t||0)+rdt;const t=DUSTD.t,want=zn===1?1:zn===2?1:0;let act=0;for(const d of DUSTD.l)if(d.on)act++;
   for(const d of DUSTD.l){
     if(d.on){const ds=wdiff(d.s-pe.s);if(ds<-140||ds>720){d.on=0;d.g.visible=false;act--;}}
-    if(!d.on&&act<want&&Math.random()<rdt*(zn===1?.15:.05)){const s=pe.s+R(160,540),zz=dustZone(wrapI(Math.floor(wrapS(s)/SEG)));   /* a new one whips up somewhere ahead */
+    if(!d.on&&act<want&&Math.random()<rdt*(zn===1?.05:.05)){const s=pe.s+R(160,540),zz=dustZone(wrapI(Math.floor(wrapS(s)/SEG)));   /* a new one whips up somewhere ahead */
       if(zz&&!(Math.abs(wdiff(LUCY.i*SEG-s))<650&&Math.random()<.92)){const sd=Math.random()<.5?-1:1,w=zz===1?[10,60]:[5,17];d.on=1;act++;d.zn=zz;d.s=s;d.lat=sd*R(w[0],w[1]);d.tl=Math.random()<.55?-sd*R(w[0]*.5,w[1]):d.lat;d.vl=0;d.gt=R(5,10);d.k=zz===1?R(.9,1.5):R(.7,1.1);d.hit=0;d.aim=Math.random()<.4?0:1;d.g.visible=true;}}
     if(!d.on)continue;const ds=wdiff(d.s-pe.s),w=d.zn===1?60:17;
     d.gt-=rdt;if(d.gt<=0){d.gt=R(5,11);d.tl=(Math.random()<.5?-1:1)*Math.sign(d.lat||1)*R(4,w);}   /* a gust sends it wandering, sometimes right across the road */
@@ -7890,7 +7902,7 @@ function burnCarsTick(rdt){if(!DRIVE||G.paused)return;if(!BURNC.l||!BURNC.l.leng
     if(Math.random()<rdt*9){NOGY=1;puff(V_.set(o.x+R(-.8,.8),y+1.2,o.z+R(-.8,.8)),R(-.5,.8),R(2,4),R(-.5,.5),R(1,1.8),R(4.5,7),R(2.5,4),.7,Math.random()<.6?0x121110:0x3a3734);NOGY=0;}}}
 /* owner 2026-12-13: Alameda's streets are two-way: cars and motorbikes come the other way in the left-hand lane */
 const ONC={l:null,cd:0};
-function oncTick(rdt){const pe=ents.find(e=>e.player);if(!DRIVE||!pe||!Z.tu0||!TRAF.mk)return;const m_=x=>Math.round(x/SEG),town=i=>zoneArr[i]===1&&(i<Z.tu0-m_(90)||i>=NS-m_(170));
+function oncTick(rdt){const pe=ents.find(e=>e.player);if(!DRIVE||!pe||!Z.tu0||!TRAF.mk)return;const m_=x=>Math.round(x/SEG),town=i=>(zoneArr[i]===1&&(i<Z.tu0-m_(90)||i>=NS-m_(170)))||(!!Z.shane&&!GPA.ph&&i>Z.shane-m_(900)&&i<Z.i80);
   if(!ONC.l){const sd0=seed;ONC.l=['car','moto','car','pickup','car','moto','car','car','moto','pickup','car','pickup','car','moto','car'].map((k,q)=>{const v=TRAF.mk[k]();TRAF.dress(v,k,-1);v.g.visible=false;scene.add(v.g);const o={...v,kind:k,n:950+q,act:false,s:0,lat:0,v:0,ob:{x:1e9,z:1e9,r:v.r,soft:1}};OBST.push(o.ob);return o;});seed=sd0;}
   const i0=PL.idx;ONC.cd-=rdt;
   if(ONC.cd<=0&&G.state==='race'&&town(i0)){ONC.cd=R(.45,1.3);const o=ONC.l.find(q=>!q.act),s=wrapS(pe.s+R(130,320)),i=wrapI(Math.floor(s/SEG));
@@ -11275,6 +11287,20 @@ function marinLifeTick(rdt){if(!DRIVE||!Z.gg1||!TRAF.mk)return;const pe=ents.fin
   if(K.act){if(!G.paused)K.s+=K.v*rdt;const ds=wdiff(K.s-pe.s);if(!zone||ds<-60||ds>330){K.act=0;K.cd=R(9,20);}}
   for(const o of K.pk){const on=K.act&&o.q<K.n;o.g.visible=!!on;if(!on){o.ob.x=1e9;continue;}const s=wrapS(K.s-o.q*4.2-(o.q%2)*1.3),j=wrapI(Math.floor(s/SEG)),lat=(RW+XW[j])*.45+(o.q%2?1.7:-.6)+Math.sin(t*1.3+o.q)*.4;
     at(s,lat,0,o.g.position);at(wrapS(s+2.5),lat,0,K.V);o.g.rotation.set(0,Math.atan2(K.V.x-o.g.position.x,K.V.z-o.g.position.z),Math.cos(t*1.3+o.q)*.08,'YXZ');o.ob.x=o.g.position.x;o.ob.z=o.g.position.z;}}
+/* owner 2026-12-13: the dome shrubs they like from Wilma Chan Way line the road in Marin and past San Quentin too, and a herd of goats has the run of the Andronicos parking lot */
+const SHR={mr:0,sq:0,gt:null,V:new THREE.Vector3()};
+function shrubRow(a,b,n,d0,d1){const im=new THREE.InstancedMesh(bushGeo(false),bushMat(),n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),C=new THREE.Color(),Y=new THREE.Vector3(0,1,0);let k=0;
+  for(let q=0;q<n*4&&k<n;q++){const i=wrapI(Math.round(R(a,b))),sd=Math.random()<.5?-1:1;if(sd>0&&CLF&&i>CLF[0]-50&&i<CLF[1]+50)continue;if(sd>0&&Math.abs(i-Z.sq-10)<70)continue;const lat=sd*(RW+XW[i]+R(d0,d1));off(i,lat,0,V);if(!farFromRoad(V.x,V.z,RW+XW[i]+2))continue;const s=R(.8,2);
+    for(let j=0;j<3&&k<n;j++){const x=V.x+(j?R(-2.4,2.4):0),z=V.z+(j?R(-2.4,2.4):0),sc=j?s*R(.45,.75):s;im.setMatrixAt(k,M.compose(S.set(x,groundNear(x,z)+sc*.2,z),Q.setFromAxisAngle(Y,R(0,6.3)),new THREE.Vector3(sc,sc*R(.65,.95),sc)));im.setColorAt(k++,C.setHex([0x4f8040,0x628f46,0x6f8f38,0x7d8c34][Math.random()*4|0]));}}
+  im.count=k;im.castShadow=im.receiveShadow=true;im.frustumCulled=false;scene.add(im);return im;}
+function shrubTick(rdt){if(!DRIVE||!Z.sq||!Z.shane)return;const i=PL.idx,m_=x=>Math.round(x/SEG);
+  if(!SHR.mr&&i>Z.gg1-m_(1200)&&i<Z.sq){SHR.mr=1;shrubRow(Z.gg1+m_(20),Z.sq-m_(650),620,2.5,14);}
+  if(!SHR.sq&&Math.abs(i-Z.sq)<m_(1600)){SHR.sq=1;shrubRow(Z.sq-m_(650),Z.sq+m_(600),360,2.5,9);}
+  const i1=Z.shane+m_(500),near=Math.abs(wdiff(i1*SEG-i*SEG))<600;
+  if(!SHR.gt){if(!near)return;const g=new THREE.Group(),V=new THREE.Vector3();off(i1,RW+XW[i1]+18,0,V);g.position.set(V.x,H[i1],V.z);g.rotation.y=Math.atan2(P[i1].x-V.x,P[i1].z-V.z);scene.add(g);
+    SHR.gt={g,l:[[-19,8],[-15,3],[-12,9],[-9,-1],[-6,6],[-3,10],[1,-4],[4,4],[7,9],[10,0],[13,7],[16,-3],[18,4],[-17,-6]].map(([x,z],n)=>{const o=goatInst(n);o.g.scale.setScalar(SC_SP.goat[2]*(n%4===3?.65:R(.9,1.15)));o.g.position.set(x,0,z);const ry=R(0,6.28);o.g.rotation.y=ry;g.add(o.g);return{o:o.g,ry,x,z,ph:R(0,6.3),v:R(.2,.6)};})};}
+  SHR.gt.g.visible=near;if(!near)return;const t=tmNow();
+  for(const k of SHR.gt.l){const s=Math.sin(t*k.v+k.ph);k.o.rotation.y=k.ry+s*.9;k.o.position.x=k.x+Math.sin(k.ry)*s*1.2;k.o.position.z=k.z+Math.cos(k.ry)*s*1.2;k.o.rotation.x=Math.max(0,Math.sin(t*1.3+k.ph*3))*.16;k.o.position.y=.07+Math.abs(Math.sin(t*7+k.ph))*.04*Math.abs(Math.cos(t*k.v+k.ph));}}
 function lakeBuild(){const L=LAKE,g=new THREE.Group(),D2=THREE.DoubleSide,A=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o;},sg=new THREE.SphereGeometry(1,18,12);
   A(new THREE.CircleGeometry(80,32).rotateX(-Math.PI/2),std({color:0x3a3222,roughness:1}),0,-9,0);   // the muddy bottom
   A(new THREE.PlaneGeometry(240,240).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0x8a9a52,transparent:true,opacity:.75}),0,-.05,0);   // the surface seen from below
