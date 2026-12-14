@@ -4397,7 +4397,7 @@ const WX={sun:{name:'GRAND SOLEIL',d:'Bright sun. Hot track, full grip.',grip:1.
 const WKEYS=['sun','overcast','rain'];   // (hail and snow are no longer offered)
 if(DRIVE)Object.assign(WX.overcast,{name:'COUVERT',d:'Slightly overcast, with dark clouds rolling over the bay now and then. Normal grip.',cov:.5,fn:200,ff:3400});   // the bay drive: a light grey sky; updateWeather() darkens it from time to time
 const wx={...WX.overcast};
-const NR=1700,rainPos=new Float32Array(NR*6),rainG=new THREE.BufferGeometry();rainG.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const NR=2600,rainPos=new Float32Array(NR*6),rainG=new THREE.BufferGeometry();rainG.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
 const rain=new THREE.LineSegments(rainG,new THREE.LineBasicMaterial({color:0xcfd8e0,transparent:true,opacity:.42,fog:false}));rain.frustumCulled=false;scene.add(rain);
 const NF=2600,flPos=new Float32Array(NF*3),flG=new THREE.BufferGeometry();flG.setAttribute('position',new THREE.BufferAttribute(flPos,3));
 const flakes=new THREE.Points(flG,new THREE.PointsMaterial({map:glowTex,color:0xffffff,size:.16,transparent:true,depthWrite:false,opacity:.9,fog:false}));flakes.frustumCulled=false;scene.add(flakes);
@@ -4430,7 +4430,7 @@ function updateLightning(rdt){LT.flash*=Math.exp(-9*rdt);if(LT.again>0){LT.again
   if(DRIVE&&!G.paused&&G.state==='race'&&(G.sqs||0)>.6&&PL.idx>Z.sq-Math.round(400/SEG)&&PL.idx<Z.rb0+Math.round(300/SEG)){LT.sq=(LT.sq===undefined?3:LT.sq)-rdt;   // lightning over the hills as you come up to the San Rafael bridge, whatever the weather
     if(LT.sq<=0){LT.sq=R(4,9);if(Math.random()<.5){LT.flash=.8;LT.again=.12;sfxThunder(R(400,1400));}else{const p0=ents.find(e=>e.player);at(Math.min(p0.s+R(150,520),(Z.rb0-10)*SEG),R(60,260),0,V2);boltTo(V2.x,V2.z);}}}
   if(G.weather!=='rain'||wx.wet<.6||G.paused)return;const pe=ents.find(e=>e.player);
-  LT.next-=rdt;if(LT.next<=0){LT.next=R(5,13);
+  LT.next-=rdt;if(LT.next<=0){LT.next=WXL.t>=0?R(2,5):R(5,13);
     if(Math.random()<.45){LT.flash=.8;LT.again=.12;sfxThunder(R(500,1500));}                                              // sheet lightning, far off
     else{at(pe.s+R(80,520),(Math.random()<.5?-1:1)*R(26,220),0,V2);boltTo(V2.x,V2.z);fires.push({x:V2.x,z:V2.z,t:5});}}   // a strike in the fields
   if(G.state!=='race'||WXL.pick)return;LT.strike-=rdt;   /* no car is struck during the scripted storm */
@@ -4444,13 +4444,10 @@ function lmWxTick(dt,pe){const on=(G.state==='race'||G.state==='finish')&&PL.lap
   if(!on){if(WXL.pick){G.weather=WXL.pick;WXL.pick=null;$('wxl').textContent=WX[G.weather].name;}WXL.t=-1;G.storm=0;G.cspd=.006;G.pool=0;G.cdrift=(G.cdrift||0)+dt*.006;puddleTick(dt,pe);return;}
   if(!WXL.pick)WXL.pick=G.weather;
   const q=pe.dist+2.2-LEN,br=wrapI(LMBR-START_I)*SEG;let w='sun',storm=0,spd=.008,wind=0;
+  /* owner 2026-12-13: lap 2 goes very dark at once; under the tyre bridge the heavens open, with lightning and water pooling; two thirds round it clears, but puddles stay */
   if(q>=LEN*2/3)WXL.t=-1;   // clear and sunny to the flag
-  else if(q>=br){WXL.t=WXL.t<0?0:WXL.t+dt;const t=WXL.t;storm=sst(t,0,3.5);
-    if(t<4)spd=.34;
-    else if(t<10){spd=.22;WXL.bolt-=dt;if(WXL.bolt<=0&&dt>0){WXL.bolt=R(.7,1.7);LT.flash=1;LT.again=.1;sfxThunder(R(250,900));if(Math.random()<.6){at(pe.s+R(260,600),(Math.random()<.5?-1:1)*R(110,280),0,V2);boltTo(V2.x,V2.z);}}}
-    else if(t<20)spd=.012;   // the calm
-    else if(t<25){spd=.2;wind=sst(t,20,21)*(1-sst(t,24,25)*.5);}
-    else{w='rain';storm=.72;spd=.12;wind=.18;}}
+  else if(q>=br){WXL.t=WXL.t<0?0:WXL.t+dt;const t=WXL.t;if(t===0){WXL.bolt=0;LT.next=.6;}w='rain';storm=1;spd=.16;wind=Math.max(.16,.7*sst(t,0,.8)*(1-sst(t,4,6)));}
+  else if(q>=0){w='overcast';storm=1;spd=.32;WXL.bolt-=dt;if(WXL.bolt<=0&&dt>0){WXL.bolt=R(2.5,5);LT.flash=.8;LT.again=.1;sfxThunder(R(700,1500));}}
   if(G.weather!==w){G.weather=w;$('wxl').textContent=WX[w].name;}
   G.storm=(G.storm||0)+clamp(storm-(G.storm||0),-dt/5,dt/3);
   G.cspd=lerp(G.cspd||spd,spd,clamp(dt*2,0,1));G.cdrift=(G.cdrift||0)+dt*G.cspd;
@@ -4468,14 +4465,15 @@ function puddleBuild(){const tex=canvas(128,128,(g)=>{g.clearRect(0,0,128,128);l
     const mesh=new THREE.Mesh(g,m);mesh.receiveShadow=true;g_.add(mesh);off(wrapI(Math.round(i)),o,0,A);list.push({x:A.x,z:A.z,r:Math.max(1.4,wid*.9),cd:0});};
   let lc=-999,n=0;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[(i-1+NS)%NS]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;const sd=Math.sign(kS[(i+12)%NS])||1;patch(i+14,sd*(n%2?4.6:-4.2),R(5,8),R(1.8,2.8));n++;}}
   for(const[i,o]of[[189,3.2],[194,-4],[550,-3.4],[558,3.8]])patch(i,o,R(5,7),R(2,2.8));   // the dips at either end of the hill
+  for(let i=90,k=0;i<NS-40;i+=Math.round(330/SEG),k++)patch(i,[-4.8,.9,4.4,-1.6,2.8][k%5],R(4,8),R(1.6,2.6));   // and lying along the straights
   for(const h of HOLES){const c=new THREE.Mesh(new THREE.CircleGeometry(h.r*1.25,16).rotateX(-Math.PI/2),m);c.position.set(h.x,h.y+.012,h.z);g_.add(c);list.push({x:h.x,z:h.z,r:h.r*.9,cd:0});}
   g_.visible=false;scene.add(g_);PUD={g:g_,m,list};}
 function puddleTick(dt,pe){const want=G.weather==='rain'&&WXL.pick?1:0,clear=WXL.pick&&G.weather!=='rain';
-  G.pool=(G.pool||0)+(want?Math.min(dt/7,1-(G.pool||0)):-Math.min(clear?dt/16:1,G.pool||0));
+  G.pool=(G.pool||0)+(want?Math.min(dt/7,1-(G.pool||0)):clear?-Math.min(dt/20,Math.max(0,(G.pool||0)-.66)):-(G.pool||0));   /* some of it never drains before the flag */
   if(!PUD){if(G.pool<=0)return;puddleBuild();}
   PUD.g.visible=G.pool>.01;PUD.m.opacity=G.pool*.74;PUD.m.emissive.copy(scene.fog.color).multiplyScalar(.3);   // the water gives back the colour of the sky
   if(G.pool<.3||G.state!=='race'||PL.crash)return;
-  const v=Math.hypot(PL.vx,PL.vz);for(const p of PUD.list){if(p.cd>0){p.cd-=dt;continue;}const dx=PL.x-p.x,dz=PL.z-p.z;if(v<14||dx*dx+dz*dz>(p.r+.7)**2)continue;p.cd=.8;const k=clamp(v/60,.3,1.3)*G.pool;
+  const v=Math.hypot(PL.vx,PL.vz);for(const p of PUD.list){if(p.cd>0){p.cd-=dt;continue;}const dx=PL.x-p.x,dz=PL.z-p.z;if(v<14||dx*dx+dz*dz>(p.r+.7)**2)continue;p.cd=.8;const k=clamp(v/60,.3,1.3)*G.pool;if(v>36){PL.hydro=.5+.35*k;PL.hydroSd=Math.random()<.5?-1:1;if(!(PL.hydroSay>tmNow())){PL.hydroSay=tmNow()+6;say('AQUAPLANAGE !','AQUAPLANING',1.2);}}
     PL.vx*=1-.025*k;PL.vz*=1-.025*k;VS.r+=R(-.09,.09)*k;G.shake=Math.max(G.shake,.3*k);if(AC){const t0=AC.currentTime;hit(t0,.45,.5*k,1500,'bandpass',master);hit(t0,.3,.35*k,500,'lowpass',master);}
     NOGY=1;for(let q=0;q<14;q++){const sd=q%2?1:-1;puff(V.set(PL.x+Math.cos(PL.h)*sd*.9,(PL.cy||0)+.3,PL.z-Math.sin(PL.h)*sd*.9),PL.vx*.45+Math.cos(PL.h)*sd*R(2,7),R(2,5),PL.vz*.45-Math.sin(PL.h)*sd*R(2,7),.8,R(2.5,4.5),R(.4,.9),.5,0xd8e2ea);}NOGY=0;}}
 
@@ -5096,6 +5094,7 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
    VE.mu[0]=gl*aq;VE.mu[1]=gr*aq;VE.mu[2]=gl;VE.mu[3]=gr;VE.rr=nOff*(2+.05*Math.abs(f0)+wx.snow*2)+(1-nOff)*(wx.snow*.5+wx.wet*.15);}
   if(DRIVE&&zoneArr[PL.idx]===1&&!offroad){let c=0;for(let q=-6;q<14;q++){const u=wrapI(PL.idx+q),v=wrapI(u+1);c+=Math.abs((T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z);}   // Alameda's big corners hold at 200 mph: the grip rises with what the bend asks for at this speed
     const need=f0*f0*(c/(20*SEG))/9.81;if(need>.6*g){const k=Math.min(7,need*1.35/(g||1));for(let q=0;q<4;q++)VE.mu[q]*=Math.max(1,k);}}
+  if(PL.hydro>0){PL.hydro-=dt;for(let k=0;k<4;k++)VE.mu[k]*=.3;VS.r+=PL.hydroSd*.55*dt;}   /* riding on the water: the tyres let go and the tail steps out */
   if(PL.wash>0){const w=PL.wash;for(let k=0;k<4;k++)VE.mu[k]*=1-.2*w;VE.rr+=w*(1.2+.025*Math.abs(f0));VS.v+=w*2.2*dt;VS.r+=Math.sin(G.raceT*3.3)*.2*w*dt;}   /* a wave washing over the Marina: a little drag (light, so it barely slows you), slightly less grip, and a shove towards the field (marinaTick) */
   if(DRIVE&&PL.dustW>0){const w=PL.dustW;VS.v+=Math.sin(G.raceT*9)*7*w*dt;VS.r+=Math.sin(G.raceT*6.1)*.3*w*dt;}   /* inside a dust devil: a slight sideways wobble that cancels itself out (dustTick) */
   VE.grade=PL.slope||0;VE.air=PL.air?1:0;VE.aids=G.aids?1:0;VE.sens=G.sens;VI.st=st;VI.thr=thr;VI.brk=brk;VI.rev=rev;VI.analog=G.pad?1:0;
@@ -5126,8 +5125,8 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
     if(!RUB&&racing&&DRIVE&&zoneArr[bi]===3&&H[bi]>6&&PL.safe<=0&&spd>67&&vn>6){pe.lat=lat;fallOff(sd,vn,bi);return;}   // owner 2026-12-12: anywhere on the elevated freeway the rail holds the car; only at 150 mph (67 m/s) or faster do you crash over the edge
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]+15&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;lakeCrash(sd,vn,bi,pe);return;}   // Marin: a hard hit breaks the timber rail above the lake, and over the edge into it
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;fallOff(sd,vn,bi);say('OFF THE CLIFF','No. '+LIV().num+' - McQUEEN',3);return;}   // Marin: through the rail and off the cliff into the rocks
-    if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>67.06&&vn>(hero.M.tough?11:7)&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}else if(PL.crash&&PL.crash.cine)PL.crash.cine.thru=sd;return;}
-    if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?67.06:HRL(bi)||zoneArr[bi]===3?67:50)&&vn>(hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);if(DRIVE&&sd>0&&bi>=Z.gg1&&bi<Z.sq&&hero.wreck){lakeRailBreak(bi);hero.wreck.outside=1;hero.wreck.brake=14;}return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
+    if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>67.06&&vn>4&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}else if(PL.crash&&PL.crash.cine)PL.crash.cine.thru=sd;return;}
+    if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?67.06:HRL(bi)||zoneArr[bi]===3?67:50)&&vn>(!DRIVE?4:hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);if(DRIVE&&sd>0&&bi>=Z.gg1&&bi<Z.sq&&hero.wreck){lakeRailBreak(bi);hero.wreck.outside=1;hero.wreck.brake=14;}return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
     PL.x-=Nn[bi].x*sd*(Math.abs(lat)-WLL);PL.z-=Nn[bi].z*sd*(Math.abs(lat)-WLL);lat=WLL*sd;
     if(!DRIVE&&racing&&!BZ&&vn>2.5&&spd>=44.7){armcoHit(bi,sd,vn);dentHero(bi,sd,vn);sfxThump(clamp(vn/9,.35,1.3));}   // Le Mans, 100 to 150 mph: the barrier and the car both take a dent, with a dull thud under the scrape
     if(vn>0&&BZ){PL.vx-=Nn[bi].x*sd*vn*1.75;PL.vz-=Nn[bi].z*sd*vn*1.75;{const k=(spd-vn*.04)/(Math.hypot(PL.vx,PL.vz)||1);PL.vx*=k;PL.vz*=k;}VS.r*=.7;let dh=((yaw(bi)-PL.h+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(dh)<1.6)PL.h+=dh*.3;if(vn>1)G.shake=Math.max(G.shake,.2);}   /* straw bales: they give and spring you back out, with hardly any speed lost */
@@ -5139,7 +5138,7 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
     if(ex*ex+ez*ez>64||PL.ghost>0)continue;   /* owner 2026-12-05: solid all round: each car is a rounded shape along its OWN heading, so noses, tails, corners and flanks all make contact */
     const A=carExt(pe),B=carExt(e),bh=e.car.rotation.y,gx=Math.sin(bh),gz=Math.cos(bh),C=segClose(PL.x-fx*(A.r-A.hw),PL.z-fz*(A.r-A.hw),PL.x+fx*(A.f-A.hw),PL.z+fz*(A.f-A.hw),e.car.position.x-gx*(B.r-B.hw),e.car.position.z-gz*(B.r-B.hw),e.car.position.x+gx*(B.f-B.hw),e.car.position.z+gz*(B.f-B.hw)),MIN=A.hw+B.hw+.06;
     if(C.d<MIN){const ev=isW?0:e.v,close=dzf>0?f-ev:ev-f;let nx=C.ax-C.bx,nz=C.az-C.bz,pen=MIN-C.d;if(C.d<.05){nx=-ex;nz=-ez;pen=MIN;}const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
-      if(racing&&PL.safe<=0&&(isW?!DRIVE&&v>8:close>30&&v>(DRIVE?78.2:80.47))){if(!isW)crashAI(e,close*.5);crashPlayer(isW?Math.max(v*.5,12):close*.5,false);return;}   // owner 2026-12-05: at Le Mans, run into a crashed car and you crash too; otherwise a hit above 150 mph (67 m/s) is a crash
+      if(racing&&PL.safe<=0&&(isW?!DRIVE&&v>8:close>(DRIVE?30:15)&&v>(DRIVE?78.2:67.06))){if(!isW)crashAI(e,close*.5);crashPlayer(isW?Math.max(v*.5,12):close*.5,false);return;}   // owner 2026-12-05: at Le Mans, run into a crashed car and you crash too; otherwise a hit above 150 mph (67 m/s) is a crash
       const ei=wrapI(Math.floor(e.s/SEG)),side=nx*Nn[ei].x+nz*Nn[ei].z,along=nx*T[ei].x+nz*T[ei].z;
       PL.x+=nx*pen*(isW?1.02:.65);PL.z+=nz*pen*(isW?1.02:.65);if(!isW){e.lat-=side*pen*.45;e.s=wrapS(e.s-along*pen*.4);e.dist-=along*pen*.4;}
       const vn=(PL.vx-gx*ev)*nx+(PL.vz-gz*ev)*nz;if(vn<0){PL.vx-=nx*vn*1.15;PL.vz-=nz*vn*1.15;if(!isW){const push=-(gx*nx+gz*nz)*-vn;e.v=Math.max(0,e.v+push*.45);e.lat+=side*vn*.03;}}
@@ -5292,8 +5291,8 @@ function setTime(h,tm){
   sun.target.position.copy(hero.position);sun.position.copy(hero.position).addScaledVector(V,200);
   hemi.intensity=lerp(.34,1.1,d)*lerp(1,.82,wx.cov);hemi.color.copy(cHemiN).lerp(cHemiD,d);
   if(DRIVE&&G.gold>.01){const k=G.gold*d;u.hz.value.lerp(cGLD[0],k*.75);u.zn.value.lerp(cGLD[1],k*.45);scene.fog.color.lerp(cGLD[2],k*.6);hemi.color.lerp(cGLD[2],k*.35);if(el>.02){sun.color.lerp(cGLD[3],k);sun.intensity*=1+.3*k;}}   // the golden glow over the bay
-  const storm=DRIVE?0:G.storm||0;if(storm>.01){u.hz.value.multiplyScalar(1-.45*storm);u.zn.value.multiplyScalar(1-.6*storm);scene.fog.color.multiplyScalar(1-.42*storm);}   // Le Mans, lap 2: the sky darkens before the downpour
-  if(!DRIVE){const k=lmHaze()*(1-wx.cov*.3);if(k>.01){const c=cT.setRGB(.6,.51,.4).multiplyScalar(.12+.88*d);scene.fog.color.lerp(c,k*.85);u.hz.value.lerp(c,k*.8);u.zn.value.lerp(c,k*.3);scene.fog.near=lerp(scene.fog.near,20,k);scene.fog.far=lerp(scene.fog.far,Math.min(scene.fog.far,620),k);sun.color.lerp(cT.setRGB(1,.68,.38),k*.6);sun.intensity*=1-k*.25;}}   // owner 2026-12-13: smoke from the burning fields hazes the air at times
+  const storm=DRIVE?0:G.storm||0;if(storm>.01){u.hz.value.multiplyScalar(1-.66*storm);u.zn.value.multiplyScalar(1-.8*storm);scene.fog.color.multiplyScalar(1-.6*storm);hemi.intensity*=1-.35*storm;}   // Le Mans, lap 2: the sky darkens before the downpour
+  if(!DRIVE){const k=lmHaze()*(1-wx.cov*.3)*(1-(G.storm||0));if(k>.01){const c=cT.setRGB(.6,.51,.4).multiplyScalar(.12+.88*d);scene.fog.color.lerp(c,k*.85);u.hz.value.lerp(c,k*.8);u.zn.value.lerp(c,k*.3);scene.fog.near=lerp(scene.fog.near,20,k);scene.fog.far=lerp(scene.fog.far,Math.min(scene.fog.far,620),k);sun.color.lerp(cT.setRGB(1,.68,.38),k*.6);sun.intensity*=1-k*.25;}}   // owner 2026-12-13: smoke from the burning fields hazes the air at times
   if(SFQ.k>.01){const k=SFQ.k;scene.fog.color.lerp(cT.setRGB(.2,.16,.115),k*.85);scene.fog.near=lerp(scene.fog.near,25,k);scene.fog.far=lerp(scene.fog.far,620,k);u.hz.value.lerp(cT.setRGB(.42,.3,.17),k*.85);u.zn.value.lerp(cT.setRGB(.035,.03,.03),k*.9);sun.color.lerp(cT.setRGB(1,.72,.4),k*.7);sun.intensity*=1-k*.25;hemi.intensity*=1-k*.3;}
   if(DRIVE)dustSky(u);
   if(LT.flash>.01){hemi.intensity+=LT.flash*1.5;scene.fog.color.lerp(cT.setRGB(.8,.85,1),LT.flash*.3);}u.fl.value=LT.flash;
