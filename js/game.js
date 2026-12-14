@@ -11294,6 +11294,7 @@ function shrubRow(a,b,n,d0,d1){const im=new THREE.InstancedMesh(bushGeo(false),b
     for(let j=0;j<3&&k<n;j++){const x=V.x+(j?R(-2.4,2.4):0),z=V.z+(j?R(-2.4,2.4):0),sc=j?s*R(.45,.75):s;im.setMatrixAt(k,M.compose(S.set(x,groundNear(x,z)+sc*.2,z),Q.setFromAxisAngle(Y,R(0,6.3)),new THREE.Vector3(sc,sc*R(.65,.95),sc)));im.setColorAt(k++,C.setHex([0x4f8040,0x628f46,0x6f8f38,0x7d8c34][Math.random()*4|0]));}}
   im.count=k;im.castShadow=im.receiveShadow=true;im.frustumCulled=false;scene.add(im);return im;}
 function shrubTick(rdt){if(!DRIVE||!Z.sq||!Z.shane)return;const i=PL.idx,m_=x=>Math.round(x/SEG);
+  if(!GOLD.done&&i>Z.gg1-m_(1800)&&i<Z.sq){GOLD.done=1;goldHills();}
   if(!SHR.mr&&i>Z.gg1-m_(1200)&&i<Z.sq){SHR.mr=1;shrubRow(Z.gg1+m_(20),Z.sq-m_(650),620,2.5,14);}
   if(!SHR.sq&&Math.abs(i-Z.sq)<m_(1600)){SHR.sq=1;shrubRow(Z.sq-m_(650),Z.sq+m_(600),360,2.5,9);}
   const i1=Z.shane+m_(500),near=Math.abs(wdiff(i1*SEG-i*SEG))<600;
@@ -11301,6 +11302,40 @@ function shrubTick(rdt){if(!DRIVE||!Z.sq||!Z.shane)return;const i=PL.idx,m_=x=>M
     SHR.gt={g,l:[[-19,8],[-15,3],[-12,9],[-9,-1],[-6,6],[-3,10],[1,-4],[4,4],[7,9],[10,0],[13,7],[16,-3],[18,4],[-17,-6]].map(([x,z],n)=>{const o=goatInst(n);o.g.scale.setScalar(SC_SP.goat[2]*(n%4===3?.65:R(.9,1.15)));o.g.position.set(x,0,z);const ry=R(0,6.28);o.g.rotation.y=ry;g.add(o.g);return{o:o.g,ry,x,z,ph:R(0,6.3),v:R(.2,.6)};})};}
   SHR.gt.g.visible=near;if(!near)return;const t=tmNow();
   for(const k of SHR.gt.l){const s=Math.sin(t*k.v+k.ph);k.o.rotation.y=k.ry+s*.9;k.o.position.x=k.x+Math.sin(k.ry)*s*1.2;k.o.position.z=k.z+Math.cos(k.ry)*s*1.2;k.o.rotation.x=Math.max(0,Math.sin(t*1.3+k.ph*3))*.16;k.o.position.y=.07+Math.abs(Math.sin(t*7+k.ph))*.04*Math.abs(Math.cos(t*k.v+k.ph));}}
+/* owner 2026-12-13, after their photos of the Marin headlands: the run from the bridge to the redwoods lies between rolling golden hills, dry grass with dark brush in the folds, a bluer ridge behind,
+   a double yellow line down the middle and a deer-crossing sign; the flat ground by the road stays green for the wildflowers */
+const GOLD={done:0};
+function goldHills(){const m_=x=>Math.round(x/SEG),a=Z.gg1+m_(12),b=Z.gg1+m_(455),step=Math.max(2,m_(6)),N=Math.ceil((b-a)/step),V=new THREE.Vector3(),C=new THREE.Color(),C2=new THREE.Color();
+  const grain=canvas(256,256,(g,w,h)=>{g.fillStyle='#e0dacc';g.fillRect(0,0,w,h);for(let k=0;k<2600;k++){const x=Math.random()*w,y=Math.random()*h,v=105+Math.random()*150|0;g.strokeStyle='rgb('+v+','+(v-6)+','+(v-22)+')';g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+R(-2,2),y-R(3,8));g.stroke();}});grain.wrapS=grain.wrapT=THREE.RepeatWrapping;
+  const mat=std({map:grain,vertexColors:true,roughness:1,side:THREE.DoubleSide});
+  const roll=(s,l,p)=>.55+.25*Math.sin(s*.021+p)*Math.sin(l*.028+p*2)+.2*Math.sin(s*.009-l*.013+p*3)+.07*Math.sin(s*.07+l*.05+p);
+  const lay=(sd,l0,l1,amp,p,cols,base)=>{const M=26,pos=[],col=[],uv=[],ix=[],pts=[];
+    for(let k=0;k<=N;k++){const i=wrapI(a+Math.min(b-a,k*step)),s=k*step*SEG,end=sst(s,0,70)*(1-sst(s,(b-a)*SEG-80,(b-a)*SEG));
+      for(let j=0;j<=M;j++){const f=j/M,l=lerp(l0,l1,f),env=sst(f,0,.34)*(1-sst(f,.62,1));off(i,sd*(l+XW[i]),0,V);const rl=roll(s,l,p);let y=H[i]-.25+env*end*amp*rl-sst(f,.7,1)*(H[i]+2)-(1-end)*sst(f,.05,.5)*3;
+        if(!farFromRoad(V.x,V.z,30))y=-4;pos.push(V.x,y,V.z);uv.push(s/19,l/19);
+        const t=clamp(env*rl*1.25,0,1),streak=.5+.5*Math.sin(s*.11+Math.sin(l*.09)*3)*Math.sin(l*.21+p);C.set(cols[0]).lerp(C2.set(cols[1]),sst(t,.05,.5)).lerp(C2.set(cols[2]),sst(t,.55,.95));const fold=sst(Math.sin(s*.047+p*4)*.6+Math.sin(s*.113-l*.031)*.4,.25,.9),patch=Math.sin(s*.19+l*.13)*Math.sin(s*.083-l*.211+p);C.multiplyScalar((.74+.3*streak)*(1-.24*fold*env)*(1+.11*patch));col.push(C.r,C.g,C.b);
+        if(j>4&&j<20&&base&&Math.sin(s*.05+l*.031+p*5)*Math.sin(s*.017-l*.06)>.3&&Math.random()<.75&&y>0)pts.push([V.x+R(-4,4),y,V.z+R(-4,4)]);}}
+    for(let k=0;k<N;k++)for(let j=0;j<M;j++){const q=k*(M+1)+j,r=q+M+1;ix.push(q,r,q+1,q+1,r,r+1);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+    const o=new THREE.Mesh(g,mat);o.receiveShadow=true;o.frustumCulled=false;scene.add(o);
+    if(pts.length){const im=new THREE.InstancedMesh(bushGeo(false),bushMat(),pts.length),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);pts.forEach((q,k)=>{const sc=R(1.6,4.2);im.setMatrixAt(k,M4.compose(V.set(q[0],q[1]+sc*.15,q[2]),Q.setFromAxisAngle(Y,R(0,6.3)),new THREE.Vector3(sc,sc*R(.55,.8),sc)));im.setColorAt(k,C.setHex([0x34482a,0x41552c,0x2c3c24][k%3]));});im.frustumCulled=false;scene.add(im);}};
+  for(const sd of[-1,1]){lay(sd,34,230,sd<0?52:40,sd*1.7+2,[0x8a8c42,0xb68a46,0x8c6436],1);lay(sd,150,470,sd<0?95:80,sd*2.9+4,[0x9a8650,0x8c7258,0x756a68],0);}   // the near golden hills, then the higher ridge behind
+  // dry golden grass standing along the verges
+  {const tg=mergeGeometries([new THREE.PlaneGeometry(1.5,1).translate(0,.5,0),new THREE.PlaneGeometry(1.5,1).translate(0,.5,0).rotateY(Math.PI/2)]),im=new THREE.InstancedMesh(tg,std({map:tuftTex,alphaTest:.4,side:THREE.DoubleSide,roughness:1,color:0xf0c860,emissive:0x3a2a08}),1400),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);let k=0;
+    for(let q=0;q<1400;q++){const i=wrapI(a+(Math.random()*(b-a)|0)),lat=(Math.random()<.5?-1:1)*(RW+XW[i]+(q%3?R(2.2,7):R(20,44)));off(i,lat,0,V);if(!farFromRoad(V.x,V.z,RW+XW[i]+1.5))continue;const s=R(.6,1.3);im.setMatrixAt(k++,M4.compose(V.set(V.x,groundNear(V.x,V.z),V.z),Q.setFromAxisAngle(Y,R(0,6.3)),new THREE.Vector3(s,s*R(.8,1.3),s)));}
+    im.count=k;im.frustumCulled=false;scene.add(im);}
+  // the double yellow line, with the dark seam between
+  {const strip=(x0,x1,col,y)=>{const pos=[],ix=[];let n=0;for(let i=a-m_(10);i<=b-m_(20);i+=1){const j=wrapI(i);for(const x of[x0,x1]){off(j,x,y,V);pos.push(V.x,V.y,V.z);}if(n)ix.push(n*2-2,n*2,n*2-1,n*2-1,n*2,n*2+1);n++;}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g.computeVertexNormals();const o=new THREE.Mesh(g,std({color:col,roughness:.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));o.receiveShadow=true;o.frustumCulled=false;scene.add(o);};
+    strip(-.11,.11,0x262422,.03);strip(-.29,-.11,0xf0b414,.034);strip(.11,.29,0xf0b414,.034);}
+  // the deer-crossing sign: a yellow diamond with a leaping buck, a distance plate under it
+  {const face=canvas(256,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.translate(128,128);g.rotate(Math.PI/4);g.fillStyle='#f2b511';g.fillRect(-86,-86,172,172);g.strokeStyle='#17130c';g.lineWidth=7;g.strokeRect(-76,-76,152,152);g.rotate(-Math.PI/4);
+      g.fillStyle='#17130c';g.strokeStyle='#17130c';g.lineCap='round';g.save();g.rotate(-.35);g.beginPath();g.ellipse(-4,4,40,17,0,0,7);g.fill();
+      const ln=(w_,...p)=>{g.lineWidth=w_;g.beginPath();g.moveTo(p[0],p[1]);for(let k=2;k<p.length;k+=2)g.lineTo(p[k],p[k+1]);g.stroke();};ln(15,26,-2,45,-27);g.beginPath();g.ellipse(52,-29,14,8,.35,0,7);g.fill();ln(3.5,45,-35,38,-52,44,-62);ln(3.5,39,-49,26,-58);ln(3.5,52,-37,60,-55,54,-64);
+      ln(7,24,14,44,20,48,40);ln(7,14,17,30,30,30,48);ln(8,-30,12,-52,24,-50,46);ln(7,-36,8,-58,14,-68,32);ln(6,-42,-2,-54,-10);g.restore();});
+    const plate=canvas(256,128,(g,w,h)=>{g.fillStyle='#f2b511';g.fillRect(0,0,w,h);g.strokeStyle='#17130c';g.lineWidth=6;g.strokeRect(8,8,w-16,h-16);g.fillStyle='#17130c';g.font='900 56px Arial Black,Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('2 MILES',w/2,h/2+4);});
+    const i=wrapI(Z.gg1+m_(120)),g=new THREE.Group(),post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.4,8),std({color:0x8a8e90,metalness:.6,roughness:.5})),mk=(map,w,h,y,o={})=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,color:0xe0e0e0,side:THREE.DoubleSide,...o}));q.position.set(0,y,.09);g.add(q);};
+    post.position.y=1.7;g.add(post);mk(face,2.5,2.5,3.7,{transparent:true,alphaTest:.5});mk(plate,1.25,.6,2.15);off(i,-(RW+XW[i]+2.6),0,V);g.position.set(V.x,H[i]-.05,V.z);g.rotation.y=Math.atan2(-T[i].x,-T[i].z);scene.add(g);}}
 function lakeBuild(){const L=LAKE,g=new THREE.Group(),D2=THREE.DoubleSide,A=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o;},sg=new THREE.SphereGeometry(1,18,12);
   A(new THREE.CircleGeometry(80,32).rotateX(-Math.PI/2),std({color:0x3a3222,roughness:1}),0,-9,0);   // the muddy bottom
   A(new THREE.PlaneGeometry(240,240).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0x8a9a52,transparent:true,opacity:.75}),0,-.05,0);   // the surface seen from below
