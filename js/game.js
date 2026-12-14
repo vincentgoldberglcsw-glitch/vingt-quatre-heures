@@ -63,7 +63,7 @@ const VANS=[];   // the ice-cream truck and the taco truck, driving up and down 
 const BEARS=[],BUFF=[];let DRUMG=null,DRUMM=null,TREFM=null,TREFG=null;
 const MILLC={tw:[],i:-1,t:0,x:0,z:0,ry:0,y:0,w:null};   // the steel mill: its track index, and a timer for the falling pieces during the quake
 const SHOP={ic:0,F:0,list:null,t:0};   // the supermarket shoppers (see shopTick)
-const SCHL={g:null,q:0,m:null},XOVER={d:[],go:0,t:0},BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&((PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
+const SCHL={g:null,q:0,m:null},XOVER={d:[],go:0,t:0},BHILL={on:0,x:0,y:0,z:0},DOME={x:0,z:0,i:-1,hit:0},SAFEZ=()=>DRIVE&&(Z.gg1&&PL.idx>=Z.gg1&&PL.idx<Z.sq&&Math.hypot(PL.vx,PL.vz)<80.47||(PL.idx<Z.tu0||zoneArr[PL.idx]===1)&&!DOME.hit||(PL.idx>=Z.wt1&&PL.idx<Z.wt0)||(Z.rb1>0&&PL.idx>=Z.rb1&&PL.idx<Z.i80));   /* (and Richmond, off the San Rafael bridge to I-80: hits only bounce) */   // (and the Webster Tube: no crashing in it)   // the green eyed dome in the road before the Posey Tube
 const DETR={a:-1};   // the detour ramp: starts at index a, 240 segments long, drops to the ground by 60% of the way
 // hyperspace jump into the portal: streaking stars stretch out from the centre (w 0..1 building), then on arrival they shrink away again (w 0..-1)
 const WARP={c:null,s:null};
@@ -234,7 +234,8 @@ const Z=DRIVE?(()=>{const z={};for(const k in ROUTE.mk){const[x,zz]=DRIVE_PTS[RO
   z.BR=[[z.b0,z.b1],[z.gg0,z.gg1],[z.rb0,z.rb1]];return z;})():null;
 const CLF=Z?[Z.sq-Math.round(720/SEG),Z.sq-Math.round(380/SEG)]:null;   // Marin: the stretch where the road runs along a cliff above the bay, on the left
 const FEN=[],POLES=[],WIRES=[],BRK={deb:[],act:[],di:0,tf:[],live:[],dec:[],di2:0,spr:[],Z0:new THREE.Matrix4().makeScale(0,0,0),tv:new THREE.Vector3(),tv2:new THREE.Vector3()};   // Alameda's breakables: picket-fence ribbons, telephone poles, their wires, and the shared state (brkTick)
-const LKR={im:null,p:[],fly:[]},LAKE={g:null,wy:0,col:new THREE.Color(0x35401e)};   // the breakable timber rail along the Marin cliff, and the lake below it (lakeStart etc.)
+const railL=i=>Math.max(9.2,RW+XW[i]+2.2),   /* the steel guard rail through the Marin woods: just off the tarmac */
+  LKR={im:null,p:[],fly:[]},LAKE={g:null,wy:0,col:new THREE.Color(0x35401e)};   // the breakable timber rail along the Marin cliff, and the lake below it (lakeStart etc.)
 const BRH=[];   // the suspension spans (where the hanging cables are) and the height of the main cable along them, for the quakes' snapping cables
 // Free drive only: H is the height of the road at each point (Wilma Chan's overpass, the freeway viaducts, the climbs onto the bridges, Hyde Street, the Marin headlands, Shane Drive), XW is extra half-width (avenues, freeways, the toll plaza).
 const XW=new Float32Array(NS+1),H=new Float32Array(NS+1);
@@ -242,7 +243,7 @@ if(!DRIVE)for(let i=0;i<=NS;i++)H[i]=P[i].y;   // Le Mans: the car's physics, wr
 if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SEG),z=Z,xwT=new Float32Array(NS),WL=Math.min(z.tu0-z.wilma,m(464));
   for(let i=0;i<NS;i++){const c=zoneArr[i];xwT[i]=c===1?2.2:c===3?(i<z.tu0?1.4:2.4):c===4?1.8:c===5?1.2:c===8?.6:0;if((i>z.tu0-m(220)&&i<z.tu1+m(220))||(i>z.wt1-m(220)&&i<z.wt0+m(220)))xwT[i]=0;}
   const WIDE=new Float32Array(NS);{/* owner 2026-12-13: no more banked bends; the streets that had them are flat and wide instead */for(const[a,b,w]of[[z.wind-m(40),z.wilma+m(40),3.6],[z.refinery-m(60),z.i80+m(60),3],[z.i80+m(80),z.berkeley+m(40),3],[z.berkeley+m(60),z.emeryville+m(40),3],[z.rb1+m(80),z.richmond+m(60),3],[z.rb0-m(1000),z.rb0-m(60),3],[z.sq+m(40),z.rb0+m(20),3],[z.richmond+m(40),z.shane,3],[z.woods,z.sq-m(590),3],[z.tu1+m(200),z.tu1+m(430),3],[z.i880+m(40),z.detour-m(40),3],[z.oakland+m(100),z.wt1-m(280),3],[z.marina-m(30),z.marina+m(MR*1.571+30),3]])for(let i=a-m(60);i<=b+m(60);i++){const j=wrapI(i);WIDE[j]=Math.max(WIDE[j],w*bump(i,a-m(60),a+m(20),b-m(20),b+m(60)));}}
-  for(let i=0;i<NS;i++){let s=0;for(let j=-25;j<=25;j++)s+=xwT[wrapI(i+j)];XW[i]=s/51+WIDE[i]+4.6*bump(i,z.toll+m(70),z.toll+m(120),z.toll+m(240),z.toll+m(290))+1.3*bump(i,z.detour+m(170),z.detour+m(260),z.toll+m(110),z.toll+m(170))+2.4*bump(i,z.hyde-m(20),z.hyde+m(40),z.marina-m(70),z.marina-m(10))+3.6*bump(i,z.berkeley-m(350),z.berkeley,z.oakland-m(120),z.oakland+m(80));   /* the approach to the toll plaza is a little wider, with lane lines */
+  for(let i=0;i<NS;i++){let s=0;for(let j=-25;j<=25;j++)s+=xwT[wrapI(i+j)];XW[i]=s/51+WIDE[i]+1.3*bump(i,z.gg1,z.gg1+m(60),z.sq-m(60),z.sq)+4.6*bump(i,z.toll+m(70),z.toll+m(120),z.toll+m(240),z.toll+m(290))+1.3*bump(i,z.detour+m(170),z.detour+m(260),z.toll+m(110),z.toll+m(170))+2.4*bump(i,z.hyde-m(20),z.hyde+m(40),z.marina-m(70),z.marina-m(10))+3.6*bump(i,z.berkeley-m(350),z.berkeley,z.oakland-m(120),z.oakland+m(80));   /* the approach to the toll plaza is a little wider, with lane lines */
     H[i]=5.4*bump(i,z.wilma+WL*.10,z.wilma+WL*.36,z.wilma+WL*.5,z.wilma+WL*.665)+1.5*bump(i,z.wilma+WL*.33,z.wilma+WL*.365,z.wilma+WL*.365,z.wilma+WL*.40)+1.6*bump(i,z.wilma+WL*.10,z.wilma+WL*.36,z.wilma+WL*.685,z.wilma+WL*.705)   /* Wilma Chan overpass: comes down to a short level lip and drops off it - a small jump on the way to the tube */
       +7*bump(i,z.tu1+m(56),z.tu1+m(104),z.tu1+m(116),z.tu1+m(148))   /* owner 2026-12-11: out of the Posey Tube the road kicks up over a short rise and drops away steeply, then a short level run before the climb onto I-880 */
       +22*bump(i,z.tu1+m(240),z.tu1+m(520),z.toll-m(520),z.toll-m(260))
@@ -1350,10 +1351,15 @@ await BOOT.step('KERBS AND BARRIERS',.26);
   const ivy=std({color:0x3e5a2c,roughness:1,side:D2});
   {const a=Z.tu0-m(420),b=Z.tu0-m(280),e=i=>Math.max(0,Math.min(1,(i-a)/m(16),(b-i)/m(16)));ribbon(i=>-(RW+XW[i]-.1),i=>-(RW+XW[i]+23*e(i)),.036,.036,std({color:0x47484b,roughness:.92,side:D2}),8,a,b);}   /* owner 2026-12-04: the Quik Mart forecourt opens straight off the road, no hedge or fence in the way */
   barrier(Z.wilma+m(142),Z.tu0-52,[1],ivy);{const a=Z.wilma+m(82),b=Z.tu0-m(436),e=i=>sst(i,a,a+m(14)),o=i=>-(8.3+5.2*e(i)+XW[i]);ribbon(i=>-(6.6+XW[i]),o,.012,.012,side,4,a,b);ribbon(o,o,0,.85,ivy,4,a,b).castShadow=true;ribbon(o,i=>o(i)-.3-H[i]*1.2,0,i=>-H[i],std({color:0x66733c,roughness:1,side:D2}),8,a,b);}   /* owner 2026-12-13: a wide shoulder on the right for the critter families */barrier(Z.tu0-m(274),Z.tu0-52,[-1],ivy);   /* a gap on the right for the Quik Mart */barrier(Z.tu1+52,Z.detour-m(30));barrier(Z.detour-m(30),Z.detour+m(220),[1]);barrier(Z.detour+m(220),Z.b0);barrier(Z.i80+m(20),Z.wt1-52);barrier(Z.gg0-m(320),Z.gg0);
-  {const wr=std({color:0x6a5240,roughness:.9,side:D2}),a=CLF[0]+15,b=CLF[1];ribbon(-9.2,-9.2,.45,.75,wr,3,Z.gg1,Z.rb0);ribbon(9.2,9.2,.45,.75,wr,3,Z.gg1,a);ribbon(9.2,9.2,.45,.75,wr,3,b,Z.rb0);   // a timber guard rail through the woods
-    const N=Math.ceil((b-a)/2),pg=new THREE.BoxGeometry(.1,.3,2*SEG+.04),im=new THREE.InstancedMesh(pg,wr,N),po=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.85,.16),wr,N);   /* along the cliff above the lake it is planks on posts that a hard hit breaks (LKR, lakeRailBreak) */
-    for(let k=0;k<N;k++){const i=a+k*2;off(i+1,9.2,.6,V);Q.setFromAxisAngle(YAX,yaw(i));const m=new THREE.Matrix4().compose(V,Q,S.set(1,1,1));off(i,9.2,.42,V);const mp=new THREE.Matrix4().compose(V,Q,S.set(1,1,1));im.setMatrixAt(k,m);po.setMatrixAt(k,mp);LKR.p.push({i:i+1,m,mp,br:0});}
-    im.castShadow=po.castShadow=true;scene.add(im,po);Object.assign(LKR,{im,po,pg:new THREE.BoxGeometry(.1,.3,1.3),mat:wr,Z0:new THREE.Matrix4().makeScale(0,0,0)});}
+  {const st=std({color:0xc3c8cc,roughness:.42,metalness:.55,side:D2}),dk=std({color:0x5f656a,roughness:.6,metalness:.5});
+    ribbon(i=>-railL(i),i=>-railL(i),.42,.86,st,2,Z.gg1,Z.rb0);ribbon(i=>-railL(i),i=>-railL(i),.6,.68,dk,2,Z.gg1,Z.rb0);
+    {const n=Math.ceil((Z.rb0-Z.gg1)/2),po=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.95,.16),dk,n);for(let k=0;k<n;k++){const i=Z.gg1+k*2;off(i,-railL(i)-.12,.47,V);Q.setFromAxisAngle(YAX,yaw(i));po.setMatrixAt(k,M4.compose(V,Q,S.set(1,1,1)));}po.castShadow=true;scene.add(po);}
+    /* on the left it is a solid steel W-beam in lengths on posts, which a crash at speed tears away (LKR, lakeRailBreak) */
+    const beam=mergeGeometries([new THREE.BoxGeometry(.14,.13,2*SEG+.08).translate(0,.16,0),new THREE.BoxGeometry(.07,.22,2*SEG+.08),new THREE.BoxGeometry(.14,.13,2*SEG+.08).translate(0,-.16,0)]),
+      N=Math.ceil((Z.rb0-Z.gg1)/2),im=new THREE.InstancedMesh(beam,st,N),po=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.95,.18),dk,N),A=new THREE.Vector3(),B=new THREE.Vector3();
+    for(let k=0;k<N;k++){const i=Z.gg1+k*2;off(i,railL(i),.64,A);off(i+2,railL(i+2),.64,B);const d=B.clone().sub(A),len=d.length();Q.setFromUnitVectors(V.set(0,0,1),d.normalize());const m=new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(.5),Q,S.set(1,1,len/(2*SEG)));
+      Q.setFromAxisAngle(YAX,yaw(i));const mp=new THREE.Matrix4().compose(off(i,railL(i)+.14,.47,V),Q,S.set(1,1,1));im.setMatrixAt(k,m);po.setMatrixAt(k,mp);LKR.p.push({i:i+1,m,mp,br:0});}
+    im.castShadow=po.castShadow=true;scene.add(im,po);Object.assign(LKR,{im,po,pg:new THREE.BoxGeometry(.12,.34,1.3),mat:st,Z0:new THREE.Matrix4().makeScale(0,0,0)});}
   const loft=(a,b,prof,mm,vS=6)=>{const pos=[],uv=[],idx=[],n=prof.length;for(let i=a;i<=b;i++){const p=P[i],nn=Nn[i];prof.forEach(([o,y],j)=>{pos.push(p.x+nn.x*o,y+p.y,p.z+nn.z*o);uv.push(j/(n-1),i*2/vS);});
       if(i<b)for(let j=0;j<n-1;j++){const q=(i-a)*n+j;idx.push(q,q+n,q+1,q+1,q+n,q+n+1);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const me=new THREE.Mesh(g,mm);me.castShadow=me.receiveShadow=true;scene.add(me);return me;};
@@ -2763,8 +2769,8 @@ await BOOT.step('SAN FRANCISCO',.55);
     const bank=(a,b,mm,sh,k,sds=[-1,1])=>{for(const sd of sds){ribbon(i=>sd*(9.6+XW[i]),sd*sh,-.03,-.03,mm,8,a,b);ribbon(sd*sh,i=>sd*(sh+H[i]*k),-.03,i=>-H[i],mm,8,a,b);}};
     bank(Z.hyde,Z.marina,cg,30,1.5);bank(Z.gg1-2,Z.sq,grass,40,2.4,[-1]);bank(Z.gg1-2,CLF[0]+1,grass,40,2.4,[1]);bank(CLF[1]-1,Z.sq+m(60),grass,40,2.4,[1]);
     {const vg=std({map:dirtTex,roughness:1,side:D2});for(const sd of[-1,1])ribbon(i=>sd*(RW+XW[i]-.05),i=>sd*(9.7+XW[i]),-.005,-.01,vg,6,Z.gg1-2,Z.sq+m(400));}   // Marin to San Quentin: a dirt verge between the road edge and the grass banks (it used to be an open gap down to the ground below)
-    {const rk=std({color:0x5e554a,roughness:1,side:D2}),[c0,c1]=CLF,ft=i=>13+H[i]*.3;   // Marin: on the left a narrow rocky ledge, then a cliff straight down to the rocks and the bay
-      ribbon(i=>9.6+XW[i],13,-.03,-.03,rk,8,c0,c1);ribbon(13,ft,-.03,i=>-H[i],rk,6,c0,c1);ribbon(i=>ft(i)-2,i=>ft(i)+150,i=>.35-H[i],i=>.35-H[i],std({color:0x434630,roughness:.12,metalness:.3}),20,c0-40,c1+40);   /* the lake: murky green-brown water below the cliff (LAKE) */
+    {const rk=std({color:0x5e554a,roughness:1,side:D2}),[c0,c1]=CLF,ft=i=>13+H[i]*.3,le=i=>Math.max(13,XW[i]+11.5);   // Marin: on the left a narrow rocky ledge, then a cliff straight down to the rocks and the bay
+      ribbon(i=>9.6+XW[i],le,-.03,-.03,rk,8,c0,c1);ribbon(le,ft,-.03,i=>-H[i],rk,6,c0,c1);ribbon(i=>ft(i)-2,i=>ft(i)+150,i=>.35-H[i],i=>.35-H[i],std({color:0x434630,roughness:.12,metalness:.3}),20,c0-40,c1+40);   /* the lake: murky green-brown water below the cliff (LAKE) */
       {const gl=std({color:0x5f7239,roughness:1}),md=std({color:0x5e4e34,roughness:1});ribbon(i=>ft(i)+148,i=>ft(i)+160,i=>.3-H[i],i=>1.1-H[i],md,8,c0-40,c1+40);ribbon(i=>ft(i)+160,i=>ft(i)+700,i=>1.1-H[i],i=>2.5-H[i],gl,20,c0-40,c1+40);   // the far shore: a muddy bank, then meadow
         ribbon(13,i=>ft(i)+700,i=>1.1-H[i],i=>1.1-H[i],gl,20,c0-60,c0+8);ribbon(13,i=>ft(i)+700,i=>1.1-H[i],i=>1.1-H[i],gl,20,c1+2,c1+60);   // and the two ends, closing it in
         const rd=new THREE.InstancedMesh(new THREE.ConeGeometry(.07,1,4).translate(0,.5,0),std({color:0x6a7038,roughness:1}),900);let n=0;
@@ -2872,9 +2878,30 @@ await BOOT.step('SAN FRANCISCO',.55);
 
 await BOOT.step('THE MARIN REDWOODS',.63);
   // ---- Marin: a redwood forest - tall red trunks and dark spires all round, ferns on the floor - then San Quentin by the water
-  {const N=1500,bark=std({color:0x7a3e26,roughness:1,map:canvas(64,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<200;i++){g.fillStyle=Math.random()<.5?'rgba(40,16,8,.4)':'rgba(255,220,200,.25)';g.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,20+Math.random()*60);}})});
-    const trunk=new THREE.InstancedMesh(cyl(.35,1,1,9),bark,N),cone=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),std({color:0x24402a,roughness:1}),N*3);let k=0,c=0;
-    for(let i=Z.gg1+m(430);i<Z.sq-m(200)&&k<N;i+=2){for(let q=0;q<2&&k<N;q++){const sd=rnd()<.5?-1:1,lat=sd*(11.5+Math.pow(rnd(),1.4)*120);off(i,lat,0,V);if(i>=Z.sq-m(610)||(sd<0&&i>Z.sq-m(820)&&lat>-40)||!farFromRoad(V.x,V.z,10.5)||(sd>0&&i>CLF[0]-50&&i<CLF[1]+50))continue;V.y=groundNear(V.x,V.z);const wet=V.y<.3&&Terrain.landAt(V.x,V.z)<.2?0:1;
+  {const N=1500,   /* owner 2026-12-13: the trees were too basic - fluted, furrowed trunks on flaring roots with broken limbs, and crowns made of layered sprays of needles */
+    bark=std({color:0xffffff,roughness:1,vertexColors:true,map:(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})(canvas(256,512,(g,w,h)=>{g.fillStyle='#8a4a30';g.fillRect(0,0,w,h);
+      const line=(x,y,len,wd,col)=>{g.strokeStyle=col;g.lineWidth=wd;g.beginPath();g.moveTo(x,y);for(let j=1;j<=6;j++){x+=Math.random()*5-2.5;g.lineTo(x,y+len*j/6);}g.stroke();};
+      for(let i=0;i<900;i++)line(Math.random()*w,Math.random()*h-60,30+Math.random()*120,1+Math.random()*2.5,Math.random()<.5?'rgba(176,104,70,.55)':'rgba(96,50,34,.55)');   // the stringy fibres
+      for(let i=0;i<34;i++){const x=i*w/34+Math.random()*5,y=Math.random()*h;for(const o of[0,-h]){line(x,y+o,180+Math.random()*260,3+Math.random()*5,'rgba(34,14,8,.85)');line(x+4,y+o,150+Math.random()*200,1.5,'rgba(206,140,100,.5)');}}   // deep furrows and the lit ridges beside them
+      for(let i=0;i<500;i++){g.fillStyle=Math.random()<.7?'rgba(40,18,10,.35)':'rgba(150,140,120,.3)';g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*4,1+Math.random()*2);}}))});
+    const paint=(g,fn)=>{const p=g.attributes.position,a=new Float32Array(p.count*3);for(let i=0;i<p.count;i++)a.set(fn(p.getX(i),p.getY(i),p.getZ(i)),i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g;};
+    const trunkG=(()=>{const g=new THREE.CylinderGeometry(1,1,1,18,10,true),p=g.attributes.position,uv=g.attributes.uv;
+      for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i)+.5,z=p.getZ(i);const t=Math.pow(y,1.9);y=t-.5;const an=Math.atan2(z,x),root=Math.exp(-t*34),rad=lerp(1,.34,t)*(1+.09*Math.sin(an*9+t*6)+.05*Math.sin(an*17-t*15))+root*(.45+.75*Math.pow(Math.max(0,Math.sin(an*5+1.3)),2));
+        p.setXYZ(i,Math.cos(an)*rad,y,Math.sin(an)*rad);uv.setXY(i,uv.getX(i)*3,t*7);}
+      g.computeVertexNormals();const parts=[g.toNonIndexed()];
+      for(let j=0;j<9;j++){const y=-.28+j*.066+(j%3)*.012,an=j*2.4,len=1+((j*7)%5)*.35,sg=new THREE.ConeGeometry(.16,len,5);sg.rotateZ(-Math.PI/2);sg.scale(1,.022,1);sg.translate(len/2+lerp(1,.34,y+.5)*.85,0,0);sg.rotateY(an);sg.translate(0,y,0);parts.push(sg.toNonIndexed());}   // broken limbs
+      const m=mergeGeometries(parts);return paint(m,(x,y,z)=>{const moss=Math.max(0,1-(y+.5)*7)*(.5+.5*Math.sin(x*7+z*11+y*90));return[lerp(1,.55,moss),lerp(1,1.05,moss),lerp(1,.5,moss)];});})();
+    const sprayT=canvas(256,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.lineCap='round';
+      const twig=(x0,y0,x1,y1,n,L)=>{g.strokeStyle='#4a2c1a';g.lineWidth=3;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();const an=Math.atan2(y1-y0,x1-x0);
+        for(let k=0;k<n;k++){const f=k/n,x=lerp(x0,x1,f),y=lerp(y0,y1,f);for(const sd of[-1,1]){const d=an+sd*(.8+Math.random()*.35),l=L*(1-f*.55)*(.7+Math.random()*.5);g.strokeStyle=`hsl(${96+Math.random()*42},${30+Math.random()*22}%,${14+Math.random()*24}%)`;g.lineWidth=2.6+Math.random()*1.6;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(d)*l,y+Math.sin(d)*l);g.stroke();}}};
+      twig(0,64,250,64,46,24);for(let k=0;k<6;k++){const x=18+k*34,sd=k%2?1:-1;twig(x,64,x+66,64+sd*(46-k*4),22,17);twig(x+14,64,x+74,64-sd*(40-k*4),20,15);}});
+    const crownG=(()=>{const parts=[],col=(g,a,b,c)=>paint(g,()=>[a,b,c]);
+      for(let t=0;t<7;t++){const f=t/6,rad=1-.74*f,n=6-(t>4?2:0);for(let j=0;j<n;j++){const an=j*6.283/n+t*1.13,len=rad*(1.05+.3*Math.sin(j*5+t*3)),wd=len*.62,g=new THREE.PlaneGeometry(1,1,3,1),p=g.attributes.position;
+          for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i);p.setXYZ(i,.04+u*len,(f-.5)+.04*Math.sin(j+t*2)-u*u*.2*(.5+rad)+v*wd*.28*(j%2?1:-1),v*wd);}
+          g.rotateY(an);g.computeVertexNormals();const q=g.toNonIndexed(),s_=.75+.25*f+.12*Math.sin(j*9+t*4);parts.push(col(q,s_,s_,s_));}}
+      const core=new THREE.ConeGeometry(.3,1,7,1,true);parts.push(col(core.toNonIndexed(),.16,.2,.14));return mergeGeometries(parts);})();
+    const trunk=new THREE.InstancedMesh(trunkG,bark,N),cone=new THREE.InstancedMesh(crownG,std({map:sprayT,alphaTest:.35,side:D2,roughness:1,vertexColors:true,color:0xd8ecd0}),N*3);    let k=0,c=0;
+    for(let i=Z.gg1+m(430);i<Z.sq-m(200)&&k<N;i+=2){for(let q=0;q<2&&k<N;q++){const sd=rnd()<.5?-1:1,lat=sd*(15+Math.pow(rnd(),1.4)*117);off(i,lat,0,V);if(i>=Z.sq-m(610)||(sd<0&&i>Z.sq-m(820)&&lat>-40)||!farFromRoad(V.x,V.z,14)||(sd>0&&i>CLF[0]-50&&i<CLF[1]+50))continue;V.y=groundNear(V.x,V.z);const wet=V.y<.3&&Terrain.landAt(V.x,V.z)<.2?0:1;
       const h=rr(45,85),r=rr(1,2.3);M4.compose(V2.set(V.x,V.y+h/2-2,V.z),Q.identity(),S.set(r,h,r).multiplyScalar(wet));trunk.setMatrixAt(k++,M4);
       for(let j=0;j<3;j++){const ch=h*rr(.25,.38),cy=V.y+h*(.55+j*.17);M4.compose(V2.set(V.x,cy,V.z),Q.setFromAxisAngle(YAX,rr(0,6)),S.set(r*rr(3.5,5)*(1-j*.22),ch,r*rr(3.5,5)*(1-j*.22)).multiplyScalar(wet));cone.setMatrixAt(c++,M4);}}}
     trunk.count=k;cone.count=c;trunk.castShadow=cone.castShadow=true;scene.add(trunk,cone);
@@ -4643,7 +4670,7 @@ function updateWrecks(dt){gmShardTick(Math.min(dt,.05));mowTick(Math.min(dt,.05)
   if(w.thru&&Math.abs(lat)>10.3&&!w.outside){w.outside=1;w.brake=17;}   /* through the torn Armco: out on the grass, digging in */
   if(!DRIVE&&ARM&&!w.free&&!w.outside&&w.y<1.2&&Math.abs(lat)>8.1){const sd=Math.sign(lat),q=sd>0?1:0;   /* owner 2026-12-12: a crashing car BREAKS the railing instead of sinking into it: it tears open and the wreck goes through onto the grass */
     const vn=(w.vx*n.x+w.vz*n.z)*sd,sp=Math.hypot(w.vx,w.vz),torn=ARM.gap&&ARM.gap[bi*2+q];if((torn?vn>0:sp>7&&vn>.6||vn>2.5)&&!baleZone(bi,sd)&&!(sd>0&&bi>PIT0-12&&bi<PIT1+12)){if(!torn&&!armcoBreach(bi,sd)){sfxCrunch(1);sfxThump(1.2);}   /* where there is no Armco there is only the spectators' fence: straight through it */const out=Math.max(0,8-vn);w.vx=w.vx*.85+n.x*sd*out;w.vz=w.vz*.85+n.z*sd*out;w.thru=sd;w.outside=1;w.brake=15;}}
-  const WW=w.outside?(DRIVE?22:14):(w.thru&&(w.t<.6||ARM&&ARM.gap&&ARM.gap[bi*2+(lat>0?1:0)]))?22:wallAt[bi]+.15;
+  const WW=w.outside?(DRIVE?22:14):DRIVE&&bi>=Z.gg1&&bi<Z.sq?RW+XW[bi]+1.3:(w.thru&&(w.t<.6||ARM&&ARM.gap&&ARM.gap[bi*2+(lat>0?1:0)]))?22:wallAt[bi]+.15;
   if(!w.free&&Math.abs(lat)>WW&&w.y<1.2){const sd=Math.sign(lat),vn=(w.vx*n.x+w.vz*n.z)*sd;w.x-=n.x*sd*(Math.abs(lat)-WW);w.z-=n.z*sd*(Math.abs(lat)-WW);
     if(vn>0){if(!w.outside)armcoHit(bi,sd,vn);const rb=w.pin?1.03:1.4;w.vx-=n.x*sd*vn*rb;w.vz-=n.z*sd*vn*rb;w.vx*=w.pin?.8:.86;w.vz*=w.pin?.8:.86;if(vn>1.5)impact(w,vn,[n.x*sd,n.z*sd]);}}   /* the player's Le Mans wreck does not bounce off: it stays pinned along the rail */
   if(!DRIVE&&!w.free&&Math.abs(lat)>9.6)mowDown(w,bi);
@@ -5022,16 +5049,16 @@ function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt
     else{const vg=(PL.gy-PL.cy)/dt;if(vg<PL.vy-24*dt-.05&&v>12){PL.air=1;PL.vy-=24*dt;PL.cy+=PL.vy*dt;}else{PL.vy=vg;PL.cy=PL.gy;}}}   // where the road drops away faster than the car can fall, it flies   // height of the road here, and how steeply it climbs the way the car is pointing
   pe.dist+=wdiff(ns-pe.s);pe.s=ns;pe.v=f;PL.warn=racing&&f>vcp[wrapI(bi+3)]*Math.sqrt(g*M.dyn.gk)*1.03&&f>25;
   // guardrail: a glancing touch scrapes and bounces, a real hit is a crash
-  const WLL=lat<0&&wallR[bi]?wallR[bi]:wallAt[bi];
+  const WLL=DRIVE&&bi>=Z.gg1&&bi<Z.sq?RW+XW[bi]+1.3:lat<0&&wallR[bi]?wallR[bi]:wallAt[bi];
   if(DRIVE&&racing&&PL.air&&PL.hiJ&&bi>=Z.rb0&&bi<=Z.rb1&&PL.cy-H[bi]>1.3&&Math.abs(lat)>WLL-.8){const sd=Math.sign(lat);PL.hiJ=0;rsrSplash(sd,Math.max((PL.vx*Nn[bi].x+PL.vz*Nn[bi].z)*sd,6),bi);return;}   /* flung high off the Richmond bridge by the beetle: clear over the rail and down into the water */
-  if(Math.abs(lat)>WLL){const sd=Math.sign(lat),vn=(PL.vx*Nn[bi].x+PL.vz*Nn[bi].z)*sd,spd=Math.hypot(PL.vx,PL.vz),RUB=DRIVE&&((bi>=Z.gg0-Math.round(320/SEG)&&bi<Z.gg0+Math.round(60/SEG))||(bi>=Z.toll-Math.round(60/SEG)&&bi<Z.toll+Math.round(330/SEG))||(bi>=Z.downtown-Math.round(60/SEG)&&bi<Z.hyde+Math.round(40/SEG))||(bi>=Z.marina-Math.round(30/SEG)&&bi<Z.marina+Math.round((MR*1.571+40)/SEG)));   /* the approach to the Golden Gate: rubbery rails, you bounce and never crash or fall */
+  if(Math.abs(lat)>WLL){const sd=Math.sign(lat),vn=(PL.vx*Nn[bi].x+PL.vz*Nn[bi].z)*sd,spd=Math.hypot(PL.vx,PL.vz),RUB=DRIVE&&((bi>=Z.gg0-Math.round(320/SEG)&&bi<Z.gg0+Math.round(60/SEG))||(bi>=Z.toll-Math.round(60/SEG)&&bi<Z.toll+Math.round(330/SEG))||(bi>=Z.downtown-Math.round(60/SEG)&&bi<Z.hyde+Math.round(40/SEG))||(bi>=Z.marina-Math.round(30/SEG)&&bi<Z.marina+Math.round((MR*1.571+40)/SEG))||(bi>=Z.gg1&&bi<Z.sq&&spd<80.47)||(LAKE.used&&CLF&&sd>0&&bi>=CLF[0]&&bi<=CLF[1]));   /* the redwoods too, below 180 mph (owner 2026-12-13) */   /* the approach to the Golden Gate: rubbery rails, you bounce and never crash or fall */
     const BZ=!DRIVE&&baleZone(bi,sd),FZ=DRIVE&&zoneArr[bi]===1&&fenceHit(bi,sd,spd);   /* Alameda: the picket fence snaps where the car touches it, never a crash */ 
     if(!RUB&&racing&&DRIVE&&zoneArr[bi]===4&&PL.safe<=0&&spd>44.7&&vn>3.5){if(bi>=Z.rb0&&bi<=Z.rb1)rsrSplash(sd,vn,bi);else startDive(sd,vn,bi);return;}   // on the bridge the rail holds the car up to 100 mph (44.7 m/s); a real hit above that takes you through
     if(!RUB&&racing&&DRIVE&&zoneArr[bi]===3&&H[bi]>6&&PL.safe<=0&&spd>67&&vn>6){pe.lat=lat;fallOff(sd,vn,bi);return;}   // owner 2026-12-12: anywhere on the elevated freeway the rail holds the car; only at 150 mph (67 m/s) or faster do you crash over the edge
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]+15&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;lakeCrash(sd,vn,bi,pe);return;}   // Marin: a hard hit breaks the timber rail above the lake, and over the edge into it
     if(!RUB&&racing&&DRIVE&&CLF&&sd>0&&bi>=CLF[0]&&bi<=CLF[1]&&PL.safe<=0&&spd>22&&vn>4.5){pe.lat=lat;fallOff(sd,vn,bi);say('OFF THE CLIFF','No. '+LIV().num+' - McQUEEN',3);return;}   // Marin: through the rail and off the cliff into the rocks
     if(!DRIVE&&!RUB&&racing&&PL.safe<=0&&!BZ&&spd>67.06&&vn>(hero.M.tough?11:7)&&armcoBreach(bi,sd)){pe.lat=lat;crashPlayer(vn,true);const w=hero.wreck;if(w){w.thru=sd;w.brake=10;}else if(PL.crash&&PL.crash.cine)PL.crash.cine.thru=sd;return;}
-    if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?67.06:HRL(bi)||zoneArr[bi]===3?67:50)&&vn>(hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
+    if(!RUB&&racing&&PL.safe<=0&&!BZ&&!FZ&&spd>(!DRIVE?67.06:HRL(bi)||zoneArr[bi]===3?67:50)&&vn>(hero.M.tough?11:7)){pe.lat=lat;crashPlayer(vn,true);if(DRIVE&&sd>0&&bi>=Z.gg1&&bi<Z.sq&&hero.wreck){lakeRailBreak(bi);hero.wreck.outside=1;hero.wreck.brake=14;}return;}                              // only a hit at real speed wrecks the car (never into the Le Mans straw bales)
     PL.x-=Nn[bi].x*sd*(Math.abs(lat)-WLL);PL.z-=Nn[bi].z*sd*(Math.abs(lat)-WLL);lat=WLL*sd;
     if(!DRIVE&&racing&&!BZ&&vn>2.5&&spd>=44.7){armcoHit(bi,sd,vn);dentHero(bi,sd,vn);sfxThump(clamp(vn/9,.35,1.3));}   // Le Mans, 100 to 150 mph: the barrier and the car both take a dent, with a dull thud under the scrape
     if(vn>0&&BZ){PL.vx-=Nn[bi].x*sd*vn*1.75;PL.vz-=Nn[bi].z*sd*vn*1.75;{const k=(spd-vn*.04)/(Math.hypot(PL.vx,PL.vz)||1);PL.vx*=k;PL.vz*=k;}VS.r*=.7;let dh=((yaw(bi)-PL.h+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(dh)<1.6)PL.h+=dh*.3;if(vn>1)G.shake=Math.max(G.shake,.2);}   /* straw bales: they give and spring you back out, with hardly any speed lost */
@@ -8677,6 +8704,7 @@ function mosqStart(t0){const M=MOSQ,i=PL.idx;if(!M.g)mosqBuild();M.on=1;M.armed=
 function mosqTick(rdt){const M=MOSQ;if(!DRIVE||!CLF)return;const pe=ents.find(e=>e.player);if(!pe)return;const ex=Z.sq-Math.round(500/SEG),i=PL.idx;   // (owner 2026-11-29: a little more open road out of the redwoods before he comes - was 610 m before San Quentin)
  
   if(i<ex-Math.round(300/SEG)||i>Z.rb0)M.armed=1;   // ready again for the next pass
+  if(i<Z.gg1||i>Z.rb0)LAKE.used=0;
   if(!M.on&&M.armed&&G.state==='race'&&i>=ex-Math.round(40/SEG)&&i<ex+Math.round(40/SEG))mosqStart(0);
   if(!M.on)return;if(G.state!=='race'){if(M.lift){M.lift.force=1;mosqCarry(0,pe);}M.on=0;M.g.visible=false;mosqSnd(0);return;}
   M.t+=rdt;const t=M.t,fr=M.from,hold=M.lift&&!M.lift.drop;let s,la,y;M.q.copy(M.g.position);
@@ -8691,7 +8719,7 @@ function mosqTick(rdt){const M=MOSQ;if(!DRIVE||!CLF)return;const pe=ents.find(e=
   if(M.snd){const d=M.p.distanceTo(camera.position),k=clamp(1-d/220,0,1),ct=AC.currentTime,L=hold?M.lift:null;M.snd.g.gain.setTargetAtTime(L?.95:.55*k*k+.02,ct,.05);const vr=M.pd!==undefined?(d-M.pd)/Math.max(rdt,.001):0;M.pd=d;const f=L?1.15+.1*(L.wr||0):clamp(1-vr/260,.75,1.3);M.snd.o1.frequency.setTargetAtTime(520*f,ct,.05);M.snd.o2.frequency.setTargetAtTime(527*f,ct,.05);}   // a loud straining buzz while he holds the car
   if(M.got&&!hold&&M.ta>7){M.on=0;M.g.visible=false;mosqSnd(0);}}
 // he grips the car and hauls it 30-38 m up over the road for about 2.6 s, holds it a moment, then lets go (tapping the throttle or steering twice makes him let go early). The car falls, hits the road with a thump and dust and bounces forward in shrinking hops, keeping its speed, then drives on; carried along the road and always landing on it, upright, pointing the same way; no crashing meanwhile or for a second after
-function mosqGrab(pe){let dh=PL.h-yaw(PL.idx);dh=Math.atan2(Math.sin(dh),Math.cos(dh));const lk=CLF&&PL.idx>=CLF[0]+15&&PL.idx<Z.sq-Math.round(300/SEG)?1:0;   /* he grabs later now: anywhere from the cliff to 300 m short of San Quentin he can still drop you in the lake */MOSQ.lift={lake:lk,s0:pe.s,lat0:pe.lat,t:0,v:clamp(pe.v,8,40),lat:pe.lat,dh:clamp(dh,-.35,.35),H:R(30,38),h:0,vh:0,b:0,wb:0,taps:0,pr:1,drop:0,wr:0};if(lk)MOSQ.lift.v=Math.min(MOSQ.lift.v,12);
+function mosqGrab(pe){let dh=PL.h-yaw(PL.idx);dh=Math.atan2(Math.sin(dh),Math.cos(dh));const lk=!LAKE.used&&CLF&&PL.idx>=CLF[0]+15&&PL.idx<Z.sq-Math.round(300/SEG)?1:0;   /* he grabs later now: anywhere from the cliff to 300 m short of San Quentin he can still drop you in the lake */MOSQ.lift={lake:lk,s0:pe.s,lat0:pe.lat,t:0,v:clamp(pe.v,8,40),lat:pe.lat,dh:clamp(dh,-.35,.35),H:R(30,38),h:0,vh:0,b:0,wb:0,taps:0,pr:1,drop:0,wr:0};if(lk)MOSQ.lift.v=Math.min(MOSQ.lift.v,12);
   PL.safe=Math.max(PL.safe,1.5);endSkid();G.shake=Math.max(G.shake,.6);sfxThump(.5);say('THE MOSQUITO HAS YOU !','tap the throttle or steer to make him let go',2.2);}
 function mosqCarry(dt,pe){const L=MOSQ.lift,M=MOSQ;L.t+=dt;PL.safe=Math.max(PL.safe,1.5);
   const[st,thr]=readInput(true),on=thr>.5||Math.abs(st)>.5;if(on&&!L.pr&&!L.drop){L.taps++;L.wr=1;G.shake=Math.max(G.shake,.5);}L.pr=on;L.wr=Math.max(0,L.wr-dt*3);
@@ -10751,7 +10779,7 @@ function eelTick(L,D,u,tm,c){if(!L.eel)return;const ox=c.x-L.g.position.x,oy=c.y
       if(e.fl<=0){e.mat.emissive.setRGB(0,0,0);for(const ln of e.arcs)ln.visible=false;}}});
   if(flash>0&&Math.random()<.7)SEA.dome.material.color.setHex(0xa8c8d8);}   // the water lights up blue-white for a moment
 function sfxZap(k){if(!AC)return;const t=AC.currentTime;for(let i=0;i<9;i++)hit(t+i*.04+Math.random()*.02,.05,.55*k,2400+Math.random()*3500,'highpass',master);tone('sawtooth',110,t,.5,.22*k,master,{to:50,lp:1100});tone('square',60,t,.35,.12*k,master,{lp:500});}
-function lakeStart(o){const L=LAKE,pe=ents.find(e=>e.player);if(!L.g)lakeBuild();if(pe)pe.v=0;L.n=(L.n||0)+1;const i=PL.idx;
+function lakeStart(o){const L=LAKE,pe=ents.find(e=>e.player);if(!L.g)lakeBuild();if(pe)pe.v=0;L.n=(L.n||0)+1;L.used=1;const i=PL.idx;
   L.wy=P[i].y-H[i]+.35+bkY(i,11);   // the water line (the lake's surface follows the banking of the road above it)
   PL.crash={t:0,dive:1,lake:1,ph:0,tt:0,sd:1,x:o.x,y:o.y,z:o.z,vx:o.vx,vz:o.vz,vy:o.vy,idx:i,rs:o.rs,src:o.src,h:PL.h,rep:L.n>1};PL.vx=PL.vz=0;endSkid();G.shake=Math.max(G.shake,.6);
   if(o.src==='rail')say('THROUGH THE RAIL','AND OVER THE EDGE',2.2);}
@@ -10896,7 +10924,7 @@ function brkReset(){
 function lakeCrash(sd,vn,bi,pe){lakeRailBreak(bi);const n=Nn[bi],out=Math.max(vn,8);   // through the timber rail and over the edge
   lakeStart({src:'rail',x:PL.x+n.x*sd*1.5,y:(PL.cy||H[bi])+.3,z:PL.z+n.z*sd*1.5,vx:PL.vx*.5+n.x*sd*out,vz:PL.vz*.5+n.z*sd*out,vy:3,rs:(bi-Math.round(30/SEG))*SEG});sfxCrunch(1);}
 function lakeRailBreak(bi){const K=LKR;if(!K.im)return;const n=Nn[bi];for(let k=0;k<K.p.length;k++){const p=K.p[k];if(Math.abs(p.i-bi)>4||p.br)continue;p.br=1;K.im.setMatrixAt(k,K.Z0);K.po.setMatrixAt(k,K.Z0);   // the planks nearest the hit break off and fly
-    for(let q=0;q<3;q++){let o=K.fly.find(f=>f.t<=0);if(!o){o={m:new THREE.Mesh(K.pg,K.mat),t:0};scene.add(o.m);K.fly.push(o);}off(p.i,9.2,.6,V);o.m.position.copy(V);o.m.visible=true;o.m.rotation.set(R(0,3),R(0,3),R(0,3));
+    for(let q=0;q<3;q++){let o=K.fly.find(f=>f.t<=0);if(!o){o={m:new THREE.Mesh(K.pg,K.mat),t:0};scene.add(o.m);K.fly.push(o);}off(p.i,railL(p.i),.6,V);o.m.position.copy(V);o.m.visible=true;o.m.rotation.set(R(0,3),R(0,3),R(0,3));
       Object.assign(o,{t:5,vx:PL.vx*.4+n.x*R(5,11),vy:R(3,8),vz:PL.vz*.4+n.z*R(5,11),sp:R(-9,9)});}}
   K.im.instanceMatrix.needsUpdate=K.po.instanceMatrix.needsUpdate=true;if(AC){const t=AC.currentTime;hit(t,.3,.9,1600,'bandpass',master);hit(t+.04,.2,.6,900,'bandpass',master);}}
 function lakeRailMend(){const K=LKR;if(!K.im)return;K.p.forEach((p,k)=>{if(!p.br)return;p.br=0;K.im.setMatrixAt(k,p.m);K.po.setMatrixAt(k,p.mp);});K.im.instanceMatrix.needsUpdate=K.po.instanceMatrix.needsUpdate=true;}
