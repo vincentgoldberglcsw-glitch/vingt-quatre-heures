@@ -6,6 +6,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {footprints,plantRealTrees} from './world/realtrees.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
 import {shapeE24,dressE24,wheelE24,cockpitE24,soundE24} from './e24.js';
@@ -3440,7 +3441,9 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   {const ch=std({color:0x1c1a18,roughness:1});for(const f of[.12,.27,.45,.6,.83]){const i=Z.b0+Math.round((Z.b1-Z.b0)*f),sd=f*10%2<1?1:-1,g=new THREE.Group();g.add(new THREE.Mesh(carG,ch),new THREE.Mesh(whG,ch));off(i,sd*7.4,0,g.position);g.rotation.set(0,yaw(i)+rr(-.6,.6),sd*.12);scene.add(g);const fire={x:g.position.x,y:g.position.y+1,z:g.position.z,s:.8};BURN.push(fire);OBST.push({x:g.position.x,z:g.position.z,r:2.2,g,i,fire,smash:o=>wreckSmash(o)});}}
   // last of all, merge the static scenery by material and by area, so the whole bay draws in a few hundred calls instead of tens of thousands
   Terrain.occupy(scene.children.slice(A0));Terrain.start(scene,CULL,LANDM,grassTex);   // the real hills: level ground is kept under everything built above, and the rest is queued to be raised tile by tile
+  const FOOT=DRIVE?footprints(scene.children):null;   // what stands where, for the real trees
   bakeStatic(scene.children.slice(A0),new Set([...BURG.map(b=>b.g),...(GPA.g?[GPA.g]:[]),...SIGNK.map(e=>e.g),...PKC,...HERD.flatMap(h=>h.pair.map(c=>c.g)),...ALM.an.map(a=>a.g),...(ALM.deb2?[ALM.deb2.g]:[]),...(ALM.cat?ALM.cat.segs:[]),...(ALM.boy?[ALM.boy.g]:[]),...(ALM.rafe?ALM.rafe.map(r=>r.g):[]),...(TOX.dg?[TOX.dg]:[]),SHIP,pelicans,exotics,manatee,tunL,SWOOP,...(BAYV?[BAYV.g]:[]),...CROWS.map(c=>c.g),...MILLC.tw.map(t=>t.g),...(LUCY.g?[LUCY.g]:[]),...BEARS.map(b=>b.g),...SFP.map(o=>o.g),...HYC.l.flatMap(o=>[o.g,o.pile.parent]),...DSTK.flatMap(o=>[o.g,...o.hs]),...CSTK.map(o=>o.g),...DRF,...Object.values(BTL.br).flat().map(x=>x[0]),...FEN.map(q=>q.m),...POLES.map(p=>p.g),...WIRES.map(w=>w.m),...BRK.deb.map(d=>d.m),...BRK.dec]));
+  if(DRIVE)window.__realTrees=plantRealTrees({scene,Z,NS,P,Nn,XW,off,yaw,m,OBST,boxes:FOOT,farFromRoad,curved,lotHas,zoneArr,treePos,generic:[[trunks,1],[cores,2],[boughs,3],[leaves,CARDS]],split:splitInstanced});   // owner 2026-12-14: the trees from his photos of Alameda, in Alameda and Richmond
   lotClear(...scene.children.filter(o=>o.isInstancedMesh&&(o.material===tuftMat||o.material.map===poppyTex)));   // no grass or poppies growing through the burger lot
   if(DRIVE){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().makeScale(0,0,0),a=Z.tu0-Math.round(440/SEG),b=Z.tu0-Math.round(240/SEG);   // ... nor on the road and the forecourt at the Quik Mart (owner 2026-12-12)
     for(const im of scene.children){if(!im.isInstancedMesh||!(im.material===tuftMat||im.material.map===poppyTex))continue;for(let k=0;k<im.count;k++){im.getMatrixAt(k,M_);const x=M_.elements[12],z=M_.elements[14];for(let j=a;j<=b;j+=2){const dx=x-P[j].x,dz=z-P[j].z;if(Math.abs(dx*T[j].x+dz*T[j].z)<4){const la=dx*Nn[j].x+dz*Nn[j].z;if(la<RW+XW[j]+.5&&la>-(RW+XW[j]+25)){im.setMatrixAt(k,Z0);break;}}}}im.instanceMatrix.needsUpdate=true;}}
