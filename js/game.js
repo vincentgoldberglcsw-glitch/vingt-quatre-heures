@@ -3086,7 +3086,7 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
        const d=new THREE.Mesh(new THREE.PlaneGeometry(6.2,2.4),std({map:gd,roughness:.6}));d.position.set(-6,1.2,6.53);d.receiveShadow=true;g.add(d);}
       b(6.6,.15,.1,trim,-6,2.47,6.52);for(const x of[-9.2,-2.8])b(.15,2.5,.1,trim,x,1.25,6.52);for(const x of[-10,-2])b(.14,3,.14,trim,x,1.5,6.5);
       // the driveway, the walk, the lawn, the edging, the bins
-      b(9,.05,7,cc,-6,.035,10);b(.03,.055,7,dk,-6,.036,10);b(9,.055,.03,dk,-6,.036,10.4);b(6.2,.045,1.2,cc,.9,.04,5.3);
+      b(6.2,.045,1.2,cc,.9,.04,5.3);
       b(15.5,.06,9,gr,5.75,.03,9);for(let k=0;k<9;k++)b(R(1,3),.065,R(.8,2.2),gr2,R(0,12),.032,R(6,13.5),R(0,3));   // a dry lawn, greener in patches
       b(.22,.14,6.8,edgeM,-1.75,.07,10.1);b(4.4,.14,.22,edgeM,7.6,.07,6.6,.25);b(.22,.14,1.6,edgeM,9.75,.07,5.7);
       b(.7,1.05,.8,std({color:0x2f5a34,roughness:.8}),-10.6,.53,8.6);b(.65,1,.75,std({color:0x2a4f9a,roughness:.8}),-10.5,.5,7.2);
@@ -3139,8 +3139,26 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
           hm=std({color:0x7c8446,roughness:1,side:THREE.DoubleSide}),hm2=std({color:0x8a8450,roughness:1,side:THREE.DoubleSide}),pv=std({color:0xb2aea4,roughness:.95,side:THREE.DoubleSide});
         const T0=[-14,UP,5],T1=[16,UP,5],T2=[16,UP,-24],T3=[-14,UP,-24],B0=[-18,0,15.5],B1=[21,0,15.5],B2=[24,-14,-34],B3=[-21,-14,-34];
         quad(hm,T0,T1,T2,T3);quad(hm2,B0,B1,T1,T0);quad(hm,B1,B2,T2,T1);quad(hm,B3,B0,T0,T3);quad(hm2,T3,T2,B2,B3);
-        {const gv=std({map:gfGravel(),roughness:1,side:THREE.DoubleSide}),uv=(o,a,b)=>o.geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,a,1,a,1,b,0,a,1,b,0,b],2));uv(quad(gv,[-10.5,.06,15.6],[-1.5,.06,15.6],[-1.5,UP+.06,5],[-10.5,UP+.06,5]),.14,1);uv(quad(gv,[-10.5,.05,17.3],[-1.5,.05,17.3],[-1.5,.06,15.6],[-10.5,.06,15.6]),0,.14);
-          for(let k=0;k<90;k++){const u=Math.random(),x=Math.random()<.5?R(-10.7,-9.6):R(-2.4,-1.3),o=A(new THREE.DodecahedronGeometry(R(.04,.11),0),stG,x,UP*(1-u)+.08,5+10.6*u);o.rotation.set(R(0,3),R(0,3),R(0,3));}}
+        {/* owner 2026-12-14: a natural driveway: crowned gravel that rises in a curve and runs on to the garage, ragged edges, border stones and grass; flower beds and plants on the front lawn */
+          const gm=gfGravel();gm.wrapS=gm.wrapT=THREE.RepeatWrapping;const gv=std({map:gm,roughness:1,side:THREE.DoubleSide,vertexColors:true}),zs=[17.3,15.6];for(let k=1;k<=16;k++)zs.push(15.6-10.6*k/16);for(let k=1;k<=8;k++)zs.push(5-7*k/8);
+          const XS=[-10.5,-8.3,-6,-3.7,-1.5],at=(i,j)=>{const z=zs[i],x=XS[j]+(j===0?-1:j===4?1:0)*(Math.sin(z*1.9)*.2+Math.sin(z*.71)*.22),y=gpaDrvH(z)+(z>15.6?.05:.06)+(j===2?.05:j===1||j===3?.015:0),c=.84+.2*Math.abs(Math.sin(i*7.3+j*3.1))-(j===0||j===4?.1:0);return[x,y,z,j/4,(17.3-z)/9,c];};
+          const pos=[],uvs=[],col=[];for(let i=0;i<zs.length-1;i++)for(let j=0;j<4;j++){const q=[at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j)];for(const k of[0,1,2,0,2,3]){const v=q[k];pos.push(v[0],v[1],v[2]);uvs.push(v[3],v[4]);col.push(v[5],v[5],v[5]);}}
+          const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));rg.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));rg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));rg.computeVertexNormals();const rm=new THREE.Mesh(rg,gv);rm.receiveShadow=true;g.add(rm);
+          const bag=new Map(),put=(geo,mm,x,y,z,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0)=>{const q=geo.index?geo.toNonIndexed():geo.clone();q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz)));(bag.get(mm)||bag.set(mm,[]).get(mm)).push(q);};
+          const fm=c=>std({color:c,roughness:.85}),rock=new THREE.DodecahedronGeometry(1,0),bush=new THREE.IcosahedronGeometry(1,1),dot=new THREE.IcosahedronGeometry(1,0),blade=new THREE.ConeGeometry(1,1,5).translate(0,.5,0),
+            stone=[fm(0x8e857a),fm(0xa89a86),fm(0x6f685e)],bloomM=[fm(0x8a66c2),fm(0xee7a1c),fm(0xf6f2e6),fm(0xecc41e),fm(0xc4344c)],sage=fm(0x6e8a58),straw=fm(0xb0a060),green=fm(0x5a7c38),agm=fm(0x668a78),soil=fm(0x4c3828);
+          const tuft=(x,y,z,s,m=green)=>{for(let k=0;k<11;k++){const a=k*2.4;put(blade,m,x+Math.cos(a)*s*.18,y,z+Math.sin(a)*s*.18,s*.045,s*R(.55,1),s*.045,Math.sin(a)*R(.15,.6),0,-Math.cos(a)*R(.15,.6));}};
+          const bloom=(x,y,z,s,m)=>{put(bush,soil,x,y,z,s*.75,s*.08,s*.75);for(let k=0;k<5;k++)put(bush,sage,x+R(-.35,.35)*s,y+R(.06,.2)*s,z+R(-.35,.35)*s,s*.26,s*.2,s*.26,R(0,3),R(0,3));for(let k=0;k<26;k++){const a=R(0,6.28),r=Math.sqrt(Math.random())*s*.6;put(dot,m,x+Math.cos(a)*r,y+s*(.44-r/s*.32)+R(-.04,.04),z+Math.sin(a)*r,s*.065,s*.055,s*.065);}};
+          const agave=(x,y,z,s)=>{for(let k=0;k<15;k++){const a=k*2.4,t=.35+(k%3)*.3;put(blade,agm,x,y,z,s*.11,s*(1-t*.25),s*.035,t,a,0);}};
+          for(let z=17;z>-2.1;z-=.52)for(const e of[-10.5,-1.5]){const sd=e<-5?-1:1,x=e+sd*(Math.sin(z*1.9)*.2+Math.sin(z*.71)*.22+.14+R(-.06,.1)),y=gpaDrvH(z)+.04;put(rock,stone[Math.random()*3|0],x,y,z+R(-.1,.1),R(.14,.27),R(.09,.17),R(.16,.3),R(0,3),R(0,3),R(0,3));if(Math.random()<.45)tuft(x+sd*R(.15,.45),y-.04,z+R(-.2,.2),R(.22,.42),Math.random()<.4?straw:green);}
+          for(let k=0;k<160;k++){const z=R(-1.8,17),x=R(-10.2,-1.8);put(rock,stone[k%3],x,gpaDrvH(z)+.08,z,R(.025,.07),R(.015,.04),R(.025,.07),R(0,3),R(0,3));}
+          const onSlope=z=>UP*(1-clamp((z-5)/10.5,0,1));
+          for(const[k,x]of[-.7,.5,1.7,2.9,6.3,7.5,8.7,9.9,11.1,12.3].entries()){bloom(x,UP+.05,4.4+Math.sin(k*2.2)*.25,R(.55,.78),bloomM[k%5]);}
+          for(const[k,x]of[6.6,7.9,9.2,10.6,11.9].entries())bloom(x,UP+.05,-3.3+Math.cos(k*3)*.2,R(.45,.65),bloomM[(k+2)%5]);
+          for(const[x,z,s]of[[12.8,1.2,1.15],[13.3,-1.4,.9],[.4,8.2,.95],[8.4,9.6,1.1],[14.2,8,1]])agave(x,z>5?onSlope(z):UP+.05,z,s);
+          for(const[x,z]of[[12.2,3],[13,3.6],[-.6,2.8],[10.5,.2],[2,7],[7,7.4],[9.8,12.2],[13,11],[1.2,12.8],[15,13.5]])tuft(x,z>5?onSlope(z):UP+.03,z,R(.8,1.15),straw);
+          for(let k=0;k<26;k++){const x=k%2?R(-.2,2.9):R(6.4,15.5),z=R(5.8,14.6);bloom(x,onSlope(z)+.02,z,R(.38,.62),bloomM[(k*3)%5]);}
+          for(const[mm,l]of bag){const o=new THREE.Mesh(mergeGeometries(l,false),mm);o.castShadow=o.receiveShadow=true;g.add(o);}}
         for(let k=0;k<18;k++){const u=(k+.5)/18,y=UP*(1-u),z=5+10.5*u;b(1.5,.26,.62,cc,4.6,y+.04,z);}
         for(const s of[-1,1])for(let k=0;k<6;k++){const u=(k+.5)/6;b(.09,1,.09,wd,4.6+s*.86,UP*(1-u)+.5,5+10.5*u);}
         for(const s of[-1,1])b(.07,.08,11.4,wd,4.6+s*.86,UP/2+1,10.25).rotation.x=Math.atan2(UP,10.5);
@@ -3259,7 +3277,11 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
        for(let k=0;k<6;k++)A(cyl(.4,.4,4,6),whM,0,12.5,-40+k*22);const ml=A(new THREE.SphereGeometry(.7,6,5),lampMat,0,33,-80);ml.scale.setScalar(1.4);
        g.position.set(x,-45,z);g.rotation.y=ry;scene.add(g);OILX.push({g,y:11,L:150,s:1});};
      let placed=0;for(const[f,sd,o]of[[.06,-1,300],[.14,1,380],[.25,1,520],[.55,-1,640],[.8,1,420],[.4,-1,900],[.7,1,1100]]){if(placed>=6)break;const i=Z.rb0+Math.round((Z.rb1-Z.rb0)*f);off(i,sd*o,0,V);const ry=yaw(i)+rq()*1.2-.6,dx=Math.sin(ry)*90,dz=Math.cos(ry)*90;
-       if(onLand(V.x,V.z)||onLand(V.x+dx,V.z+dz)||onLand(V.x-dx,V.z-dz))continue;tanker(V.x,V.z,ry);placed++;}}}
+       if(onLand(V.x,V.z)||onLand(V.x+dx,V.z+dz)||onLand(V.x-dx,V.z-dz))continue;tanker(V.x,V.z,ry);placed++;}}  /* owner 2026-12-14: Grandpa's house has neighbours close by on both sides and behind (their random numbers are put back, so nothing further on moves) */
+    if(shH){const s0=seed,j0=Z.shane,v=new THREE.Vector3();for(const[dx,back,col,n]of[[-36,0,0xcdb89a,0],[36,0,0xb9c4cc,1],[-60,0,0xd6c4b0,2],[60,0,0xc4ab92,3],[-35,24,0xc9b7a6,0],[36,24,0xc4ab92,2],[-30,48,0xbfae9c,4],[0,52,0xc9b7a6,5],[31,47,0xaebdb0,6]]){const j=j0+m(dx);off(j,24+XW[j]+back,0,v);
+        if(IGCL.h.some(q=>q.g.position.distanceTo(v)<17))continue;ranch(v.x,v.y,v.z,faceRoad(j,1),col,'');const g=scene.children[scene.children.length-1];if(back>40){g.position.y+=1.6;const base=new THREE.Mesh(new THREE.CylinderGeometry(11,16,3.2,16).scale(1,1,.72),std({color:0x74804a,roughness:1}));base.position.set(v.x,v.y,v.z);base.rotation.y=faceRoad(j,1);scene.add(base);}
+        IGCL.h.push({g,i:j});for(const s of[-1,1]){const t=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),std({color:[0x4c7430,0x5e8a38,0x3f6428][(n+s+3)%3],roughness:.9})),tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.26,3,8),std({color:0x5a4a3c,roughness:1})),a=j+m(dx<0?-11:11)*(s>0?1:0)+m(dx<0?11:-11)*(s<0?1:0);off(a,24+XW[a]+back+(s>0?-7:8),0,tr.position);tr.position.y+=1.5;t.position.copy(tr.position);t.position.y+=3;t.scale.set(2.6,2.2,2.6);tr.castShadow=t.castShadow=true;scene.add(tr,t);}}seed=s0;}
+}
 
 await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   // ---- I-80 along the East Bay: the Berkeley hills on the left with houses up the slopes and the university's campanile, Emeryville's towers, then Oakland
@@ -5018,7 +5040,7 @@ function gpaMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),
   const tor=new THREE.Group();tor.position.y=.9;G_.add(tor);ball(tor,0,.02,0,.2,.12,.15,navy);
   lathe(tor,[[0,0],[.19,0],[.21,.1],[.205,.22],[.225,.38],[.25,.5],[.225,.58],[.12,.64],[.07,.65],[0,.65]],shirt,0,.03,.005,.72);ball(tor,0,.17,.055,.175,.15,.12,shirt);
   lathe(tor,[[.196,0],[.2,.05]],belt,0,.02,.012,.82);for(let k=0;k<6;k++)ball(tor,0,.1+k*.085,.192-(k>3?(k-3)*.014:0),.01,.01,.005,btn);
-  for(const s of[-1,1]){const c=add(tor,new THREE.BoxGeometry(.095,.035,.085),shirt,s*.06,.665,.085);c.rotation.set(.55,s*.5,s*-.35);}
+  for(const s of[-1,1]){const c=add(tor,new THREE.BoxGeometry(.085,.016,.06),shirt,s*.064,.642,.098);c.rotation.set(.75,s*.5,s*-.4);}
   const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.245,.55,0);tor.add(a);ball(a,0,0,0,.085,.085,.08,slv);rod(a,V(0,0,0),V(s*.065,-.29,-.015),.08,.062,slv);ball(a,s*.065,-.29,-.015,.062,.062,.062,slv);
     const f=new THREE.Group();f.position.set(s*.065,-.29,-.015);a.add(f);rod(f,V(0,0,0),V(s*.012,-.08,.03),.066,.063,slv);add(f,new THREE.TorusGeometry(.056,.016,8,18),slv,s*.012,-.085,.032).rotation.x=Math.PI/2-.35;rod(f,V(s*.012,-.07,.025),V(s*.02,-.27,.1),.047,.031,skin);ball(f,s*.022,-.31,.115,.036,.055,.026,skin);for(let k=0;k<4;k++)rod(f,V(s*.022+(k-1.5)*.015,-.34,.122),V(s*.022+(k-1.5)*.019,-.395,.135),.0085,.0065,skin);rod(f,V(s*-.002,-.3,.13),V(s*-.025,-.34,.15),.01,.008,skin);a.userData.f=f;return a;});
   const head=new THREE.Group();head.position.set(0,.79,.025);tor.add(head);rod(tor,V(0,.62,0),V(0,.72,.015),.066,.062,skin);
@@ -5095,7 +5117,7 @@ function gpaDrive(dt,pe){const H_=GPA.g;if(!H_||!DRIVE)return false;const away=w
     if(!GPA.m){GPA.m=gpaMk();scene.add(GPA.m);}GPA.m.visible=false;hero.rotation.order='YXZ';say('3060 SHANE DRIVE',"GRANDPA’S HOUSE",2.4);sfxGobble();}
   if(dt<=0)return true;if(PL.crash||G.state!=='race'){gpaOff();return false;}
   PL.thr=0;PL.slip=0;PL.rpm+=(1100-PL.rpm)*Math.min(1,dt*6);   /* owner 2026-12-12: no engine revving while pulling into 3060: it drops to a quiet idle */
-  GPA.t+=dt;const t=GPA.t,bz=(p,u,k)=>bez(p,u,k),yAt=z=>clamp((15.6-z)/10.6,0,1)*2.3;let x=-4,z=1.8,hx=0,hz=1;
+  GPA.t+=dt;const t=GPA.t,bz=(p,u,k)=>bez(p,u,k),yAt=gpaDrvH;let x=-4,z=1.8,hx=0,hz=1;
   const next=()=>{GPA.ph++;GPA.t=0;};
   if(GPA.ph===1){const k=Math.min(1,t/GPA.T),u=1.35*k+.3*k*k-.65*k*k*k;x=bz(GPA.p,u,0);z=bz(GPA.p,u,1);const v=Math.max(0,Math.min(u,.996)-.002),w=v+.004;hx=bz(GPA.p,w,0)-bz(GPA.p,v,0);hz=bz(GPA.p,w,1)-bz(GPA.p,v,1);if(k>=1){const f=GPA.fx;GPA.p=[[-4+f*10,GPA.ln],[-4+f*1.5,GPA.ln],[-4,GPA.ln-1.5],[-4,15.6]];next();}}
   else if(GPA.ph===2){const k=Math.min(1,t/3.6),e=k*k*(3-2*k);   // reversing in: a backwards sweep off the street into the driveway, then straight back up it, nose to the street
@@ -5118,7 +5140,7 @@ function gpaDrive(dt,pe){const H_=GPA.g;if(!H_||!DRIVE)return false;const away=w
   const nz=Math.cos(Math.atan2(hx,hz)),yf=yAt(z+nz*1.3),yr=yAt(z-nz*1.3);PL.cy=PL.gy=H[Z.shane]+(yf+yr)/2;hero.position.set(PL.x,PL.cy+(yf+yr>.1?.06:0)+(GPA.ph===3?GST.hop*.62:0),PL.z);hero.rotation.set(-Math.atan2(yf-yr,2.6)-(GPA.ph===3?GST.hop*.09:0),h,GPA.ph===3?GST.hop*.04:0);
   if(GPA.ph===6){let i=Z.shane,best=1e18;for(let k=Z.shane-90;k<Z.shane+90;k++){const j=wrapI(k),d=(P[j].x-PL.x)**2+(P[j].z-PL.z)**2;if(d<best){best=d;i=j;}}const s=i*SEG;pe.dist+=wdiff(s-pe.s);pe.s=s;pe.lat=(PL.x-P[i].x)*Nn[i].x+(PL.z-P[i].z)*Nn[i].z;PL.idx=i;PL.h=G.camH=yaw(i);PL.cy=PL.gy=H[i];PL.vx=PL.vz=0;pe.v=0;resetVehicle(VS,hero.M.dyn,0);hero.rotation.order='XYZ';hero.position.set(PL.x,H[i],PL.z);hero.rotation.set(0,PL.h,0);GPA.ph=0;GPA.cam=0;PL.safe=3;first=true;if(GPA.m){const U=GPA.m.userData;U.arms[1].rotation.set(0,0,2.25);}}
   return true;}
-function gpaCam(rdt){const H_=GPA.g;if(!GPA.cam||!H_)return;const close=GPA.ph===3&&GPA.t>3&&GPA.t<6.6,boom=GPA.ph===3&&GPA.t>=6.6,wide=GPA.ph>=4?[7,9,27,-3,5,2]:boom?[-1,7,19,.5,5,0]:[1.4,5.4,11,2.4,3.6,-1],c=close?[.1,4.5,9.4,-1.5,3.55,2.9]:wide,/* owner 2026-12-14: close enough to see Grandpa when he comes out */a=H_.localToWorld(new THREE.Vector3(c[0],c[1],c[2])),b=H_.localToWorld(new THREE.Vector3(c[3],c[4],c[5]));
+function gpaCam(rdt){const H_=GPA.g;if(!GPA.cam||!H_)return;const close=GPA.ph===3&&GPA.t>3&&GPA.t<6.6,boom=GPA.ph===3&&GPA.t>=6.6,wide=GPA.ph>=4?[7,9,27,-3,5,2]:boom?[-1,7,19,.5,5,0]:GPA.ph<3?[2.5,8.4,22,-.5,6.4,-4]:[0,6,14,.4,3.6,0],c=close?[.1,4.5,9.4,-1.5,3.55,2.9]:wide,/* owner 2026-12-14: close enough to see Grandpa when he comes out */a=H_.localToWorld(new THREE.Vector3(c[0],c[1],c[2])),b=H_.localToWorld(new THREE.Vector3(c[3],c[4],c[5]));
   if(!GPA.cp){GPA.cp=camera.position.clone();GPA.cl=look.clone();}const k=1-Math.exp(-(rdt||.016)*2.6);GPA.cp.lerp(a,k);GPA.cl.lerp(b,k);camera.position.copy(GPA.cp);camP.copy(GPA.cp);look.copy(GPA.cl);camera.fov=close?36:boom?48:40;
   if(GPA.ph===3&&GPA.m){const z=sst(GPA.t,7.3,8)*(1-sst(GPA.t,9.4,10.2));if(z>0){camera.fov=lerp(camera.fov,24,z);look.lerp(V.copy(GPA.m.position).setY(H_.localToWorld(V2.set(0,2.36,0)).y+2.6),z);}}}
 function playerUpdate(dt,pe){const M=hero.M,g=wx.grip*M.grip*SPILL.g*(1-(PL.melt||0)*.1),racing=G.state==='race';
@@ -11048,9 +11070,9 @@ function gfPortrait(who){const s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/
   const P={rafe:{skin:0xd49c7c,brow:0x4a3424,iris:0x4a3a26,o:{smile:1,age:.35,beard:{top:0x5e422e,chin:0xc4c0b8,full:1}}},
     debbie:{skin:0xdcae90,brow:0x6a3a22,iris:0x3a2416,o:{smile:1,age:.12}},
     gpa:{skin:0xcf9f84,brow:0xb8b2a8,iris:0x4a5058,o:{age:1,beard:{top:0xdedad2,chin:0xeeeae2,full:0}}}}[who];
-  const std_=o=>new THREE.MeshStandardMaterial(o),M_=gfFace.m||(gfFace.m=std_({vertexColors:true,roughness:.58,emissive:0x120805,userData:{lift:1}}));
+  const std_=o=>new THREE.MeshStandardMaterial(o);let M_=gfFace.m||(gfFace.m=std_({vertexColors:true,roughness:.58,emissive:0x120805,userData:{lift:1}}));
   const add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
-  g.userData.who=who;add(gfFaceGeo(P.skin,P.brow,P.iris,P.o),M_).userData.face=1;
+  g.userData.who=who;if(who==='gpa')M_=gfLit();add(gfFaceGeo(P.skin,P.brow,P.iris,P.o),M_).userData.face=1;
   // hair: a shell over the skull, thinned out to nothing below the hairline, streaked and combed
   const shell=(mask,thick,col,comb)=>{let q=new THREE.SphereGeometry(1,72,56);q.deleteAttribute('normal');q.deleteAttribute('uv');q=mergeVertices(q);const p=q.attributes.position,c=new Float32Array(p.count*3),C=new THREE.Color();
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),m=mask(x,y,z),lock=Math.sin(x*31+z*comb+y*9)*Math.sin(x*13-z*27+y*5),t=(thick(x,y,z)*(1+.45*lock))*m-(1-m)*.012,t2=Math.max(0,-y);
@@ -11078,6 +11100,11 @@ function gfPortrait(who){const s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/
     shell((x,y,z)=>{const band=s3(.5,.3,y)*s3(-.62,-.45,y),side=s3(.55,.75,Math.abs(x))*s3(.45,.2,z),back=s3(.0,-.3,z);return band*Math.max(side,back);},(x,y,z)=>.0035,(C,x,y,z)=>C.copy(wh),5);
     rims(0x2a1c10,clear(0x6a4a2a),.024,.0165,.62,.0017);}
   return g;}
+/* owner 2026-12-14: grandpa stands in the shade of the house, and his face went black: it lights itself a little, in its own colours */
+function gfLit(){if(gfLit.m)return gfLit.m;const m=gfLit.m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,userData:{lift:1}});
+  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*.36;');};m.customProgramCacheKey=()=>'gfLit';return m;}
+/* the height of grandpa's driveway, curved like real ground; the car rides on the same line */
+function gpaDrvH(z){const u=Math.max(0,Math.min(1,(15.6-z)/10.6));return u*2.3+.24*Math.sin(Math.PI*u);}
 /* hair on those heads: the smooth ball broken into combed locks */
 function gfHairGeo(src){const M_=gfHairGeo.c||(gfHairGeo.c=new Map()),P=src.parameters,key=[P.phiStart,P.phiLength,P.thetaStart,P.thetaLength].join();if(M_.has(key))return M_.get(key);
   const g=new THREE.SphereGeometry(1,64,44,P.phiStart,P.phiLength,P.thetaStart,P.thetaLength),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),k=1+.022*Math.sin(a*17+y*6+Math.sin(y*11)*1.5)+.01*Math.sin(a*27-y*13);p.setXYZ(i,x*k,y*k,z*k);}
