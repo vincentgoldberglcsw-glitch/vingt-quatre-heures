@@ -532,30 +532,63 @@ if(!DRIVE){ // telegraph poles + wires
 }
 const LMHERD=[];   // Le Mans paddocks of cows and sheep (for testing)
 const LMFARM=[];   // Le Mans farmhouses near the road, kept so the countryside further out keeps clear of them
+// smoke standing up off the burnt-out churches (a few soft puffs each, rising, spreading and fading, over and over), and small fires still flickering in them
+const LMSMOKE=[];let lmSmokeT=0;
+function lmSmokeTick(dt){if(DRIVE||!LMSMOKE.length)return;lmSmokeT+=dt;
+  if(!LMSMOKE.g){const soft=(c0,c1)=>canvas(64,64,(g,w,h)=>{const r=g.createRadialGradient(32,32,2,32,32,31);r.addColorStop(0,c0);r.addColorStop(1,c1);g.fillStyle=r;g.fillRect(0,0,w,h);}),sm=soft('rgba(255,255,255,.95)','rgba(255,255,255,0)'),fm=soft('rgba(255,205,110,1)','rgba(255,70,10,0)');LMSMOKE.g=1;
+    for(const q of LMSMOKE){q.sp=[];for(let k=0;k<16;k++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:sm,color:k%3?0x3a3634:0x5c5856,transparent:true,depthWrite:false}));scene.add(o);q.sp.push(o);}
+      q.fl=(q.fire||[]).map(p=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:fm,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));o.position.copy(p);scene.add(o);return o;});}}
+  for(const q of LMSMOKE){const s=q.s;q.sp.forEach((o,k)=>{const f=(lmSmokeT*.045+k/16)%1,w=Math.sin(k*2.4+f*7);o.position.set(q.p.x+(f*f*34+w*2.5*f)*s,q.p.y+f*62*s,q.p.z+(f*f*9+Math.cos(k*1.7+f*5)*2.5*f)*s);const d=(5+f*24)*s;o.scale.set(d,d,1);o.material.opacity=.7*Math.min(1,f*9)*(1-f);o.material.rotation=k*1.3+f*1.5;});
+    q.fl.forEach((o,k)=>{const d=4.4*s*(.75+.25*Math.sin(lmSmokeT*(9+k*2)+k*3)+.18*Math.sin(lmSmokeT*23+k));o.scale.set(d,d*1.5,1);o.material.opacity=.8;});}}
 if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then, a gothic church. Own seed, so nothing else moves
   let sq=51977;const wr=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},wR=(a,b)=>a+wr()*(b-a),used=[];
   const spot=(clear,a,b,size)=>{for(let t=0;t<60;t++){const i=wr()*NS|0,o=(wr()<.5?-1:1)*wR(a,b),x=P[i].x+Nn[i].x*o,z=P[i].z+Nn[i].z*o;
     if(farFromRoad(x,z,clear)&&lmLand(x,z)<.15&&!used.some(u=>Math.hypot(u[0]-x,u[1]-z)<u[2]+size)){used.push([x,z,size]);return[x,z,i];}}return null;};
   const spire=spot.bind(null);
-  // one church, built once and repeated: a tall nave with a steep slate roof, side aisles and flying buttresses, lancet windows, a rose, and a west tower with its spire
-  const parts={stone:[],slate:[],dark:[]},put=(k,g,x,y,z,ry=0)=>{g=g.index?g.toNonIndexed():g;g.rotateY(ry);g.translate(x,y,z);parts[k].push(g);},box=(k,w,h,d,x,y,z)=>put(k,new THREE.BoxGeometry(w,h,d),x,y+h/2,z);
-  const gable=(w,h,d,x,y,z)=>{const s=new THREE.Shape([new THREE.Vector2(-w/2,0),new THREE.Vector2(w/2,0),new THREE.Vector2(0,h)]),g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);put('slate',g,x,y,z);};
-  const point=(r,h,x,y,z,k='slate',n=8)=>put(k,new THREE.ConeGeometry(r,h,n),x,y+h/2,z);
-  const lancet=(w,h,x,y,z,ry)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,h-w);s.quadraticCurveTo(w/2,h-w*.3,0,h);s.quadraticCurveTo(-w/2,h-w*.3,-w/2,h-w);s.closePath();put('dark',new THREE.ShapeGeometry(s),x,y,z,ry);};
-  box('stone',11,16,32,0,0,0);gable(12,9,32.4,0,16,0);                                   // nave
-  for(const sd of[-1,1]){box('stone',5,8,30,sd*8,0,0);const lean=new THREE.BoxGeometry(6,.4,30.4);lean.rotateZ(-sd*.42);put('slate',lean,sd*8,9,0);
-    for(let k=0;k<6;k++){const z=-14+k*5.6;box('stone',1.2,12,1.1,sd*11,0,z);point(.8,3,sd*11,12,z,'stone',4);const fly=new THREE.BoxGeometry(6.2,.5,.7);fly.rotateZ(-sd*.55);put('stone',fly,sd*8.2,12.6,z);
-      if(k<5){lancet(1.7,5,sd*10.54,1.6,z+2.8,sd*Math.PI/2);lancet(1.6,4.4,sd*5.54,10.6,z+2.8,sd*Math.PI/2);}}}
-  put('stone',new THREE.CylinderGeometry(5.5,5.5,15,10,1,false,-Math.PI/2,Math.PI),0,7.5,-16);point(6,8,0,15,-16);      // the apse
-  box('stone',9,34,9,0,0,20);for(const x of[-4.5,4.5])for(const z of[15.5,24.5]){box('stone',1.3,36,1.3,x,0,z);point(.9,7,x,36,z,'stone',4);}
-  point(5.4,27,0,34,20);box('stone',.25,3,.25,0,60.5,20);box('stone',1.4,.25,.25,0,62,20);          // spire and cross
-  for(const x of[-1.7,1.7]){lancet(1.9,8,x,22,24.56,0);}for(const sd of[-1,1])for(const z of[18.3,21.7])lancet(1.9,8,sd*4.56,22,z,sd*Math.PI/2);
-  put('dark',new THREE.CircleGeometry(2.1,20),0,15,24.56);for(let k=0;k<4;k++){const b=new THREE.BoxGeometry(4.2,.22,.1);b.rotateZ(k*Math.PI/4);put('stone',b,0,15,24.62);}lancet(3.6,7,0,0,24.56,0);
+  // the churches (owner 2026-12-12: not one of them whole): half are battered - spire snapped, roof holed, pinnacles down - and half are burnt-out shells, still smouldering
   const stoneT=canvas(256,256,(g,W,H)=>{g.fillStyle='#b9ae95';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=16){let x=-wr()*30;while(x<W){const w=20+wr()*24;g.fillStyle=`hsl(${34+wr()*10},${12+wr()*10}%,${56+wr()*18}%)`;g.fillRect(x+1,y+1,w-2,14);x+=w;}}});
-  stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;stoneT.repeat.set(2,4);
-  const mats={stone:std({map:stoneT,roughness:1}),slate:std({color:0x4a515a,roughness:.85,side:THREE.DoubleSide}),dark:std({color:0x1b1d26,roughness:.5})};
-  const church=new THREE.Group();for(const k in parts)church.add(new THREE.Mesh(mergeGeometries(parts[k]),mats[k]));
-  for(let n=0,made=0;n<20&&made<8;n++){const s=spire(105,120,260,45);if(!s)continue;const c=church.clone(),[x,z,i]=s;c.position.set(x,0,z);c.rotation.y=Math.atan2(Nn[i].x,Nn[i].z)+Math.PI/2+wR(-.6,.6);c.scale.setScalar(wR(.85,1.2));scene.add(c);made++;}
+  let cq=4417;const rq=()=>{cq=(cq*16807)%2147483647;return cq/2147483647;},rQ=(a,b)=>a+rq()*(b-a);
+  {const g=stoneT.image.getContext('2d');for(let k=0;k<70;k++){const x=rq()*256,y=rq()*256;g.fillStyle=`rgba(${rq()<.6?"38,32,26":"70,80,44"},${rQ(.07,.2)})`;g.beginPath();g.ellipse(x,y,rQ(4,22),rQ(6,40),0,0,7);g.fill();}stoneT.needsUpdate=true;}   // soot, damp and moss
+  stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;stoneT.repeat.set(2,4);const wallT=stoneT.clone();wallT.repeat.set(.22,.26);wallT.needsUpdate=true;
+  const church=burnt=>{const parts={stone:[],wall:[],slate:[],dark:[],char:[],ember:[]},put=(k,g,x=0,y=0,z=0,ry=0)=>{g=g.index?g.toNonIndexed():g;g.rotateY(ry);g.translate(x,y,z);parts[k].push(g);},box=(k,w,h,d,x,y,z,ry)=>put(k,new THREE.BoxGeometry(w,h,d),x,y+h/2,z,ry);
+    const beam=(x,y,z,len,rx,ry,rz)=>{const g=new THREE.BoxGeometry(.42,.42,len);g.rotateX(rx);g.rotateZ(rz);put('char',g,x,y,z,ry);};
+    const point=(r,h,x,y,z,k='slate',n=8)=>put(k,new THREE.ConeGeometry(r,h,n),x,y+h/2,z);
+    const lancet=(w,h,x,y,z,ry)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(w/2,h-w);s.quadraticCurveTo(w/2,h-w*.3,0,h);s.quadraticCurveTo(-w/2,h-w*.3,-w/2,h-w);s.closePath();put('dark',new THREE.ShapeGeometry(s),x,y,z,ry);};
+    // a wall of the given length with a broken, stepped top, standing at x,z and running along the church (ry PI/2) or across it (ry 0)
+    const ragged=(len,lo,hi,th,x,z,ry,y=0)=>{const P_=[new THREE.Vector2(-len/2,0),new THREE.Vector2(len/2,0)];let h=rQ(lo,hi);for(let u=len/2;u>-len/2;u-=rQ(1,2.6)){P_.push(new THREE.Vector2(u,h));h=clamp(h+rQ(-2.6,2.6),lo,hi);P_.push(new THREE.Vector2(u-rQ(.1,.7),h));}P_.push(new THREE.Vector2(-len/2,h));
+      put('wall',new THREE.ExtrudeGeometry(new THREE.Shape(P_),{depth:th,bevelEnabled:false}).translate(0,0,-th/2),x,y,z,ry);};
+    const rubble=(x,z,n,r,h)=>{for(let k=0;k<n;k++){const a=rQ(0,6.3),d=Math.sqrt(rq())*r,g=new THREE.DodecahedronGeometry(rQ(.35,1.3),0);g.scale(1,rQ(.4,.8),1);put(burnt&&k%3===0?'char':'stone',g,x+Math.cos(a)*d,rQ(0,h*(1-d/r)),z+Math.sin(a)*d,rQ(0,3));}};
+    const glass=sd=>{for(let k=0;k<5;k++){const z=-14+k*5.6+2.8;lancet(1.7,5,sd*10.54,1.6,z,sd*Math.PI/2);}};
+    if(burnt){
+      for(const sd of[-1,1]){ragged(32,7,15,.9,sd*5.5,0,Math.PI/2);ragged(30,2,7.6,.8,sd*10.5,0,Math.PI/2);for(let k=0;k<6;k++){const z=-14+k*5.6;box('stone',1.2,rQ(3,11),1.1,sd*11,0,z);if(k<5&&rq()<.55)lancet(1.5,3.6,sd*5.97,4.4,z+2.8,sd*Math.PI/2);}}
+      ragged(11,6,13,.9,0,-16,0);ragged(3.6,9,18,.9,-3.7,16,0);ragged(3.6,5,12,.9,3.7,16,0);
+      // the tower: broken off halfway up, one corner still standing tall
+      for(const[dx,dz,ry]of[[0,4.1,0],[0,-4.1,0],[4.1,0,Math.PI/2],[-4.1,0,Math.PI/2]])ragged(9,dz<0?12:17,dz<0?22:29,.9,dx,20+dz,ry);box('stone',1.4,33,1.4,-4.5,0,24.5);
+      for(const y of[13,21]){lancet(1.9,6,-1.7,y-6,24.58,0);lancet(1.9,6,1.7,y-6,24.58,0);}lancet(3.6,7,0,0,24.58,0);
+      box('dark',10,.3,30,0,.02,0);for(let k=0;k<22;k++)beam(rQ(-4,4),rQ(.6,5),rQ(-14,13),rQ(5,11),rQ(-.75,.75),rQ(0,3.14),rQ(-.3,.3));   // the fallen roof timbers, black
+      for(let k=0;k<7;k++)beam(rQ(-5,5),rQ(9,13),-13+k*4.4,rQ(5,9),0,Math.PI/2,rQ(-.35,.35));
+      {const g=new THREE.ConeGeometry(4.4,19,8);g.rotateZ(1.45);put('slate',g,17,2.6,21,rQ(-.4,.4));}   // the spire, where it came down
+      rubble(0,-2,90,8,3.2);rubble(3,22,50,9,4);rubble(-12,4,24,5,1.6);rubble(12,-9,24,5,1.6);
+      for(let k=0;k<60;k++){const g=new THREE.DodecahedronGeometry(rQ(.12,.42),0);put('ember',g,rQ(-4.6,4.6),rQ(.3,2.2),rQ(-15,22),rQ(0,3));}
+    }else{
+      box('stone',11,16,32,0,0,0);box('char',11.1,.25,31.6,0,15.9,0);
+      for(let k=0;k<8;k++){const z=-14+k*4,hole=k===2||k===3||k===6;
+        if(!hole){const sh=new THREE.Shape([new THREE.Vector2(-6,0),new THREE.Vector2(6,0),new THREE.Vector2(0,9)]);put('slate',new THREE.ExtrudeGeometry(sh,{depth:4.05,bevelEnabled:false}).translate(0,0,-2.02),0,16,z);}
+        else for(let j=0;j<4;j++){const zz=z-1.6+j*1.05;for(const sd of[-1,1])if(rq()<.8){const g=new THREE.BoxGeometry(.3,rQ(5,10.8),.3);g.rotateZ(sd*.59);put('char',g,sd*3,16+4.4,zz);}}}
+      for(const sd of[-1,1]){box('stone',5,8,30,sd*8,0,0);for(const[z,d]of[[-10,10],[5,8],[12.5,5]]){const lean=new THREE.BoxGeometry(6,.4,d);lean.rotateZ(-sd*.42);put('slate',lean,sd*8,9,z);}
+        for(let k=0;k<6;k++){const z=-14+k*5.6,lost=rq()<.4;box('stone',1.2,lost?rQ(5,10):12,1.1,sd*11,0,z);if(!lost){point(.8,3,sd*11,12,z,'stone',4);const fly=new THREE.BoxGeometry(6.2,.5,.7);fly.rotateZ(-sd*.55);put('stone',fly,sd*8.2,12.6,z);}if(k<5)lancet(1.6,4.4,sd*5.54,10.6,z+2.8,sd*Math.PI/2);}glass(sd);}
+      put('stone',new THREE.CylinderGeometry(5.5,5.5,15,10,1,false,-Math.PI/2,Math.PI),0,7.5,-16);point(6,8,0,15,-16);
+      box('stone',9,34,9,0,0,20);for(const x of[-4.5,4.5])for(const z of[15.5,24.5]){const lost=x>0&&z>20;box('stone',1.3,lost?27:36,1.3,x,0,z);if(!lost)point(.9,7,x,36,z,'stone',4);}
+      put('slate',new THREE.CylinderGeometry(3.6,5.4,8,8,1,true),0,38,20);for(let k=0;k<8;k++){const a=k*.785+.4;point(1,rQ(1.5,8),Math.cos(a)*3.1,41.5,20+Math.sin(a)*3.1,'slate',4);}   // the spire snapped off, its stump splintered
+      for(const x of[-1.7,1.7])lancet(1.9,8,x,22,24.56,0);for(const sd of[-1,1])for(const z of[18.3,21.7])lancet(1.9,8,sd*4.56,22,z,sd*Math.PI/2);
+      put('dark',new THREE.CircleGeometry(2.1,20),0,15,24.56);lancet(3.6,7,0,0,24.56,0);
+      rubble(9,23,40,7,3);rubble(-9,-4,18,4,1.2);
+    }
+    const mats={stone:std({map:stoneT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),wall:std({map:wallT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),slate:std({color:burnt?0x23252a:0x3c434b,roughness:.9,side:THREE.DoubleSide}),dark:std({color:0x141318,roughness:.8,side:THREE.DoubleSide}),char:std({color:0x17120e,roughness:1}),ember:std({color:0x2a0d04,emissive:0xff5a14,emissiveIntensity:2.6,roughness:1})};
+    const g=new THREE.Group();for(const k in parts)if(parts[k].length)g.add(new THREE.Mesh(mergeGeometries(parts[k]),mats[k]));return g;};
+  const BURNT=church(true),WORN=church(false),at_=(c,x,y,z)=>new THREE.Vector3(x,y,z).multiplyScalar(c.scale.x).applyAxisAngle(new THREE.Vector3(0,1,0),c.rotation.y).add(c.position);
+  for(let n=0,made=0;n<20&&made<8;n++){const s=spire(105,120,260,45);if(!s)continue;const burnt=made%2===0,c=(burnt?BURNT:WORN).clone(),[x,z,i]=s;c.position.set(x,0,z);c.rotation.y=Math.atan2(Nn[i].x,Nn[i].z)+Math.PI/2+wR(-.6,.6);c.scale.setScalar(wR(.85,1.2));scene.add(c);made++;
+    if(burnt)LMSMOKE.push({p:at_(c,0,3,-4),s:1,fire:[at_(c,5.5,9,-9),at_(c,-5.5,7,7),at_(c,0,8,-16),at_(c,4.5,13,20),at_(c,0,3,-3),at_(c,11,4,4)]},{p:at_(c,0,16,20),s:.7});}
   // wheat: low blocks of standing corn, ripe gold, drilled in rows
   const wheatT=canvas(256,256,(g,W,H)=>{g.fillStyle='#c9a544';g.fillRect(0,0,W,H);for(let x=0;x<W;x+=9){g.fillStyle='rgba(120,86,28,.35)';g.fillRect(x,0,3,H);}
     for(let k=0;k<2600;k++){g.fillStyle=`hsl(${40+wr()*9},${52+wr()*24}%,${42+wr()*30}%)`;g.fillRect(wr()*W,wr()*H,1.5,4+wr()*6);}});
@@ -619,7 +652,7 @@ if(!DRIVE){ // owner 2026-12-12: church ruins out in the open ground, after the 
     for(let k=0;k<26;k++)K.bush(Q(-7,7),Q(.2,1),Q(.8,4.5),Q(.6,1.4));for(const x of[-4.4,4.4])K.bush(x,Q(2,5),.7,.8);return K.done();};
   const made=[nave(),tower(),chapel()];
   [[.236,1,0,58],[.262,1,2,66],[.5,1,1,62],[.73,1,0,70],[.752,-1,1,64],[.478,-1,2,60]].forEach(([f,sd,kind,o])=>{const i=Math.round(f*NS)%NS;for(let d=o;d<o+60;d+=8){const x=P[i].x+Nn[i].x*sd*d,z=P[i].z+Nn[i].z*sd*d;if(!farFromRoad(x,z,34))continue;
-    const g=made[kind].clone();g.position.set(x,lmLand(x,z)-.2,z);g.rotation.y=Math.atan2(-Nn[i].x*sd,-Nn[i].z*sd)+(kind===0?.75:kind===1?.3:0)*sd;g.scale.setScalar(1.25);scene.add(g);LMRUIN.push([x,z,f,sd]);break;}});}
+    const g=made[kind].clone();g.position.set(x,lmLand(x,z)-.2,z);g.rotation.y=Math.atan2(-Nn[i].x*sd,-Nn[i].z*sd)+(kind===0?.75:kind===1?.3:0)*sd;g.scale.setScalar(1.25);scene.add(g);LMRUIN.push([x,z,f,sd]);if(LMRUIN.length===2||LMRUIN.length===4)LMSMOKE.push({p:new THREE.Vector3(x,g.position.y+3,z),s:.6,fire:[new THREE.Vector3(x,g.position.y+1.5,z)]});break;}});}
 if(!DRIVE){ // the sites of the cottages near the road (the cottages are built with the countryside below)
   let made=0;for(let t=0;t<200&&made<16;t++){const i=rnd()*NS|0,sd=rnd()<.5?-1:1,o=sd*rr(48,95);off(i,o,0,V);if(!farFromRoad(V.x,V.z,44))continue;if(sd>0&&i>GS0-30&&i<GS1+30)continue;made++;
     rr(9,15);rr(6,8);rr(5,6.5);LMFARM.push([V.x,V.z,Math.atan2(sd*Nn[i].x,sd*Nn[i].z)+rr(-.4,.4)]);}   // the same draws as ever, so nothing else moves
@@ -4626,7 +4659,7 @@ function updateWrecks(dt){gmShardTick(Math.min(dt,.05));mowTick(Math.min(dt,.05)
   else if(w.t>.3&&Math.random()<dt*9)puff(V.set(w.x,(DRIVE?0:gy)+w.y+.7,w.z),R(-.5,.5),R(1,2.5),R(-.5,.5),.8,3.5,R(1.5,3),.35,0xb8b8b4);
   if(w.defT>0){w.defT-=dt;const a=car.body.geometry.attributes.position,arr=a.array,tg=w.tgt,k=clamp(dt*15,0,1);for(let i=0;i<arr.length;i++)arr[i]+=(tg[i]-arr[i])*k;a.needsUpdate=true;car.body.geometry.computeVertexNormals();}
   car.position.set(w.x,gy+w.y+.45*(1-Math.cos(w.roll)),w.z);if(DRIVE)car.rotation.set(0,w.h,w.roll);else{const c=Math.cos(w.h-yaw(bi));car.rotation.set(-lmPitch(bi)*c,w.h,w.roll+Math.atan(BK[bi])*c,'YXZ');}}}
-function updateFx(dt,rdt){updateParts(dt);baleTick(dt);rwTick(dt);rdTick(dt);lmSignTick(dt);memTick(dt);
+function updateFx(dt,rdt){updateParts(dt);baleTick(dt);rwTick(dt);rdTick(dt);lmSignTick(dt);memTick(dt);lmSmokeTick(dt);
   for(const d of debris){if(d.life<=0)continue;d.life-=dt;if(d.life<=0){d.m.visible=false;continue;}d.v.y-=20*dt;d.m.position.addScaledVector(d.v,dt);
     const fl=(d.wheel?.33:.05)+(DRIVE?d.g||0:groundAt(d.m.position.x,d.m.position.z));if(d.m.position.y<fl){d.m.position.y=fl;if(d.v.y<-1){d.v.y*=-.42;d.v.x*=.75;d.v.z*=.75;d.w.multiplyScalar(.7);}else{d.v.y=0;d.v.x*=1-2*dt;d.v.z*=1-2*dt;d.w.multiplyScalar(1-3*dt);}}
     d.m.rotation.x+=d.w.x*dt;d.m.rotation.y+=d.w.y*dt;d.m.rotation.z+=d.w.z*dt;}
