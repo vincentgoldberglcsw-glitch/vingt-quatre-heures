@@ -947,10 +947,25 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
       for(const s of[-1,1]){mk(h,SP,m,s*.22,.07,0,.12,.045,.07,0,0,s*-.3);mk(h,SP,dark,s*.135,.07,.2,.025,.03,.025);mk(h,CN,horn,s*.12,.2,.03,.028,.16,.028,0,0,s*-.7);}
       rod(b,m,v3(0,1.32,-.98),v3(0,.5,-1.08),.028);mk(b,SP,dark,0,.44,-1.08,.05,.12,.05);if(!lie)mk(b,SP,muz,0,.62,-.38,.2,.16,.24);};
     const ewe=(x,z,ry)=>{const s=lmSheep(SM);s.position.set(x,groundAt(x,z),z);s.rotation.y=ry;s.scale.setScalar(hR(.9,1.12));s.hd.rotation.x=hr()<.65?1.05:hR(-.1,.3);scene.add(s);};
-    for(let k=0,n=0;k<60&&n<12;k++){const s=spot(32,66,29,19);if(!s)continue;const ry=yaw(s.i),cs=Math.cos(ry),sn=Math.sin(ry),at=(u,v)=>[s.x+u*cs+v*sn,s.z-u*sn+v*cs],hw=hR(10,13),hd=hR(14,19),sheep=n%2===1;
+    for(let k=0,n=0;k<140&&n<24;k++){const more=n>=12,s=spot(32,more?130:66,29,19);if(!s)continue;const ry=yaw(s.i),cs=Math.cos(ry),sn=Math.sin(ry),at=(u,v)=>[s.x+u*cs+v*sn,s.z-u*sn+v*cs],hw=hR(10,13),hd=hR(14,19),sheep=!more&&n%2===1;   /* owner 2026-12-14: twelve more paddocks, all cows */
       for(const[u0,v0,u1,v1]of[[-hw,-hd,hw,-hd],[hw,-hd,hw,hd],[hw,hd,-hw,hd],[-hw,hd,-hw,-hd]]){const L=Math.hypot(u1-u0,v1-v0),N=Math.ceil(L/3);let pv=null;for(let j=0;j<=N;j++){const[x,z]=at(lerp(u0,u1,j/N),lerp(v0,v1,j/N)),p=v3(x,groundAt(x,z),z);mk(scene,CY,WD,x,p.y+.6,z,.07,1.2,.07);if(pv)for(const y of[.55,1])rod(scene,WDL,v3(pv.x,pv.y+y,pv.z),v3(p.x,p.y+y,p.z),.04);pv=p;}}
-      const m=HIDES[(n>>1)%HIDES.length],spots=[];for(let q=0,c=sheep?(hR(11,16)|0):(hR(5,8)|0);q<40&&spots.length<c;q++){const u=hR(-hw+2,hw-2),v=hR(-hd+2,hd-2);if(spots.some(([a,b])=>Math.hypot(a-u,b-v)<(sheep?1.6:3)))continue;spots.push([u,v]);const[x,z]=at(u,v);if(sheep)ewe(x,z,hR(0,6.28));else cow(x,z,hR(0,6.28),m);}
-      n++;LMHERD.push({x:s.x,z:s.z,i:s.i,sd:s.sd,o:s.o,sheep});}}
+      const m=HIDES[(n>>1)%HIDES.length],spots=[];for(let q=0,c=sheep?(hR(11,16)|0):more?(hR(7,11)|0):(hR(5,8)|0);q<60&&spots.length<c;q++){const u=hR(-hw+2,hw-2),v=hR(-hd+2,hd-2);if(spots.some(([a,b])=>Math.hypot(a-u,b-v)<(sheep?1.6:3)))continue;spots.push([u,v]);const[x,z]=at(u,v);if(sheep)ewe(x,z,hR(0,6.28));else cow(x,z,hR(0,6.28),m);}
+      n++;LMHERD.push({x:s.x,z:s.z,i:s.i,sd:s.sd,o:s.o,sheep});}
+    // ---- owner 2026-12-14: a few small bands of wild horses, loose in the meadows with no fence round them; some grazing, some with heads up
+    const BARREL=loft([[-.88,1.3,.02,.02],[-.82,1.31,.19,.22],[-.62,1.3,.3,.34],[-.32,1.24,.29,.32],[.02,1.19,.29,.31],[.36,1.22,.3,.34],[.6,1.27,.26,.36],[.8,1.27,.16,.27],[.89,1.25,.02,.02]]),
+      COATS=[['#6b3b20',0x1d140f],['#8e4a22',0xc9a066],['#2b211b',0x14100d],['#b8935c',0x3a2a1c],['#aaa59b',0xdcd7ca]].map(([c,h])=>[hide(c),std({color:h,roughness:1})]);
+    const wild=(x,z,ry,[m,hair],graze)=>{const g=grp(x,z,ry),b=grp(0,0,0,g);g.scale.setScalar(hR(.9,1.06));mk(b,BARREL,m,0,0,0,1,1,1);
+      for(const[a,c]of[[-.17,.62],[.17,.62],[-.18,-.62],[.18,-.62]]){const step=hR(-.12,.12),hind=c<0,knee=v3(a,.64,c+step*.4-(hind?.13:0)),foot=v3(a,.09,c+step);
+        taper(b,m,v3(a*.9,1.24,c),knee,.125);rod(b,m,knee,foot,.05);mk(b,SP,m,knee.x,knee.y,knee.z,.062,.07,.062);mk(b,CY,dark,a,.055,c+step+.015,.072,.11,.085);}
+      const nk=v3(0,1.38,.6),head=graze?v3(0,.46,1.34):v3(0,2.02,1.12),d=head.clone().sub(nk).normalize(),up=v3(0,d.z,-d.y);taper(b,m,nk,head,.23);
+      rod(b,hair,nk.clone().addScaledVector(up,.17),head.clone().addScaledVector(up,.12),.055);
+      const h=grp(0,0,0,b);h.position.copy(head);h.rotation.x=graze?1.2:.6;mk(h,FACE,m,0,0,0,.86,.92,1.3);mk(h,SP,dark,0,-.05,.56,.068,.06,.06);
+      for(const s of[-1,1]){mk(h,CN,m,s*.085,.19,-.02,.045,.17,.03,-.15,0,s*-.22);mk(h,SP,dark,s*.115,.06,.18,.022,.03,.03);}
+      mk(h,SP,hair,0,.15,.08,.05,.05,.12);
+      const t0=v3(0,1.46,-.84),t1=v3(hR(-.08,.08),1.12,-1.13),t2=v3(t1.x*1.6,.46,-1.1);rod(b,hair,t0,t1,.07);taper(b,hair,t2,t1,.11);};
+    for(let k=0,n=0;k<60&&n<5;k++){const s=spot(34,100,30,15);if(!s)continue;const spots=[],coat=(hR(0,5)|0),face=hR(0,6.28);
+      for(let q=0,c=3+(n%2);q<40&&spots.length<c;q++){const u=hR(-11,11),v=hR(-11,11);if(spots.some(([a,b])=>Math.hypot(a-u,b-v)<3.4))continue;spots.push([u,v]);wild(s.x+u,s.z+v,face+hR(-.9,.9),COATS[(coat+(hr()<.6?0:spots.length))%5],spots.length%3!==0);}
+      n++;LMHERD.push({x:s.x,z:s.z,i:s.i,sd:s.sd,o:s.o,horses:true});}}
   const trunkIM=new THREE.InstancedMesh(cyl(.1,.16,1,5),M({color:0x4d3e2f}),ORC.length),crownIM=new THREE.InstancedMesh(coreG,M({color:0xffffff,flatShading:true}),ORC.length);
   ORC.forEach(([x,z,s,wild],k)=>{const y=groundAt(x,z),th=wild?1.9*s:1.25*s;M4.compose(V.set(x,y+th/2,z),Q.identity(),S.set(s*(wild?1.6:1),th,s*(wild?1.6:1)));trunkIM.setMatrixAt(k,M4);
     Q.setFromAxisAngle(YAX,cR(0,6));M4.compose(V.set(x,y+th+(wild?1.3:1)*s,z),Q,S.set((wild?1.9:1.6)*s,(wild?1.6:1.25)*s,(wild?1.9:1.6)*s));crownIM.setMatrixAt(k,M4);crownIM.setColorAt(k,C.setHSL(cR(.2,.28),cR(.28,.42),wild?cR(.14,.2):cR(.2,.28)));});
