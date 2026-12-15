@@ -5810,7 +5810,12 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
         if(d<1.8+.45*k.sc){const h=Math.hypot(dx,dz)||1;hogCarRam(k,o,dx/h,dz/h);k.car=null;k.st=3;k.fl=R(1,2);k.ms*=-.6;k.ml*=-.6;if(Math.random()<.5)hogBuck(k,run);}}}   // ramming a parked car
     else if(k.st===9){k.fl-=rdt;const p=k.pt;if(!p||!p.st||p.kd||k.fl<=0){if(p)p.flee=0;k.st=3;k.fl=1.2;k.pt=null;}else{const dS=wdiff(p.s+p.dir*p.v*.2-k.s),dL=p.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=run*1.55;k.ms=dS/d*sp;k.ml=dL/d*sp;if(Math.hypot(wdiff(p.s-k.s),dL)<.8+.45*k.sc){scootHit(p,k.ms*.45+p.dir*p.v*.4,k.ml*.5+(Math.random()<.5?-2:2),R(2.6,4));sfxGrunt();sfxSqueal(.7);k.pt=null;k.st=3;k.fl=R(1.2,2.4);}}}   // chasing a scooter rider down (scootTick picks them)
     else if(k.st===8){k.fl-=rdt;const p=k.pt;if(!p||!p.st||p.kd||k.fl<=0){k.st=3;k.fl=1.2;k.pt=null;}else{const dS=wdiff(p.s+.2+p.v*.3-k.s),dL=p.lat-k.lat,d=Math.hypot(dS,dL)||1,sp=run*1.45;k.ms=dS/d*sp;k.ml=dL/d*sp;if(d<1.1+.4*k.sc)pennyHit(p,k);}}   // charging the penny-farthing's big wheel (pennyTick picks him)
-    k.s=wrapS(k.s+k.ms*rdt);k.lat=clamp(k.lat+k.ml*rdt,-(w+3.4),w+3.4);footAt(k.s,k.lat,V);if(k.bk)V.y+=k.y;k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
+    {/* owner 2026-12-15: boars are solid: never through parked cars, poles, trees, signs or the cars on the road (try the whole step, then each half alone, else stand) */
+      const ps=k.s,pl=k.lat,ns=wrapS(ps+k.ms*rdt),nl=clamp(pl+k.ml*rdt,-(w+3.4),w+3.4);
+      if(!k.nbT||k.nbT<tmNow()||Math.hypot(k.nbX-k.g.position.x,k.nbZ-k.g.position.z)>6){k.nbT=tmNow()+.35;k.nbX=k.g.position.x;k.nbZ=k.g.position.z;k.nb=OBST.filter(o=>o.x<1e8&&o!==k.car&&Math.abs(o.x-k.nbX)<22&&Math.abs(o.z-k.nbZ)<22);}
+      const rr=.5*k.sc,blk=(s_,l_)=>{footAt(s_,l_,V);for(const o of k.nb){const dx=V.x-o.x,dz=V.z-o.z,rt=(o.pc?2.1:Math.min(o.r||.6,6))+rr;if(dx*dx+dz*dz<rt*rt)return true;}for(const t of TRAF){if(!t.g||!t.g.visible)continue;const dx=V.x-t.g.position.x,dz=V.z-t.g.position.z;if(dx*dx+dz*dz<(2.1+rr)**2)return true;}return false;};
+      if(blk(ns,nl)){if(!blk(ns,pl)){k.s=ns;k.lat=pl;k.ml=0;}else if(!blk(ps,nl)){k.s=ps;k.lat=nl;k.ms=0;}else{k.s=ps;k.lat=pl;if(k.st!==10)k.fl=Math.min(k.fl||0,.3);if(k.st===5||k.st===6||k.st===7||k.st===8||k.st===9){}else{k.ms*=-.4;k.ml*=-.4;}}}else{k.s=ns;k.lat=nl;}}
+    footAt(k.s,k.lat,V);if(k.bk)V.y+=k.y;k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
     if(spd>.05&&!k.bk){at(k.s+k.ms/spd,k.lat+k.ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*(spd>3?7:3));}
     k.g.rotation.set(0,k.ry,0);
     if(Math.abs(ds)<120){k.ph+=rdt*spd*3.2/k.sc;crGait(k.legs,k.ph,spd>.05?Math.min(.7,.2+spd*.07):0);k.b.position.y=spd>2?Math.abs(Math.sin(k.ph))*.04:0;
@@ -6332,7 +6337,7 @@ function debbieWarn(pe){const D=DWARN,rf=ALM.rafe&&ALM.rafe[0],C=CARGO;if(!DRIVE
   if(!D.st){if(d<-6||d>55||b>900)return;D.st=1;if(!C.k){C.k=cargoMk();C.k.g.scale.setScalar(1.7);}const k=C.k,w=RW+XW[bi],lat=(p.x-P[bi].x)*Nn[bi].x+(p.z-P[bi].z)*Nn[bi].z,la=clamp(lat,-(w-1.6),w-1.6);
     Object.assign(k,{st:1,s:wrapS(pe.s+Math.max(d,0)+24),dir:-1,md:0,lat:la,tg:la,lv:0,v:9,vt:9,wt:99,aim:99,t:0,hit:0,hc:0,bc:0,cbc:0,lean:0,y:0,vy:0,air:0,au:0,wa:0,bent:0,bo:0,hyp:0,cy:null,pv:0,lh:0,storm:0,pigOK:false,pigD:1,pigA:0,hopOK:false});k.fw[0].rotation.z=0;k.fw[0].scale.set(1,1,1);k.g.visible=true;return;}
   const k=C.k;if(!k||!k.st){D.st=2;return;}k.wt=k.aim=99;
-  if(wdiff(k.s-pe.s)<17){D.st=2;C.vc=6;speakF("Rafe! That's too much poison!");bubble(k.g,'"RAFE! THAT\'S TOO MUCH POISON!"');BUB.t=4.8;BUB.up=4;say('"RAFE! THAT\'S TOO MUCH POISON!"','',2.4);}}
+  if(wdiff(k.s-pe.s)<17){D.st=2;C.vc=6;speakF("Rafe! Rafe! That's too much poison!",1.5,2);bubble(k.g,'"RAFE!! THAT\'S TOO MUCH POISON!!"');BUB.t=4.8;BUB.up=4;say('"RAFE! THAT\'S TOO MUCH POISON!"','',2.4);}}
 function skunksTick(rdt){const K=SKUNK,pe=ents.find(e=>e.player);if(!pe)return;partyTick(rdt,pe);debbieWarn(pe);
   if(!K.l.length){const blk=std({color:0x121214,roughness:1}),wht=std({color:0xf4f4ee,roughness:1}),gry=std({color:0x9a968c,roughness:1}),pf=std({color:0xece6da,roughness:1}),pk=std({color:0xd9a0a0,roughness:.8}),rg=std({color:0x6e6a62,roughness:1}),rh=std({color:0x9a958a,roughness:1});
     // kind 0 a skunk, 1 a possum (grizzled grey, white face, long bare pink tail), 2 a raccoon (grey, black mask, ringed bushy tail)
@@ -6522,7 +6527,7 @@ function scootTick(rdt){if(!DRIVE||!Z.marina)return;const P_=SCOOT,pe=ents.find(
     const dx=k.sg.position.x-PL.x,dz=k.sg.position.z-PL.z;
     if(dx*dx+dz*dz<1.9*1.9&&!PL.crash&&!(k.cs>k.t)&&Math.abs(pe.v)+k.v>4){scootFlip(k,Math.abs(pe.v),pe.lat);PL.vx*=.97;PL.vz*=.97;G.shake=Math.max(G.shake,.2);}}
   // the hogs: one comes out after a rider and runs them down
-  P_.hc-=rdt;if(P_.hc<=0&&G.state==='race'&&HOG.l.length&&!gfSA(PL.idx)){P_.hc=R(1,2);const zn=hogZoneAt(PL.idx),c=P_.l.filter(k=>{const d=wdiff(k.s-pe.s);return k.st&&!k.kd&&!k.fp&&!(k.flee>0)&&!(k.safe>k.t)&&d>24&&d<120;});
+  P_.hc-=rdt;if(P_.hc<=0&&G.state==='race'&&HOG.l.length){P_.hc=R(1,2);   /* owner 2026-12-15: boars ram the scooter riders everywhere, Alameda's first streets too */const zn=hogZoneAt(PL.idx),c=P_.l.filter(k=>{const d=wdiff(k.s-pe.s);return k.st&&!k.kd&&!k.fp&&!(k.flee>0)&&!(k.safe>k.t)&&d>24&&d<120;});
     if(zn&&c.length&&HOG.l.filter(k=>k.st===9).length<2){const p=c[Math.random()*c.length|0];let k=HOG.l.find(k=>k.st>=1&&k.st<=4&&!k.air&&!k.rl&&!k.bk&&!k.g.userData.sw&&Math.abs(wdiff(k.s-p.s))<35);
       if(!k&&HOG.l.filter(k=>k.st).length<12&&(k=HOG.l.find(k=>!k.st))){const s=wrapS(p.s-p.dir*R(6,12)),j=wrapI(Math.floor(s/SEG));k.b.position.y=0;k.b.rotation.set(0,0,0);   // one comes pounding off the pavement behind them
         Object.assign(k,{s,lat:(Math.sign(p.lat)||1)*(RW+XW[j]+R(.5,1.8)),air:null,rl:null,pv:0,bk:0,y:0,ms:0,ml:0,wa:0,fl:0,ry:R(0,6.3)});k.g.rotation.set(0,k.ry,0);k.g.visible=true;}
@@ -6585,8 +6590,8 @@ function cargoLegs(k){const A=CARGO.A,Bv=CARGO.B,L=.45;   // two-bone legs from 
     const dy=p.y-h.y,dz=p.z-h.z,dl=Math.hypot(dy,dz)||1,m=Math.sqrt(Math.max(0,L*L-(d/2)**2)),mx=(h.x+p.x)/2,my=(h.y+p.y)/2,mz=(h.z+p.z)/2;let py=-dz/dl,pz=dy/dl;if(pz<0){py=-py;pz=-pz;}A.set(mx,my+py*m,mz+pz*m);
     cargoTube(g.th,h,A);g.th.scale.x=g.th.scale.z=.064;cargoTube(g.sh,A,p);g.sh.scale.x=g.sh.scale.z=.05;g.kn.position.copy(A);g.ft.position.set(p.x,p.y+.02,p.z+.04);}
   k.arms[0].rotation.x=-k.c;k.arms[1].rotation.x=-k.c;k.arms[0].position.set(.09,-Math.cos(k.c)*.085,Math.sin(k.c)*.085);k.arms[1].position.set(-.09,Math.cos(k.c)*.085,-Math.sin(k.c)*.085);}
-function speakF(txt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),F=/female|samantha|victoria|karen|susan|zira|aria|jenny|libby|sonia|hazel|tessa|moira|fiona|allison|ava|serena/i,vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),v=vs.find(v=>F.test(v.name))||vs[0];
-  if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-US';u.rate=1.15;u.pitch=v&&F.test(v.name)?1.15:1.6;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}   // a generic synthetic female voice
+function speakF(txt,rt,pt){try{if(!window.speechSynthesis||G.paused)return;const u=new SpeechSynthesisUtterance(txt),F=/female|samantha|victoria|karen|susan|zira|aria|jenny|libby|sonia|hazel|tessa|moira|fiona|allison|ava|serena/i,vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),v=vs.find(v=>F.test(v.name))||vs[0];
+  if(v){u.voice=v;u.lang=v.lang;}else u.lang='en-US';u.rate=rt||1.15;u.pitch=pt||(v&&F.test(v.name)?1.15:1.6);u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}   // a generic synthetic female voice (rt/pt: faster and higher when she shouts)
 // groceries spilled from her box (cargoGr): apples, oranges, lemons, plums, carrots, lettuce and a baguette tumble onto the road, bounce, lie there and fade after a while
 function cargoGr(k,n){const C=CARGO,Gm=C.Gm||(C.Gm={sg:new THREE.SphereGeometry(1,10,8),cn:new THREE.ConeGeometry(.018,.16,6),br:cyl(.035,.035,.5,8)}),TY=[[0xc8241c,'s',.045],[0xf08a1a,'s',.045],[0xd8c020,'s',.04],[0x6a2a6a,'s',.04],[0xe8701a,'c'],[0x4f8f34,'l'],[0xd29a52,'b']];
   for(let q=0;q<n;q++){if(C.gr.length>=36){const o=C.gr.shift();scene.remove(o.m);o.m.material.dispose();}const[c,t,r]=TY[Math.floor(Math.random()*TY.length)],m=new THREE.Mesh(t==='c'?Gm.cn:t==='b'?Gm.br:Gm.sg,std({color:c,roughness:.5,transparent:true}));
@@ -10915,7 +10920,11 @@ function signPut(i,sd,kind,art,w,h,s=1){(signPut.q||(signPut.q=[])).push({i,sd,k
 /* ground that a fixed board already stands on */
 function signKeep(x,z,rad){(signKeep.l||(signKeep.l=[])).push({x,z,r:rad});}
 // owner 2026-12-04: more original posters and weathered official notices (invented slogans, our own drawing; English), each on one of the heavy mounts
-function propArt(k){const W=720,H=1008,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let s=k*7919+31;const q=()=>(s=(s*16807)%2147483647)/2147483647;
+/* owner 2026-12-15: the SAVE FUEL board is gone; in its place a regular photo billboard with a random one of the owner's pictures, cover-fitted on a plain white frame */
+function photoBoardArt(){const W=720,H=1008,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#d8d4c8';g.fillRect(0,0,W,H);
+  const F=['africa-poster','cafe-con-pan','red-leader-film-poster','pathfinder-eye','clown-mask','red-sun-poster','brillo','swallow-matches','veterano-osborne','lampe-osmine','good-and-plenty'],f=F[Math.floor(Math.random()*F.length)],im=new Image();
+  im.onload=()=>{const bw=660,bh=948,sc=Math.max(bw/im.width,bh/im.height),sw=bw/sc,sh=bh/sc;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,30,30,bw,bh);g.strokeStyle='#2b2f33';g.lineWidth=10;g.strokeRect(25,25,670,958);if(c.tex)c.tex.needsUpdate=true;};im.src='assets/billboards/'+f+'.jpg';return c;}
+function propArt(k){if(k===1)return photoBoardArt();const W=720,H=1008,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let s=k*7919+31;const q=()=>(s=(s*16807)%2147483647)/2147483647;
   const[paper,ink,hot,warm,a,b,foot]=[['#e8dcbc','#1b2536','#a82a1c','#d99a2b','EVERY HAND','TO THE LEVEE','THE TIDE WILL NOT WAIT · REPORT AT DAWN'],['#e4d6b4','#171512','#b23a1e','#e0a830','SAVE FUEL','WALK TO WORK','EVERY GALLON KEEPS THE FOUNDRIES LIT'],
     ['#ddd2b6','#14242c','#9c2c22','#c98f2e','RIVETS BUILD','THE BAY','STEEL CREWS WANTED AT THE NORTH YARD'],['#e6d9b0','#161412','#a82418','#e2b022','TIE IT DOWN','LOOSE LOADS KILL','CHECK EVERY ROPE BEFORE THE BRIDGE'],['#d9d0b8','#10202e','#8e2a24','#d6a640','WATCH THE','WATER LINE','NIGHT WATCHERS PROTECT THE HARBOUR']][k];
   const poly=(pts,f)=>{g.fillStyle=f;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();},T=(t,y,sz,col,max=650)=>{g.fillStyle=col;g.font='900 '+sz+'px Impact,"Oswald","Arial Narrow",Arial';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(t,W/2,y,max);};
@@ -10958,7 +10967,7 @@ function burningTank(i,art){const R0=11,HT=15,g=new THREE.Group(),at_=off(i,-(Ma
   for(const y of[.4,HT*.34,HT*.67,HT])M_(new THREE.TorusGeometry(R0+.08,.18,6,64).rotateX(Math.PI/2),rim,0,y,0);
   for(let k=0;k<36;k++){const a=k/36*6.283;M_(new THREE.CylinderGeometry(.06,.06,1.3,5),rim,Math.cos(a)*R0,HT+.8,Math.sin(a)*R0);}M_(new THREE.TorusGeometry(R0,.07,5,64).rotateX(Math.PI/2),rim,0,HT+1.45,0);
   if(base-gy>1)M_(new THREE.CylinderGeometry(R0+1,R0+1.6,base-gy+1,32),std({color:0x8a857a,roughness:.95}),0,-(base-gy)/2-.5,0);
-  const dir=Math.atan2(P[i].x-at_.x,P[i].z-at_.z),tex=new THREE.CanvasTexture(art);tex.colorSpace=THREE.SRGBColorSpace;const lab=new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.3,roughness:.8});
+  const dir=Math.atan2(P[i].x-at_.x,P[i].z-at_.z),tex=new THREE.CanvasTexture(art);art.tex=tex;tex.colorSpace=THREE.SRGBColorSpace;const lab=new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.3,roughness:.8});
   for(const o of[-.55,.55]){const a=dir+o,p=M_(new THREE.PlaneGeometry(8,8),lab,Math.sin(a)*(R0+.3),HT*.5,Math.cos(a)*(R0+.3));p.rotation.y=a;}
   scene.add(g);OBST.push({x:at_.x,z:at_.z,r:R0+1});
   for(const[a,r,y,sz]of[[0,0,HT+2,6.5],[dir,R0*.6,HT+1.4,4.6],[dir+2,R0*.7,HT+1.2,4],[dir-2,R0*.7,HT+1.2,4.2],[dir+.4,R0+1,1,2.8],[dir-.9,R0+1.4,.8,2.4]])BURN.push({x:at_.x+Math.sin(a)*r,y:base+y,z:at_.z+Math.cos(a)*r,s:sz});}
