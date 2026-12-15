@@ -81,10 +81,10 @@ export function makeTinElephant(THREE) {
   }
   // trunk: a tapering column straight up, ridged, with a cupped tip under the ball
   const trunk = new THREE.Group(); trunk.position.set(0, .06, .22); hd.add(trunk);
-  const TH = 1.55; const tg = new THREE.CylinderGeometry(.045, .12, TH, 16, 14, true); const tp = tg.attributes.position;
+  const TH = 1.55; const tg = new THREE.CylinderGeometry(.08, .17, TH, 20, 14, true); const tp = tg.attributes.position;
   for (let i = 0; i < tp.count; i++) { const y = tp.getY(i), r = 1 + .08 * Math.sin(y * 38); tp.setX(i, tp.getX(i) * r); tp.setZ(i, tp.getZ(i) * r); } tg.computeVertexNormals();
   add(tg, skin, 0, TH / 2, 0, trunk);
-  add(ell(.07, .05, .07, 10, 8), skin, 0, TH, 0, trunk);
+  add(ell(.1, .07, .1, 12, 8), skin, 0, TH, 0, trunk);
   add(new THREE.CylinderGeometry(.012, .012, .38, 6), steel, 0, TH + .1, 0, trunk);   // spindle
 
   // ---- the ball on the spindle: six gores of red, yellow and blue, wobbling about its tilted axis
@@ -99,8 +99,8 @@ export function makeTinElephant(THREE) {
     const a = k / 3 * PI * 2, p = new THREE.Group(); p.position.set(Math.cos(a) * BR * .9, -.03, Math.sin(a) * BR * .9); p.rotation.y = -a; ballPivot.add(p);
     const t = new THREE.Group(); p.add(t);
     add(new THREE.SphereGeometry(.025, 8, 6), tassel, 0, 0, 0, t);
-    add(new THREE.ConeGeometry(.045, .55, 8).rotateX(PI), tassel, 0, -.28, 0, t);
-    for (let q = 0; q < 6; q++) { const f = add(new THREE.CylinderGeometry(.004, .004, .28, 3), tassel, (q - 2.5) * .012, -.64, 0, t); }
+    add(new THREE.ConeGeometry(.07, .5, 10), tassel, 0, -.26, 0, t);
+    for (let q = 0; q < 12; q++) { const f = add(new THREE.CylinderGeometry(.005, .003, .62, 3), tassel, (q - 5.5) * .008, -.78, (q % 2 - .5) * .02, t); }
     tas.push({ t, a, ph: k * 2.1 });
   }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
