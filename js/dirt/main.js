@@ -78,28 +78,28 @@ const PUFFS = [];
   for (let i = 0; i < 320; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
 let puffAt = 0;
-function puff(x, y, z, vx, vz, size, life, o) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
+function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
 
 // ---------- scenery ----------
-const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, onHit: (o, v) => thump(v)});
+const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, onHit: (o, v) => bump(v)});
 
 // ---------- vehicles ----------
 // top in m/s (the owner's figures: Sherp 120 mph, Defender 150 mph); acc and grip in m/s2; lift lets the body ride over its wheels
 const VEHICLES = [
-  {key: 'sherp', name: 'SHERP N 1200', top: 53.65, acc: 17, grip: 17, turn: 1.9, skid: true, spring: 75, damp: 6.5, pitch: 1.5,
+  {key: 'sherp', name: 'SHERP N 1200', top: 53.65, acc: 17, grip: 17, turn: 1.9, skid: true, low: .46, exh: [[.55, 1.35, -1.9]], spring: 75, damp: 6.5, pitch: 1.5,
     paints: [['MATTE BLACK', {base: '#34363a'}], ['YELLOW', {base: '#e8b52a'}], ['OLIVE', {base: '#5e6438'}], ['ORANGE', {base: '#e0602a'}]]},
-  {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 15, grip: 15, turn: 1.5, skid: false, spring: 95, damp: 11, pitch: 1,
+  {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 16, grip: 16, turn: 1.5, skid: false, spring: 62, damp: 6.5, pitch: 1.2, low: .5, exh: [[-.55, .45, -2.9]], ws: 1.2, ww: 1.5, lift: .3, travel: 1.7,
     paints: [['CONISTON GREEN', {mp: 'green'}], ['ARIZONA SAND', {mp: 'sand'}], ['ALPINE WHITE', {mp: 'white'}]]},
-  {key: 'lm002', name: 'LAMBORGHINI LM002', top: 58, acc: 18, grip: 18, turn: 1.55, skid: false, spring: 88, damp: 9.5, pitch: 1.15, low: .72,
+  {key: 'lm002', name: 'LAMBORGHINI LM002', top: 58, acc: 18, grip: 18, turn: 1.55, skid: false, spring: 88, damp: 9.5, pitch: 1.15, low: .6, v12: 1, exh: [[-.5, .38, -2.6], [.5, .38, -2.6]],
     paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}]]}];
-const CHOICES = [0, 2];                          // what Dylan offers at the desk (the Defender stays in the code)
+const CHOICES = [0, 2, 1];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
 let vi = 0, pi = [1, 0, 0], car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
   if (car) scene.remove(car.root);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
-  const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.copy(w.at); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at: w.at, front: w.front, r: w.r}; });
+  const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); const ws = V.ws || 1, at = w.at.clone(); at.y *= ws; at.x += Math.sign(at.x) * (V.ws ? .06 : 0); pivot.position.copy(at); if (V.ws) spin.scale.set(V.ww, ws, ws); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at, front: w.front, r: w.r * ws}; });
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   D.seat(true); scene.add(root);
   car = {V, D, root, body, wheels, inside: false};
@@ -202,11 +202,11 @@ function pose(dt, t) {
   // the body bobs, squats and leans on its springs over the wheels
   P.vsq += (-P.sq * V.spring - P.vsq * V.damp + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .55 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -.22, .22);
   car.root.position.set(P.x, P.y, P.z); car.root.rotation.set(P.pitch, P.h, P.roll, 'YXZ');
-  car.body.position.y = P.sq; car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch);
+  car.body.position.y = P.sq + (V.lift || 0); car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch);
   const c = Math.cos(P.pitch), mean = at.reduce((a, v) => a + v, 0) / at.length;
   car.wheels.forEach((w, i) => {
     // each wheel drops into holes and rides up over humps
-    const plane = mean - Math.sin(P.pitch) * w.at.z + Math.sin(P.roll) * w.at.x, travel = P.air > .12 ? -.16 : clamp((at[i] - plane) / c, -.25, .25);
+    const plane = mean - Math.sin(P.pitch) * w.at.z + Math.sin(P.roll) * w.at.x, travel = P.air > .12 ? -.16 : clamp((at[i] - plane) / c, -.25 * (V.travel || 1), .25 * (V.travel || 1));
     w.pivot.position.y = w.at.y + travel;
     w.pivot.rotation.y = !V.skid && w.front ? P.steer * .5 / (1 + Math.abs(speed) / 30) : 0;
     w.spin.rotation.x += (speed + (V.skid ? -Math.sign(w.at.x) * P.steer * 4 : 0)) / w.r * dt;
@@ -214,7 +214,10 @@ function pose(dt, t) {
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
   // dust off the back wheels
   const s = Math.hypot(P.vx, P.vz);
-  if (!P.air && s > 4) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(24, s * 1)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .1 + R(-1, 1), P.vz * .1 + R(-1, 1), R(.8, 1.6), R(.9, 1.9), clamp(s / 70, .1, .3)); }
+  if (!P.air && s > 3) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(55, s * 2.4)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .1 + R(-1, 1), P.vz * .1 + R(-1, 1), R(1.1, 2.3), R(1.2, 2.5), clamp(s / 45, .16, .46)); }
+  // exhaust: a little light grey-blue smoke from the pipe, more under throttle
+  { const ex = car.V.exh || [[.5, .5, -2.3]], gas = keys.ArrowUp || keys.KeyW || auto.on ? 1 : 0;
+    if (Math.random() < dt * (7 + gas * 14)) for (const [ex_, ey, ez] of ex) { const x = P.x + fx * ez + fz * ex_, z = P.z + fz * ez - fx * ex_; puff(x, P.y + ey, z, -fx * (1 + gas * 2) + R(-.3, .3), -fz * (1 + gas * 2) + R(-.3, .3), R(.35, .6) * (1 + gas * .6), R(.7, 1.3), .1 + gas * .13, 0xaab3bd); } }
 }
 
 // ---------- camera ----------
@@ -261,15 +264,15 @@ function startSound() {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     const g = AC.createGain(), lp = AC.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.connect(g); g.connect(AC.destination);
     const o = ['sawtooth', 'square'].map((type, i) => { const q = AC.createOscillator(); q.type = type; q.frequency.value = 40; const a = AC.createGain(); a.gain.value = i ? .5 : 1; q.connect(a); a.connect(lp); q.start(); return q; });
-    eng = {g, lp, o};
+    const sub = AC.createOscillator(), sg = AC.createGain(); sub.type = 'sine'; sub.frequency.value = 30; sg.gain.value = 1.6; sub.connect(sg); sg.connect(lp); sub.start(); o.push(sub); eng = {g, lp, o};
   } catch (e) { AC = null; }
 }
 function sound(gas) {
   if (!eng) return;
   if (mode === 'desk' || sw) { eng.g.gain.setTargetAtTime(.0, AC.currentTime, .15); return; }
-  const s = Math.hypot(P.vx, P.vz), low = car.V.low || (car.V.skid ? .6 : .85), gear = Math.min(4, s / 14 | 0), rev = .25 + (s - gear * 14) / 14 * .75, f = (38 + rev * 62 + gear * 6) * low + (P.air && gas ? 40 : 0), t = AC.currentTime;
-  eng.o[0].frequency.setTargetAtTime(f, t, .08); eng.o[1].frequency.setTargetAtTime(f * .502, t, .08);
-  eng.lp.frequency.setTargetAtTime(220 + rev * 500 + gas * 350, t, .1); eng.g.gain.setTargetAtTime(.045 + gas * .035, t, .1);
+  const s = Math.hypot(P.vx, P.vz), low = car.V.low || .55, gear = Math.min(4, s / 14 | 0), rev = .25 + (s - gear * 14) / 14 * .75, f = (38 + rev * 62 + gear * 6) * low + (P.air && gas ? 40 : 0), t = AC.currentTime;
+  eng.o[0].frequency.setTargetAtTime(f, t, .08); eng.o[1].frequency.setTargetAtTime(f * (car.V.v12 ? 1.5 : .502), t, .08); eng.o[2].frequency.setTargetAtTime(f * (car.V.v12 ? .5 : 1), t, .08);
+  eng.lp.frequency.setTargetAtTime(130 + rev * 260 + gas * 240 + (car.V.v12 ? 120 : 0), t, .1); eng.g.gain.setTargetAtTime(.06 + gas * .045, t, .1);
 }
 function thump(v) {
   if (!AC || v <= .05) return;
@@ -284,7 +287,7 @@ addEventListener('keydown', e => {
   startSound(); keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') pick(sel - 1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') pick(sel + 1);
-    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1);
+    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2);
     else if (e.code === 'Enter' || e.code === 'Space') start(sel); else if (e.code === 'Escape') location.href = './';
     return;
   }
@@ -335,3 +338,8 @@ function frame(now) {
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
 window.__dirt = {scenery, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); }};
+// hitting something solid: a dull thud, a short jolt of the body and a puff of dust, nothing springs back
+function bump(v) {
+  thump(Math.min(.9, v * 1.2)); P.vsq -= clamp(v * 3, 0, 3.5);
+  const fx = Math.sin(P.h), fz = Math.cos(P.h); for (let i = 0; i < 4; i++) puff(P.x + fx * 2.2 + R(-.8, .8), ground(P.x, P.z) + .4, P.z + fz * 2.2 + R(-.8, .8), R(-1.5, 1.5), R(-1.5, 1.5), R(.9, 1.6), R(.7, 1.3), .3);
+}

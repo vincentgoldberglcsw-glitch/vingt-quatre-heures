@@ -449,7 +449,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
           const nx = dx / d, nz = dz / d;
           if (o.parts) { const sp = Math.hypot(P.vx, P.vz); if (sp > 1) { hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag; onHit(o, sp * .03); continue; } }
           P.x += nx * over; P.z += nz * over;
-          const into = P.vx * nx + P.vz * nz; if (into < 0) { P.vx -= nx * into * 1.25; P.vz -= nz * into * 1.25; if (into < -4) onHit(o, -into * .08); }
+          const into = P.vx * nx + P.vz * nz; if (into < 0) { P.vx -= nx * into; P.vz -= nz * into; P.vx *= .965; P.vz *= .965; if (into < -2.5) onHit(o, -into * .08); }   // solid: the speed into it is gone, no rebound, and sliding along it scrapes speed off
         }
       }
     }
