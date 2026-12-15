@@ -1,8 +1,10 @@
 // Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
+// The scenery round the loop is in scenery.js.
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressOffroad} from '../offroad/dress.js';
 import {makeTrack, noise, HALF, MOUND} from './track.js';
+import {makeScenery} from './scenery.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a);
@@ -18,11 +20,11 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 scene.environmentIntensity = .45;
 const HAZE = 0xe6d3b3; scene.fog = new THREE.Fog(HAZE, 180, 900);
 // a hot white-blue sky with a low bright sun
-const SUNDIR = new THREE.Vector3(.45, .62, -.4).normalize();
+const SUNDIR = new THREE.Vector3(.5, .4, -.45).normalize();
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: {sun: {value: SUNDIR}},
   vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.82,.70,.50),vec3(.22,.42,.68),smoothstep(0.,.45,n.y));float s=max(dot(n,sun),0.);c+=vec3(1.,.93,.75)*(pow(s,900.)*4.+pow(s,30.)*.35);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'})));
+  fragmentShader: 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.82,.70,.50),vec3(.22,.42,.68),smoothstep(0.,.45,n.y));float s=max(dot(n,sun),0.);c+=vec3(1.,.93,.75)*(pow(s,900.)*6.+pow(s,80.)*.9+pow(s,9.)*.28);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'})));
 scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x9a6a40, .9));
 const sun = new THREE.DirectionalLight(0xfff0d4, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 300}); scene.add(sun, sun.target);
@@ -68,11 +70,14 @@ const PUFFS = [];
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
   g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(cv);
-  for (let i = 0; i < 140; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
+  for (let i = 0; i < 320; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
 let puffAt = 0;
 function puff(x, y, z, vx, vz, size, life, o) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
+
+// ---------- scenery ----------
+const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, onHit: (o, v) => thump(v)});
 
 // ---------- vehicles ----------
 // top in m/s (the owner's figures: Sherp 120 mph, Defender 150 mph); acc and grip in m/s2; lift lets the body ride over its wheels
@@ -140,6 +145,8 @@ function step(dt) {
   // the rock mound is solid
   const mx = P.x - MOUND.x, mz = P.z - MOUND.z, md = Math.hypot(mx, mz); if (md < 13) { P.x = MOUND.x + mx / md * 13; P.z = MOUND.z + mz / md * 13; const into = (P.vx * mx + P.vz * mz) / md; if (into < 0) { P.vx -= mx / md * into * 1.4; P.vz -= mz / md * into * 1.4; } }
 
+  scenery.collide(P, car);
+
   // height: follow the ground, and fly off a crest when it drops away faster than the vehicle can fall
   const gy = ground(P.x, P.z), speed = Math.hypot(P.vx, P.vz);
   if (first) { P.y = gy; P.vy = 0; }
@@ -180,7 +187,7 @@ function pose(dt, t) {
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
   // dust off the back wheels
   const s = Math.hypot(P.vx, P.vz);
-  if (!P.air && s > 4) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(40, s * 1.6)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .12 + R(-1, 1), P.vz * .12 + R(-1, 1), R(.8, 1.7), R(.8, 1.8), clamp(s / 45, .18, .55)); }
+  if (!P.air && s > 4) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(75, s * 3)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .12 + R(-1, 1), P.vz * .12 + R(-1, 1), R(1, 2.2), R(1.1, 2.6), clamp(s / 36, .24, .66)); }
 }
 
 // ---------- camera ----------
@@ -206,6 +213,17 @@ function view(dt) {
   }
   camera.lookAt(look); camera.updateProjectionMatrix();
   sun.target.position.set(P.x, P.y, P.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120);
+}
+
+// the hot sun dazzles when you drive towards it
+const flare = document.createElement('div'), ahead = new THREE.Vector3(), sunAt = new THREE.Vector3();
+flare.style.cssText = 'position:fixed;left:0;top:0;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;pointer-events:none;z-index:2;mix-blend-mode:screen;background:radial-gradient(circle,rgba(255,244,214,.85) 0,rgba(255,214,150,.38) 7%,rgba(255,190,110,.13) 22%,rgba(255,180,100,0) 48%)';
+document.body.appendChild(flare);
+function glare() {
+  camera.updateMatrixWorld(); camera.getWorldDirection(ahead);
+  const k = clamp((ahead.dot(SUNDIR) - .3) / .55, 0, 1); flare.style.opacity = k.toFixed(3); if (!k) return;
+  sunAt.copy(camera.position).addScaledVector(SUNDIR, 100).project(camera);
+  flare.style.transform = 'translate(' + ((sunAt.x + 1) / 2 * innerWidth).toFixed(0) + 'px,' + ((1 - sunAt.y) / 2 * innerHeight).toFixed(0) + 'px)';
 }
 
 // ---------- sound ----------
@@ -254,7 +272,7 @@ let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {
   acc += dt; while (acc >= H) { step(H); acc -= H; }
-  pose(dt, t); dust(dt); view(dt); first = false;
+  pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
 }
 function frame(now) {
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;

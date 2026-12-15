@@ -1,0 +1,460 @@
+// Dylan's Off Road Track, stage 2: the desert round the loop, after the owner's storyboard: saguaros, barrel cacti and scrub,
+// boulders and rock walls, red-brown ranges, the start/finish truss, sponsor boards, tyre walls, the scorpion on its rocks and a
+// crowd by the finish. Everything repeated is instanced, in tiles so that what is behind the camera is not drawn.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {limbGeo, trunkGeo, join} from '../people.js';
+import {HALF, MOUND, noise} from './track.js';
+
+export function makeScenery(scene, T, {sunDir, haze, onHit}) {
+  const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0];
+  const at = k => T.S[((k % T.N) + T.N) % T.N];
+  const side = (k, o) => { const s = at(k); return {x: s.x + s.tz * o, z: s.z - s.tx * o, ry: Math.atan2(s.tx, s.tz)}; };   // o: + is left of travel
+  const std = o => new THREE.MeshStandardMaterial({roughness: .9, envMapIntensity: .35, ...o});
+
+  // ---------- instancing in tiles ----------
+  const dummy = new THREE.Object3D();
+  const matrixOf = p => { dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ'); const s = p.s || 1; dummy.scale.set(s * (p.sx || 1), s * (p.sy || 1), s * (p.sz || 1)); dummy.updateMatrix(); return dummy.matrix; };
+  function scatter(geo, mat, items, {cast = false, cell = 120} = {}) {
+    const tiles = new Map();
+    for (const p of items) { const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); }
+    for (const list of tiles.values()) {
+      const m = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((p, i) => { m.setMatrixAt(i, matrixOf(p)); if (p.c !== undefined) m.setColorAt(i, COL.set(p.c)); p.mesh = m; p.i = i; });
+      m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 12; scene.add(m);
+    }
+  }
+
+  // ---------- what can be bumped into ----------
+  const GRID = 8, solid = new Map(), loose = [];
+  const key = (x, z) => Math.floor(x / GRID) * 1000 + Math.floor(z / GRID);
+  const addSolid = o => { const k = key(o.x, o.z); if (!solid.has(k)) solid.set(k, []); solid.get(k).push(o); return o; };
+  const wall = (x, z, r, top = 3) => addSolid({x, z, r, top: ground(x, z) + top});
+  // knocked things: parts are {x,y,z,rx,ry,rz,...} instances (or whole objects) that fly and come to rest
+  const knock = (x, z, r, top, parts, drag = .93) => { const o = addSolid({x, z, r, top: ground(x, z) + top, parts, drag, hit: 0}); return o; };
+
+  // is this spot clear of the dirt, the mound and the crowd?
+  const crowdSpot = (x, z) => x > -75 && x < 40 && z > 120 && z < 140;
+  const runOff = (x, z) => Math.hypot(x + 132, z - 56) < 30;                      // room to overshoot after the jump into the far bend
+  const clear = (x, z, m) => !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - MOUND.x, z - MOUND.z) > 17 && !crowdSpot(x, z);
+
+  // ---------- the desert beyond the basin ----------
+  {
+    const shape = new THREE.Shape([[-1400, -1400], [1400, -1400], [1400, 1400], [-1400, 1400]].map(p => new THREE.Vector2(...p)));
+    shape.holes.push(new THREE.Path([[-237, -187], [-237, 187], [237, 187], [237, -187]].map(p => new THREE.Vector2(...p))));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), std({color: 0xbd9265, roughness: 1})); m.position.y = 12.4; scene.add(m);
+  }
+  const yAt = (x, z) => Math.abs(x) < 238 && Math.abs(z) < 188 ? ground(x, z) : 12.4;
+
+  // ---------- red-brown ranges ----------
+  {
+    const fogC = new THREE.Color(haze), sunv = sunDir.clone().normalize();
+    const range = (r0, h, col, hz, phase) => {
+      const NA = 240, NR = 9, P = [], idx = [];
+      for (let i = 0; i <= NA; i++) {
+        const a = i / NA * Math.PI * 2, cx = Math.cos(a) * 7 + phase, cz = Math.sin(a) * 7 + phase;
+        const peak = .18 + noise(cx, cz) * .55 + Math.abs(noise(cx * 3.1, cz * 3.1) - .5) * .7 + noise(cx * 9, cz * 9) * .12;
+        for (let j = 0; j < NR; j++) {
+          const t = j / (NR - 1), gully = j && j < NR - 1 ? (noise(a * 38 + j * .7, j * 1.9 + phase) - .5) : 0;
+          const rad = r0 + t * 130 + gully * 46 - noise(cx * 5, cz * 5) * 40 * (1 - t);
+          const rise = t < .6 ? Math.pow(t / .6, 1.45) : 1 - (t - .6) * .9;
+          P.push(Math.cos(a) * rad, 9 + rise * h * peak * (1 + gully * .3), Math.sin(a) * rad);
+        }
+        if (i < NA) for (let j = 0; j < NR - 1; j++) { const n = i * NR + j; idx.push(n, n + NR, n + 1, n + 1, n + NR, n + NR + 1); }
+      }
+      const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setIndex(idx);
+      const g = g0.toNonIndexed(); g.computeVertexNormals();
+      const p = g.attributes.position, n = g.attributes.normal, C = [], base = new THREE.Color(col), c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i), lit = Math.abs(n.getX(i) * sunv.x + n.getY(i) * sunv.y + n.getZ(i) * sunv.z), band = noise(y / 6.5, phase) - .5;
+        c.copy(base).multiplyScalar(.55 + lit * .75 + band * .3).lerp(fogC, hz + clamp01(1 - (y - 9) / 40) * .4);
+        C.push(c.r, c.g, c.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, fog: false, side: THREE.DoubleSide})));
+    };
+    range(560, 125, 0x7c3a26, .08, 3);
+    range(860, 235, 0x6c4250, .3, 17);
+  }
+
+  // ---------- saguaros ----------
+  // a ribbed column swept along a path: every other vertex round it is a groove
+  function column(pts, r, ribs, segs, tint) {
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), fr = curve.computeFrenetFrames(segs, false), len = curve.getLength(), n = ribs * 2;
+    const P = [], C = [], idx = [], c = new THREE.Color(), p = new V3();
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs, o = curve.getPointAt(u), end = (1 - u) * len / (r * 1.5), dome = end < 1 ? Math.sqrt(Math.max(0, 1 - (1 - end) ** 2)) : 1;
+      const rr = r * Math.max(.08, dome) * (1 + Math.sin(u * 17 + r * 40) * .03);
+      for (let j = 0; j <= n; j++) {
+        const a = j / n * Math.PI * 2, crest = j % 2 === 0, q = rr * (crest ? 1 : .8);
+        p.copy(o).addScaledVector(fr.normals[i], Math.cos(a) * q).addScaledVector(fr.binormals[i], Math.sin(a) * q); P.push(p.x, p.y, p.z);
+        const flecked = crest && hash(i * 7 + j, ribs + r * 90) > .62;
+        c.set(crest ? (flecked ? 0x99945f : tint) : 0x33471f);
+        if (p.y < 1.3 && hash(j, Math.floor(p.y * 3)) > p.y * .7) c.set(0x6d563a);       // corky old skin at the foot
+        C.push(c.r, c.g, c.b);
+        if (i < segs && j < n) { const q0 = i * (n + 1) + j; idx.push(q0, q0 + 1, q0 + n + 1, q0 + 1, q0 + n + 2, q0 + n + 1); }
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  }
+  function saguaro(v, fine) {
+    let s = 101 + v * 977; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const H = 6 + r() * 5, rad = .43 + r() * .14, ribs = fine ? 14 : 8, tint = [0x5c7436, 0x526b34, 0x66793a, 0x4c6638, 0x647434][v % 5];
+    const list = [column([new V3(0, -.3, 0), new V3(.05, H * .35, 0), new V3(-.04, H * .7, .03), new V3(0, H, 0)], rad, ribs, fine ? 16 : 6, tint)];
+    const arms = v === 4 ? 0 : 1 + (r() * 3.6 | 0); let a = r() * 6;
+    for (let k = 0; k < arms; k++) {
+      a += 2.2 + r(); const h = H * (.32 + r() * .3), out = .9 + r() * .7, up = Math.min(H - h - .3, 1.4 + r() * 2.8), dx = Math.cos(a), dz = Math.sin(a), ar = rad * (.62 + r() * .14);
+      const q = (d, y) => new V3(dx * d, y, dz * d);
+      list.push(column([q(0, h), q(out * .75, h + .12), q(out, h + .65), q(out * 1.06, h + up * .62 + .4), q(out * 1.02, h + up + .4)], ar, fine ? 11 : 7, fine ? 14 : 6, tint));
+    }
+    return mergeGeometries(list);
+  }
+  {
+    const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .8, flatShading: true, envMapIntensity: .3});
+    const near = [0, 1, 2, 3, 4].map(() => []), far = [0, 1, 2, 3, 4].map(() => []), taken = [];
+    const plant = (x, z, s) => {
+      if (taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 20)) return false;
+      const v = rnd() * 5 | 0, p = {x, z, y: yAt(x, z) - .1, ry: R(0, 6.3), s, rz: R(-.03, .03)}; taken.push(p);
+      const close = T.dist(x, z) < HALF + 26; (close ? near : far)[v].push(p); if (close) wall(x, z, .5 * s, 9);
+      return true;
+    };
+    // a few big ones close to the dirt, the forest round the outside, a scattering in the infield
+    for (let n = 0, k = 0; n < 70 && k < 3000; k++) { const p = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 5, HALF + 20)); if (clear(p.x, p.z, 4.5) && plant(p.x, p.z, R(.8, 1.2))) n++; }
+    for (let n = 0, k = 0; n < 600 && k < 12000; k++) { const a = R(0, 6.283), e = R(.82, 1.5), x = Math.cos(a) * 228 * e, z = Math.sin(a) * 178 * e; if (clear(x, z, 13) && plant(x, z, R(.75, 1.25))) n++; }
+    for (let n = 0, k = 0; n < 210 && k < 7000; k++) { const x = R(-190, 190), z = R(-140, 140); if (clear(x, z, 9) && plant(x, z, R(.6, 1.1))) n++; }
+    for (let v = 0; v < 5; v++) { scatter(saguaro(v, true), mat, near[v], {cast: true, cell: 90}); scatter(saguaro(v, false), mat, far[v], {cell: 200}); }
+  }
+
+  // ---------- barrel cacti, scrub and dry grass ----------
+  {
+    // barrel: ribbed globe with a red-gold crown of spines
+    const ball = column([new V3(0, -.05, 0), new V3(0, .45, 0), new V3(0, .9, 0)], .42, 16, 8, 0x74823a);
+    { const p = ball.attributes.position, c = ball.attributes.color, C = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i), u = clamp01(y / .9), f = .72 + Math.sin(u * Math.PI) * .45; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); if (y > .72) c.setXYZ(i, ...C.set(rnd() < .5 ? 0xc2662c : 0xd9a53c).toArray()); } ball.computeVertexNormals(); }
+    const barrels = [];
+    for (let n = 0, k = 0; n < 260 && k < 4000; k++) {
+      const close = k % 2, q = close ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 3.6, HALF + 11)) : {x: R(-200, 200), z: R(-150, 150)};
+      if (!clear(q.x, q.z, 3.4)) continue; n++;
+      const p = {x: q.x, z: q.z, y: ground(q.x, q.z) - .03, ry: R(0, 6), s: R(.6, 1.35)}; barrels.push(p);
+      if (close) knock(q.x, q.z, .42 * p.s, 1, [p], .97);
+    }
+    scatter(ball, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .75, flatShading: true}), barrels, {cast: true, cell: 90});
+
+    // scrub: a tangle of twigs hung with small leaves
+    const bush = (leaves, size) => {
+      const P = [], C = [], c = new THREE.Color(), a = new V3(), b = new V3(), d = new V3(), e = new V3();
+      const tri = (p, q, r, col) => { for (const v of [p, q, r]) { P.push(v.x, v.y, v.z); C.push(col.r, col.g, col.b); } };
+      for (let t = 0; t < 34; t++) {
+        const az = R(0, 6.283), el = R(.25, 1.45), len = R(.55, 1), tip = new V3(Math.cos(az) * Math.cos(el) * len, Math.sin(el) * len * .9, Math.sin(az) * Math.cos(el) * len);
+        c.set(0x6b5338); d.set(tip.z, 0, -tip.x).setLength(.018); tri(a.copy(d), b.copy(d).negate(), tip, c);
+        for (let l = 0; l < leaves; l++) {
+          a.copy(tip).multiplyScalar(R(.45, 1.05)); c.setScalar(R(.62, 1.15));
+          b.set(R(-1, 1), R(-.6, 1), R(-1, 1)).setLength(size).add(a); e.set(R(-1, 1), R(-.6, 1), R(-1, 1)).setLength(size * .7).add(a); tri(a, b, e, c);
+        }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+      const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, P[i * 3] * .5, .85, P[i * 3 + 2] * .5);   // lit like a clump, not like loose flakes
+      return g;
+    };
+    const grass = () => {
+      const P = [], C = [], c = new THREE.Color();
+      for (let t = 0; t < 46; t++) { const az = R(0, 6.283), lean = R(.05, .6), h = R(.35, .75), x = Math.cos(az), z = Math.sin(az), bx = x * R(0, .16), bz = z * R(0, .16);
+        c.set(pick([0xc9a862, 0xb29457, 0xd6bd7e])); P.push(bx - z * .012, 0, bz + x * .012, bx + z * .012, 0, bz - x * .012, bx + x * lean * h, h, bz + z * lean * h); for (let i = 0; i < 3; i++) C.push(c.r, c.g, c.b); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+      const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return g;
+    };
+    const leafy = std({vertexColors: true, side: THREE.DoubleSide, roughness: 1});
+    const spots = (count, m, smin, smax, colours, rimShare) => {
+      const out = [];
+      for (let k = 0; out.length < count && k < count * 6; k++) {
+        const u = rnd(); let q;
+        if (u < .45) q = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + m, HALF + 24));
+        else if (u < 1 - rimShare) q = {x: R(-215, 215), z: R(-165, 165)};
+        else { const a = R(0, 6.283), e = R(.85, 1.3); q = {x: Math.cos(a) * 228 * e, z: Math.sin(a) * 178 * e}; }
+        if (T.dist(q.x, q.z) > HALF + m && !crowdSpot(q.x, q.z)) out.push({x: q.x, z: q.z, y: yAt(q.x, q.z) - .08, ry: R(0, 6), s: R(smin, smax), c: pick(colours)});
+      }
+      return out;
+    };
+    scatter(bush(5, .13), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90});
+    scatter(bush(3, .1), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120});
+    scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90});
+  }
+
+  // ---------- boulders and rock walls ----------
+  const rockGeo = v => {
+    const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
+    for (let i = 0; i < p.count; i++) {
+      q.fromBufferAttribute(p, i);
+      const f = .68 + noise(q.x * 1.6 + v * 9, q.y * 1.6 + q.z * 1.3) * .55 + noise(q.z * 4.1 + v, q.x * 4.1 + q.y * 3) * .18;
+      q.multiplyScalar(f); q.y = Math.round(q.y * 5) / 5 * .5 + q.y * .5;                            // broken in layers
+      p.setXYZ(i, q.x, q.y * .8, q.z);
+      c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.82 + noise(q.x * 5, q.z * 5 + q.y * 7) * .36); C.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+  };
+  const rockMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .95, flatShading: true, envMapIntensity: .3});
+  const rocks = [[], [], []];
+  const rock = (x, z, s, up = .25, hard = true, o = {}) => { rocks[rnd() * 3 | 0].push({x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o}); if (hard && s > .7) wall(x, z, s * .82, s * 1.1); };
+  {
+    for (let n = 0, k = 0; n < 150 && k < 3000; k++) { const q = n < 60 ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 6, HALF + 22)) : {x: R(-230, 230), z: R(-180, 180)}, s = R(.8, rnd() < .1 ? 3.6 : 2); if (clear(q.x, q.z, s + 3.5)) { rock(q.x, q.z, s); n++; } }
+    // walls of rock either side of the big crest and the drop beyond it
+    const crest = T.nearest(-88, -124);
+    for (let k = crest - 40; k <= crest + 55; k += 3) for (const o of [-1, 1]) {
+      const q = side(k, o * (HALF + 6.2 + R(-.4, .8))), s = R(1.7, 2.7); if (T.dist(q.x, q.z) < HALF + 4) continue;
+      rock(q.x, q.z, s); const b = side(k + 1, o * (HALF + 8.4)); if (T.dist(b.x, b.z) > HALF + 4) { rock(b.x, b.z, s * R(.9, 1.3), .7, false); rock(q.x, q.z, s * .6, 1.25, false); }
+    }
+    // the mound in the middle
+    for (let k = 0; k < 70; k++) { const a = R(0, 6.283), d = Math.sqrt(rnd()) * 11.5; rock(MOUND.x + Math.cos(a) * d, MOUND.z + Math.sin(a) * d, R(1.3, 3) * (1 - d / 26), .15, false); }
+  }
+
+  // ---------- the scorpion ----------
+  const scorpion = {tail: null, claws: []};
+  {
+    const top = ground(MOUND.x, MOUND.z) + 2.4;
+    rocks[0].push({x: MOUND.x, z: MOUND.z, y: top - 2.2, ry: 1, s: 1, sx: 6.6, sy: 3.3, sz: 6.6});   // the slab it stands on
+    const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
+    const joint = std({color: 0x24160f, roughness: .45}), red = new THREE.MeshPhysicalMaterial({color: 0xb3120a, roughness: .22, clearcoat: 1, emissive: 0x2a0000});
+    const root = new THREE.Group(); root.position.set(MOUND.x, top, MOUND.z); root.rotation.y = Math.atan2(58 - MOUND.x, -92 - MOUND.z); scene.add(root);
+    const add = (par, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
+    const orb = new THREE.SphereGeometry(1, 24, 16);
+    const oval = (par, mat, x, y, z, sx, sy, sz, rx = 0) => { const m = add(par, orb, mat, x, y, z); m.scale.set(sx, sy, sz); m.rotation.x = rx; return m; };
+    // a jointed limb: tapered pieces between the points with a knob at each joint
+    const limb = (par, pts, radii, mat = shell) => {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = new V3(...pts[i]), b = new V3(...pts[i + 1]), d = b.clone().sub(a), len = d.length();
+        const g = new THREE.LatheGeometry([[0, 0], [.75, .04], [1.12, .35], [1, .7], [.7, .95], [0, 1]].map(([r, y]) => new THREE.Vector2(r * (radii[i] + (radii[i + 1] - radii[i]) * y), y * len)), 12);
+        const m = add(par, g, mat); m.position.copy(a); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
+        if (i) oval(par, joint, a.x, a.y, a.z, radii[i] * .85, radii[i] * .85, radii[i] * .85);
+      }
+    };
+    oval(root, shell, 0, 1.55, 1.45, 1.15, .55, 1.25);                                    // carapace
+    oval(root, shell, 0, 1.95, 1.7, .3, .2, .55);
+    for (const s of [-1, 1]) { oval(root, joint, s * .2, 2.12, 1.8, .11, .11, .11); oval(root, joint, s * .7, 1.82, 2.4, .08, .08, .08); limb(root, [[s * .28, 1.35, 2.5], [s * .3, 1.2, 3.05], [s * .18, 1.05, 3.35]], [.24, .17, .05]); }
+    for (let i = 0; i < 7; i++) { const w = 1.3 - Math.abs(i - 2.5) * .12; oval(root, shell, 0, 1.55 + Math.sin((i + 1) / 8 * Math.PI) * .18, .35 - i * .42, w, .46, .36, -.12); }   // plates of the back
+    oval(root, joint, 0, 1.3, -.6, 1, .32, 1.7);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {                                // eight legs, knees high, feet on the rock
+      const z = 1.6 - i * .72, a = 1.05 - i * .72, ca = Math.cos(a), sa = Math.sin(a), q = (d, y) => [s * (.75 + d * ca), y, z + d * sa];
+      limb(root, [q(0, 1.3), q(1.3 + i * .12, 2.25 + i * .1), q(2.5 + i * .3, 1.15), q(3.1 + i * .42, .28), q(3.45 + i * .48, 0)], [.27, .23, .17, .11, .04]);
+    }
+    for (const s of [-1, 1]) {                                                            // the pincers
+      const g = new THREE.Group(); root.add(g); g.position.set(s * .8, 1.45, 2.1); scorpion.claws.push(g);
+      limb(g, [[0, 0, 0], [s * 1.35, .55, .55], [s * 1.75, .35, 2.1], [s * 1.25, .45, 3.0]], [.3, .34, .32, .3]);
+      const h = oval(g, shell, s * 1.12, .48, 3.55, .66, .48, 1.0); h.rotation.y = -s * .22;
+      limb(g, [[s * 1.35, .46, 4.15], [s * 1.28, .46, 4.95], [s * .88, .42, 5.5], [s * .5, .4, 5.65]], [.28, .2, .11, .015]);
+      limb(g, [[s * .72, .42, 4.2], [s * .3, .42, 4.8], [s * .28, .4, 5.3], [s * .42, .4, 5.62]], [.2, .14, .09, .015]);
+    }
+    const tail = new THREE.Group(); tail.position.set(0, 1.55, -2.3); root.add(tail); scorpion.tail = tail;
+    const path = [[0, 0, 0], [0, .35, -1.15], [0, 1.3, -1.95], [0, 2.6, -2.05], [0, 3.6, -1.35], [0, 4.05, -.2]];
+    for (let i = 0; i < 5; i++) {
+      const a = new V3(...path[i]), b = new V3(...path[i + 1]), d = b.clone().sub(a), m = a.clone().add(b).multiplyScalar(.5), r = .5 - i * .035;
+      const seg = oval(tail, shell, m.x, m.y, m.z, r, d.length() * .6, r * .92); seg.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize());
+      for (const s of [-1, 1]) limb(tail, [[s * r * .6, a.y, a.z], [s * r * .72, m.y, m.z], [s * r * .5, b.y, b.z]], [.07, .1, .06]);
+    }
+    oval(tail, shell, 0, 4.02, .28, .46, .42, .62, .3);
+    limb(tail, [[0, 3.95, .75], [0, 3.62, 1.2], [0, 3.12, 1.36], [0, 2.7, 1.22]], [.24, .17, .09, .008], red);
+    oval(tail, red, 0, 3.95, .72, .27, .26, .34, .5);
+    root.scale.setScalar(1.15);
+  }
+  rocks.forEach((list, v) => scatter(rockGeo(v), rockMat, list, {cast: true, cell: 110}));
+
+  // ---------- tyre walls round the outside of the turns ----------
+  {
+    const tyres = [];
+    const geo = new THREE.TorusGeometry(.41, .2, 9, 18).rotateX(Math.PI / 2); geo.scale(1, 1.05, 1);
+    { const p = geo.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const rad = Math.hypot(p.getX(i), p.getZ(i)), tread = rad > .55 && i % 3 === 0; const v = tread ? .35 : rad < .3 ? .6 : 1; C.push(v, v, v); } geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); }
+    for (const out of [-1, 1]) {
+      let last = null;
+      for (let k = 0; k < T.N * 2; k++) {
+        const i = k >> 1, a = at(i), b = at(i + 1), f = (k & 1) * .5, bend = a.k;
+        if (!(bend * out < 0 && Math.abs(bend) > .011)) continue;                          // the outside of a turn only
+        const o = out * (HALF + 2.9), pa = side(i, o), pb = side(i + 1, o), x = pa.x + (pb.x - pa.x) * f, z = pa.z + (pb.z - pa.z) * f;
+        if (T.dist(x, z) < HALF + 2 || crowdSpot(x, z)) continue;
+        if (last && Math.hypot(x - last.x, z - last.z) < 1.27) continue;
+        last = {x, z}; const y = ground(x, z), stack = [0, 1, 2].map(n => ({x: x + R(-.04, .04), z: z + R(-.04, .04), y: y + .19 + n * .41, ry: R(0, 6), c: 0x17161a}));
+        tyres.push(...stack); knock(x, z, .62, 1.3, stack, .95);
+      }
+    }
+    scatter(geo, std({vertexColors: true, roughness: .82, envMapIntensity: .5}), tyres, {cast: true, cell: 70});
+  }
+
+  // ---------- lettering ----------
+  function board(w, h, lines, bg, fg, rim = fg) {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const x = cv.getContext('2d'), H = cv.height;
+    x.fillStyle = bg; x.fillRect(0, 0, 1024, H); x.strokeStyle = rim; x.lineWidth = H * .045; x.strokeRect(H * .07, H * .07, 1024 - H * .14, H * .86);
+    x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const sizes = lines.length > 1 ? [.44, .2] : [.56], ys = lines.length > 1 ? [.39, .72] : [.52];
+    lines.forEach((t, i) => { x.font = '700 ' + H * sizes[i] + 'px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText(t, 512, H * ys[i], 1024 - H * .3); });
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const g = new THREE.Group(), face = std({map: tex, roughness: .6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .12});
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w + .08, h + .08, .06), std({color: 0x3a302a})); g.add(back);
+    for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), face); f.position.z = s * .035; if (s < 0) f.rotation.y = Math.PI; g.add(f); }
+    back.castShadow = true; return g;
+  }
+  const steel = std({color: 0x9aa0a6, metalness: .75, roughness: .4, envMapIntensity: .9});
+  const bar = (list, a, b, r) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); list.push(g); };
+
+  // ---------- the start and finish arch ----------
+  {
+    const s = at(0), ry = Math.atan2(s.tx, s.tz), g = new THREE.Group(), parts = [], X = HALF + 2, W = .45, base = Math.min(ground(side(0, X).x, side(0, X).z), ground(side(0, -X).x, side(0, -X).z)) - s.y - .2;
+    const truss = (from, to, u, v, bays) => {                                         // a square box girder between two points
+      const corners = t => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => from.clone().lerp(to, t).addScaledVector(u, a * W).addScaledVector(v, b * W));
+      for (let i = 0; i < bays; i++) { const a = corners(i / bays), b = corners((i + 1) / bays); for (let k = 0; k < 4; k++) { bar(parts, a[k], b[k], .08); bar(parts, a[k], a[(k + 1) % 4], .045); bar(parts, i % 2 ? a[k] : a[(k + 1) % 4], i % 2 ? b[(k + 1) % 4] : b[k], .04); } }
+      const e = corners(1); for (let k = 0; k < 4; k++) bar(parts, e[k], e[(k + 1) % 4], .045);
+    };
+    for (const o of [-X, X]) {
+      truss(new V3(o, base, 0), new V3(o, 9.4, 0), new V3(1, 0, 0), new V3(0, 0, 1), 9);
+      const plate = new THREE.BoxGeometry(1.5, .2, 1.5); plate.translate(o, base + .25, 0); parts.push(plate);
+      const q = side(0, o); wall(q.x, q.z, .75, 10);
+    }
+    truss(new V3(-X, 8.9, 0), new V3(X, 8.9, 0), new V3(0, 1, 0), new V3(0, 0, 1), 20);
+    const frame = new THREE.Mesh(mergeGeometries(parts), steel); frame.castShadow = true; g.add(frame);
+    const sign = board(17, 2.2, ['DYLAN’S OFF ROAD TRACK'], '#161210', '#f6e9c4', '#d9481f'); sign.position.set(0, 7.3, 0); g.add(sign);
+    // chequered flags on the posts
+    const cv = document.createElement('canvas'); cv.width = 96; cv.height = 64; const x = cv.getContext('2d'); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#f2eee0'; x.fillRect(i * 16, j * 16, 16, 16); }
+    const flagTex = new THREE.CanvasTexture(cv); flagTex.colorSpace = THREE.SRGBColorSpace;
+    for (const o of [-X, X]) {
+      const geo = new THREE.PlaneGeometry(2.4, 1.6, 12, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 3.4) * .18 * (p.getX(i) + 1.2) / 2.4); geo.computeVertexNormals();
+      const f = new THREE.Mesh(geo, std({map: flagTex, side: THREE.DoubleSide})); f.position.set(o + 1.25, 10.9, 0); f.castShadow = true; g.add(f);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.6, 6), steel); pole.position.set(o, 10.4, 0); g.add(pole);
+    }
+    g.position.set(s.x, s.y, s.z); g.rotation.y = ry; scene.add(g);
+  }
+
+  // ---------- sponsor boards ----------
+  {
+    const SPONSORS = [
+      [['DEBBIE’S BAKERY', 'BREAD · CAKES · PETIT FOURS'], '#f3e6c8', '#6a1f18'],
+      [['SAGUARO TIRE CO.', 'WE PATCH WHILE YOU WAIT'], '#1d3b2a', '#f2e3b0'],
+      [['SCORPION FUEL', 'STINGS ON THE STRAIGHTS'], '#111014', '#e8432a'],
+      [['RED MESA MOTOR OIL', 'BUILT FOR THE DUST'], '#8c2b17', '#fbeed0'],
+      [['COCONUT CRAB COLA', 'ICE COLD AT THE FINISH'], '#0f4f6e', '#fdf3d6']];
+    const post = new THREE.CylinderGeometry(.07, .07, 2.2, 6), wood = std({color: 0x6a4a2e});
+    const sign = (k, o, i, turn, big = 1.35) => {
+      const q = side(k, o), y = ground(q.x, q.z), [lines, bg, fg] = SPONSORS[i % SPONSORS.length];
+      const g = new THREE.Group(), b = board(5.4 * big, 1.6 * big, lines, bg, fg); b.position.y = 1.75 * big; g.add(b);
+      for (const s of [-1, 1]) { const p = new THREE.Mesh(post, wood); p.position.set(s * 2.3 * big, .9 * big, -.09); p.scale.setScalar(big); p.castShadow = true; g.add(p); }
+      g.position.set(q.x, y - .05, q.z); g.rotation.order = 'YXZ'; g.rotation.y = q.ry + Math.PI + turn; scene.add(g);
+      knock(q.x, q.z, 1.6 * big, 2.8, [{obj: g, x: q.x, y: y - .05, z: q.z, rx: 0, ry: g.rotation.y, rz: 0, flat: true}], .9);
+    };
+    // along the start straight, angled to face the driver
+    [-96, -64, -30, 34, 66].forEach((k, i) => sign(k, HALF + 4.6, i, .55));
+    [34, 68].forEach((k, i) => sign(k, -HALF - 4.8, i + 2, -.55));
+    // and here and there round the lap
+    [.17, .3, .43, .57, .7, .84].forEach((f, i) => { const k = Math.round(f * T.N); for (const o of [HALF + 5, -HALF - 5]) { const q = side(k, o); if (T.dist(q.x, q.z) > HALF + 4 && Math.hypot(q.x - MOUND.x, q.z - MOUND.z) > 17) { sign(k, o, i, o > 0 ? .6 : -.6); break; } } });
+  }
+
+  // ---------- the crowd by the finish ----------
+  {
+    function person(v) {
+      let s = 31 + v * 613; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, of = a => a[r() * a.length | 0];
+      const skin = of([0xc4906c, 0xa9745a, 0xdba882, 0x8a5a3c, 0xb98262]), hair = of([0x2a1e16, 0x5a3f2a, 0x8a6a3c, 0x8d8781, 0x17120f]);
+      const shirt = of([0xb3261c, 0x2a5a8c, 0xf1ede2, 0x3e6b42, 0xd9962a, 0x26262a, 0x7a3b6a]), legs = of([0x3b4a66, 0x8f8266, 0x2e2c2a, 0x6a5a44]), shoe = of([0x1c1a1a, 0x5a3a24, 0xd8d4c8]);
+      const wide = .9 + r() * .22, shorts = r() < .45, list = [];
+      const T_ = [[.90, .140, .09, .11], [1.0, .165, .105, .11], [1.1, .150, .10, .09], [1.22, .165, .118, .10], [1.36, .195, .128, .112], [1.45, .19, .10, .10], [1.50, .10, .07, .07]].map(([y, w, f, b]) => [y, w * wide, f * wide, b * wide]);
+      list.push(trunkGeo(T_, i => i < 1 ? legs : i === 1 ? 0x2a2420 : shirt));
+      for (const x of [-1, 1]) {
+        list.push(limbGeo([[x * .085, .94, 0, .085 * wide], [x * .095, .68, .004, .068], [x * .10, .50, .008, .05], [x * .105, .34, -.012, .054], [x * .11, .09, -.01, .036]], i => shorts && i > 1 ? skin : legs));
+        list.push(limbGeo([[x * .11, .06, -.06, .045, .04], [x * .11, .06, .02, .062, .058], [x * .112, .035, .14, .05, .03]], () => shoe, 7));
+      }
+      const pose = v % 5;                                                                   // arms down, waving, cheering, hands on hips, shading the eyes
+      for (const x of [-1, 1]) {
+        const up = pose === 2 || (pose === 1 && x > 0), sh = [x * .2 * wide, 1.40, 0];
+        const [el, wr] = up ? [[x * .38, 1.55, .02], [x * .42, 1.82, .05]] : pose === 3 ? [[x * .40, 1.17, -.04], [x * .19, 1.01, .03]] : pose === 4 && x < 0 ? [[x * .34, 1.36, .2], [x * .1, 1.62, .15]] : [[x * .27, 1.13, -.01], [x * .29, .87, .04]];
+        list.push(limbGeo([[...sh, .06], [(sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[2] / 2, .048], [...el, .036]], () => shirt, 7));
+        list.push(limbGeo([[...el, .037], [(el[0] + wr[0]) / 2, (el[1] + wr[1]) / 2, (el[2] + wr[2]) / 2, .033], [...wr, .022]], () => skin, 7));
+        list.push(limbGeo([[...wr, .024], [wr[0] + (wr[0] - el[0]) * .2, wr[1] + (wr[1] - el[1]) * .2, wr[2] + (wr[2] - el[2]) * .2, .036, .018], [wr[0] + (wr[0] - el[0]) * .36, wr[1] + (wr[1] - el[1]) * .36, wr[2] + (wr[2] - el[2]) * .36, .01]], () => skin, 7));
+      }
+      // head: neck, jaw, cheeks and brow, with a nose, eyes, ears and hair or a hat
+      list.push(limbGeo([[0, 1.47, 0, .052], [0, 1.58, .005, .046]], () => skin));
+      list.push(trunkGeo([[1.545, .030, .072, .02], [1.57, .058, .088, .05], [1.61, .072, .09, .075], [1.645, .078, .092, .092], [1.68, .078, .096, .098], [1.72, .072, .082, .095], [1.755, .045, .05, .065]], () => skin));
+      list.push(limbGeo([[0, 1.665, .088, .011], [0, 1.625, .112, .017], [0, 1.615, .09, .012]], () => skin, 6));
+      list.push(limbGeo([[-.026, 1.592, .089, .006], [0, 1.589, .096, .007], [.026, 1.592, .089, .006]], () => 0x8a463c, 5));
+      const shades = r() < .4;
+      for (const x of [-1, 1]) {
+        list.push(limbGeo([[x * .012, 1.657, .094, shades ? .016 : .006], [x * .048, 1.657, .086, shades ? .016 : .006]], () => shades ? 0x101014 : 0x2a1c14, 6));
+        list.push(limbGeo([[x * .079, 1.665, 0, .008, .016], [x * .087, 1.64, -.004, .008, .02], [x * .078, 1.615, 0, .006, .012]], () => skin, 6));
+      }
+      list.push(trunkGeo([[1.63, .070, -.03, .104], [1.69, .086, -.01, .11], [1.73, .083, .075, .108], [1.77, .062, .062, .082], [1.79, .025, .025, .035]], () => hair));
+      if (r() < .3) list.push(limbGeo([[0, 1.62, -.07, .07, .05], [0, 1.45, -.09, .06, .035], [0, 1.36, -.085, .025]], () => hair));   // long hair
+      const hat = r(), hc = of([0xc9b27a, 0xe8e0cc, 0xa5301f, 0x24384e]);
+      if (hat < .35) list.push(trunkGeo([[1.73, .185, .19, .19], [1.745, .175, .18, .18], [1.75, .09, .1, .11], [1.80, .083, .09, .10], [1.825, .05, .055, .065]], () => hc));
+      else if (hat < .6) list.push(trunkGeo([[1.73, .088, .10, .112], [1.77, .078, .09, .10], [1.805, .04, .05, .055]], () => hc), limbGeo([[0, 1.735, .08, .075, .008], [0, 1.728, .175, .045, .005]], () => hc, 7));
+      return join(list);
+    }
+    // a wooden stand in three tiers along the outside of the straight, with hay bales in front
+    const wood = std({color: 0x8a6438, roughness: .95}), k0 = -52, k1 = -6, tiers = [[HALF + 5.4, 0], [HALF + 6.8, .55], [HALF + 8.2, 1.1]];
+    const mid = (k0 + k1) / 2, m = side(mid, 0), len = Math.hypot(side(k1, 0).x - side(k0, 0).x, side(k1, 0).z - side(k0, 0).z) + 2;
+    const floorY = Math.max(...[k0, mid, k1].map(k => { const q = side(k, -HALF - 6); return ground(q.x, q.z); })) + .15;
+    for (const [d, h] of tiers.slice(1)) { const q = side(mid, -d), deck = new THREE.Mesh(new THREE.BoxGeometry(1.4, .12, len), wood); deck.position.set(q.x, floorY + h - .06, q.z); deck.rotation.y = m.ry; deck.castShadow = deck.receiveShadow = true; scene.add(deck);
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(.08, h + 1, len), wood), qs = side(mid, -d + .7); skirt.position.set(qs.x, floorY + h - .62 - h / 2, qs.z); skirt.rotation.y = m.ry; skirt.receiveShadow = true; scene.add(skirt); }
+    const people = Array.from({length: 10}, () => []);
+    for (const [d, h] of tiers) for (let k = k0 + 1; k < k1; k += R(.75, 1.25)) {
+      if (rnd() < .12) continue;
+      const i = Math.floor(k), a = side(i, -d - R(-.25, .25)), b = side(i + 1, -d), f = k - i, x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
+      people[rnd() * 10 | 0].push({x, z, y: h ? floorY + h : ground(x, z), ry: a.ry + Math.PI / 2 + R(-.5, .5), s: R(.93, 1.08)});   // facing the dirt
+    }
+    const skinMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, flatShading: true});
+    people.forEach((list, v) => scatter(person(v), skinMat, list, {cast: true, cell: 200}));
+    const bale = new THREE.BoxGeometry(.95, .8, 1.5, 6, 5, 9), p = bale.attributes.position, C = [];
+    for (let i = 0; i < p.count; i++) { p.setXYZ(i, p.getX(i) + R(-.025, .025), p.getY(i) + R(-.025, .025), p.getZ(i) + R(-.025, .025)); const strap = Math.abs(Math.abs(p.getZ(i)) - .42) < .09; COL.set(strap ? 0x5a4020 : pick([0xd9b45a, 0xc29a44, 0xe6c773, 0xb0893c])); C.push(COL.r, COL.g, COL.b); }
+    bale.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); bale.computeVertexNormals();
+    const bales = [];
+    for (let k = k0 - 4; k <= k1 + 2; k += 1.5) {
+      const i = Math.floor(k), a = side(i, -HALF - 3.6), b = side(i + 1, -HALF - 3.6), f = k - i, x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
+      bales.push({x, z, y: ground(x, z) + .36, ry: a.ry + R(-.05, .05)}); wall(x, z, .8, 1.2);
+    }
+    scatter(bale, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, flatShading: true}), bales, {cast: true});
+  }
+
+  // ---------- bumping and knocking ----------
+  const place = part => { if (part.obj) { part.obj.position.set(part.x, part.y, part.z); part.obj.rotation.set(part.rx, part.ry, part.rz); } else { part.mesh.setMatrixAt(part.i, matrixOf(part)); part.mesh.instanceMatrix.needsUpdate = true; } };
+  function hit(o, vx, vz) {
+    o.hit = 1; loose.push(o); o.age = 0;
+    const sp = Math.hypot(vx, vz);
+    o.parts.forEach((p, n) => {
+      p.home ||= [p.x, p.y, p.z, p.rx || 0, p.ry || 0, p.rz || 0];
+      p.vx = vx * R(.5, 1.1) + R(-2, 2); p.vz = vz * R(.5, 1.1) + R(-2, 2); p.vy = p.flat ? 1.5 : R(1.5, 3.5) + sp * .1 * (n + 1) * .5;
+      p.wx = R(-5, 5); p.wz = R(-5, 5); p.live = true;
+    });
+  }
+  // the vehicle is two circles, nose and tail
+  function collide(P, car) {
+    const w = car.wheels[0].at, half = Math.abs(w.z), r = Math.abs(w.x) + .3, fx = Math.sin(P.h), fz = Math.cos(P.h);
+    for (const end of [half, -half]) {
+      const cx = P.x + fx * end, cz = P.z + fz * end, gx = Math.floor(cx / GRID), gz = Math.floor(cz / GRID);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const list = solid.get((gx + i) * 1000 + gz + j); if (!list) continue;
+        for (const o of list) {
+          if (o.hit || P.y > o.top) continue;
+          const dx = P.x + fx * end - o.x, dz = P.z + fz * end - o.z, d = Math.hypot(dx, dz), over = r + o.r - d;
+          if (over <= 0 || d < 1e-4) continue;
+          const nx = dx / d, nz = dz / d;
+          if (o.parts) { const sp = Math.hypot(P.vx, P.vz); if (sp > 1) { hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag; onHit(o, sp * .03); continue; } }
+          P.x += nx * over; P.z += nz * over;
+          const into = P.vx * nx + P.vz * nz; if (into < 0) { P.vx -= nx * into * 1.25; P.vz -= nz * into * 1.25; if (into < -4) onHit(o, -into * .08); }
+        }
+      }
+    }
+  }
+  function update(dt, P, t) {
+    if (scorpion.tail) { scorpion.tail.rotation.x = Math.sin(t * 1.3) * .06; scorpion.claws.forEach((c, i) => { c.rotation.y = Math.sin(t * .9 + i * 2) * .07; c.rotation.x = Math.sin(t * .7 + i) * .04; }); }
+    for (let n = loose.length - 1; n >= 0; n--) {
+      const o = loose[n]; o.age += dt;
+      for (const p of o.parts) {
+        if (!p.live) continue;
+        const g = yAt(p.x, p.z) + (p.flat ? .12 : .2);
+        p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;
+        if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }               // a board goes over flat
+        if (p.y < g) { p.y = g; p.vy = -p.vy * .25; const k = Math.exp(-7 * dt * 4); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else { p.rx *= .7; p.rz *= .7; }
+          if (Math.abs(p.vy) < .6 && Math.hypot(p.vx, p.vz) < .3) p.live = false; }
+        place(p);
+      }
+      // set up again once you are well away
+      if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) { for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; loose.splice(n, 1); }
+    }
+  }
+  return {collide, update};
+}
+
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const hash = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
