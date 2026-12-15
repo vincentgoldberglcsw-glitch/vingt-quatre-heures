@@ -9,7 +9,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {footprints,plantRealTrees} from './world/realtrees.js';
 import {goldenGate,sfStreets} from './world/sfdetails.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
-import {head as personHead,driverGeo,armGeo,dressRafe,debbieBody} from './people.js';
+import {head as personHead,driverGeo,armGeo,dressRafe,gripRafe,rafeHold,debbieBody} from './people.js';
 import {manShape,onBody,sleeve,elbow,handGeo,SHOULDER,WRIST_L} from './body.js';
 import {gripHands,periodWheel,rimOf} from './cockpit.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
@@ -1889,9 +1889,10 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     const arms=[];for(const x of[-.25,.25]){const s=Math.sign(x),p=new THREE.Group();p.position.set(x*.88,1.57,0);b.add(p);arms.push(p);
       }
     dressRafe(b,legs,arms);   // the body from the approved mock-ups: shirt, cargo shorts, socks and shoes, bare jointed arms and legs
-    const sp=new THREE.Group();sp.position.set(0,1.3,.44);sp.rotation.x=.45;b.add(sp);   // the sprayer: a long yellow barrel with a black band near the front, a round tank hanging under the front, a nozzle, the pump rod with a wooden T-handle
+    const sp=new THREE.Group();sp.position.set(0,1.28,.68);sp.rotation.x=.3;b.add(sp);   // the sprayer: a long yellow barrel with a black band near the front, a round tank hanging under the front, a nozzle, the pump rod with a wooden T-handle
     {const br=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.5,16),std({map:yl,roughness:.45,metalness:.2}));br.rotation.x=Math.PI/2;br.castShadow=true;sp.add(br);const tk=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),std({color:0xe0b820,roughness:.45,metalness:.2}));tk.position.set(0,-.1,.17);tk.scale.set(1,.9,1);sp.add(tk);cy(.012,.012,.06,std({color:0xe0b820}),0,-.05,.17,sp);cy(.014,.008,.06,blk,0,0,.27,sp,'z');}
     const pl=new THREE.Group();sp.add(pl);cy(.009,.009,.32,stl,0,0,-.16,pl,'z');cy(.022,.022,.17,wd,0,0,-.32,pl,'x');
+    pl.position.z=-.14;gripRafe(sp,pl);rafeHold(arms,sp,pl);   // his hands on the handle and under the barrel
     const mist=[];for(let k=0;k<14;k++){const o=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:[0x1d1c1b,0x45423f,0x74716c,0x2e2c2a][k%4],transparent:true,opacity:0,depthWrite:false}));sp.add(o);mist.push(o);}
     const NG=2200,gpos=new Float32Array(NG*3),grit=[],gq=new THREE.BufferGeometry();for(let k=0;k<NG;k++)grit.push([Math.random(),Math.random()*6.283,Math.sqrt(Math.random()),.8+Math.random()*.6]);gq.setAttribute('position',new THREE.BufferAttribute(gpos,3));   // owner 2026-12-04: black and grey smoke full of fine particles
     const gpm=new THREE.PointsMaterial({color:0x141312,size:.036,map:canvas(32,32,c=>{c.fillStyle='#fff';c.beginPath();c.arc(16,16,13,0,7);c.fill();}),alphaTest:.4,transparent:true,opacity:.85,depthWrite:false}),gp=new THREE.Points(gq,gpm);gp.frustumCulled=false;sp.add(gp);
@@ -1945,14 +1946,14 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
         R_.getWorldPosition(K_.W);const far=Math.hypot(PL.x-K_.W.x,PL.z-K_.W.z),want=G.state==='race'&&u>2&&far<(this.up?75:60)?1:0;this.up=want;this.mid=clamp((this.mid||0)+(want?dT/1.1:-dT/2.5),0,1);const md=sst(this.mid,0,1);
         if(md>0){const car=hg.worldToLocal(K_.V.set(PL.x,K_.W.y,PL.z)),zm=this.zc(x),side=Math.abs(car.x-x)<9&&Math.abs(car.z-zm)<2.6?-(Math.sign(car.z-zm)||1)*2.4:0;this.sd_=lerp(this.sd_||0,side,Math.min(1,dT*5));z=lerp(z,zm+this.sd_,md);let tg=null,bd=400;for(const v of V_)if(v.ht<0&&v.live.visible){const q=v.live.position,e=(q.x-x)**2+(q.z-z)**2;if(e<bd){bd=e;tg=[q.x,q.z];}}for(const k of SCRT.l)if(k.st&&!(k.ko>0)&&k.g.visible){const q=hg.worldToLocal(K_.T.copy(k.g.position)),e=(q.x-x)**2+(q.z-z)**2;if(e<bd){bd=e;tg=[q.x,q.z];}}const a=tg?Math.atan2(tg[0]-x,tg[1]-z):-Math.PI/2+Math.sin(t*1.7)*1.5;this.aim=this.aim===undefined?a:this.aim+Math.atan2(Math.sin(a-this.aim),Math.cos(a-this.aim))*Math.min(1,dT*4);head+=Math.atan2(Math.sin(this.aim-head),Math.cos(this.aim-head))*md;walk=this.mid<1?1:0;on=1;
         if(md>.4)for(const k of SCRT.l){if(!k.st||k.ko>0)continue;const q=hg.worldToLocal(K_.T.copy(k.g.position)),ex=q.x-x,ez=q.z-z;if(ex*ex+ez*ez<150&&Math.cos(Math.atan2(ex,ez)-head)>.8){k.ko=.001;if(near<60)sfxSqueak();}}}
-        sp.rotation.x=lerp(.45,.22,md);sp.position.y=lerp(1.3,1.66,md);
+        sp.rotation.x=lerp(.3,.1,md);sp.position.y=lerp(1.28,1.4,md);
         R_.position.set(x,y+(on&&walk?Math.abs(Math.sin(t*10))*.07:0),z);R_.rotation.y=head;this.on=on;b.rotation.y*=.9;b.rotation.x=on&&walk?.14:0;
         const sw=walk?Math.sin(t*(on?10:7))*(on?.8:.45):0;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;
         for(let n=0;n<V_.length;n++){const v=V_[n],d=v.d;if(v.ht<0){const w=1.3+(n%5)*.28,ph=n*1.9,A=.9+(n%3)*.45,px=d.x+Math.sin(t*w+ph)*A,pz=d.z+Math.sin(t*w*.63+ph*2)*A*.8,vx=Math.cos(t*w+ph)*A*w,vz=Math.cos(t*w*.63+ph*2)*A*.8*w*.63;
             v.live.position.set(px,d.legs?Math.abs(Math.sin(t*w*7+ph))*.07:0,pz);v.live.rotation.y=Math.atan2(vx,vz);if(d.legs){const q=Math.sin(t*w*9+ph)*Math.min(.8,Math.hypot(vx,vz)*.5);d.legs.forEach((l,m)=>l.rotation.x=(m===1||m===2)?-q:q);}
             const gap=x-px;if(on&&gap<5.6&&gap>-1.5&&Math.abs(pz-z)<5.5){v.ht=0;if(near<240){NOGY=1;for(let q=0;q<7;q++){hg.localToWorld(K_.V.set(px+R(-.8,.8),R(.2,1.2),pz+R(-.8,.8)));puff(K_.V,R(-1,1),R(.3,1.4),R(-1,1),1,4.2,R(2.2,3.6),.7,q%2?0x1e1d1c:0x4a4744);}NOGY=0;}}}   // a thick cloud settles over each one as it goes
           else if(v.live.visible){v.ht+=1/60;v.live.rotation.z=Math.sin(v.ht*40)*.35;v.live.position.y=Math.abs(Math.sin(v.ht*17))*.12;if(v.ht>.7){v.live.visible=false;v.live.rotation.z=0;d.o.visible=true;d.o.position.set(v.live.position.x,.3,v.live.position.z);d.vx=d.vz=0;d.vy=2.2;d.wx=R(-3,3);d.wz=R(-3,3);d.wy=R(-2,2);d.st=1;}}}
-        const pump=.5+.5*Math.sin(t*7);pl.position.z=-.25-.13*pump*on;arms[0].rotation.set(-1.15-1.05*md+.18*pump*on,0,.45);arms[1].rotation.set(-1.35-1.05*md,0,-.32);
+        const pump=.5+.5*Math.sin(t*7);pl.position.z=-.14-.08*pump*on;rafeHold(arms,sp,pl);   /* the rod stays in the barrel */
         for(let k=0;k<mist.length;k++){const p=(t*1.5+k/mist.length)%1,o=mist[k];o.position.set(Math.sin(k*2.7)*.24*p,-.02-p*p*.6,.3+p*2);o.scale.setScalar((.03+p*.34)*1.9);   /* the spray 4x as long and wide as before */o.material.opacity=on*(1-p)*.8;}
         if(on&&near<240&&dT>0){NOGY=1;for(let q=Math.random()<dT*60%1?1:0,N=(dT*60|0)+q;N>0;N--){sp.localToWorld(K_.V.set(0,0,.5));sp.localToWorld(K_.W.set(0,0,2.5));K_.W.sub(K_.V);puff(K_.V,K_.W.x*2+R(-.7,.7),K_.W.y*1.6+R(0,.7),K_.W.z*2+R(-.7,.7),.8,5.6,R(2,3.4),.74,Math.random()<.55?0x1e1d1c:0x55524e);}NOGY=0;}if(on&&md>.3&&near<300&&dT>0){NOGY=1;sp.localToWorld(K_.V.set(0,0,.8));sp.localToWorld(K_.W.set(0,0,1.8));K_.W.sub(K_.V);for(let N=(dT*140|0)+1;N>0;N--)puff(K_.V,K_.W.x*R(3,7)+R(-2.5,2.5),Math.max(-.4,K_.W.y*R(3,7))+R(0,1.4),K_.W.z*R(3,7)+R(-2.5,2.5),2,R(10,15),R(3,4.6),.9,Math.random()<.75?0x0b0b0a:0x2a2826);NOGY=0;}   /* owner 2026-12-11: a heavy black-grey mist pouring out of the sprayer onto them */
         gp.visible=!!on;if(on){for(let k=0;k<NG;k++){const G_=grit[k],p=(t*1.5*G_[3]+G_[0])%1,rr=G_[2]*(.04+p*.6),a=G_[1]+t*2*(k%2?1:-1);gpos[k*3]=Math.cos(a)*rr;gpos[k*3+1]=Math.sin(a)*rr*.75-.02-p*p*.6;gpos[k*3+2]=.3+p*2.15;}gq.attributes.position.needsUpdate=true;}
@@ -5895,7 +5896,7 @@ function rfOne(RF2,t,rdt){const rf=ALM.rafe&&ALM.rafe[0];if(!DRIVE||!rf||!rf.par
     scene.add(g);RF2.g=g;RF2.p=p;RF2.drs=drs;if(RF2.road)RF2.fc=[4.2,w-.2];for(const o of[...p.children,cl,...drs])o.userData.h0=[o.position.clone(),o.rotation.clone()];}
   const g=RF2.g,dd=Math.hypot(PL.x-g.position.x,PL.z-g.position.z);if(G.raceT<(RF2.rt||0)||dd>420){rf2Reset(RF2);RF2.ride=0;}RF2.rt=G.raceT;g.visible=dd<380;if(!g.visible||G.paused){if(dd>420)RF2.said=0;return;}
   if(RF2.road)rf3Ride(RF2);rf2Hit(RF2,rdt);rf2Flies(RF2,t,dd,rdt);
-  const C=RF2.cl,pump=.5+.5*Math.sin(t*7);C.a0.rotation.set(-1.15+.18*pump,0,.45);C.a1.rotation.set(-1.35,0,-.32);C.pl.position.z=-.25-.13*pump;C.b.rotation.y=Math.sin(t*.9)*.3;C.b.rotation.x=.08;
+  const C=RF2.cl,pump=.5+.5*Math.sin(t*7);C.pl.position.z=-.14-.08*pump;rafeHold([C.a0,C.a1],C.sp,C.pl);C.b.rotation.y=Math.sin(t*.9)*.3;C.b.rotation.x=.08;
   if(dd<260){const r_=Math.min(.05,rdt||.016);NOGY=1;for(let N=(r_*80|0)+(Math.random()<r_*80%1?1:0);N>0;N--){C.sp.localToWorld(K_.V.set(0,0,.5));C.sp.localToWorld(K_.W.set(0,0,2.5));K_.W.sub(K_.V);puff(K_.V,K_.W.x*2+R(-.7,.7),K_.W.y*1.4+R(0,.6),K_.W.z*2+R(-.7,.7),.8*RF2.sm,5.8*RF2.sm,R(2.2,3.6)*RF2.sm,.74,Math.random()<.55?0x1e1d1c:0x55524e);}NOGY=0;}
   if(!RF2.said&&dd<70&&G.state==='race'){RF2.said=1;say('PSSHT !',RF2.title,2);}}
 /* the cargo-bike rider is sent out to meet you: she comes the other way down the middle of the road, timed to reach the pile while you can see it */

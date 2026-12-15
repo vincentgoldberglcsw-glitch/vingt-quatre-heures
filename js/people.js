@@ -211,9 +211,34 @@ export function dressRafe(b,legs,arms){
   legs.forEach((p,n)=>{const s=n?1:-1;mesh(limbGeo([[0,.02,0,.108,.115],[s*.004,-.2,0,.098],[s*.006,-.40,0,.074],[s*.006,-.43,0,.08]],i=>i>1?KH2:KH),p);
     mesh(limbGeo([[s*.006,-.40,0,.062],[s*.006,-.47,.006,.060],[s*.008,-.53,0,.056],[s*.008,-.62,-.012,.070],[s*.008,-.76,-.006,.046],[s*.008,-.85,0,.037],[s*.008,-.95,0,.039]],i=>i>4?SOCK:SK),p);
     mesh(limbGeo([[0,-.955,-.07,.048,.045],[0,-.945,-.01,.064,.066],[0,-.958,.08,.068,.050],[0,-.975,.15,.062,.032],[0,-.985,.19,.040,.022]],()=>SHOE,8),p);});
-  arms.forEach((p,n)=>{const s=n?1:-1;mesh(limbGeo([[-s*.05,-.01,0,.05],[-s*.004,-.02,0,.078],[s*.012,-.1,0,.072],[s*.014,-.2,0,.064]],()=>SH),p);
-    mesh(limbGeo([[s*.012,-.18,0,.054],[s*.01,-.30,-.006,.044],[s*.01,-.34,-.008,.047],[s*.008,-.41,0,.052],[s*.006,-.52,0,.036],[s*.004,-.59,0,.029]],()=>SK),p);
-    mesh(handGeoFlat(s,SK,1.15),p).position.set(s*.004,-.585,0);});}
+  // arms in two jointed pieces, each pointing down from its own joint: rafeHold aims them at the sprayer
+  arms.forEach((p,n)=>{const s=n?1:-1,up=new THREE.Group(),fore=new THREE.Group();p.add(up,fore);fore.position.y=-UPPER;
+    mesh(limbGeo([[-s*.05,.02,0,.05],[-s*.006,.005,0,.078],[s*.006,-.1,0,.072],[0,-.2,0,.064]],()=>SH),up);
+    mesh(limbGeo([[0,-.18,0,.054],[0,-.28,0,.045],[0,-UPPER-.01,0,.046]],()=>SK),up);
+    mesh(limbGeo([[0,.012,0,.044],[0,-.06,0,.053],[0,-.17,0,.039],[0,-FORE,0,.029]],()=>SK),fore);});
+}
+
+// ---- owner 2026-12-14: Rafe really holds his sprayer (it floated): his right hand is closed round the pump handle and slides with it, his left cradles the barrel from underneath
+const UPPER=.31,FORE=.285,HANDLE=-.32,CRADLE=-.16;
+const WRIST_R=new THREE.Vector3(-.05,-.038,-.058),WRIST_L2=new THREE.Vector3(.082,-.062,-.03);   // from the middle of each grip
+// a hand closed round a bar of radius r lying along x or z: fingers and thumb follow the bar between two angles, the palm runs from the wrist to the knuckles
+function fist(axis,r,knuckle,tip,spread,thumb,wrist,skin=0xc4906c){
+  const col=()=>skin,at=(a,deg,rr)=>{const t=deg*Math.PI/180;return axis==='x'?[a,Math.sin(t)*rr,Math.cos(t)*rr]:[Math.cos(t)*rr,Math.sin(t)*rr,a];},list=[];
+  spread.forEach((a,f)=>{const len=[.86,1,.97,.8][f];list.push(limbGeo([0,.34,.68,1].map((u,k)=>[...at(a,knuckle+(tip-knuckle)*u*len,r+.012),.0128-k*.0017]),col,7));});
+  list.push(limbGeo([0,.5,1].map((u,k)=>[...at(thumb[0],thumb[1]+(thumb[2]-thumb[1])*u,r+.013),.0155-k*.003]),col,7));
+  const mid=(spread[0]+spread[3])/2,half=Math.abs(spread[3]-spread[0])/2+.012,w=wrist.toArray(),k=at(mid,knuckle,r+.014),m=w.map((v,n)=>(v+k[n])/2),sec=(c,a,b)=>axis==='x'?[...c,a,b]:[...c,b,a];
+  list.push(limbGeo([sec(w,.031,.024),sec(m,half*.92,.022),sec(k,half,.014)],col,8));
+  return join(list);}
+export function gripRafe(sp,pl){
+  mesh(fist('x',.022,168,-55,[-.038,-.014,.012,.037],[.047,195,310],WRIST_R),pl).position.z=HANDLE;
+  mesh(fist('z',.042,335,165,[-.042,-.016,.01,.036],[.05,345,420],WRIST_L2),sp).position.z=CRADLE;}
+// aim both arms: the groups stay at the shoulders, the elbows drop out to the sides, the wrists land on the hands
+export function rafeHold(arms,sp,pl){
+  arms.forEach((arm,n)=>{const s=n?1:-1,w=n?new THREE.Vector3(0,0,CRADLE).add(WRIST_L2):new THREE.Vector3(0,0,HANDLE).add(WRIST_R).add(pl.position);
+    w.applyQuaternion(sp.quaternion).add(sp.position).sub(arm.position);arm.rotation.set(0,0,0);
+    const d=Math.min(w.length(),UPPER+FORE-.002),dir=w.clone().normalize(),pole=new THREE.Vector3(s,-.75,-.25);pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+    const along=(UPPER*UPPER-FORE*FORE+d*d)/(2*d),out=Math.sqrt(Math.max(0,UPPER*UPPER-along*along)),e=dir.multiplyScalar(along).addScaledVector(pole,out),[up,fore]=arm.children,down=new THREE.Vector3(0,-1,0);
+    up.quaternion.setFromUnitVectors(down,e.clone().normalize());fore.position.copy(e);const f=w.clone().sub(e);fore.scale.y=f.length()/FORE;fore.quaternion.setFromUnitVectors(down,f.normalize());});}
 
 // ---------------------------------------------------------------- Debbie: black jacket with bright patches, wide black trousers with a white stripe, black shoes
 // the same rig as the bakery figure: legs from hips at y .88, a torso group at .88, arms (upper, then a forearm group at the elbow)
