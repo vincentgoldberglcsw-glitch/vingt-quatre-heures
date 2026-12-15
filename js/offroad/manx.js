@@ -1,0 +1,131 @@
+// Meyers Manx dune buggy, built from the owner's reference sheet: a short fibreglass tub in metal-flake tangerine over a gloss-black lower skirt,
+// open to the sky, chrome windscreen frame and roll bar, twin round lamps on the fenders, the bare air-cooled flat-4 across the tail with a merged stinger exhaust,
+// Torq Thrust mags (narrow in front, wide behind) and two ribbed black bucket seats.
+import * as THREE from 'three';
+import {V2, PI, phys, canvasTex, grain, makeKit, tyreParts, rnd} from './kit.js';
+
+const ZF = 1.0, ZR = -1.0, WXF = .68, WXR = .74, RF = .33, RR = .385;
+
+// one Torq Thrust wheel and its radial tyre, lying along x. r is the tyre radius, w its half-width.
+function wheel(M, K, r, w, bead) {
+  const g = new THREE.Group(), s = r / RR;
+  const T = tyreParts([[-w * .72, bead], [-w * .93, bead + (r - bead) * .35], [-w, bead + (r - bead) * .72], [-w * .93, r - .035 * s], [-w * .62, r - .008], [0, r], [w * .62, r - .008], [w * .93, r - .035 * s], [w, bead + (r - bead) * .72], [w * .93, bead + (r - bead) * .35], [w * .72, bead]]);
+  K.add(T.carcass, M.rubber, 0, 0, 0, g);
+  const lugs = [], N = 56, d = PI * 2 / N;                                  // a radial's blocky tread: two rows of blocks with a groove between
+  for (let i = 0; i < N; i++) { const a = i * d;
+    for (const [s0, s1] of [[.18, .43], [.57, .82]]) lugs.push(T.block([[a + d * .08, s0], [a + d * .78, s0], [a + d * .78, s1], [a + d * .08, s1]], .008, {nu: 2, nv: 3})); }
+  K.add(T.merge(lugs), M.rubber, 0, 0, 0, g);
+  const shade = phys({color: 0x4a4c4e, metalness: .85, roughness: .4}), lip = phys({color: 0xe2e4e2, metalness: 1, roughness: .12, clearcoat: .5});
+  const lathe = (pts, m) => K.add(new THREE.LatheGeometry(pts.map(p => V2(p[0], p[1])), 64).rotateZ(-PI / 2), m, 0, 0, 0, g);
+  const o = w * .78;
+  lathe([[o + .005, bead + .005], [o - .005, bead + .022], [o - .06, bead + .012], [o - .09, bead - .02]], lip);      // the polished lip
+  lathe([[o - .02, bead - .02], [o - .06, bead - .035], [o - .1, bead - .055], [.001, bead - .06]], shade);           // the gunmetal dish
+  for (let i = 0; i < 5; i++) { const sp = new THREE.Group(); sp.rotation.x = i / 5 * PI * 2; g.add(sp);             // five swept spokes
+    K.prism([[-.026, .045], [-.036, bead - .02], [.036, bead - .02], [.026, .045]], o - .07, o - .02, shade, {r: .005, bev: .008, par: sp});
+    K.cyl(.006, .006, .012, lip, o - .018, bead * .74, 0, 'x', 6, sp); }
+  lathe([[.062, o - .08], [.06, o - .03], [.045, o - .012], [.001, o - .006]], lip);                                  // the centre cap
+  return g;
+}
+
+export function build(M, {paint = 'tangerine'} = {}) {
+  const K = makeKit(M), {add, box, cyl, torus, tube, plate, prism, slab, lamp, label} = K;
+  const hex = {tangerine: 0xd9540c, yellow: 0xe6b414, lime: 0x6fa818, blue: 0x1c62b8}[paint] || 0xd9540c;
+  const flake = grain('#f2f2f2', ['rgba(255,235,190,.55)', 'rgba(120,50,10,.25)', 'rgba(255,255,255,.35)'], 3400, 1.6, {repeat: [3, 3]});
+  const body = phys({color: hex, roughness: .22, metalness: .35, roughnessMap: flake, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.5}),
+    blk = phys({color: 0x0b0b0c, roughness: .3, metalness: .3, clearcoat: 1, clearcoatRoughness: .08}),
+    vinyl = phys({color: 0x121212, roughness: .5, clearcoat: .35, clearcoatRoughness: .4}),
+    mat = phys({color: 0x1a1a1a, roughness: 1, envMapIntensity: .2}),
+    cream = phys({color: 0xe0d6b4, roughness: .55});
+  const arch = (cz, cy, r, n = 14, from = PI, to = 0) => Array.from({length: n + 1}, (_, i) => { const a = from + (to - from) * i / n; return [cz + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+
+  // ---- the tub's side, with its two arches; the black skirt below the doorless opening
+  const side = [[1.64, .4], [1.7, .58], [1.64, .78], [1.42, .88], [1.12, .9], [.8, .84], [.52, .68], [.4, .62], [-.55, .62], [-.72, .8], [-1.0, .98], [-1.3, .93], [-1.5, .78], [-1.53, .38], [-1.47, .3],
+    ...arch(ZR, .34, .5), [-.52, .3], [.58, .3], ...arch(ZF, .3, .42, 12), [1.5, .3]];
+  for (const sd of [-1, 1]) {
+    const x = v => sd * v;
+    prism(side, x(.66), x(.73), body, {r: .015, bev: .012});
+    box(.075, .17, 1.1, blk, x(.725), .385, .04, .02);                                 // the gloss-black sill between the arches
+    box(.07, .12, .4, blk, x(.72), .5, 1.55, .03);
+    // flared lips on the arches, standing proud of the side
+    tube(arch(ZF, .3, .44, 12).map(([z, y]) => [x(.735), y, z]), .018, body, {bend: .1, cap: false});
+    tube(arch(ZR, .34, .52, 12).map(([z, y]) => [x(.745), y, z]), .02, body, {bend: .1, cap: false});
+    // lamps on the fender crowns, amber pod beside
+    const hl = lamp(.07, x(.5), .93, 1.43); hl.rotation.x = -.1;
+    box(.1, .055, .07, M.amber, x(.66), .91, 1.42, .02);
+    // mirror on the windscreen post
+    tube([[x(.58), .93, .42], [x(.68), 1.02, .36]], .008, M.chrome); cyl(.05, .05, .018, M.chrome, x(.7), 1.03, .35, 'z', 20);
+    // seat belt latch, orange and chrome
+    box(.03, .02, .12, M.amber, x(.14), .5, -.02, .005);
+    // suspension, swing arms and the tubes of the beam
+    for (const [z, ax] of [[ZF, WXF], [ZR, WXR]]) { tube([[x(.3), .38, z], [x(ax - .05), .3, z]], .026, M.iron); cyl(.03, .03, .26, M.iron, x(ax - .12), .42, z, 'y', 12); }
+  }
+  // ---- front deck, cowl, floor, tail
+  box(1.36, .04, 1.3, body, 0, .82, 1.04, .02).rotation.x = .1;
+  box(1.38, .36, .05, body, 0, .6, 1.68, .025); box(1.38, .06, .08, body, 0, .74, 1.66, .03);
+  box(1.38, .16, .3, body, 0, .76, .42, .04);
+  box(1.38, .04, 2.3, mat, 0, .31, -.1);                                              // the floor, ribbed rubber
+  box(1.38, .05, .3, body, 0, .9, -1.05, .02); box(1.42, .17, .05, body, 0, .84, -1.52, .02);   // just the apron across the top: the engine stays bare beneath it
+  // nose: shield emblem, skid hoop and front tubing
+  cyl(.04, .04, .012, M.chrome, 0, .86, 1.66, 'z', 6).rotation.x = PI / 2;
+  tube([[-.4, .52, 1.62], [-.4, .42, 1.8], [.4, .42, 1.8], [.4, .52, 1.62]], .017, M.chrome, {bend: .08});
+  tube([[-.4, .44, 1.78], [-.34, .34, 1.4]], .014, M.chrome); tube([[.4, .44, 1.78], [.34, .34, 1.4]], .014, M.chrome);
+  // ---- windscreen: chrome frame, clear glass, wipers, rear-view mirror
+  const sc = [[-.6, .8, .4], [.6, .8, .4], [.6, 1.2, .25], [-.6, 1.2, .25]];
+  plate(sc, .006, M.glass, {inside: [0, .95, -1], r: .01, bev: 0});
+  tube([[-.6, .8, .4], [-.6, 1.2, .25], [.6, 1.2, .25], [.6, .8, .4]], .014, M.chrome, {bend: .05});
+  tube([[-.6, .96, .355], [.6, .96, .355]], .006, M.chrome);
+  for (const x of [-.32, .2]) tube([[x, .83, .39], [x + .3, .95, .36]], .006, M.black);
+  box(.14, .05, .04, M.dark, 0, 1.12, .27, .01);
+  // ---- roll bar behind the seats, braced down to the tail
+  tube([[-.56, .64, -.52], [-.56, 1.22, -.6], [.56, 1.22, -.6], [.56, .64, -.52]], .018, M.chrome, {bend: .13});
+  tube([[-.56, 1.2, -.6], [-.5, .9, -1.1]], .014, M.chrome); tube([[.56, 1.2, -.6], [.5, .9, -1.1]], .014, M.chrome);
+  // ---- seats: ribbed black vinyl buckets with a rear bench pad
+  const helm = new THREE.Group(), DX = .3;
+  for (const x of [-DX, DX]) {
+    box(.42, .11, .44, vinyl, x, .43, -.06, .045);
+    const b = new THREE.Group(); b.position.set(x, .72, -.3); b.rotation.x = -.18; K.root.add(b);
+    box(.42, .5, .1, vinyl, 0, 0, 0, .045, b); for (let k = -3; k <= 3; k++) box(.04, .4, .03, vinyl, k * .052, 0, .05, .014, b);
+    box(.28, .12, .09, vinyl, 0, .3, .01, .04, b);
+  }
+  box(1.24, .1, .36, vinyl, 0, .52, -.78, .04);
+  // dash: the cream instrument panel with the speedometer, fuel gauge, switches and the Manx plaque
+  const dial = (r, x, y, max, txt) => { const tex = canvasTex(256, 256, g => { g.fillStyle = '#0b0b0b'; g.fillRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#e8e6da'; for (let i = 0; i <= max / 10; i++) { const a = PI * .75 + i / (max / 10) * PI * 1.5, l = i % 2 ? 10 : 22; g.lineWidth = i % 2 ? 2 : 5; g.beginPath(); g.moveTo(128 + Math.cos(a) * 116, 128 + Math.sin(a) * 116); g.lineTo(128 + Math.cos(a) * (116 - l), 128 + Math.sin(a) * (116 - l)); g.stroke(); } g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText(txt, 128, 190); g.strokeStyle = '#e8e8e0'; g.lineWidth = 6; g.beginPath(); g.moveTo(128, 128); const a = PI * (.9 + rnd() * .7); g.lineTo(128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96); g.stroke(); });
+    add(new THREE.CircleGeometry(r, 36), new THREE.MeshStandardMaterial({map: tex, roughness: .35}), x, y, .338).rotation.y = PI; torus(r + .004, .005, M.chrome, x, y, .337); };
+  box(.62, .1, .02, cream, 0, .865, .335, .006);
+  dial(.04, .2, .865, 120, 'MPH'); box(.07, .07, .01, M.dark, .08, .865, .325, .003); box(.025, .025, .02, M.chrome, -.06, .865, .325, .004);
+  box(.1, .045, .006, M.chrome, -.2, .865, .325, .002);
+  label(.1, .035, (g, w, h) => { g.fillStyle = '#c8c6bc'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '700 30px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MEYERS MANX', w / 2, h / 2, w * .94); }, -.2, .866, .323, {ry: PI});
+  // steering wheel: black rim, slotted chrome spokes, blue-and-chrome horn button
+  helm.position.set(DX, .86, .16); helm.rotation.x = .4; K.root.add(helm);
+  torus(.19, .017, M.black, 0, 0, 0, 'z', helm, 64);
+  for (const a of [0, PI, -PI / 2]) { const s = box(.17, .03, .008, M.chrome, Math.cos(a) * .095, Math.sin(a) * .095, 0, .003, helm); s.rotation.z = a; for (const t of [.07, .115, .15]) add(new THREE.CircleGeometry(.008, 10).rotateY(PI), M.dark, Math.cos(a) * t, Math.sin(a) * t, -.005, helm); }
+  cyl(.034, .034, .02, M.chrome, 0, 0, -.006, 'z', 24, helm); cyl(.022, .022, .006, new THREE.MeshStandardMaterial({color: 0x1d4fa0, roughness: .3}), 0, 0, -.018, 'z', 20, helm);
+  cyl(.022, .026, .36, M.black, DX, .68, .28, 'z', 14).rotation.x = .4;
+  // gear lever and handbrake up the tunnel
+  box(.16, .08, .9, mat, 0, .4, -.1, .02);
+  tube([[.0, .42, .12], [.0, .62, .06]], .008, M.chrome); add(new THREE.SphereGeometry(.026, 16, 12), M.black, 0, .64, .055);
+  tube([[.07, .42, -.18], [.08, .58, -.28]], .007, M.chrome);
+  // ---- the engine: bare flat-4 across the tail, finned heads, chrome air cleaner, merged stinger exhaust to the right
+  box(.5, .22, .32, M.alloy, 0, .5, -1.28, .02);
+  for (const x of [-1, 1]) for (const z of [-1.2, -1.38]) { cyl(.075, .075, .22, M.iron, x * .33, .52, z, 'x', 16); for (let k = 0; k < 5; k++) cyl(.1, .1, .008, M.alloy, x * (.25 + k * .045), .52, z, 'x', 16); cyl(.085, .085, .1, M.alloy, x * .46, .52, z, 'x', 16); }
+  box(.38, .07, .22, M.chrome, 0, .68, -1.3, .02); box(.3, .02, .16, M.dark, 0, .72, -1.3);
+  cyl(.06, .06, .12, M.alloy, .02, .62, -1.2, 'y', 14); cyl(.09, .09, .02, M.chrome, -.0, .72, -1.5, 'z', 18);
+  tube([[-.42, .46, -1.24], [-.46, .36, -1.5], [-.2, .32, -1.6], [.3, .34, -1.6]], .032, M.chrome, {bend: .12});
+  tube([[.42, .46, -1.24], [.46, .38, -1.5], [.3, .34, -1.6]], .028, M.chrome, {bend: .12});
+  tube([[.3, .34, -1.6], [.52, .4, -1.64]], .045, M.chrome); cyl(.065, .045, .2, M.chrome, .6, .42, -1.66, 'z', 20);
+  // taillights, oval chrome bezels amber above red
+  for (const sd of [-1, 1]) { cyl(.065, .065, .018, M.chrome, sd * .55, .84, -1.545, 'z', 20); box(.09, .045, .014, M.red, sd * .55, .826, -1.556, .008); box(.09, .026, .014, M.amber, sd * .55, .862, -1.556, .006); }
+  label(.2, .05, (g, w, h) => { g.fillStyle = '#0c0c0c'; g.font = 'italic 700 72px "Brush Script MT",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MANX', w / 2, h / 2, w * .9); }, -.25, .84, -1.56, {ry: PI});
+  // ---- the driver, seen from outside only (hidden from his own seat): helmet, suit, arms to the wheel
+  const hide = m => { m.userData.driver = 1; return m; }, suit = hide(phys({color: 0x2f3a46, roughness: .85})), helmet = hide(phys({color: 0xe6e1d0, roughness: .25, clearcoat: 1})), visor = hide(phys({color: 0x14181c, roughness: .08, metalness: .4}));
+  add(new THREE.SphereGeometry(.1, 28, 20).scale(1, 1.02, 1.08), helmet, DX, 1.08, -.18);
+  add(new THREE.SphereGeometry(.102, 28, 10, PI * .2, PI * .6, PI * .38, PI * .2).scale(1, 1.02, 1.08), visor, DX, 1.08, -.18);
+  add(new THREE.SphereGeometry(1, 24, 14).scale(.2, .26, .13), suit, DX, .82, -.28);
+  for (const s of [-1, 1]) tube([[DX + s * .18, .9, -.26], [DX + s * .2, .83, -.04], [DX + s * .15, .86, .12]], .04, suit, {bend: .04});
+
+  const wheels = [];
+  const WF = wheel(M, K, RF, .1, .2), WR = wheel(M, K, RR, .15, .2);
+  for (const sd of [-1, 1]) for (const [z, wx, w, r] of [[ZF, WXF, WF, RF], [ZR, WXR, WR, RR]]) { const c = w.clone(); c.position.set(sd * wx, r, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r}); }
+  return {root: K.root, wheels, steer: helm, name: 'MEYERS MANX', sub: 'VW flat-4 · fibreglass tub · ' + paint, length: 3.3, height: 1.3, centre: .6,
+    cockpit: {eye: [DX, 1.02, -.18], fov: 76}};
+}

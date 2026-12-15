@@ -7,6 +7,7 @@ import {gripHands, periodWheel, rimOf} from '../cockpit.js';
 import {build as m1} from './m1.js';
 import {build as sherp} from './sherp.js';
 import {build as lm002} from './lm002.js';
+import {build as manx} from './manx.js';
 import {build as f400} from './f400.js';
 import {build as b507} from './b507.js';
 import {build as p911} from './p911.js';
@@ -20,17 +21,19 @@ import {build as lm250} from './lm250.js';
 import {build as f512} from './f512.js';
 import {build as gt40} from './gt40.js';
 import {build as k917} from './k917.js';
+import {build as toy} from './toy.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail});   // the racers carry the whole colour scheme
 export const OFFROAD = {
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
+  manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
   p911film: {build: p911, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
   b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
-  p904: {build: p904, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'silver33'), lamp: [.6, .5, 1.85]},
+  p904: {build: p904, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
@@ -42,6 +45,7 @@ export const OFFROAD = {
   k: {build: k917, paint: livery, lamp: [.72, .5, 1.88]},
   o: {build: k917, paint: o => livery({...o, tail: 'o'}), lamp: [.72, .5, 1.88]},
   lh: {build: k917, paint: o => livery({...o, tail: 'lh'}), lamp: [.72, .5, 1.88]},
+  toy: {build: toy, paint: o => o.mp || 'cast', lamp: [.3, .55, 2.0]},
   lhs: {build: k917, paint: o => livery({...o, tail: 'lhs'}), lamp: [.72, .5, 1.88]},
 };
 
@@ -68,7 +72,7 @@ function bake(group) {
 
 // ---------- wheel detail, added to every road and racing car's wheel before it is baked ----------
 // the make moulded into the sidewall, by car; race cars in white paint, road cars in the faint grey of the rubber itself
-const TYRE = {o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLOP', p904: 'DUNLOP', b507: 'CONTINENTAL', m1: 'PIRELLI', cw311: 'PIRELLI', bb: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
+const TYRE = {o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLOP', p904: 'DUNLOP', b507: 'CONTINENTAL', m1: 'PIRELLI', manx: 'BFGOODRICH', cw311: 'PIRELLI', bb: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
 const RACE = {k: 1, o: 1, lh: 1, lhs: 1, f512: 1, gt40: 1, lm250: 1, p904: 1};
 const WORDS = {};
 // a ring of lettering facing +x, reading twice round the tyre

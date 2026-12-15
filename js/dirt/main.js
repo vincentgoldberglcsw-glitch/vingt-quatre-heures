@@ -92,9 +92,12 @@ const VEHICLES = [
   {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 16, grip: 16, turn: 1.5, skid: false, spring: 62, damp: 6.5, pitch: 1.2, low: .5, exh: [[-.55, .45, -2.9]], ws: 1.2, ww: 1.5, lift: .3, travel: 1.7,
     paints: [['CONISTON GREEN', {mp: 'green'}], ['ARIZONA SAND', {mp: 'sand'}], ['ALPINE WHITE', {mp: 'white'}]]},
   {key: 'lm002', name: 'LAMBORGHINI LM002', top: 58, acc: 18, grip: 18, turn: 1.55, skid: false, spring: 88, damp: 9.5, pitch: 1.15, low: .6, v12: 1, exh: [[-.5, .38, -2.6], [.5, .38, -2.6]],
-    paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}]]}];
-const CHOICES = [0, 2, 1];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
-let vi = 0, pi = [1, 0, 0], car = null;
+    paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}]]},
+  // Meyers Manx: ~1,350 lb, 95-105 mph, tail-happy and nimble (owner's spec sheet, 2026-12-15)
+  {key: 'manx', name: 'MEYERS MANX', top: 45.5, acc: 20, grip: 15, turn: 2.0, skid: false, spring: 70, damp: 5.5, pitch: 1.55, low: .5, travel: 1.4, exh: [[.6, .42, -1.9]],
+    paints: [['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]}];
+const CHOICES = [0, 2, 1, 3];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+let vi = 0, pi = [1, 0, 0, 0], car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
   if (car) scene.remove(car.root);
@@ -289,7 +292,7 @@ addEventListener('keydown', e => {
   startSound(); keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') pick(sel - 1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') pick(sel + 1);
-    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2);
+    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3);
     else if (e.code === 'Enter' || e.code === 'Space') start(sel); else if (e.code === 'Escape') location.href = './';
     return;
   }

@@ -93,12 +93,12 @@ function wheel(M, K, disc) {
 }
 
 // paint as photographed: [body, metalness, roughness, wheel colour, number, stripe?]
-const COL = {silver33: [0xc6cacd, .55, .26, 0xeeede6, '33'], red35: [0xd0190f, .04, .2, 0xc9ccce, '35'], silver98: [0xc2c6c9, .55, .26, 0xc9ccce, '98', true]};
+const COL = {silver33: [0xc6cacd, .55, .26, 0xeeede6, '33'], red35: [0xd0190f, .04, .2, 0xc9ccce, '35'], silver98: [0xc2c6c9, .55, .26, 0xc9ccce, '98', true], olive63: [0xa1ab44, .25, .28, 0x141414, '63', false, true]};
 
-export function build(M, {paint = 'silver33'} = {}) {
+export function build(M, {paint = 'olive63'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
-  if (!COL[paint]) paint = 'silver33';
-  const [hex, metal, rough, rimHex, num, striped] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3});
+  if (!COL[paint]) paint = 'olive63';
+  const [hex, metal, rough, rimHex, num, striped, olive] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x5d6d72); glass.opacity = .32;
   const cover = phys({color: 0x2a3438, metalness: .3, roughness: .04, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false, envMapIntensity: 1.6});
@@ -123,10 +123,27 @@ export function build(M, {paint = 'silver33'} = {}) {
   // ---- numbers: on both doors and on the bonnet
   const nm = decal(roundel(num));
   for (const sd of [-1, 1]) { const zc = .12, yc = .47, r = .2; sheet((u, v) => { const z = zc + (sd > 0 ? 1 - 2 * u : 2 * u - 1) * r, y = yc + (2 * v - 1) * r; return [sd * (sideX(z, y) + .004), y, z]; }, [16, 16], nm); }
-  { const zc = 1.42, r = .19; sheet((u, v) => { const x = (2 * u - 1) * r * 1.25, z = zc - (2 * v - 1) * r; return [x, topY(z, x) + .004, z]; }, [16, 16], nm); }
+  if (!olive) { const zc = 1.42, r = .19; sheet((u, v) => { const x = (2 * u - 1) * r * 1.25, z = zc - (2 * v - 1) * r; return [x, topY(z, x) + .004, z]; }, [16, 16], nm); }
   // ---- the blue and red stripe of No. 98, left of centre from nose to tail, over the roof and the engine deck
   if (striped) for (const [x0, x1, c] of [[-.25, -.19, 0x1d3f8c], [-.19, -.175, 0xeeede6], [-.175, -.115, 0xb3201a]])
     for (const [z0, z1] of [[NOSE - .02, SB + .01], [ST - .01, RB + .01], [RW - .01, TAIL + .03]]) sheet((u, v) => { const x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * v; return [x, topY(z, x) + .003, z]; }, [2, Math.ceil((z0 - z1) / .03)], flat(c));
+
+  // ---- olive 63: silver bonnet and nose, silver sills, a silver stripe down the engine deck, black 7 roundels, PORSCHE in spaced capitals
+  if (olive) {
+    const sil = phys({color: 0xdadddd, metalness: .12, roughness: .34, clearcoat: 1, clearcoatRoughness: .05, polygonOffset: true, polygonOffsetFactor: -2});
+    const z0 = NOSE - .015, z1 = SB + .1, hw = z => Math.max(.2, X6(z) - .025);
+    sheet((u, v) => { const z = z0 + (z1 - z0) * v, x = (2 * u - 1) * hw(z); return [x, topY(z, x) + .003, z]; }, [14, 40], sil);
+    sheet((u, v) => { const x = (2 * u - 1) * .54, y = .2 + .3 * v; return [x, y, front(x, y) + .004]; }, [16, 8], sil);
+    for (const sd of [-1, 1]) sheet((u, v) => { const z = ZR + .42 + (ZF - .42 - ZR - .42) * u, y = YB(z) + .012 + (.285 - YB(z) - .012) * v; return [sd * (sideX(z, y) + .003), y, z]; }, [24, 3], sil);
+    sheet((u, v) => { const z = RW - .01 + (TAIL + .03 - RW + .01) * v, x = (2 * u - 1) * .1; return [x, topY(z, x) + .003, z]; }, [3, 30], sil);
+    const seven = decal(canvasTex(256, 256, g => { g.fillStyle = '#1b1c1d'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.fillStyle = '#c9cdcf'; g.font = 'italic 300 190px "Times New Roman",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('7', 134, 138); }));
+    { const zc = 1.5, r = .2; sheet((u, v) => { const x = (2 * u - 1) * r, z = zc - (2 * v - 1) * r; return [x, topY(z, x) + .005, z]; }, [16, 16], seven); }
+    for (const sd of [-1, 1]) { const zc = -.58, yc = .5, r = .065; sheet((u, v) => { const z = zc + (sd > 0 ? 1 - 2 * u : 2 * u - 1) * r, y = yc + (2 * v - 1) * r; return [sd * (sideX(z, y) + .004), y, z]; }, [8, 8], seven); }
+    { const zc = -1.3, r = .13; sheet((u, v) => { const x = .3 + (2 * u - 1) * r, z = zc - (2 * v - 1) * r; return [x, topY(z, x) + .004, z]; }, [10, 10], nm); }
+    const word = decal(canvasTex(1024, 96, g => { g.fillStyle = '#2a2c2e'; g.font = '500 70px "Helvetica Neue",Helvetica,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '26px'; g.fillText('PORSCHE', 512, 52); }));
+    for (const sd of [-1, 1]) { const zc = .12, L = .34, yc = .185, h = .028; sheet((u, v) => { const z = zc + (sd > 0 ? 1 - 2 * u : 2 * u - 1) * L, y = yc + (2 * v - 1) * h; return [sd * (sideX(z, y) + .004), y, z]; }, [20, 2], word); }
+    sheet((u, v) => { const x = (2 * u - 1) * .36, y = .335 + (2 * v - 1) * .03; return [-x, y, front(x, y) + .006]; }, [16, 2], word);
+  }
 
   for (const sd of [-1, 1]) {
     // screen pillars and the black frame round the door glass, with its sliding pane's rail
@@ -207,7 +224,7 @@ export function build(M, {paint = 'silver33'} = {}) {
     cyl(.05, .046, .04, M.black, 0, 0, .025, 'z', 28, w); add(new THREE.PlaneGeometry(.04, .05), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3}), 0, 0, .0, w).rotation.y = PI;
     tube([[0, 0, .03], [0, 0, .35]], .018, M.black, {par: w}); }
 
-  const disc = phys({color: rimHex, metalness: rimHex === 0xeeede6 ? .05 : .7, roughness: rimHex === 0xeeede6 ? .3 : .25, clearcoat: .8});
+  const disc = olive ? phys({color: rimHex, metalness: .2, roughness: .45, clearcoat: .5}) : phys({color: rimHex, metalness: rimHex === 0xeeede6 ? .05 : .7, roughness: rimHex === 0xeeede6 ? .3 : .25, clearcoat: .8});
   const w = wheel(M, K, disc), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [.3, .86, -.2], look: [.3, .72, 2], fov: 72}, name: 'Porsche 904 Carrera GTS', sub: '1964 · from your photos · ' + paint, length: 4.09, height: 1.07, centre: .5, road: true};

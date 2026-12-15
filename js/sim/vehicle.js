@@ -55,6 +55,7 @@ const SPEC = {
   m1:     { m: 1420, hp: 693, cla: 0.18, wf: 0.44, mu: 1.65, h: 0.47 },
   t87:    { m: 1250, hp: 511, cla: 1.35, wf: 0.48, mu: 1.282, h: 0.37, aeroF: 0.40, smooth: 1 },   // Tatra T87, tuned far past the factory's 75 bhp: huge power, planted, and set up to be calm - never the tail-happy original
   e24:    { m: 1380, hp: 549, cla: 1.30, wf: 0.50, mu: 1.288, h: 0.40, aeroF: 0.42, smooth: 1 },   // BMW 6-series coupe, tuned far past the showroom car: very powerful, planted and calm
+  toy:    { m: 1700, hp: 1150, cla: 0.00, wf: 0.50, mu: 0.98, h: 0.52, loose: 1 },   // cast-iron toy racer: very heavy for its size and very fast in a straight line, bare iron wheels with little grip, loose in the steering, rigid axles that chatter over bumps
   p904:   { m: 760,  hp: 371, cla: 0.10, wf: 0.44, mu: 1.555, h: 0.44 },
   ghibli: { m: 1650, hp: 1058, cla: 0.05, wf: 0.52, mu: 1.7, h: 0.52 },
   bb:     { m: 1580, hp: 824, cla: 0.12, wf: 0.43, mu: 1.632, h: 0.47 },
@@ -89,6 +90,8 @@ export function makeCar(key, M) {
   };
   // a "smooth" car: more grip at the back than the front (it can only push gently wide), a calm yaw, unhurried steering, quick shifts, strong brakes and long soft springs, well damped
   if (s.smooth) Object.assign(C, { muR: 1.15, Iz: m * 1.6, steer: 0.68, shift: 0.15, lsd: 28, rollG: 0.0034, pitchG: 0.0032, sprK: 42, sprD: 11.5, TbF: C.TbF * 1.25, TbR: C.TbR * 1.15 });
+  // a "loose" car: heavy to turn, slow to answer the wheel, bare iron on the road (it slides wide at the front when it is thrown in too fast) and stiff, bouncy axles
+  if (s.loose) Object.assign(C, { muR: 1.2, Iz: m * 2.1, steer: 0.55, shift: 0.2, sprK: 150, sprD: 4.5, rollG: 0.0012, pitchG: 0.0014 });
   if (s.gov) C.gov = top;
   if (s.spr) { C.sprK = s.spr[0]; C.sprD = s.spr[1]; C.rollG *= 1.5; C.pitchG *= 1.5; }   // softer, bouncier springs: more lean and a visible bob
   return C;
