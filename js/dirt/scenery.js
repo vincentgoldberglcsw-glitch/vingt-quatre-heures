@@ -38,7 +38,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
   const crowdSpot = (x, z) => x > -75 && x < 40 && z > 120 && z < 140;
   const tentAt = (() => { const s = at(TENT_K), o = HALF + 8; return {x: s.x + s.tz * o, z: s.z - s.tx * o}; })();
   const tentSpot = (x, z) => Math.hypot(x - tentAt.x, z - tentAt.z) < 10;
-  const runOff =(x, z) => Math.hypot(x + 132, z - 56) < 30;                      // room to overshoot after the jump into the far bend
+  const runOff = (x, z) => [[-132, 56, 30], [-196, 68, 30], [-150, 138, 32], [-110, 140, 22]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r);   // room to overshoot after the jump and round the bends into the start straight
   const clear = (x, z, m) => !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
   // ---------- the desert beyond the basin ----------
@@ -286,7 +286,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
         const i = k >> 1, a = at(i), b = at(i + 1), f = (k & 1) * .5, bend = a.k;
         if (!(bend * out < 0 && Math.abs(bend) > .011)) continue;                          // the outside of a turn only
         const o = out * (HALF + 2.9), pa = side(i, o), pb = side(i + 1, o), x = pa.x + (pb.x - pa.x) * f, z = pa.z + (pb.z - pa.z) * f;
-        if (T.dist(x, z) < HALF + 2 || crowdSpot(x, z)) continue;
+        if (T.dist(x, z) < HALF + 2 || crowdSpot(x, z) || runOff(x, z)) continue;
         if (last && Math.hypot(x - last.x, z - last.z) < 1.27) continue;
         last = {x, z}; const y = ground(x, z), stack = [0, 1, 2].map(n => ({x: x + R(-.04, .04), z: z + R(-.04, .04), y: y + .19 + n * .41, ry: R(0, 6), c: 0x17161a}));
         tyres.push(...stack); knock(x, z, .62, 1.3, stack, .95);
