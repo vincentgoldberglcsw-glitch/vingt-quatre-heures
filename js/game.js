@@ -9,7 +9,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {footprints,plantRealTrees} from './world/realtrees.js';
 import {goldenGate,sfStreets} from './world/sfdetails.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
-import {manShape,manGeo,onBody,sleeve,elbow,handGeo,gripHands,SHOULDER,WRIST_L} from './body.js';
+import {head as personHead,driverGeo,armGeo,dressRafe,debbieBody} from './people.js';
+import {manShape,onBody,sleeve,elbow,handGeo,gripHands,SHOULDER,WRIST_L} from './body.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
 import {shapeE24,dressE24,wheelE24,cockpitE24,soundE24} from './e24.js';
 import {makeMoto} from './moto.js';
@@ -1866,19 +1867,12 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
       tube=(rt,rb,l,mm,x,y,z,p,sx,sy,sz)=>add_(new THREE.CylinderGeometry(rt,rb,l,18),mm,x,y,z,p,sx,sy,sz),
       lathe=(pts,mm,x,y,z,p,sz)=>add_(new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(r,h)),24),mm,x,y,z,p,1,1,sz);
     const legs=[];for(const x of[-.1,.1]){const s=Math.sign(x),p=new THREE.Group();p.position.set(x,1.02,0);b.add(p);legs.push(p);
-      tube(.095,.078,.4,kh,0,-.17,0,p,1,1,1.05);tube(.081,.083,.035,kh2,0,-.37,0,p,1,1,1.05);bx(.04,.14,.1,kh,s*.085,-.22,0,p);bx(.045,.025,.106,kh2,s*.086,-.15,0,p);   // shorts with turned hems and flapped side pockets
-      orb(.056,sk,0,-.45,.008,p);tube(.054,.052,.1,sk,0,-.5,0,p);orb(.057,sk,0,-.6,-.012,p,.98,2.1,1.05);tube(.047,.031,.28,sk,0,-.74,-.004,p);   // knee, calf, ankle
-      tube(.036,.036,.09,sock,0,-.905,0,p);orb(.066,dk,0,-.955,.045,p,1,.68,1.95);bx(.128,.028,.27,sole,0,-.998,.047,p);for(const z of[.075,.11])bx(.062,.008,.012,wht,0,-.905-(z-.075)*.5,z,p);}   // sock, laced shoe on a pale sole
-    lathe([[0,1.0],[.165,1.02],[.17,1.08],[.155,1.14]],kh,0,0,0,b,.68);lathe([[.157,1.12],[.158,1.155]],dk,0,0,0,b,.7);bx(.055,.036,.012,stl,0,1.137,.112,b);   // hips, belt and buckle
-    lathe([[.152,1.15],[.15,1.24],[.172,1.38],[.2,1.5],[.205,1.56],[.17,1.62],[.09,1.655],[0,1.66]],sh,0,0,0,b,.62);   // the shirt: waist, chest, sloping shoulders
-    bx(.014,.46,.008,sh2,0,1.38,.123,b).rotation.x=.05;for(let k=0;k<5;k++)orb(.008,wht,0,1.19+k*.095,.12+k*.004,b,1,1,.5);bx(.085,.075,.006,sh2,.082,1.43,.121,b);
-    for(const s of[-1,1]){const c=bx(.095,.045,.018,sh2,s*.055,1.645,.088,b);c.rotation.set(-.35,s*.35,s*-.5);}
-    tube(.047,.056,.1,sk,0,1.69,.004,b);
-    { const rh=gfPortrait('rafe');rh.position.set(0,1.845,0);rh.scale.setScalar(1.3);b.add(rh); }   /* owner 2026-12-13: Rafe's head, from the owner's photo */
+      }
+    tube(.064,.072,.11,sk,0,1.69,.004,b);
+    { const rh=gfPortrait('rafe');rh.position.set(0,1.835,0);rh.scale.setScalar(1.12);b.add(rh); }   /* owner 2026-12-13: Rafe's head, from the owner's photo */
     const arms=[];for(const x of[-.25,.25]){const s=Math.sign(x),p=new THREE.Group();p.position.set(x*.88,1.57,0);b.add(p);arms.push(p);
-      orb(.073,sh,0,-.015,0,p,1,.95,.95);tube(.065,.055,.19,sh,s*.006,-.1,0,p);tube(.058,.058,.025,sh2,s*.006,-.2,0,p);
-      tube(.043,.036,.13,sk,s*.006,-.27,0,p);orb(.039,sk,s*.006,-.34,-.004,p);tube(.039,.024,.23,sk,s*.006,-.46,0,p);if(s<0){tube(.029,.029,.032,dk,-.006,-.555,0,p);orb(.017,stl,-.034,-.555,0,p,.45,1,1);}   // upper arm, elbow, forearm, a wristwatch
-      orb(.036,sk,s*.006,-.615,0,p,.62,1.2,1);for(let k=0;k<4;k++){const fg=tube(.0085,.0075,.075,sk,s*.006-s*.006,-.675,-.027+k*.018,p);fg.rotation.z=s*-.18;}const th=tube(.0105,.0085,.06,sk,s*-.02,-.63,.032,p);th.rotation.set(-.5,0,s*-.5);}
+      }
+    dressRafe(b,legs,arms);   // the body from the approved mock-ups: shirt, cargo shorts, socks and shoes, bare jointed arms and legs
     const sp=new THREE.Group();sp.position.set(0,1.3,.44);sp.rotation.x=.45;b.add(sp);   // the sprayer: a long yellow barrel with a black band near the front, a round tank hanging under the front, a nozzle, the pump rod with a wooden T-handle
     {const br=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.5,16),std({map:yl,roughness:.45,metalness:.2}));br.rotation.x=Math.PI/2;br.castShadow=true;sp.add(br);const tk=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),std({color:0xe0b820,roughness:.45,metalness:.2}));tk.position.set(0,-.1,.17);tk.scale.set(1,.9,1);sp.add(tk);cy(.012,.012,.06,std({color:0xe0b820}),0,-.05,.17,sp);cy(.014,.008,.06,blk,0,0,.27,sp,'z');}
     const pl=new THREE.Group();sp.add(pl);cy(.009,.009,.32,stl,0,0,-.16,pl,'z');cy(.022,.022,.17,wd,0,0,-.32,pl,'x');
@@ -4125,15 +4119,14 @@ function makeMan(mcq,o){const V=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new 
  const suit=mt({roughness:.78,sheen:.5,sheenColor:new THREE.Color(0xffffff),sheenRoughness:.6}),skin=mt({color:SKIN,emissive:0x1c0e07,roughness:.55,sheen:.3,sheenColor:new THREE.Color(0xffd9c0)}),
    headM=mt({emissive:0x1c0e07,roughness:.55,sheen:.3,sheenColor:new THREE.Color(0xffd9c0)}),hairM=mt({roughness:.75}),boot=mt({roughness:.85}),chromeM=mt({color:0xd0d4d8,metalness:1,roughness:.22});
  const stripe=col=>(t,C,N)=>{C.setHex(col).multiplyScalar(.955+.045*Math.sin(t*61+N.x*5)*Math.sin(t*23+N.z*3));};   // cloth folds
- // owner 2026-12-14: the body is one continuous surface on the owner's own build (5'7", from their full-length photo): js/body.js. Feet on y = 0
+ // owner 2026-12-14: faceted, jointed body from the approved mock-ups (js/people.js), on the same pose and measurements as before. Feet on y = 0
  const shape=manShape(),onF=(y,th)=>onBody(shape,y,th),lin=c=>new THREE.Color(c).toArray().map(v=>v.toFixed(4)).join();
- {const cloth=(x,y,z,C)=>{C.setHex(!o.flag?WHITE:x>.19&&y<1.17?SKIN:x<.19&&y<1.0?LEG:WHITE);C.multiplyScalar(.962+.038*Math.sin(y*90+Math.sin(x*47+z*23)*2.2)*Math.sin(x*61+y*17+z*35));};
-  const bm=mt({roughness:.8,sheen:.35,sheenColor:new THREE.Color(0xffffff),sheenRoughness:.6});
+ {const bm=mt({flatShading:true,roughness:.8,sheen:.35,sheenColor:new THREE.Color(0xffffff),sheenRoughness:.6});
   if(!o.flag){bm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vOP;').replace('#include <color_fragment>',`#include <color_fragment>
       if(vOP.z>0.&&vOP.y>.99&&vOP.y<1.415){float x=vOP.x;if((x>.044&&x<.068)||(x>.084&&x<.108))diffuseColor.rgb=vec3(${lin(NAVY)});else if(x>=.068&&x<.076)diffuseColor.rgb=vec3(${lin(RED)});}
       if(vOP.y>.986&&vOP.y<1.02&&abs(vOP.x)<.19)diffuseColor.rgb*=.8;`);};bm.customProgramCacheKey=()=>'suit';}
-  Ms(manGeo(shape,cloth),bm,inner);}
+  Ms(driverGeo((x,y)=>!o.flag?WHITE:x>.19&&y<1.17?SKIN:x<.19&&y<1.0?LEG:WHITE),bm,inner);}
  {const b=Ms(RB(.05,.03,.01,.004),chromeM,inner);b.position.set(0,1.003,onF(1.003,0).p.z+.004);}
  Ms(new THREE.LatheGeometry([V2(.060,1.418),V2(.064,1.456),V2(.061,1.467),V2(.055,1.465)],32),suit,inner).scale.z=.92;
  tube(inner,[V(0,1.40,-.008),V(0,1.53,.006)],skin,{r0:.058,r1:.052,rad:20,seg:4,caps:false});
@@ -4148,29 +4141,12 @@ function makeMan(mcq,o){const V=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new 
  {const W=V(...WRIST_L),h=Ms(handGeo({bend:o.flag?[.3,.6,.8]:[.7,1.6,2.3],glove:false}),palmM,inner);h.position.copy(W);setHand(h,V(0,-1,.05),V(1,0,0));
   if(!o.flag)tube(inner,[W.clone().add(V(0,.018,0)),W.clone().add(V(0,-.004,0))],suit,{r0:.0315,r1:.0305,rad:18,seg:2,caps:false,cF:(t,C)=>C.setHex(NAVY)});
   const f=onBody(shape,1.25,PI/2,[0,-.015]);if(!o.flag){const m=Ms(new THREE.PlaneGeometry(.05,.032),mt({map:patchTex.flag,roughness:.85}),inner);m.position.copy(f.p).addScaledVector(f.n,.004);m.lookAt(m.position.clone().add(f.n));}}   // sleeve flag
- if(!o.flag){const armM=mt({color:WHITE,roughness:.8,sheen:.35,sheenColor:new THREE.Color(0xffffff)});mcq.up_=Ms(sleeve(.053,.048,.039),armM,inner);mcq.fore=Ms(sleeve(.042,.040,.029),armM,inner);mcq.elb=sp(inner,armM,.0395,0,0,0,1,1,1,20,14);
+ if(!o.flag){const armM=mt({color:WHITE,flatShading:true,roughness:.8,sheen:.35,sheenColor:new THREE.Color(0xffffff)});mcq.up_=Ms(armGeo(.054,.039),armM,inner);mcq.fore=Ms(armGeo(.043,.030),armM,inner);mcq.elb=Ms(white(new THREE.IcosahedronGeometry(.041,1)),armM,inner);
   const hand=new THREE.Group();Ms(handGeo({bend:[.2,.45,.6],mirror:true,glove:false}),palmM,hand);tube(hand,[V(0,0,-.018),V(0,0,.004)],suit,{r0:.0305,r1:.031,rad:18,seg:2,caps:false,cF:(t,C)=>C.setHex(NAVY)});inner.add(hand);mcq.hand=hand;mcq.setHand=setHand;
   mcq.cig=Ms(new THREE.CylinderGeometry(.0042,.0042,.07,8).rotateX(PI/2),mt({color:0xf4f0e6,roughness:.7}),hand);cigEnds(mcq.cig,.0042,.07,'z');mcq.cig.rotation.x=-PI/2;mcq.cig.position.set(.018,-.012,.114);
   mcq.tip=Ms(new THREE.SphereGeometry(.0048,10,8),std({color:0x331100,emissive:0xff5a14,emissiveIntensity:3}),hand);mcq.tip.position.set(.018,.025,.114);}
- // head: sculpted face and wavy hair, eyes with lids, ears, on the pivot that looks around
- {const hg=new THREE.Group();hg.position.set(0,.06,.014);head.add(hg);Ms(headGeo(80,60,false),headM,hg);Ms(headGeo(80,60,true),hairM,hg);
-  const eW=mt({color:0xf3efe8,roughness:.15,clearcoat:1}),eI=mt({color:0x4a2e1c,roughness:.2,clearcoat:1}),eP=mt({color:0x0b0b0b,roughness:.1}),lidM=mt({color:0xc99678,roughness:.55});
-  for(const sd of[-1,1]){const n=V(sd*.34,.12,0);n.z=Math.sqrt(1-n.x*n.x-n.y*n.y);const Q=headPt(n.x,n.y,n.z,V(0,0,0));const c=V(Q.x*.97,Q.y,Q.z-.0066);
-    sp(hg,eW,.0118,c.x,c.y,c.z,1,1,1,20,14);sp(hg,eI,.0058,c.x,c.y,c.z+.0108,1,1,.4,16,10);sp(hg,eP,.0029,c.x,c.y,c.z+.0122,1,1,.4,8,6);
-    const lid=Ms(new THREE.SphereGeometry(.0127,20,10,0,2*PI,0,1.2),lidM,hg);lid.position.copy(c);lid.rotation.x=.55;
-    const e=headPt(sd,-.04,-.08,V(0,0,0));sp(hg,skin,.03,e.x+sd*.004,e.y,e.z,.36,1,.62,16,12).rotation.y=sd*.3;
-    const r=Ms(new THREE.TorusGeometry(.019,.0035,8,20,PI*1.3),skin,hg);r.position.set(e.x+sd*.009,e.y+.002,e.z-.002);r.rotation.set(0,sd*PI/2,PI*.35);r.scale.set(.75,1.35,1);}}
-  // owner 2026-12-13: a better face - heavy sandy brows and a set mouth
-  {const hg=head.children[0],on=(x,y,lift)=>{const z=Math.sqrt(Math.max(0,1-x*x-y*y)),Q=headPt(x,y,z,V(0,0,0));return Q.add(V(0,0,lift));},browM=mt({color:o.flag?0x2a1e16:0x55402e,roughness:.9}),lipM=mt({color:0x8e4e42,roughness:.5});
-    for(const sd of[-1,1])tube(hg,[on(sd*.12,.25,.001),on(sd*.34,.29,.0025),on(sd*.56,.24,0)],browM,{rF:t=>(o.flag?.0034:.0025)-(o.flag?.002:.0012)*t,rad:8,seg:14});
-    const mu=o.flag?-.47:-.438;if(!o.flag)lipM.color.set(0xa56658);tube(hg,[on(-.23,mu,0),on(-.09,-.45,.001),on(0,-.46,.001),on(.09,-.45,.001),on(.23,mu+.008,0)],lipM,{rF:t=>.0006+.0017*Math.sin(t*PI),rad:8,seg:20});}
- // owner 2026-12-13: the driver is modelled on the owner's photo: dark tortoiseshell glasses, a clean-shaven face with a slight smile
- if(!o.flag){const hg=head.children[0],fr=mt({color:0x3a2416,roughness:.25,clearcoat:1,clearcoatRoughness:.12}),lens=mt({color:0xcfe0e8,transparent:true,opacity:.1,roughness:.02,clearcoat:1,depthWrite:false});
-   const E=headPt(.34,.12,Math.sqrt(1-.34*.34-.12*.12),V(0,0,0)),Z_=E.z+.0215,tort=(t,C)=>{const n=Math.sin(t*67)*Math.sin(t*23+1.3);C.setHex(n>.35?0x9a6a3c:0xffffff);};
-   for(const sd of[-1,1]){const cx=sd*.028,cy=E.y-.001,rim=[];for(let k=0;k<20;k++){const a=k/20*2*PI,c=Math.cos(a),s=Math.sin(a);rim.push(V(cx+.022*Math.sign(c)*Math.abs(c)**.72,cy+(s>0?.0145:.0165)*Math.sign(s)*Math.abs(s)**.78,Z_-Math.abs(c)**3*.004));}
-     tube(hg,new THREE.CatmullRomCurve3(rim,true,'centripetal'),fr,{r0:.0022,r1:.0022,rad:8,seg:60,closed:true});const l=Ms(new THREE.CircleGeometry(1,24),lens,hg);l.position.set(cx,cy,Z_-.002);l.scale.set(.021,.0145,1);l.castShadow=false;
-     const ear=headPt(sd,-.04,-.08,V(0,0,0));tube(hg,[V(sd*.049,cy+.007,Z_-.005),V(sd*.066,cy+.009,Z_-.026),V(ear.x+sd*.012,cy+.006,ear.z+.022),V(ear.x+sd*.012,cy-.004,ear.z-.004),V(ear.x+sd*.006,cy-.024,ear.z-.016)],fr,{r0:.0022,r1:.0017,rad:7,seg:30});}
-   tube(hg,[V(-.0065,E.y+.004,Z_),V(0,E.y+.0085,Z_+.003),V(.0065,E.y+.004,Z_)],fr,{r0:.0018,r1:.0018,rad:7,seg:12});}
+ // head: the planar head from the approved mock-ups (the flag man wears Rafe's, further down)
+ if(!o.flag){const hg=personHead('driver');hg.position.set(0,.06,.014);head.add(hg);}
  // suit patches, zip, epaulettes
  if(!o.flag){patch(inner,1.325,-.5,.066,.05,patchTex.heuer);patch(inner,1.285,.56,.082,.066,patchTex.gulf,.009);patch(inner,1.245,-.52,.085,.022,patchTex.name);
  {const zp=[];for(let y=1.44;y>=1.0;y-=.02)zp.push(onF(y,0).p.add(V(0,0,.002)));tube(inner,zp,mt({color:0x3a3d42,metalness:.8,roughness:.35}),{r0:.0035,r1:.0035,rad:6,seg:40});}
@@ -4186,7 +4162,7 @@ function makeMan(mcq,o){const V=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new 
  if(o.flag){for(const c of head.children)c.visible=false;const rh=gfPortrait('rafe');rh.position.set(0,.06,.014);rh.scale.setScalar(1.03);head.add(rh);}   /* owner 2026-12-13: the flag waver is modelled on the owner's photo of Rafe */
  inner.add(head);mcq.add(root);mcq.inner=inner;mcq.head=head;mcq.lk={t:0,y:0,x:0};mcq.sm={t0:0,per:8};   // full size: 1.70 m, the owner's height
 }
-makeMan(mcq,{});mcq.scale.setScalar(1);mcq.rotation.order='YXZ';mcq.visible=false;scene.add(mcq);
+makeMan(mcq,{});mcq.scale.setScalar(.976);mcq.rotation.order='YXZ';mcq.visible=false;scene.add(mcq);
 // the starter at the line, who waves the chequered flag on the last lap
 // the flagman's smokes (owner 2026-12-12): when you hit him, his open packet of Gauloises and his lighter go tumbling through the air, the cigarettes spilling out, and the camera zooms in on them
 let CIGS=null;
@@ -4234,7 +4210,7 @@ let flagman=null;
 if(!DRIVE){flagman=new THREE.Group();makeMan(flagman,{flag:1});const arm=flagman.arm;
   const pole=new THREE.Mesh(cyl(.013,.013,1.5,6),std({color:0x5a4a3a}));pole.position.y=1.25;arm.add(pole);
   const fg=new THREE.PlaneGeometry(1.35,1,8,6),fl=new THREE.Mesh(fg,std({side:THREE.DoubleSide,roughness:.9,map:canvas(128,96,(g)=>{for(let x=0;x<8;x++)for(let y=0;y<6;y++){g.fillStyle=(x+y)%2?'#f2efe6':'#141414';g.fillRect(x*16,y*16,16,16);}})}));fl.position.set(.69,1.5,0);fl.castShadow=true;arm.add(fl);
-  flagman.scale.setScalar(1.07);const cig=litCig();cig.scale.setScalar(.45);cig.position.set(.024,1.588,.151);cig.rotation.set(Math.PI/2+.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
+  flagman.scale.setScalar(1.07);const cig=litCig();cig.scale.setScalar(.45);cig.position.set(.022,1.516,.128);cig.rotation.set(Math.PI/2+.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
 /* owner 2026-12-04, Le Mans: a bell each lap; the starter can be bumped; and once a race a Landes shepherd on stilts lets a flock of white sheep wander on to the track. Drive straight on (owner 2026-12-12: they never slow the car):
    the first one you run into goes flying, the rest hop out of the way, and the shepherd shouts after you */
 // owner 2026-12-05: the grandstand's roar as you complete a lap: a cheer that swells in half a second and fades away over about two and a half, mixed under the engine (the noise is made once, ahead of time)
@@ -4375,11 +4351,11 @@ function updateMcq(tm,rdt){if(!mcq.visible)return;const sm=mcq.sm;if(tm<sm.t0||t
   const I=mcq.inner,lk=mcq.lk;I.rotation.z=Math.sin(tm*.63)*.02+Math.sin(tm*1.7)*.004;I.rotation.y=Math.sin(tm*.29)*.07;I.position.x=Math.sin(tm*.63)*.018;I.scale.y=1+Math.sin(tm*1.5)*.007;   // weight shifting from foot to foot, and breathing
   if(tm>lk.t||tm<lk.t-6){lk.t=tm+R(1.4,4.2);lk.y=Math.random()<.35?0:R(-.75,.75);lk.x=R(-.12,.1);}                                                                                       // where he glances next
   const k=clamp(rdt*3,0,1),hy=lk.y*(1-up),hx=lk.x*(1-up)-.04*up;mcq.head.rotation.y+=(hy-mcq.head.rotation.y)*k;mcq.head.rotation.x+=(hx-mcq.head.rotation.x)*k;
-  mH.set(lerp(-.268,-.045,up),lerp(.845,1.412,up),lerp(.025,.16,up));elbow(mSh,mH,.285,.25,mPole,mE);
+  mH.set(lerp(-.268,-.045,up),lerp(.845,1.412,up),lerp(.025,.148,up));elbow(mSh,mH,.285,.25,mPole,mE);
   between(mcq.up_,mSh,mE);between(mcq.fore,mE,mH);mcq.elb.position.copy(mE);mcq.hand.position.copy(mH);mcq.setHand(mcq.hand,mF.set(.45*up,lerp(-1,.89,up),.05*(1-up)),mB.set(-(1-up),0,up));
   mcq.tip.material.emissiveIntensity=2+up*5;
   if(Math.random()<rdt*14){mcq.tip.getWorldPosition(V);puff(V,R(-.1,.1),R(.25,.5),R(-.1,.1),.06,.5,R(1.6,2.6),.22,0xe6e6e0);}
-  if(ph>.93&&ph<.99&&Math.random()<rdt*40){V.set(-.02,.08,.14);mcq.head.localToWorld(V);V2.set(0,0,1).applyQuaternion(mcq.quaternion);puff(V,V2.x*.8,.15,V2.z*.8,.08,.8,2.2,.3,0xe6e6e0);}}
+  if(ph>.93&&ph<.99&&Math.random()<rdt*40){V.set(-.02,.01,.12);mcq.head.localToWorld(V);V2.set(0,0,1).applyQuaternion(mcq.quaternion);puff(V,V2.x*.8,.15,V2.z*.8,.08,.8,2.2,.3,0xe6e6e0);}}
 
 await BOOT.step('LIGHTING THE SKY',.86);
 /* ================= SKY + LIGHT ================= */
@@ -5928,43 +5904,13 @@ function cafeBuild(){const a=ALM.deb,c=Math.cos(a.rot),s_=Math.sin(a.rot),lx=-3.
 function cafeIdle(dt){const D=CAFE.deb,U=D.userData,H_=CAFE.home,d=Math.hypot(PL.x-H_.x,PL.z-H_.z);D.visible=d<300;if(CAFE.sayT>0&&(CAFE.sayT-=dt)<=0)debSay('');if(d>120)CAFE.said=0;if(!D.visible)return;
   D.position.copy(H_);D.rotation.y=CAFE.face;U.legs[0].rotation.x=U.legs[1].rotation.x=0;U.arms[0].rotation.set(-.7,0,0);U.arms[1].rotation.set(-.7,0,0);if(!CAFE.ph)U.cup.visible=U.pastry.visible=true;
   if(!CAFE.said&&!CAFE.ph&&d<45&&G.state==='race'){CAFE.said=1;CAFE.sayT=3.5;debSay('\u201cDrive safely!\u201d','Drive safely!');}}
-/* Debbie, at Debbie's Bakery: a grown woman in her forties, modelled in the same realistic way as Grandpa at 3060 Shane Dr: dark brown hair up in a bun, a chambray shirt with the sleeves rolled, a dark green canvas apron, black trousers, a paper cup of coffee in her right hand */
-function debMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
-  const ctx=canvas(64,64,(c,w,h)=>{c.fillStyle='#3f8a4e';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=2){c.fillStyle=y%4?'rgba(255,255,255,.08)':'rgba(20,30,50,.1)';c.fillRect(0,y,w,1);}});ctx.wrapS=ctx.wrapT=THREE.RepeatWrapping;ctx.repeat.set(6,6);
-  const shirt=std({map:ctx,roughness:.9}),skin=m(0xdcaa8c,.62),apr=m(0x1c2647,.95),strap=m(0x5a3a22,.6),pants=m(0x1c1c22,.9),shoe=m(0x2a2420,.55),hair=m(0x9c4a22,.75),gold=std({color:0xc9a03a,roughness:.3,metalness:.8});
-  const rod=(p,a,b,r0,r1,mm)=>{const d=b.clone().sub(a),o=add(p,new THREE.CylinderGeometry(r1,r0,d.length(),14),mm);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;},ball=(p,x,y,z,sx,sy,sz,mm)=>{const o=add(p,new THREE.SphereGeometry(1,16,12),mm,x,y,z);o.scale.set(sx,sy,sz);return o;},lathe=(p,pr,mm,x,y,z,sz=1)=>{const o=add(p,new THREE.LatheGeometry(pr.map(([a,b])=>new THREE.Vector2(a,b)),24),mm,x,y,z);o.scale.z=sz;return o;};
-  const legs=[-1,1].map(s=>{const l=new THREE.Group();l.position.set(s*.095,.88,0);G_.add(l);rod(l,V(0,0,0),V(s*.006,-.43,.01),.098,.068,pants);ball(l,s*.006,-.43,.01,.066,.066,.066,pants);rod(l,V(s*.006,-.43,.01),V(s*.01,-.82,0),.066,.05,pants);ball(l,s*.01,-.85,.04,.058,.04,.125,shoe);return l;});
-  const tor=new THREE.Group();tor.position.y=.88;G_.add(tor);ball(tor,0,.03,0,.2,.13,.15,pants);
-  lathe(tor,[[0,0],[.2,0],[.205,.08],[.17,.22],[.165,.28],[.19,.4],[.205,.48],[.19,.56],[.11,.61],[.065,.625],[0,.625]],shirt,0,.04,.005,.72);ball(tor,0,.42,.07,.16,.075,.07,shirt);   // waist, hips, chest, the shoulders
-  {const ap=add(tor,new THREE.BoxGeometry(.3,.9,.012),apr,0,.04,.152);ap.rotation.x=-.04;const bib=add(tor,new THREE.BoxGeometry(.22,.26,.012),apr,0,.43,.142);bib.rotation.x=.1;   // the apron: a long skirt to below the knee and a bib on a neck strap, a pocket
-    add(tor,new THREE.BoxGeometry(.16,.09,.006),m(0x1c2e22,.95),.02,.12,.16);
-    for(const s of[-1,1])rod(tor,V(s*.095,.55,.146),V(s*.06,.62,.03),.008,.008,apr);}
-  for(const s of[-1,1]){const c=add(tor,new THREE.BoxGeometry(.085,.03,.075),shirt,s*.055,.63,.07);c.rotation.set(.55,s*.5,s*-.35);}
-  const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.215,.53,0);tor.add(a);ball(a,0,0,0,.072,.072,.068,shirt);rod(a,V(0,0,0),V(s*.05,-.27,-.012),.068,.054,shirt);ball(a,s*.05,-.27,-.012,.054,.054,.054,shirt);
-    const f=new THREE.Group();f.position.set(s*.05,-.27,-.012);a.add(f);add(f,new THREE.TorusGeometry(.05,.017,8,18),shirt,s*.008,-.05,.012).rotation.x=Math.PI/2-.3;   // the rolled sleeve
-    rod(f,V(0,-.04,.01),V(s*.016,-.25,.09),.043,.028,skin);ball(f,s*.018,-.29,.105,.032,.05,.023,skin);for(let k=0;k<4;k++)rod(f,V(s*.018+(k-1.5)*.013,-.32,.112),V(s*.018+(k-1.5)*.016,-.37,.124),.0075,.006,skin);rod(f,V(s*-.004,-.28,.12),V(s*-.024,-.315,.14),.009,.007,skin);
-    if(s>0)rod(f,V(-.01,-.22,.07),V(.04,-.22,.08),.026,.026,gold).scale.set(1,.25,1);a.userData.f=f;return a;});
+/* Debbie, at Debbie's Bakery and the same person as on the cargo bike: the figure from the approved mock-ups (js/people.js), 5'2" beside the driver: black patched jacket, wide black trousers with a white stripe,
+   long auburn hair, dark glasses, gold hoops; a paper cup of coffee in her right hand and a croissant in her left */
+function debMk(){const{G:G_,legs,tor,arms,head}=debbieBody(),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},ball=(p,x,y,z,sx,sy,sz,mm)=>{const o=add(p,new THREE.SphereGeometry(1,16,12),mm,x,y,z);o.scale.set(sx,sy,sz);return o;};
   const cup=new THREE.Group();{const pc=m(0xf4f1ea,.7);add(cup,new THREE.CylinderGeometry(.045,.034,.14,18),pc,0,0,0);add(cup,new THREE.CylinderGeometry(.044,.04,.05,18),m(0x8a6440,.95),0,-.005,0);add(cup,new THREE.CylinderGeometry(.049,.047,.018,18),pc,0,.077,0);add(cup,new THREE.CylinderGeometry(.03,.042,.014,18),pc,0,.092,0);}
   cup.position.set(-.02,-.33,.15);arms[0].userData.f.add(cup);   // in her right hand
-  const head=new THREE.Group();head.position.set(0,.765,.02);tor.add(head);rod(tor,V(0,.6,0),V(0,.7,.012),.054,.05,skin);
-  const face=canvas(512,256,(c,w,h)=>{c.fillStyle='#dcaa8c';c.fillRect(0,0,w,h);const blot=(x,y,r,col)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'rgba(220,170,140,0)');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);};
-    for(let k=0;k<300;k++)blot(Math.random()*w,Math.random()*h,2+Math.random()*6,Math.random()<.5?'rgba(160,100,80,.12)':'rgba(245,210,190,.16)');const cx=128;blot(cx-40,150,28,'rgba(200,120,100,.13)');blot(cx+40,150,28,'rgba(200,120,100,.13)');
-    for(const s of[-1,1]){blot(cx+s*26,114,18,'rgba(130,80,70,.35)');c.fillStyle='#f2ece4';c.beginPath();c.ellipse(cx+s*25,115,10,4.6,0,0,7);c.fill();c.fillStyle='#5c4a30';c.beginPath();c.arc(cx+s*24,115,4.2,0,7);c.fill();c.fillStyle='#1a120c';c.beginPath();c.arc(cx+s*24,115,1.8,0,7);c.fill();
-      c.strokeStyle='#2a1810';c.lineWidth=2.6;c.beginPath();c.moveTo(cx+s*14,113);c.quadraticCurveTo(cx+s*25,107,cx+s*37,112);c.stroke();c.lineWidth=1.2;for(let q=0;q<4;q++){const x=cx+s*(17+q*5);c.beginPath();c.moveTo(x,110-(q%2));c.lineTo(x+s*1.5,107-(q%2));c.stroke();}   // eyes with lashes
-      c.strokeStyle='rgba(140,90,75,.4)';c.lineWidth=1.4;c.beginPath();c.moveTo(cx+s*15,120);c.quadraticCurveTo(cx+s*25,123,cx+s*35,119);c.stroke();
-      c.strokeStyle='#3a2416';c.lineWidth=3.2;c.beginPath();c.moveTo(cx+s*12,100);c.quadraticCurveTo(cx+s*24,93,cx+s*40,100);c.stroke();}   // slim arched brows
-    c.strokeStyle='rgba(150,95,78,.45)';c.lineWidth=1.6;c.beginPath();c.moveTo(cx-7,140);c.quadraticCurveTo(cx,146,cx+7,140);c.stroke();
-    c.fillStyle='#b0625a';c.beginPath();c.moveTo(cx-17,168);c.quadraticCurveTo(cx-7,161,cx,164);c.quadraticCurveTo(cx+7,161,cx+17,168);c.quadraticCurveTo(cx,171,cx-17,168);c.fill();c.fillStyle='#a45650';c.beginPath();c.moveTo(cx-16,168);c.quadraticCurveTo(cx,180,cx+16,168);c.quadraticCurveTo(cx,171,cx-16,168);c.fill();   // lips
-    c.strokeStyle='rgba(150,95,78,.35)';c.lineWidth=1.2;for(const s of[-1,1]){c.beginPath();c.moveTo(cx+s*20,166);c.quadraticCurveTo(cx+s*24,160,cx+s*23,154);c.stroke();}});   // smile lines
-  ball(head,0,0,0,.104,.132,.114,std({map:face,roughness:.6}));ball(head,0,-.06,.03,.078,.06,.076,std({color:0xd6a486,roughness:.75}));
-  ball(head,0,-.006,.107,.012,.03,.018,skin);ball(head,0,-.027,.112,.016,.011,.013,skin);ball(head,0,-.057,.104,.025,.0065,.011,std({color:0xa8605a,roughness:.55}));   // a slim nose, the lips
-  for(const s of[-1,1]){ball(head,s*.105,-.008,-.006,.014,.032,.022,skin);ball(head,s*.108,-.042,.004,.009,.009,.009,gold);}   // ears, small gold studs
-  {const hc=add(head,new THREE.SphereGeometry(.118,20,12,0,Math.PI*2,0,Math.PI*.42),hair,0,.012,-.008);hc.scale.set(1,1.14,1.06);hc.rotation.x=-.45;   // hair swept back off the forehead
-    add(head,new THREE.SphereGeometry(.116,18,12,Math.PI*.75,Math.PI*1.5,Math.PI*.3,Math.PI*.45),hair,0,0,-.01).scale.set(1.01,1.12,1.06);   // the back of the head, down to the nape
-    ball(head,0,.075,-.105,.062,.056,.054,hair);for(let k=0;k<10;k++){const a=k*.63;ball(head,Math.cos(a)*.04,.075+Math.sin(a)*.035,-.11-Math.abs(Math.sin(a*1.3))*.02,.02,.016,.016,hair);}   // the bun, coiled
-    for(const s of[-1,1])for(let k=0;k<5;k++)ball(head,s*(.1-k*.004),.02-k*.026,.03-k*.012,.012,.03,.016,hair);}   // loose strands at the temples
   {const cr=new THREE.Group(),dough=m(0xc8862c,.6),dark=m(0x9a5a18,.65);for(let k=-3;k<=3;k++){const a=k*.36,r=.04-Math.abs(k)*.008,o=ball(cr,Math.sin(a)*.085,0,(Math.cos(a)-1)*.085,r*1.15,r,r,k%2?dark:dough);o.rotation.y=a;}cr.position.set(.02,-.33,.15);cr.scale.setScalar(1.2);arms[1].userData.f.add(cr);}   // a croissant in her left hand
-  G_.scale.setScalar(1.04);lift(G_,.25);G_.userData={legs,tor,arms,head,cup};return G_;}
+  G_.scale.setScalar(.9);G_.userData={legs,tor,arms,head,cup};return G_;}
 function debSay(txt,spoken){gpaSay(txt);if(spoken)try{if(window.speechSynthesis&&!G.paused){const u=new SpeechSynthesisUtterance(spoken),v=speechSynthesis.getVoices().filter(q=>/en[-_]US/i.test(q.lang)),w=v.find(q=>/zira|aria|jenny|samantha|female/i.test(q.name))||v[0];u.lang='en-US';if(w)u.voice=w;u.pitch=1.05;u.rate=.95;speechSynthesis.speak(u);}}catch(e){}}
 /* owner 2026-12-12: the Quik Mart sells petrol: hit a pump and the whole place goes up in a mushroom cloud. The camera draws back up the road to show it, and you keep on driving */
 function gasBuild(){const g=new THREE.Group();g.position.copy(GAS.g.position);g.rotation.copy(GAS.g.rotation);scene.add(g);GAS.g=g;   /* a fresh group: the station itself is baked into the scenery, so nothing added to it would show */
@@ -6539,7 +6485,7 @@ function cargoMk(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const 
   const nk=new THREE.Mesh(cyl(.045,.05,.1,8),M.sk);nk.position.y=.6;tor.add(nk);const hd=new THREE.Group();hd.position.set(0,.72,0);hd.rotation.x=-lean+.1;tor.add(hd);
   ball(M.sk,.095,.115,.105,0,0,.01,hd);ball(M.hair,.108,.11,.11,0,.035,-.02,hd);ball(M.hair,.09,.035,.05,.02,.095,.05,hd);ball(M.sk,.02,.03,.02,0,-.01,.1,hd);for(const s of[-1,1])ball(M.sk,.015,.028,.02,s*.095,0,0,hd);   // face, hair, fringe, nose, ears
   ball(M.hair,.12,.2,.07,0,-.12,-.07,hd);const locks=[[-.1,-.035],[-.06,-.08],[0,-.1],[.06,-.08],[.1,-.035],[-.115,-.01],[.115,-.01]].map(([x,z],i)=>{const l=new THREE.Group();l.position.set(x,-.02,z);hd.add(l);for(let q=0;q<5;q++)ball(M.hair,.035-q*.005,.055,.035-q*.004,((q+i)%2?1:-1)*.012,-.06-q*.075,0,l);return l;});   // long wavy auburn hair past the shoulders
-  for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.03,.0026,8,28),M.pink);r.position.set(s*.038,.02,.108);hd.add(r);box(.004,.004,.1,M.pink,s*.085,.025,.06,hd);const e=new THREE.Mesh(new THREE.TorusGeometry(.016,.003,6,14),M.gold);e.rotation.y=Math.PI/2;e.position.set(s*.1,-.048,0);hd.add(e);}box(.018,.005,.005,M.pink,0,.025,.112,hd);for(const c of hd.children)c.visible=false;{const dh=gfPortrait('debbie');dh.scale.setScalar(1.14);hd.add(dh);}
+  for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.03,.0026,8,28),M.pink);r.position.set(s*.038,.02,.108);hd.add(r);box(.004,.004,.1,M.pink,s*.085,.025,.06,hd);const e=new THREE.Mesh(new THREE.TorusGeometry(.016,.003,6,14),M.gold);e.rotation.y=Math.PI/2;e.position.set(s*.1,-.048,0);hd.add(e);}box(.018,.005,.005,M.pink,0,.025,.112,hd);for(const c of hd.children)c.visible=false;{const dh=gfPortrait('debbie');dh.scale.setScalar(1.14);hd.add(dh);}{const jacket=debbieBody().tor.children[0];for(const c of tor.children)if(c!==hd)c.visible=false;tor.add(jacket);}   // the same patched jacket as at the bakery
   tor.updateMatrix();const shW=s=>V3(s*.17,.5,0).applyMatrix4(tor.matrix);const am=new THREE.Group();b.add(am);   // shoulders in the bike's frame
   for(const s of[-1,1]){const sh=shW(s),hand=V3(s*.29,1.07,.3),el=sh.clone().lerp(hand,.5).add(V3(s*.08,-.06,-.02));tube(sh,el,.045,M.cd,am);tube(el,hand,.038,M.cd,am);ball(M.sk,.035,.03,.045,hand.x,hand.y+.01,hand.z,am);ball(M.cd,.042,.042,.042,el.x,el.y,el.z,am);}   // arms to the bar
   const legs=[1,-1].map(s=>({s,th:tube(V3(0,0,0),V3(0,1,0),.07,M.jn),sh:tube(V3(0,0,0),V3(0,1,0),.055,M.jn),kn:ball(M.jn,.065,.065,.065,0,0,0),ft:box(.09,.07,.24,M.shoe,0,0,0),hip:V3(s*.1,HIP.y-.03,HIP.z+.04)}));
@@ -7971,7 +7917,7 @@ function gasFace(){if(GAS.face)return GAS.face;const g=new THREE.Group(),h=mcq.h
   const torso=rod(suit,.17,.15),shoulders=A(new THREE.CapsuleGeometry(.085,.3,6,16).rotateX(Math.PI/2),suit,0,0,0),neck=rod(skin,.052,.046),arm=[rod(suit,.072,.056),rod(suit,.056,.042),joint(.06),joint(.078),joint(.044)],stripe=rod(std({color:0x14224a}),.012,.012);
   const hg=new THREE.Group();g.add(hg);h.position.set(0,0,0);h.rotation.set(0,0,0);hg.add(h);hg.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(h.children[0]);
   const cig=new THREE.Group();A(new THREE.CylinderGeometry(.0065,.0065,.085,8).rotateX(Math.PI/2),std({color:0xf6f2e6,roughness:.7,emissive:0x302e28}),0,0,.02,cig);A(new THREE.CylinderGeometry(.0068,.0068,.028,8).rotateX(Math.PI/2),std({color:0xd08838,roughness:.8}),0,0,-.035,cig);
-  const tip=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a10,depthWrite:false,blending:THREE.AdditiveBlending}));tip.position.z=.066;tip.scale.setScalar(.04);cig.add(tip);cig.position.set(.012,bb.min.y+(bb.max.y-bb.min.y)*.27,bb.max.z-.012);hg.add(cig);
+  const tip=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff6a10,depthWrite:false,blending:THREE.AdditiveBlending}));tip.position.z=.066;tip.scale.setScalar(.04);cig.add(tip);cig.position.set(.012,bb.min.y+(bb.max.y-bb.min.y)*.22,bb.max.z-.012);hg.add(cig);
   g.visible=false;hero.add(g);GAS.mouth=new THREE.Vector3();return GAS.face={g,cig,tip,arm,torso,shoulders,neck,stripe,hg,low:bb.min.y};}
 /* x is along the car (+ forward), hy the height, z outward, as in the toss's own frame; the hand goes there and the body follows */
 function gasPose(rx,rz,fx,fz,y,x,hy,z,yaw){const F=gasFace(),H_=gasHand(),st=gasSeat();if(F.g.parent!==hero)hero.add(F.g);F.g.visible=true;
@@ -11178,7 +11124,8 @@ function debPatch(){return debPatch.m||(debPatch.m=new THREE.MeshStandardMateria
 function debFront(p,r,y,h){const o=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.08,h,20,1,true,-1.05,2.1),debPatch());o.position.y=y;p.add(o);return o;}
 /* owner 2026-12-13: Rafe, Debbie and grandpa, each modelled on the owner's photo of them: the sculpted face with their own smile, beard, age lines, hair and glasses.
    Built at life size round the head's centre; scale it to the head it replaces */
-function gfPortrait(who){const s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);},g=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI;
+function gfPortrait(who){if(who!=='gpa')return personHead(who);
+  const s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);},g=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI;
   const P={rafe:{skin:0xd49c7c,brow:0x4a3424,iris:0x4a3a26,o:{smile:1,age:.35,beard:{top:0x5e422e,chin:0xc4c0b8,full:1}}},
     debbie:{skin:0xdcae90,brow:0x6a3a22,iris:0x3a2416,o:{smile:1,age:.12}},
     gpa:{skin:0xcf9f84,brow:0xb8b2a8,iris:0x4a5058,o:{age:1,beard:{top:0xdedad2,chin:0xeeeae2,full:0}}}}[who];
