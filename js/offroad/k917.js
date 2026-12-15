@@ -90,14 +90,23 @@ const PRESET = {gulf: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: 
 export function build(M, {paint = 'gulf'} = {}) {
   const L = paint[0] === '{' ? JSON.parse(paint) : PRESET[paint] || PRESET.gulf;
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
-  const gloss = color => phys({color, metalness: .06, roughness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
-  const body = L.bare ? phys({color: L.base, metalness: .82, roughness: .3, envMapIntensity: 1.25}) : gloss(L.base), alu = phys({color: 0xc4c7c8, metalness: .85, roughness: .34});
+  // hand-laid fibreglass: the paint's reflections ripple very slightly, as the panels are never quite true (a small shader nudge to the normals, by position on the body)
+  const wavy = m => { m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vFg;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFg = position;');
+    const ripple = 'vec3 q = vFg * 7.0; vec3 w = vec3(sin(q.y * 1.7 + q.z * 2.3) + sin(q.z * 3.1 - q.x * 1.3), sin(q.z * 1.9 + q.x * 2.7) + sin(q.x * 2.9 + q.y * 1.1), sin(q.x * 2.1 + q.y * 3.3) + sin(q.y * 2.5 - q.z * 1.7)); w = (normalMatrix * w);';
+    sh.fragmentShader = 'varying vec3 vFg;\nuniform mat3 normalMatrix;\n' + sh.fragmentShader
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + ripple + '\nnormal = normalize(normal + (w - dot(w, normal) * normal) * .014);')
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(clearcoatNormal + (w - dot(w, clearcoatNormal) * clearcoatNormal) * .014);'); };
+    m.customProgramCacheKey = () => 'wavy'; return m; };
+  const gloss = color => wavy(phys({color, metalness: .06, roughness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2}));
+  const body = L.bare ? wavy(phys({color: L.base, metalness: .82, roughness: .3, envMapIntensity: 1.25})) : gloss(L.base), alu = phys({color: 0xc4c7c8, metalness: .85, roughness: .34});
   const S = skin(L), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x54666e); glass.opacity = .32;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
   if (S.geo.sideF) add(S.geo.sideF, gloss(L.sideF));
   if (S.geo.stripe) add(S.geo.stripe, gloss(L.stripe));
   for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
+  const coverGlass = glass.clone(); coverGlass.color.set(0x8a7a48); coverGlass.opacity = .3;   // the flush covers have yellowed a little with age
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
@@ -153,7 +162,8 @@ export function build(M, {paint = 'gulf'} = {}) {
     { const cx = sd * .72, cz = 1.71, ax = .155, az = .24, at = (t, r, o) => { const c = Math.cos(t), s = Math.sin(t), sq = v => Math.sign(v) * Math.abs(v) ** .8, x = cx + ax * r * sq(c) * (1 - .1 * Math.max(0, s)), z = cz + az * r * sq(s); return [x, topY(z, x) + o, z]; };
       sheet((u, v) => at(u * 2 * PI, v, .006), [40, 8], darkC, 4);
       for (const [dx, z, r] of [[.022, 1.63, .082], [-.038, 1.8, .064]]) { const x = cx + sd * dx, y = topY(z, x), l = K.lamp(r, x, y - .006, z, {rings: 3}); l.rotation.x = -(PI / 2 - .52); torus(r + .004, .005, chr, x, y + .008, z, 'y', K.root, 32).rotation.x = PI / 2 + .52; }
-      sheet((u, v) => at(u * 2 * PI, v, .016 + .028 * (1 - v * v)), [40, 8], glass, 5);
+      sheet((u, v) => at(u * 2 * PI, v, .016 + .028 * (1 - v * v)), [40, 8], coverGlass, 5);
+      K.rivets(run(0, 2 * PI, 36).slice(1).map(t => at(t, 1.03, .015)), .05, .0055, chr, [0, 1, .2], true);
       tube(run(0, 2 * PI, 48).slice(1).map(t => at(t, 1.02, .013)), .009, M.black, {closed: true, bend: .02}); }
     // filler caps on the wings, the ducts in the deck
     for (const [x, z] of [[sd * .55, .9], [sd * .72, -1.12]]) { const y = topY(z, x); cyl(.052, .052, .014, alu, x, y + .006, z, 'y', 24); cyl(.026, .026, .012, M.iron, x, y + .016, z, 'y', 16); }
@@ -175,17 +185,27 @@ export function build(M, {paint = 'gulf'} = {}) {
     box(.52, .016, .18, body, sd * .63, .848, -2.04, .006).rotation.x = -.2;
     box(.035, .09, .02, alu, sd * .36, .8, TAIL - .02, .005);
     // under the tail: the lamp units on the frame, the braces, the exhausts
-    { const x = sd * .53, y = .485; box(.22, .085, .05, M.black, x, y, TAIL - .01, .008); box(.085, .058, .02, M.amber, x + sd * .048, y, TAIL - .04, .006); box(.085, .058, .02, M.red, x - sd * .048, y, TAIL - .04, .006); }
+    { const x = sd * .53, y = .485; box(.25, .095, .05, M.black, x, y, TAIL - .01, .008); box(.1, .07, .02, M.amber, x + sd * .056, y, TAIL - .04, .006); box(.1, .07, .02, M.red, x - sd * .056, y, TAIL - .04, .006);
+      for (const o of [-1, 1]) { box(.108, .014, .016, chr, x + o * .056, y + .042, TAIL - .036, .003); box(.108, .014, .016, chr, x + o * .056, y - .042, TAIL - .036, .003); } }
+    // the spaceframe's triangulation: diagonals and uprights between the rails, each side
+    tube([[sd * .66, .52, TAIL + .03], [sd * .38, .14, TAIL + .09]], .012, M.black); tube([[sd * .38, .52, TAIL + .03], [sd * .66, .14, TAIL + .06]], .011, M.black);
+    tube([[sd * .38, .52, TAIL + .03], [sd * .38, .14, TAIL + .09]], .012, M.black); tube([[sd * .12, .52, TAIL + .03], [sd * .38, .14, TAIL + .09]], .011, M.black);
     tube([[sd * .66, .52, TAIL + .03], [sd * .2, .14, TAIL + .08]], .014, M.black);
     tube([[sd * .56, .54, TAIL + .06], [sd * .46, .15, TAIL + .1]], .012, M.black);
     tube([[sd * .46, .15, TAIL + .1], [sd * .5, .2, -1.3]], .012, M.black);
-    { const x = sd * .24, y = .185; tube([[sd * .14, .36, -1.55], [sd * .24, .25, -1.8], [x, y, TAIL - .02]], .043, M.iron, {bend: .1, cap: false}); torus(.043, .006, alu, x, y, TAIL - .02, 'z', K.root, 24); add(new THREE.CircleGeometry(.038, 20).rotateY(PI), M.dark, x, y, TAIL - .018); }
+    { const x = sd * .24, y = .185; tube([[sd * .14, .36, -1.55], [sd * .24, .25, -1.8], [x, y, TAIL + .06]], .04, M.iron, {bend: .1, cap: false});
+      // the megaphone: a bell flaring open behind the pipe, dark inside
+      const bell = [[.04, 0], [.043, .03], [.052, .09], [.07, .17], [.082, .21]].map(a => V2(...a)), mp = alu.clone(); mp.side = THREE.DoubleSide;
+      add(new THREE.LatheGeometry(bell, 28).rotateX(-PI / 2), mp, x, y, TAIL + .06); add(new THREE.CircleGeometry(.04, 20).rotateY(PI), M.black, x, y, TAIL + .045);
+      torus(.082, .004, alu, x, y, TAIL - .15, 'z', K.root, 28); }
     cyl(.07, .07, .24, M.iron, sd * .28, .33, -1.62, 'x', 18);
   }
   // the gearbox and the frame's cross tubes; the black underside of the cut-off tail
   box(1.3, .035, .04, M.black, 0, .14, TAIL + .09, .008); box(1.34, .035, .04, M.black, 0, .525, TAIL + .02, .008);
   box(.3, .22, .42, alu, 0, .28, -1.75, .08); cyl(.085, .085, .05, alu, 0, .28, TAIL + .09, 'z', 24); box(.46, .06, .06, alu, 0, .21, TAIL + .1, .012);
   box(1.7, .03, .03, M.dark, 0, .555, TAIL - .006, .008);
+  for (let i = 0; i < 5; i++) box(.32, .235, .012, alu, 0, .28, -1.6 - i * .075, .004);   // the transaxle casing's cooling ribs
+  if (!L.tail) K.rivets([[-.15, .39, -1.62], [.15, .39, -1.62], [.15, .39, -1.9], [-.15, .39, -1.9]], .06, .007, alu, [0, 1, 0], true);
   // the bonnet lid, the outlet across it
   line(onTop([...run(-.43, .43, 20).map(x => [x, 1.06]), ...run(1.06, 1.86, 16).map(z => [.43 - .1 * (z - 1.06), z]), ...run(.34, -.34, 20).map(x => [x, 1.88]), ...run(1.86, 1.06, 16).map(z => [-.43 + .1 * (z - 1.06), z])]), .003);
   sheet((u, v) => { const x = -.3 + .6 * u, z = 1.56 + .035 * v; return [x, topY(z, x) + .008, z]; }, [20, 3], darkC, 6);
@@ -197,6 +217,9 @@ export function build(M, {paint = 'gulf'} = {}) {
   { const zz = run(-.46, -1.455, 24), edge = [...zz.map(z => [deckHalf(z) + .004, z]), ...zz.slice(0, -1).reverse().map(z => [-deckHalf(z) - .004, z])];
     tube(onTop(edge, .006), .01, body, {closed: true, bend: .02}); }
   box(.66, .04, .8, M.dark, 0, .66, -.86, .006);
+  { const amb = phys({color: 0xa88a3a, transparent: true, opacity: .16, roughness: .08, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false}), zs = run(-.46, -1.455, 24);   // the cover has yellowed
+    sheet((u, v) => { const z = -.465 - .99 * v, x = (2 * u - 1) * Math.max(0, deckHalf(z) - .004); return [x, topY(z, x) + .004, z]; }, [10, 24], amb, 6);
+    K.rivets([...zs.map(z => [deckHalf(z) + .004, topY(z, deckHalf(z)) + .012, z]), ...zs.slice(0, -1).reverse().map(z => [-deckHalf(z) - .004, topY(z, deckHalf(z)) + .012, z])], .07, .006, chr, [0, 1, 0], true); }
   { const y = .745, z = -.78; torus(.17, .014, alu, 0, y, z, 'y', K.root, 40); cyl(.05, .05, .045, alu, 0, y, z, 'y', 20); for (let i = 0; i < 12; i++) { const b = new THREE.Group(); b.position.set(0, y, z); b.rotation.y = i / 12 * PI * 2; K.root.add(b); box(.035, .008, .12, alu, 0, 0, .105, .002, b).rotation.z = .5; } }
   for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const x = sd * (.235 - k * .008), z = -.56 - k * .11; cyl(.036, .026, .085, alu, x, .73, z, 'y', 16); torus(.036, .006, chr, x, .772, z, 'y', K.root, 16); }
 
@@ -209,6 +232,17 @@ export function build(M, {paint = 'gulf'} = {}) {
     if (L.logos === 'gulf') onFlank(decal(gulfDisc()), sd, -.5, .47, .17, .17);
     if (L.logos === 'shell') { onFlank(decal(tag('Shell', '#f3efe2', '#c4231a')), sd, 1.58, .3, .28, .09); onFlank(decal(tag('PORSCHE', null, '#f3efe2', 800)), sd, -.06, .285, .95, .095); }
     if (!L.logos && !L.martini) { onFlank(decal(tag('HUILES', '#f2ead2', '#a3301f')), sd, .56, .5, .16, .055); onFlank(decal(tag('PNEUS', '#e3b63a', '#111')), sd, .56, .38, .16, .055); onFlank(decal(tag('BOUGIES', '#1f4f8a', '#f2ead2')), sd, -.55, .48, .17, .055); }
+  }
+  // period stickers: PORSCHE on the sills, the P1 class box, MOTUL, and the black arrows marking the tow hooks on the nose; only where a livery has not already got its own
+  if (!L.bare) {
+    const rocker = L.logos === 'gulf' ? '#1c2f55' : !L.logos && !L.martini ? '#f3efe2' : null, p1 = decal(tag('P1', '#f3efe2', '#141414', 128)), motul = decal(tag('MOTUL', '#c4231a', '#f3efe2', 256));
+    for (const sd of [-1, 1]) {
+      if (rocker) onFlank(decal(tag('PORSCHE', null, rocker, 800)), sd, -.06, .2, .95, .06);
+      onFlank(p1, sd, .78, .5, .1, .07);
+      if (L.logos !== 'shell') onFlank(motul, sd, -1.0, .42, .2, .05);
+    }
+    const arrow = decal(canvasTex(64, 64, g => { g.fillStyle = '#141414'; g.beginPath(); g.moveTo(32, 6); g.lineTo(56, 34); g.lineTo(38, 34); g.lineTo(38, 58); g.lineTo(26, 58); g.lineTo(26, 34); g.lineTo(8, 34); g.closePath(); g.fill(); }));
+    for (const x of [-.24, .24]) sheet((u, v) => { const px = x + .05 * (u - .5), py = .275 + .05 * (v - .5); return [px, py, front(px, py) + .008]; }, [2, 2], arrow, 8);
   }
   if (L.logos === 'gulf') onDeck(decal(gulfDisc()), 0, 1.72, .14, .13);
   if (L.logos === 'shell') { onDeck(decal(tag('Shell', '#f3efe2', '#c4231a')), 0, 1.71, .28, .09); onDeck(decal(tag('PORSCHE', null, '#f3efe2', 480)), 0, 1.8, .36, .06); }
