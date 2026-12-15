@@ -2477,8 +2477,9 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
     for(const m of mats)for(const t of[m.map,m.emissiveMap])t.wrapS=t.wrapT=THREE.RepeatWrapping;
     return{q,face,crowns,from:n0=>{for(const o of scene.children.slice(n0))if(o.isMesh&&cityMats.includes(o.material)&&o.geometry.type==='BoxGeometry')face(o);}};})();
   const skyline=(cx,cz,rx,rz,n,hMax,clear=26)=>{for(let k=0;k<n;k++){const x=cx+rr(-rx,rx),z=cz+rr(-rz,rz);if(!farFromRoad(x,z,clear))continue;if(DRIVE){let fld=false;for(let j=Z.marina+Math.round(40/SEG);j<Z.gg0-Math.round(330/SEG);j+=3){const dx=x-P[j].x,dz=z-P[j].z,al=dx*T[j].x+dz*T[j].z,la=dx*Nn[j].x+dz*Nn[j].z;if(Math.abs(al)<30&&la>0&&la<135){fld=true;break;}}if(fld)continue;}   /* nothing built in the Marina cow field */if(SFX.some(c=>{const dx=x-P[c].x,dz=z-P[c].z,al=dx*T[c].x+dz*T[c].z,la=dx*Nn[c].x+dz*Nn[c].z;return Math.abs(al)<26&&la>0&&la<260;}))continue;   /* keep the San Francisco cross streets open */const pk=Math.exp(-((x-cx)**2/(rx*rx*.35)+(z-cz)**2/(rz*rz*.35))),c=pk>.55?2:pk>.2?1:(rnd()*2|0),cm=cityMats[pick(VAR[c])],gy=groundAt(x,z),h=[rr(18,40),rr(45,90),rr(100,hMax)][c]*(.6+.6*pk),w=rr(16,34),d=rr(16,34);
-    B(w,h,d,cm,x,gy+h/2,z);if(h>70){const th=h*rr(.1,.2);B(w*.66,th,d*.66,cm,x,gy+h+th/2,z);B(w*.7,1.2,d*.7,capM,x,gy+h+th+.6,z);if(rnd()<.5)B(w*.6,3.2,d*.6,pick(crown),x,gy+h+th+2.8,z);
-      if(rnd()<.4){const an=new THREE.Mesh(cyl(.25,.5,26,5),capM);an.position.set(x,gy+h+th+13,z);scene.add(an);const bc=new THREE.Mesh(new THREE.SphereGeometry(1,6,5),beacon);bc.position.set(x,gy+h+th+26.5,z);scene.add(bc);}}}};
+    const n0=scene.children.length,low=DRIVE&&nearHyde(x,z,380);B(w,h,d,cm,x,gy+h/2,z);if(h>70){const th=h*rr(.1,.2);B(w*.66,th,d*.66,cm,x,gy+h+th/2,z);B(w*.7,1.2,d*.7,capM,x,gy+h+th+.6,z);if(rnd()<.5)B(w*.6,3.2,d*.6,pick(crown),x,gy+h+th+2.8,z);
+      if(rnd()<.4){const an=new THREE.Mesh(cyl(.25,.5,26,5),capM);an.position.set(x,gy+h+th+13,z);scene.add(an);const bc=new THREE.Mesh(new THREE.SphereGeometry(1,6,5),beacon);bc.position.set(x,gy+h+th+26.5,z);scene.add(bc);}}
+    if(low)while(scene.children.length>n0)scene.remove(scene.children[scene.children.length-1]);}};   /* owner 2026-12-14: nothing tall and boxy around Hyde St */
   const corr=std({roughness:.85,map:canvas(128,128,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=6){g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x,0,2,h);}speck(g,w,h,600,['rgba(120,70,40,.25)','rgba(0,0,0,.15)'],4);})});
   const corrM=c=>mat('corr'+c,{map:corr.map,color:c,roughness:.85});
   {const crane=(x,z,ry,up)=>{const g=new THREE.Group(),mm=mat('crane',{color:0xe6e4de,roughness:.55,metalness:.3}),bm=(x0,y0,z0,x1,y1,z1,t=1.2)=>{const o=B(t,t,Math.hypot(x1-x0,y1-y0,z1-z0),mm,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,0,g);o.lookAt(x1,y1,z1);return o;};
@@ -2558,7 +2559,7 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
           for(const s of[-1,1]){B(2.6,h*.42,9,dm,s*r*.62,h*.21+h*.05,0,0,g);}
           if(broken){const jg=new THREE.Mesh(new THREE.ConeGeometry(r*.3,7,5),blk);jg.position.y=h+2;jg.rotation.z=rr(-.5,.5);g.add(jg);g.userData.tip=jg;}else{const sp=new THREE.Mesh(cyl(.25,.8,30,6),rst);sp.position.y=h+12;g.add(sp);g.userData.tip=sp;}}
         else{B(r*1.8,h,r*1.4,dm,0,h/2,0,0,g);const top=B(r*1.6,5,r*1.2,rst,0,h+1,0,0,g);top.rotation.z=rr(-.25,.25);B(r*1.8+.3,6,r*1.4+.3,blk,0,h*rr(.35,.7),0,0,g);}   // a box tower with a tilted broken top and one floor collapsed
-        g.position.set(V.x,0,V.z);g.rotation.order='YXZ';g.rotation.set(rr(-.04,.04),yaw(i),rr(-.05,.05));g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);if(pyr)SFP.push({g,i,h,r});if(broken||k%2)SFSM.push({x:V.x,y:h*.95,z:V.z,i,t:R(0,2)});}}
+        g.position.set(V.x,0,V.z);g.rotation.order='YXZ';g.rotation.set(rr(-.04,.04),yaw(i),rr(-.05,.05));g.traverse(o=>{if(o.isMesh)o.castShadow=true;});if(!nearHyde(V.x,V.z,380)){scene.add(g);if(pyr)SFP.push({g,i,h,r});if(broken||k%2)SFSM.push({x:V.x,y:h*.95,z:V.z,i,t:R(0,2)});}}}
     // the left (bay) side, in order: warehouses, then the rail yard, then the port with its cranes
     for(let i=Z.tu1+m(150);i<Z.tu1+m(620);i+=m(rr(55,80))){gpos(i,rr(150,200),V);const w=rr(40,70),d=rr(26,44),h=rr(9,15);B(w,h,d,pick([fade,fade2,rust2,rust]),V.x,V.y+h/2,V.z,yaw(i));B(w+1,1,d+1,mat('roofgrey',{color:0x5a5c5e}),V.x,V.y+h+.3,V.z,yaw(i));
       for(let q=-1;q<=1;q++){const[dx,dz]=[Math.cos(yaw(i))*q*w*.28,-Math.sin(yaw(i))*q*w*.28];B(5,5,.3,mat('dock',{color:0x3a3c3e}),V.x+dx-Nn[i].x*d/2,V.y+2.5,V.z+dz-Nn[i].z*d/2,yaw(i));}}   // loading doors facing the freeway
@@ -2740,8 +2741,8 @@ await BOOT.step('SAN FRANCISCO',.55);
   if(DRIVE){   // the bend before Hyde Street, filled out: terraces of shops and flats along both kerbs with a second, taller row behind
     const trim=std({color:0xb8b0a0,roughness:.9});let n=0;
     for(const sd of[-1,1])for(let i=Z.downtown-Math.round(110/SEG);i<Z.hyde+Math.round(25/SEG);i+=Math.round((sd>0?15:19)/SEG)){n++;if(sd>0&&Math.abs(i-(Z.downtown-Math.round(60/SEG)))<Math.round(16/SEG))continue;
-      for(const row of[0,1]){const u=rr(0,1),w=8+u*7.5,d=rr(8,13),v=rr(0,1),h=row?18+v*v*38:[7,13,22][(n+(sd>0?1:0))%3]+v*6,lat=sd*(XW[i]+(row?34:14.5)+d/2),g=new THREE.Group();off(i,lat,0,g.position);if(!farFromRoad(g.position.x,g.position.z,13.5))continue;g.position.y=groundAt(g.position.x,g.position.z);g.rotation.y=yaw(i);
-        B(d,h,w,cityMats[(n+row*2)%4],0,h/2,0,0,g);B(d+.7,.6,w+.7,trim,0,h+.3,0,0,g);if(row&&n%3===0)B(d*.66,h*.22,w*.66,cityMats[(n+2)%4],0,h*1.11,0,0,g);if(!row){const shopped=(n+(sd>0?2:0))%4!==3;if(shopped){const s_=sfShopFront(w,h);s_.position.x=-sd*d/2;s_.rotation.y=-sd*Math.PI/2;g.add(s_);}if(n%3===0)B(d*.4,2.2,w*.3,trim,0,h+1.4,w*.2,0,g);{const tg=sfTags(),o=tg[(n*5+(sd>0?3:0))%tg.length].clone();o.scale.setScalar(Math.min(1.3,w*.8/o.geometry.parameters.width));o.position.set(-sd*(d/2+.3),shopped?Math.max(5.8,Math.min(h-2,9)):Math.min(h-2,6),0);if(shopped&&h<10)o.visible=false;o.rotation.y=-sd*Math.PI/2;g.add(o);}}
+      for(const row of[0,1]){const u=rr(0,1),w=8+u*7.5,d=rr(8,13),v=rr(0,1),h1=row?18+v*v*38:[7,13,22][(n+(sd>0?1:0))%3]+v*6,lat=sd*(XW[i]+(row?34:14.5)+d/2),g=new THREE.Group();off(i,lat,0,g.position);if(!farFromRoad(g.position.x,g.position.z,13.5))continue;g.position.y=groundAt(g.position.x,g.position.z);g.rotation.y=yaw(i);const lo=nearHyde(g.position.x,g.position.z,230),h=lo?Math.min(h1,(row?11:9)+v*7):h1;
+        B(d,h,w,cityMats[(n+row*2)%4],0,h/2,0,0,g);B(d+.7,.6,w+.7,trim,0,h+.3,0,0,g);if(row&&!lo&&n%3===0)B(d*.66,h*.22,w*.66,cityMats[(n+2)%4],0,h*1.11,0,0,g);if(!row){const shopped=(n+(sd>0?2:0))%4!==3;if(shopped){const s_=sfShopFront(w,h);s_.position.x=-sd*d/2;s_.rotation.y=-sd*Math.PI/2;g.add(s_);}if(n%3===0)B(d*.4,2.2,w*.3,trim,0,h+1.4,w*.2,0,g);{const tg=sfTags(),o=tg[(n*5+(sd>0?3:0))%tg.length].clone();o.scale.setScalar(Math.min(1.3,w*.8/o.geometry.parameters.width));o.position.set(-sd*(d/2+.3),shopped?Math.max(5.8,Math.min(h-2,9)):Math.min(h-2,6),0);if(shopped&&h<10)o.visible=false;o.rotation.y=-sd*Math.PI/2;g.add(o);}}
         g.traverse(o=>{o.castShadow=!row;});scene.add(g);}}}
   {skyline(-6330+SFCUT,-5250,330,230,170,230,24);skyline(-6600+SFCUT,-5700,220,160,40,120,24);skyline(-6200+SFCUT,-5820,190,150,45,150,24);skyline(-6210+SFCUT,-5600,215,105,80,140,22);skyline(-6700+SFCUT,-5420,260,120,50,110,22);
     const px=-6230+SFCUT,pz=-5660,py=new THREE.Mesh(new THREE.ConeGeometry(25,255,4),cityMats[4]);py.position.set(px,127.5,pz);py.rotation.y=Math.PI/4;py.castShadow=true;scene.add(py);
@@ -2758,7 +2759,7 @@ await BOOT.step('SAN FRANCISCO',.55);
       if(t<.2){let top=0;for(let q=0;q<3;q++){const hh=rr(2,7)*(q?.7:1),ww=w*rr(.3,.55);top=Math.max(top,hh);gfRough(B(ww,hh,d*rr(.5,.9),q?soot:char,(q-1)*w*.3,hh/2,rr(-1.5,1.5),rr(-.2,.2),g),.11);}   // a ruin: broken walls and rubble
         B(w*.9,.8,d*.8,soot,0,.4,0,rr(-.3,.3),g);if(rnd()<.6){off(i,sd*(10.2+d/2+XW[i]),top*.6,V2);BURN.push({x:V2.x,y:V2.y,z:V2.z,s:rr(.6,1.1)});}
         for(let q=0;q<22;q++){const o=B(HR(.3,1.4),HR(.15,.7),HR(.3,1.2),[brick,stone,wood,soot][q%4],HR(-w*.55,w*.55),HR(.1,.9),d/2+HR(-1.2,.7),HR(0,3),g);o.rotation.z=HR(-.6,.6);o.rotation.x=HR(-.5,.5);gfRough(o,.26);}for(let q=0;q<6;q++){const o=new THREE.Mesh(gfBeam(HR(2,5)),gfRust());o.position.set(HR(-w*.45,w*.45),HR(.8,Math.max(2,top*.8)),HR(-1,d/2+.4));o.rotation.set(HR(-.4,.4),HR(-1.4,1.4),HR(-.9,.9));o.castShadow=true;g.add(o);}for(let q=0;q<5;q++){const o=B(.14,HR(2,5),.14,q%2?wood:iron,HR(-w*.4,w*.4),HR(1,2.6),d/2+HR(-1,.2),0,g);o.rotation.z=HR(-.8,.8);}spray(nt++,HR(-w*.15,w*.15),1.7,d/2+.75,Math.min(6,w*.7),g,HR(-.08,.08));}
-      else{const h=t<.55?rr(9,15):t<.82?rr(14,24):rr(16,28),ww=t>=.82?w*.7:w;B(ww,h,d,mm,0,h/2,0,0,g);B(ww+.5,.6,d+.4,white,0,h+.3,0,0,g);
+      else{const h=t<.55?rr(9,15):t<.82?13+(rr(14,24)-14)*.5:11+(rr(16,28)-16)*.4,ww=t>=.82?w*.7:w;   /* owner 2026-12-14: low rise only, five storeys at the most */B(ww,h,d,mm,0,h/2,0,0,g);B(ww+.5,.6,d+.4,white,0,h+.3,0,0,g);
         if(t<.55)B(ww*.45,h*.7,1.4,mm,ww*.2,h*.42,d/2+.6,0,g);   // Victorian bay window
         else if(t>=.82){const r=new THREE.Mesh(new THREE.ConeGeometry(.72,1,4).rotateY(Math.PI/4),roofM);r.scale.set(ww*1.02,rr(4,7),d*1.02);r.position.y=h+.6+r.scale.y/2;r.castShadow=true;g.add(r);}}   // a steep roof on the narrow ones
       if(t>=.2){const h=g.children[0].geometry.parameters.height,ww=g.children[0].geometry.parameters.width,f=d/2,dx=-ww*.24,shopped=t>=.55&&t<.82;
@@ -2774,7 +2775,19 @@ await BOOT.step('SAN FRANCISCO',.55);
       B(w+.3,40,d,mat('step',{color:0x9a968c}),0,-20+.05,0,0,g);   // the footing, down the slope of the hill
       g.position.copy(V);g.rotation.order='YXZ';g.rotation.y=faceRoad(i,sd);scene.add(g);
       if(t>=.2&&HR(0,1)<.6){g.updateMatrixWorld(true);scene.attach(g.children.find(c=>c.geometry&&c.geometry.parameters&&c.geometry.parameters.height===40));const gq_=gfRng(i*13+sd+5),Q_=(a,b)=>a+gq_()*(b-a),L=[];for(let k=0;k<34;k++){const o=gfChunk(Q_(.3,k<5?1.5:.8),gq_);o.scale(Q_(.7,1.6),Q_(.4,1),Q_(.7,1.3));o.rotateY(Q_(0,6));o.translate(Q_(-w*.6,w*.6),Q_(.1,.9),Q_(-1,1.3));L.push(o);}
-        const pile=new THREE.Mesh(mergeGeometries(L,false),[brick,stone,wood][(gq_()*3)|0]);pile.position.set(0,0,d/2);const ph=new THREE.Group();ph.position.copy(V);ph.rotation.y=g.rotation.y;ph.add(pile);pile.castShadow=true;pile.visible=false;scene.add(ph);const box=g.children[0].geometry.parameters;HYC.l.push({g,i,w:box.width,h:box.height,d,pile,y0:V.y,st:0,t:0,dl:HR(0,2.2),at:HR(130,260),T:HR(7,13),ta:HR(.14,.42),rz:HR(-.2,.2),sk:HR(.35,.62)});}}
+        const pile=new THREE.Mesh(mergeGeometries(L,false),[brick,stone,wood][(gq_()*3)|0]);pile.position.set(0,0,d/2);const ph=new THREE.Group();ph.position.copy(V);ph.rotation.y=g.rotation.y;ph.add(pile);pile.castShadow=true;pile.visible=false;scene.add(ph);const box=g.children[0].geometry.parameters;HYC.l.push({g,i,w:box.width,h:box.height,d,pile,y0:V.y,st:0,t:0,dl:HR(0,2.2),at:HR(130,260),T:HR(7,13),ta:HR(.14,.42),rz:HR(-.2,.2),sk:HR(.35,.62)});}
+      else if(t>=.2){const fr=gfRng(i*31+sd+9),F_=(a,b)=>a+fr()*(b-a),p_=g.children[0].geometry.parameters,hh=p_.height,hw=p_.width,f=d/2;
+        if(fr()<.65){g.updateMatrixWorld(true);for(let q=0,n=1+(fr()*3|0);q<n;q++){const fx=F_(-.36,.36)*hw,fy=F_(Math.min(6,hh*.5),hh*.92);B(F_(1.4,2.6),F_(1.8,3),.12,dark,fx,fy,f+.1,0,g);B(F_(1.6,3),F_(1,3),.08,soot,fx,fy+1.9,f+.09,0,g);
+            const v=g.localToWorld(new THREE.Vector3(fx,fy-.4,f+.7));BURN.push({x:v.x,y:v.y,z:v.z,s:F_(.7,1.25)});}}   // burning: flames out of broken windows, soot above them
+        else{for(let q=0;q<7;q++){const o=B(F_(.7,2.4),F_(.5,2.6),F_(.5,2),[brick,soot,wood,char][q%4],F_(-hw*.45,hw*.45),hh+F_(.2,1.2),F_(-f,f*.8),F_(0,3),g);o.rotation.z=F_(-.5,.5);gfRough(o,.3);}
+          for(let q=0;q<5;q++){const o=new THREE.Mesh(gfBeam(F_(2,4.5)),gfRust());o.position.set(F_(-hw*.45,hw*.45),hh+F_(.3,1.4),F_(-f,f));o.rotation.set(F_(-.4,.4),F_(-1.4,1.4),F_(-1,1));o.castShadow=true;g.add(o);}
+          for(let q=0;q<3;q++){const o=B(F_(hw*.2,hw*.42),F_(3,6.5),.14,dark,F_(-hw*.3,hw*.3),F_(hh*.55,hh*.95),f+.12+q*.012,0,g);o.rotation.z=F_(-.5,.5);gfRough(o,.3);}}}}   // falling apart: the roof gone and holes through the front
+    {const lr_=gfRng(6161),L_=(a,b)=>a+lr_()*(b-a),lm=[0xd8c0a0,0xa9b8c0,0xc7aaa2,0xb8c6ae,0xe2d8c0,0xb07860].map((c,n)=>mat('hbk'+n,{map:vts[n%4],color:c,roughness:.88}));   // more old low houses behind, down the sides of the hill
+      for(const sd of[-1,1])for(const[l0,step]of[[27,13],[43,14],[60,16],[80,19],[104,23]])for(let i=Z.hyde+m(L_(8,30));i<Z.marina-m(45);i+=m(step*L_(.85,1.25))){if(i>Z.hyde+m(335)&&i<Z.hyde+m(450))continue;
+        const w=L_(8,13),d=L_(8,11),h=L_(7,l0<40?16:13),lat=l0+L_(-2,3),g=new THREE.Group();off(i,sd*(lat+XW[i]),0,g.position);if(!farFromRoad(g.position.x,g.position.z,14))continue;
+        const base=Math.max(0,g.position.y-Math.max(0,lat-30)/1.5);g.position.y=base;g.rotation.y=faceRoad(i,sd);const mm=lm[(lr_()*6)|0];B(w,h+6,d,mm,0,h/2-3,0,0,g);
+        if(lr_()<.45){const r=new THREE.Mesh(new THREE.ConeGeometry(.72,1,4).rotateY(Math.PI/4),roofM);r.scale.set(w*1.03,L_(2.5,4.5),d*1.03);r.position.y=h+r.scale.y/2;g.add(r);}else B(w+.5,.5,d+.5,white,0,h+.2,0,0,g);
+        if(lr_()<.09){BURN.push({x:g.position.x,y:base+h,z:g.position.z,s:L_(1,1.6)});B(w*.7,1.6,d*.7,soot,0,h+.6,0,L_(0,1),g);}scene.add(g);}}
     // the cable car slots and rails: two tracks down the middle of the street, up on the right, down on the left
     const sl=std({color:0x2a2a2a,roughness:.4,metalness:.6});for(const c of[-2.4,2.4])for(const o of[c-.7,c,c+.7])ribbon(o-.05,o+.05,.03,.03,sl,4,Z.hyde+4,Z.marina-m(40));
     // Coit Tower on its hill to the right of the view, Alcatraz straight ahead in the bay, and the Golden Gate off to the left
@@ -6423,8 +6436,16 @@ function scootPose(k){const m=k.man,f=k.flee>0;m.bob.position.set(0,0,0);m.bob.r
   for(let n=0;n<2;n++){m.arms[n].rotation.set(f?-.82:-.65,0,(n?-1:1)*.04);m.elbows[n].rotation.x=f?-.28:-.35;}}
 function scootPlace(k){const o=SCOOT.V;footAt(k.s,k.lat,o);k.sg.position.copy(o);k.sg.rotation.set(0,k.ry,k.lr);k.rp.position.set(o.x-Math.sin(k.ry)*.06,o.y+1.07,o.z-Math.cos(k.ry)*.06);k.rp.rotation.set(0,k.ry,k.lr);}
 function scootHead(s0,l0,s1,l1){const A=SCOOT.V,B=SCOOT.W;at(s0,l0,0,A);at(s1,l1,0,B);return Math.atan2(B.x-A.x,B.z-A.z);}
+// owner 2026-12-14: hit by the car, the rider turns a full somersault in the air and comes down on the scooter again, which has shot aside out of the way; they wobble and ride on
+function scootFlip(k,cv,plat){const sd=Math.sign(k.lat-plat)||Math.sign(k.lat)||1;k.fp={t:0,T:1.35,sd,h:R(2.8,3.6),spin:Math.random()<.7?1:-1,push:Math.min(14,cv*.35)};k.cs=k.t+4;k.safe=k.t+6;sfxThump(.7);sfxBoing(.8);}
+function scootFlipTick(k,rdt){const f=k.fp,m=k.man,dt=Math.min(rdt,.05);f.t+=dt;const u=Math.min(1,f.t/f.T),lim=RW+XW[wrapI(Math.floor(k.s/SEG))]+2.6;
+  k.s=wrapS(k.s+k.dir*(k.v+f.push*(1-u))*dt);k.lat=clamp(k.lat+f.sd*7*Math.max(0,1-u*1.8)*dt,-lim,lim);for(const w of k.wh)w.rotation.x+=k.v*dt/.115;
+  scootPose(k);scootPlace(k);const tuck=Math.sin(u*Math.PI);k.sg.position.y+=.45*Math.sin(Math.min(1,u*1.6)*Math.PI)*(u<.625?1:0);
+  k.rp.position.y+=f.h*4*u*(1-u);k.rp.rotation.x=f.spin*6.2832*sst(u,.04,.93);
+  m.legs[0].rotation.x-=1.25*tuck;m.legs[1].rotation.x-=1.45*tuck;m.knees[0].rotation.x+=1.7*tuck;m.knees[1].rotation.x+=1.7*tuck;for(let n=0;n<2;n++){m.arms[n].rotation.x-=1.5*tuck;m.arms[n].rotation.z+=(n?-1:1)*.5*tuck;}
+  if(u>=1){k.fp=null;k.land=.6;k.tg=k.lat;k.rp.rotation.x=0;sfxThump(.35);}}
 // knocked off: fs forward speed along the route, fl sideways, vy up
-function scootHit(k,vs,vl,vy){const spin=Math.abs(vs)>14?6.2832:0;k.flee=0;k.kd={ph:0,t:0,h:1.07,vy,vs,vl,rx:0,end:(Math.random()<.7?1:-1)*(1.5+spin),T:(vy+Math.sqrt(vy*vy+27))/16,lie:R(.9,2.4),ss:k.s,sl:k.lat,sv:k.dir*k.v*.7+vs*.35,svl:vl*.45,fall:(vl<0?1:-1)*1.45,sry:k.ry,sspin:R(-4,4),gait:0};
+function scootHit(k,vs,vl,vy){k.fp=null;const spin=Math.abs(vs)>14?6.2832:0;k.flee=0;k.kd={ph:0,t:0,h:1.07,vy,vs,vl,rx:0,end:(Math.random()<.7?1:-1)*(1.5+spin),T:(vy+Math.sqrt(vy*vy+27))/16,lie:R(.9,2.4),ss:k.s,sl:k.lat,sv:k.dir*k.v*.7+vs*.35,svl:vl*.45,fall:(vl<0?1:-1)*1.45,sry:k.ry,sspin:R(-4,4),gait:0};
   sfxThump(.7);sfxBoing(.45);NOGY=1;for(let q=0;q<4;q++)puff(at(k.s,k.lat,.2,SCOOT.W),R(-1.2,1.2),R(.3,1),R(-1.2,1.2),.25,1.4,R(.5,.9),.45,0xa8a296);NOGY=0;}
 function scootKnock(k,rdt){const d=k.kd,dt=Math.min(rdt,.05),W=SCOOT.W,m=k.man;d.t+=dt;const lim=()=>RW+XW[wrapI(Math.floor(k.s/SEG))]+2.6;
   if(d.ph<4){const f=Math.exp(-(d.ph?3.5:.3)*dt);d.sv*=f;d.svl*=f;d.sspin*=f;d.ss=wrapS(d.ss+d.sv*dt);d.sl=clamp(d.sl+d.svl*dt,-lim(),lim());d.sry+=d.sspin*dt;   // the scooter skids off on its side
@@ -6438,25 +6459,26 @@ function scootKnock(k,rdt){const d=k.kd,dt=Math.min(rdt,.05),W=SCOOT.W,m=k.man;d
   if(d.ph<2){k.s=wrapS(k.s+d.vs*dt);k.lat=clamp(k.lat+d.vl*dt,-lim(),lim());}
   footAt(k.s,k.lat,W);k.rp.position.set(W.x,W.y+d.h,W.z);k.rp.rotation.set(d.ph<4?d.rx:0,k.ry,0);}
 function wdiff0(a){return a-Math.round(a/6.2832)*6.2832;}
-function scootTick(rdt){if(!DRIVE||!Z.marina)return;const P_=SCOOT,pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),a=Z.b1+m_(90),b=Z.marina-m_(12),i0=PL.idx,near=i0>Z.b1-m_(250)&&i0<Z.marina+m_(60);
+function scootTick(rdt){if(!DRIVE||!Z.marina)return;const P_=SCOOT,pe=ents.find(e=>e.player);if(!pe)return;const m_=x=>Math.round(x/SEG),a=Z.b1+m_(90),b=Z.marina-m_(12),i0=PL.idx,sf=i0>Z.b1-m_(250)&&i0<Z.marina+m_(60),al=zoneArr[i0]===1,near=sf||al;   // owner 2026-12-14: a third fewer in San Francisco, and a few in Alameda
   if(!near){for(const k of P_.l)if(k.st){k.st=0;k.kd=null;k.sg.visible=k.rp.visible=false;}return;}
   if(!P_.l.length)for(let n=0;n<16;n++)P_.l.push(scootMake(n));
   if(G.state==='race')P_.cd-=rdt;
   if(P_.cd<=0&&G.state==='race'){P_.cd=R(.3,.8);const k=P_.l.find(o=>!o.st),s=wrapS(pe.s+R(70,210)),j=wrapI(Math.floor(s/SEG));
-    if(k&&j>a&&j<b&&P_.l.filter(o=>o.st).length<12){const sd=Math.random()<.5?-1:1;k.st=1;k.s=s;k.dir=Math.random()<.65?1:-1;k.lat=k.tg=sd*R(2.2,5.2);k.wt=R(.5,2);k.v=k.vn=R(6,8.8);k.lr=0;k.flee=0;k.kd=null;k.t=R(0,9);k.ry=scootHead(s,k.lat,s+k.dir,k.lat);k.sg.visible=k.rp.visible=true;scootPose(k);scootPlace(k);}}
+    const inAl=al&&zoneArr[j]===1&&Math.abs(wdiff(s-Z.start*SEG))>90;if(al)P_.cd=R(2.5,5);else P_.cd*=1.5;
+    if(k&&((j>a&&j<b&&P_.l.filter(o=>o.st).length<8)||(inAl&&P_.l.filter(o=>o.st).length<3))){k.al=inAl;k.fp=null;k.land=0;k.cs=0;k.safe=0;const sd=Math.random()<.5?-1:1;k.st=1;k.s=s;k.dir=Math.random()<.65?1:-1;k.lat=k.tg=sd*R(2.2,5.2);k.wt=R(.5,2);k.v=k.vn=R(6,8.8);k.lr=0;k.flee=0;k.kd=null;k.t=R(0,9);k.ry=scootHead(s,k.lat,s+k.dir,k.lat);k.sg.visible=k.rp.visible=true;scootPose(k);scootPlace(k);}}
   for(const k of P_.l){if(!k.st)continue;const ds=wdiff(k.s-pe.s),j=wrapI(Math.floor(k.s/SEG));if(ds<-60||ds>280){k.st=0;k.kd=null;k.sg.visible=k.rp.visible=false;continue;}
-    k.t+=rdt;if(k.kd){scootKnock(k,rdt);continue;}
-    if((j<a-6&&k.dir<0)||(j>b&&k.dir>0))k.dir=-k.dir;   // turns round at the ends of the district
-    const hill=j>Z.hyde-m_(10);   // up on Hyde St they keep clear of the cable car tracks
+    k.t+=rdt;if(k.kd){scootKnock(k,rdt);continue;}if(k.fp){scootFlipTick(k,rdt);continue;}
+    if(k.al){if(zoneArr[wrapI(j+k.dir*4)]!==1)k.dir=-k.dir;}else if((j<a-6&&k.dir<0)||(j>b&&k.dir>0))k.dir=-k.dir;   // turns round at the ends of the district
+    const hill=!k.al&&j>Z.hyde-m_(10);   // up on Hyde St they keep clear of the cable car tracks
     k.wt-=rdt;if(k.wt<=0){k.wt=R(.9,2.6);const sd=Math.random()<(hill?.06:.3)?-Math.sign(k.lat||1):Math.sign(k.lat||1);k.tg=sd*R(hill?4:1.2,5.4);}   // weaving, now and then right across the street
     k.flee=Math.max(0,k.flee-rdt);k.v+=((k.flee>0?8.8:k.vn)-k.v)*Math.min(1,rdt*1.6);
     const vl=clamp((k.tg-k.lat)*1.3,-3.2,3.2);k.lat+=vl*rdt;k.s=wrapS(k.s+k.dir*k.v*rdt);
     const want=scootHead(k.s,k.lat,k.s+k.dir*k.v*.25,k.lat+vl*.25),turn=Math.atan2(Math.sin(want-k.ry),Math.cos(want-k.ry));k.ry+=turn*Math.min(1,rdt*8);
-    k.lr+=(clamp(-turn*1.2,-.22,.22)-k.lr)*Math.min(1,rdt*5);for(const w of k.wh)w.rotation.x+=k.v*rdt/.115;scootPose(k);scootPlace(k);
+    k.lr+=(clamp(-turn*1.2,-.22,.22)-k.lr)*Math.min(1,rdt*5);if(k.land>0){k.land-=rdt;k.lr+=Math.sin(k.land*22)*.09*k.land;}for(const w of k.wh)w.rotation.x+=k.v*rdt/.115;scootPose(k);scootPlace(k);
     const dx=k.sg.position.x-PL.x,dz=k.sg.position.z-PL.z;
-    if(dx*dx+dz*dz<1.9*1.9&&!PL.crash&&Math.abs(pe.v)+k.v>4){const cv=Math.abs(pe.v),sd=Math.sign(k.lat-pe.lat)||1;scootHit(k,Math.max(2,cv*.75)+R(0,3),sd*R(2,4),R(3.5,5.5));PL.vx*=.97;PL.vz*=.97;G.shake=Math.max(G.shake,.2);}}
+    if(dx*dx+dz*dz<1.9*1.9&&!PL.crash&&!(k.cs>k.t)&&Math.abs(pe.v)+k.v>4){scootFlip(k,Math.abs(pe.v),pe.lat);PL.vx*=.97;PL.vz*=.97;G.shake=Math.max(G.shake,.2);}}
   // the hogs: one comes out after a rider and runs them down
-  P_.hc-=rdt;if(P_.hc<=0&&G.state==='race'&&HOG.l.length&&!gfSA(PL.idx)){P_.hc=R(1,2);const zn=hogZoneAt(PL.idx),c=P_.l.filter(k=>{const d=wdiff(k.s-pe.s);return k.st&&!k.kd&&!(k.flee>0)&&!(k.safe>k.t)&&d>24&&d<120;});
+  P_.hc-=rdt;if(P_.hc<=0&&G.state==='race'&&HOG.l.length&&!gfSA(PL.idx)){P_.hc=R(1,2);const zn=hogZoneAt(PL.idx),c=P_.l.filter(k=>{const d=wdiff(k.s-pe.s);return k.st&&!k.kd&&!k.fp&&!(k.flee>0)&&!(k.safe>k.t)&&d>24&&d<120;});
     if(zn&&c.length&&HOG.l.filter(k=>k.st===9).length<2){const p=c[Math.random()*c.length|0];let k=HOG.l.find(k=>k.st>=1&&k.st<=4&&!k.air&&!k.rl&&!k.bk&&!k.g.userData.sw&&Math.abs(wdiff(k.s-p.s))<35);
       if(!k&&HOG.l.filter(k=>k.st).length<12&&(k=HOG.l.find(k=>!k.st))){const s=wrapS(p.s-p.dir*R(6,12)),j=wrapI(Math.floor(s/SEG));k.b.position.y=0;k.b.rotation.set(0,0,0);   // one comes pounding off the pavement behind them
         Object.assign(k,{s,lat:(Math.sign(p.lat)||1)*(RW+XW[j]+R(.5,1.8)),air:null,rl:null,pv:0,bk:0,y:0,ms:0,ml:0,wa:0,fl:0,ry:R(0,6.3)});k.g.rotation.set(0,k.ry,0);k.g.visible=true;}
@@ -7962,6 +7984,14 @@ function cafeDoor(open){if(!CAFE.dr){let best=null,bv=0;hero.traverse(o=>{if(!o.
 function cafePastry(){const g=new THREE.Group(),crust=std({color:0xc8842e,roughness:.7}),jam=std({color:0x6a1c4a,roughness:.3}),paper=std({color:0xf2ece0,roughness:.9});
   for(let k=-3;k<=3;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(.034-Math.abs(k)*.006,12,9),crust);s.position.set(k*.026,.012+Math.cos(k*.45)*.012,-Math.abs(k)*Math.abs(k)*.0045);s.scale.set(.85,.8,1.1);g.add(s);}
   const j=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),jam);j.position.set(0,.05,0);j.scale.y=.5;g.add(j);const n=new THREE.Mesh(new THREE.BoxGeometry(.19,.008,.11),paper);n.position.y=-.015;g.add(n);return g;}
+// owner 2026-12-14: vehicles never run into one another. Any two that overlap are eased apart sideways when they are mostly beside each other, else the one behind is held back.
+const vhW=t=>t.kind==='truck'||t.kind==='truck2'||t.kind==='tanker'||t.len>7?2.7:t.kind==='buggy'?1.7:2.05;
+function trafficApart(){for(let i=0;i<TRAF.length;i++){const a=TRAF[i];if(!a.act||a.fall||a.cr||a.kind==='moto'||a.kind==='bike')continue;
+    for(let j=i+1;j<TRAF.length;j++){const b=TRAF[j];if(!b.act||b.fall||b.cr||b.kind==='moto'||b.kind==='bike')continue;
+      const ds=wdiff(b.s-a.s),ns=(a.len+b.len)/2+.8;if(Math.abs(ds)>=ns)continue;const dl=(b.lat+(b.wo||0))-(a.lat+(a.wo||0)),nl=(vhW(a)+vhW(b))/2+.25;if(Math.abs(dl)>=nl)continue;
+      const k=wrapI(Math.floor(wrapS(a.s)/SEG)),lm=(RW+XW[k])*.84,sg=dl>=0?1:-1;
+      if(Math.abs(dl)>nl*.6){const p=(nl-Math.abs(dl))/2+.01;a.lat=clamp(a.lat-sg*p,-lm,lm);b.lat=clamp(b.lat+sg*p,-lm,lm);a.lt=a.lat;b.lt=b.lat;if(Math.abs((b.lat+(b.wo||0))-(a.lat+(a.wo||0)))>=nl-.05)continue;}
+      const back=ds>0?a:b,front=ds>0?b:a;back.s=wrapS(back.s-(ns-Math.abs(ds)));back.v=Math.min(back.v,front.v);}}}
 function trafficTick(dt,pe){oxTick(dt,pe);bubbleTick(dt);fireTick(dt);wheelsTick(dt);tdrTick(dt,pe);if(TRAF.pol){const f=(tmNow()*7|0)%2;TRAF.pol[0].emissiveIntensity=f?4:.15;TRAF.pol[1].emissiveIntensity=f?.15:4;}const i0=PL.idx,zn=zoneArr[i0],mrn=i=>DRIVE&&Z.sq&&i>Z.gg1+20&&i<Z.sq-40,road=(i,t)=>{const c=zoneArr[i];return(c===3&&i>Z.tu1+40&&!(i>Z.detour-60&&i<Z.detour+90))||c===4||(t&&t.kind==='moto'&&mrn(i))||(t&&t.wild&&i>=Z.gg0&&i<Z.i80)||(t&&t.rr&&i>=Z.rb0-Math.round(1100/SEG)&&i<Z.i80+Math.round(900/SEG))||(t&&t.sqb&&Z.sq&&i>=Z.sq-Math.round(1500/SEG)&&i<Z.sq+Math.round(900/SEG))||(t&&t.wc&&i>=Z.wilma+Math.round(20/SEG)&&i<Z.b0-250)||(t&&t.sa&&DRIVE&&(i<Z.b0-250||i>=NS-Math.round(170/SEG)));},on=road(i0),mar=mrn(i0),bay=i0>=Z.b0-250&&i0<=Z.b1,
     rsr=i0>=Z.rb0-250&&i0<=Z.rb1,i880=i0>Z.tu1&&i0<Z.b0-250,emy=DRIVE&&i0>=Z.emeryville-Math.round(200/SEG)&&i0<=Z.emeryville+Math.round(900/SEG),oak=DRIVE&&i0>=Z.berkeley-Math.round(350/SEG)&&i0<Z.oakland,busy=BTL.on&&zn===4,gap=busy?13:oak?20:bay?26:rsr?36:emy?34:i880?42:70,spd=bay?1:emy?.7:1.2;   // I-880 and the San Rafael bridge: fewer vehicles, further apart and a bit quicker; the Bay Bridge stays busy for the earthquake; Emeryville is bumper-to-bumper, closer together and slower
   {const gt=TRAF.find(o=>o.n===99);if(gt){if(i0<Z.gg0-200||i0>Z.gg1+200){TRAF.ggDone=0;if(gt.act&&i0>Z.gg1+100)gt.qf=false;}   // the Golden Gate tanker: one sure fuel tanker trundling along in your lane on the bridge, every time you cross
@@ -7975,6 +8005,7 @@ function trafficTick(dt,pe){oxTick(dt,pe);bubbleTick(dt);fireTick(dt);wheelsTick
       if(ox.act&&wdiff(ox.s-pe.s)<-90)ox.qf=false;if(Math.abs(d)>600)D[id]=0;
       if(!D[id]&&!ox.act&&!ox.fall&&d>40&&d<420){D[id]=1;const i=wrapI(at_),ln=-(2.4+XW[i]*.7);for(const o of TRAF)if(o!==ox&&o.act&&o.kind!=='ox'&&Math.abs(wdiff(o.s-s))<30&&Math.abs(o.lt-ln)<2){o.act=false;o.g.visible=false;o.ob.x=1e9;}
         Object.assign(ox,{act:true,s,lt:ln,lat:ln,v:ox.vb,dead:0,stop:0,sk:0,lw:0,qf:true,hit:0,err:0});ox.g.visible=true;ox.g.rotation.z=0;}});}
+  trafficApart();
   for(const t of TRAF){
     if(t.cr){const C=t.cr;C.t+=dt;const k=sst(C.t,0,.22);t.g.scale.set(1+.32*k,1-.74*k,1+.1*k);t.g.position.y=C.y-.15*k;t.ob.x=1e9;   // crushed by the beetle: flattened, it stays as a wreck, smoking, then is cleared away
       if(C.t<2.5&&Math.random()<dt*5)puff(V.set(t.g.position.x,t.g.position.y+.4,t.g.position.z),R(-.5,.5),R(1.5,3),R(-.5,.5),R(1,2),R(3,5),R(1.2,2),.5,0x2a2826);
@@ -7994,7 +8025,7 @@ function trafficTick(dt,pe){oxTick(dt,pe);bubbleTick(dt);fireTick(dt);wheelsTick
     if(er){t.emT-=dt;if(t.emT<=0){t.emT=R(2,5);t.em=Math.random()<.3?R(.55,.7):R(.9,1.3);}const pb=eds>0&&eds<50+pe.v*1.5&&Math.abs(pe.lat-t.lat)<2.8;t.emc+=((pb?Math.max(1,t.em):t.em)-t.emc)*Math.min(1,dt*.5);   // no slowing down with you close behind in its lane
       t.et-=dt;if(t.et<=0){t.et=R(2.5,6);const i2=wrapI(Math.floor(t.s/SEG)),w2=RW+XW[i2],cur=clamp(Math.round((t.lt/w2+.75)*2),0,3),ln_=[-.75,-.25,.25,.75][cur>=3?2:cur<=0?1:cur+(Math.random()<.5?-1:1)]*w2,ln=zoneArr[i2]===1||twoWay(i2)?-Math.abs(ln_):ln_,safe=Math.abs(ln-pe.lat)>2.8||eds>30+pe.v*.8||eds<-14;   // into your lane only well ahead of you, or behind you
         if(safe&&TRAF.every(o=>o===t||!o.act||Math.abs(o.lt-ln)>1.5||Math.abs(wdiff(o.s-t.s))>(t.len+o.len)/2+10))t.lt=ln;}}else if(t.err)t.emc=1;
-    let v=t.kind==='buggy'||t.kind==='ox'?t.vb:t.vb*spd*(t.err?t.emc:1);for(const o of TRAF){if(o===t||!o.act||o.fall||Math.abs(o.lt-t.lt)>1.5)continue;const d=wdiff(o.s-t.s);if(d>0&&d<(t.len+o.len)/2+14)v=Math.min(v,o.v*(i880&&d>(t.len+o.len)/2+6?1:.9));if(i880&&d>0&&d<(t.len+o.len)/2+30&&o.v<t.vb*spd*.85&&t.kind!=='ox'&&t.kind!=='buggy'&&!t.dead&&!t.sk&&!(t.pass>tmNow())){const w2=RW+XW[wrapI(Math.floor(t.s/SEG))],cur=clamp(Math.round((t.lt/w2+.75)*2),0,3),eds=wdiff(t.s-pe.s);for(const q of[cur+1,cur-1]){const ln=[-.75,-.25,.25,.75][q];if(ln===undefined)continue;const L_=ln*w2;if((Math.abs(L_-pe.lat)>2.8||eds>40||eds<-16)&&TRAF.every(p=>p===t||!p.act||Math.abs(p.lt-L_)>1.5||Math.abs(wdiff(p.s-t.s))>(t.len+p.len)/2+12)){t.lt=L_;t.pass=tmNow()+2.5;break;}}}}if(mar&&LOGT.act&&Math.abs(LOGT.lat-t.lt)<2.5){const d=wdiff(LOGT.s-t.s);if(d>0&&d<22)v=Math.min(v,LOGT.v*.9);}   // Marin: the motorbikes keep behind the log truck too
+    let v=t.kind==='buggy'||t.kind==='ox'?t.vb:t.vb*spd*(t.err?t.emc:1);for(const o of TRAF){if(o===t||!o.act||o.fall||(Math.abs(o.lt-t.lt)>1.5&&Math.abs(o.lat-t.lat)>=(vhW(o)+vhW(t))/2+.25))continue;const d=wdiff(o.s-t.s);if(d>0&&d<(t.len+o.len)/2+14)v=Math.min(v,o.v*(i880&&d>(t.len+o.len)/2+6?1:.9));if(i880&&d>0&&d<(t.len+o.len)/2+30&&o.v<t.vb*spd*.85&&t.kind!=='ox'&&t.kind!=='buggy'&&!t.dead&&!t.sk&&!(t.pass>tmNow())){const w2=RW+XW[wrapI(Math.floor(t.s/SEG))],cur=clamp(Math.round((t.lt/w2+.75)*2),0,3),eds=wdiff(t.s-pe.s);for(const q of[cur+1,cur-1]){const ln=[-.75,-.25,.25,.75][q];if(ln===undefined)continue;const L_=ln*w2;if((Math.abs(L_-pe.lat)>2.8||eds>40||eds<-16)&&TRAF.every(p=>p===t||!p.act||Math.abs(p.lt-L_)>1.5||Math.abs(wdiff(p.s-t.s))>(t.len+p.len)/2+12)){t.lt=L_;t.pass=tmNow()+2.5;break;}}}}if(mar&&LOGT.act&&Math.abs(LOGT.lat-t.lt)<2.5){const d=wdiff(LOGT.s-t.s);if(d>0&&d<22)v=Math.min(v,LOGT.v*.9);}   // Marin: the motorbikes keep behind the log truck too
     if(DUCK.st===1){const dd=wdiff(DUCK.s-t.s);if(dd>0&&dd<55)v=Math.min(v,Math.max(0,(dd-t.len/2-7)*.5));}   // everyone stops for the ducks
     t.sw=0;for(const q of FQ.list)for(const F of q.Fs||[]){if(F.kL<.05)continue;const dd=wdiff(F.s-t.s);if(dd>-6&&dd<170&&t.lat>F.lo-1.6&&t.lat<F.hi+1.6){t.lt=F.free;t.sw=1;if(Math.abs(t.lat-F.free)>1.2)v=Math.min(v,Math.sqrt(12*Math.max(0,dd-t.len/2-5)));}}   // and for a fissure: brake hard, and squeeze past in the open lane
     if(t.dead)v=0;   // no wheels: grinds to a halt
@@ -9500,6 +9531,8 @@ function sfTags(){if(sfTags.l)return sfTags.l;const slog=[['DOWN WITH|THE LEADER
     ['wild','DYLAN','#f4f1e6|#40b0e0|#1d3f8f|#e0a020',8],['wild','MELANIE','#ffe060|#f06020|#8a1050|#203018',8],['wild','FREE','#d0f060|#30a050|#104a50|#c04080',6.5],['doodle','LIAR','#151312',6],['doodle','BOO','#f2efe6',5.5]].map(([k,t,c,w],n)=>gfPlane(gfArt(k,t,c,n+41),w,.28));
   return sfTags.l=[...slog,...names,...art];}
 // a tower front gone to ruin: broken and boarded windows, soot, cracks, cladding fallen away to the brick, spray paint along the bottom
+// owner 2026-12-14: Hyde Street is low rise only, so nothing tall goes up within r of it
+function nearHyde(x,z,r){if(!DRIVE||!Z.hyde)return false;for(let j=Z.hyde;j<Z.marina;j+=5){const dx=x-P[j].x,dz=z-P[j].z;if(dx*dx+dz*dz<r*r)return true;}return false;}
 function sfFacade(k){return canvas(256,512,g=>{const q=gfRng(900+k*71),base=['#8d877c','#8a6252','#9a9488','#72767a'][k%4];g.fillStyle=base;g.fillRect(0,0,256,512);
   for(let n=0;n<900;n++){g.fillStyle='rgba('+(q()<.5?'30,26,22':'230,224,208')+','+q()*.12+')';g.fillRect(q()*256,q()*512,2+q()*12,2+q()*8);}
   for(let y=8;y<466;y+=26){g.fillStyle='rgba(0,0,0,.28)';g.fillRect(0,y+21,256,3);g.fillStyle='rgba(255,250,235,.2)';g.fillRect(0,y+19,256,2);
@@ -10083,12 +10116,53 @@ function sfCanTick(rdt){if(!DRIVE)return;const i0=PL.idx,near=i0>Z.b1-Math.round
           if(Math.abs(f.vx)+Math.abs(f.vz)<.2&&Math.abs(f.wz)<.2)f.rest=1;}}}}
 // San Francisco: a row of tall buildings on the LEFT as you come off the Bay Bridge. When the city quake hits they tilt, sag and crumble down in clouds of dust,
 // always falling back away from the street (visual only: nothing reaches the road) (SFB, sfBldTick).
+/* owner 2026-12-14: some of the towers crumble right down, shedding lumps that pile up in a mound at the foot with a great deal more dust (SFF), and hordes of rats pour out of others (SFR).
+   Visual only: the lumps and mounds stay back off the road, and the car goes through the rats without harm. */
+const SFF={im:null,l:[],k:0,M:new THREE.Matrix4(),Q:new THREE.Quaternion(),E:new THREE.Euler(),S:new THREE.Vector3()};
+const SFR={im:null,l:[],k:0,sq:0,V:new THREE.Vector3(),M:new THREE.Matrix4(),Q:new THREE.Quaternion(),S:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0)};
+function sfFallChunk(o){const F=SFF;if(!F.im){F.im=new THREE.InstancedMesh(gfChunk(1,gfRng(77)),std({color:0x80786c,roughness:1}),260);F.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);F.im.frustumCulled=false;F.im.castShadow=true;scene.add(F.im);
+    for(let k=0;k<260;k++){F.im.setMatrixAt(k,F.M.makeScale(0,0,0));F.l.push({p:new THREE.Vector3(),v:new THREE.Vector3(),r:[0,0,0],w:[0,0,0],s:[1,1,1],g:0,on:0});}}
+  const c=F.l[F.k=(F.k+1)%260],top=o.h*o.g.scale.y,ry=o.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),x=R(-.52,.52)*o.w,y=top*R(.45,1),z=R(-2.5,.6),out=R(.3,2.4),side=R(-1.6,1.6),big=Math.random()<.12?R(1.1,2):R(.25,.9);
+  c.p.set(o.g.position.x+fz*x+fx*z,o.y0+y,o.g.position.z-fx*x+fz*z);c.v.set(fx*out+fz*side,R(-2,1.5),fz*out-fx*side);c.g=o.y0+big*.3;c.on=1;c.s=[big*R(.7,1.6),big*R(.35,.8),big*R(.7,1.4)];c.r=[R(0,6),R(0,6),R(0,6)];c.w=[R(-4,4),R(-4,4),R(-4,4)];}
+function sfFallTick(dt){const F=SFF;if(!F.im)return;let moved=0;for(let k=0;k<260;k++){const c=F.l[k];if(c.on!==1)continue;moved=1;c.v.y-=18*dt;c.p.addScaledVector(c.v,dt);for(let a=0;a<3;a++)c.r[a]+=c.w[a]*dt;
+    if(c.p.y<=c.g){c.p.y=c.g;c.on=2;if(Math.random()<.22){NOGY=1;puff(c.p,R(-2,2),R(.6,2.6),R(-2,2),R(1.4,2.6),R(6,12),R(1.6,3.4),.55,0xa49c8e);NOGY=0;}}
+    F.im.setMatrixAt(k,F.M.compose(c.p,F.Q.setFromEuler(F.E.set(c.r[0],c.r[1],c.r[2])),F.S.set(c.s[0],c.s[1],c.s[2])));}
+  if(moved)F.im.instanceMatrix.needsUpdate=true;}
+function sfFallReset(){const F=SFF;if(!F.im)return;for(let k=0;k<260;k++){F.l[k].on=0;F.im.setMatrixAt(k,F.M.makeScale(0,0,0));}F.im.instanceMatrix.needsUpdate=true;}
+// one low-poly rat, nose along +z, feet on y=0, about half a metre nose to rump with a long bare tail
+function sfRatGeo(){const L=[],C=new THREE.Color(),paint=(g,c)=>{const n=g.index?g.toNonIndexed():g;C.setHex(c);const a=new Float32Array(n.attributes.position.count*3);for(let i=0;i<a.length;i+=3){a[i]=C.r;a[i+1]=C.g;a[i+2]=C.b;}n.setAttribute('color',new THREE.BufferAttribute(a,3));n.deleteAttribute('uv');L.push(n);};
+  const ball=(sx,sy,sz,x,y,z,c,ws=8,hs=6)=>paint(new THREE.SphereGeometry(1,ws,hs).scale(sx,sy,sz).translate(x,y,z),c);
+  ball(.11,.1,.2,0,.13,-.03,0x8a7a68);ball(.085,.085,.11,0,.13,.14,0x8a7a68);   // haunches and shoulders
+  paint(new THREE.ConeGeometry(.065,.17,7).rotateX(Math.PI/2).translate(0,.13,.3),0x7c6c5c);ball(.015,.015,.015,0,.13,.385,0xd29a94,5,4);
+  for(const s of[-1,1]){ball(.032,.038,.012,s*.05,.21,.21,0xc08880,6,4);ball(.012,.012,.012,s*.033,.16,.31,0x0a0808,5,4);
+    for(const z of[-.12,.13])paint(new THREE.CylinderGeometry(.018,.012,.1,5).translate(s*.075,.05,z),0xc49890);}
+  let a=new THREE.Vector3(0,.12,-.2);for(const[x,y,z,r]of[[0,.07,-.33,.02],[.04,.035,-.45,.014],[.015,.03,-.57,.009],[-.02,.035,-.68,.005]]){const b=new THREE.Vector3(x,y,z),d=b.clone().sub(a),len=d.length(),g=new THREE.CylinderGeometry(r*.7,r,len,5);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()));g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);paint(g,0xc4948c);a=b;}
+  return mergeGeometries(L,false);}
+// a horde comes out of the doorway and the cracks along the front of building o, across the pavement, some of them over the road, then away along the street
+function sfRatsOut(o){const F=SFR;if(!F.im){F.im=new THREE.InstancedMesh(sfRatGeo(),std({vertexColors:true,roughness:.85}),360);F.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);F.im.frustumCulled=false;const C=new THREE.Color();
+    for(let k=0;k<360;k++){F.im.setMatrixAt(k,F.M.makeScale(0,0,0));F.im.setColorAt(k,C.setHex([0xffffff,0xc8b49c,0x8f8f8f,0x6a605a,0xd8c0a0][k%5]));F.l.push({on:0});}scene.add(F.im);}
+  const sd=o.side,front=Math.abs(o.lat)-.5,door=(Math.random()-.5)*o.w*.5;
+  for(let n=0;n<120;n++){const r=F.l[F.k=(F.k+1)%360];Object.assign(r,{on:1,t:-Math.pow(Math.random(),1.4)*4.5,s:o.i*SEG+(n%3?door+R(-1.2,1.2):R(-.48,.48)*o.w),lat:sd*(front+R(-.2,.6)),out:sd*(Math.random()<.3?R(1.5,5.5):R(7,11)),
+    vs:(n%2?1:-1)*R(2.5,6.5),v:R(3.5,7.5),life:R(7,12),ph:R(0,6),sc:R(1.1,1.9),ry:0,turned:0,flee:0});}
+  sfxSqueak();setTimeout(sfxSqueak,300);setTimeout(sfxSqueak,700);}
+function sfRatTick(rdt,pe){const F=SFR;if(!F.im)return;const V_=F.V;let any=0;F.sq-=rdt;
+  for(let k=0;k<360;k++){const r=F.l[k];if(!r.on)continue;any=1;r.t+=rdt;if(r.t<0)continue;
+    if(r.t>r.life){r.on=0;F.im.setMatrixAt(k,F.M.makeScale(0,0,0));continue;}
+    const ds=r.s-pe.s,dl=r.lat-pe.lat,wob=Math.sin(r.t*7+r.ph);let ms,ml;
+    if(Math.abs(ds)<7&&Math.abs(dl)<3){r.flee=.7;r.fs=Math.sign(dl)||1;if(F.sq<=0){F.sq=.35;sfxSqueak();}}
+    if(r.flee>0){r.flee-=rdt;ms=r.vs*.6;ml=r.fs*9;}
+    else if(!r.turned){const d=r.out-r.lat;ml=Math.sign(d)*r.v;ms=r.vs*.3+wob*1.5;if(Math.abs(d)<.4)r.turned=1;}
+    else{ms=r.vs;ml=wob*1.6;}
+    r.s+=ms*rdt;r.lat+=ml*rdt;footAt(r.s,r.lat,V_);const j=wrapI(Math.floor(wrapS(r.s)/SEG)),vx=T[j].x*ms+Nn[j].x*ml,vz=T[j].z*ms+Nn[j].z*ml;
+    V_.y+=Math.abs(Math.sin(r.t*17+r.ph))*.05;const grow=Math.min(1,r.t*4,(r.life-r.t)*2);
+    F.im.setMatrixAt(k,F.M.compose(V_,F.Q.setFromAxisAngle(F.Y,Math.atan2(vx,vz)+Math.sin(r.t*19+r.ph)*.16),F.S.setScalar(r.sc*grow)));}
+  F.im.visible=!!any;if(any)F.im.instanceMatrix.needsUpdate=true;}
 const SFB={l:null};
 function sfBldTick(rdt){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
   if(!SFB.l){SFB.l=[];let n=0;const q=gfRng(2024),Q=(a,b)=>a+q()*(b-a),ft=[0,1,2,3].map(sfFacade),fm=[0xffffff,0xe2c8a4,0xb9c4bd,0xd2aa96].flatMap(c=>ft.map(t=>std({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.1,color:c,roughness:.85}))),con=std({color:0x7c766c,roughness:1}),hole=std({color:0x0b0908,roughness:1}),rub=std({color:0x6e675c,roughness:1}),tags=sfTags(),gq=gfRng(3301);
     for(const t of ft)t.wrapS=THREE.RepeatWrapping;
     const slab=(sw,sh,sd,mm)=>{const o=new THREE.BoxGeometry(sw,sh,sd),uv=o.attributes.uv;for(let v=0;v<24;v++){const fc=v/4|0;if(fc===2||fc===3)uv.setXY(v,0,0);else uv.setXY(v,uv.getX(v)*(fc<2?sd:sw)/16,uv.getY(v)*Math.min(1,sh/56));}return new THREE.Mesh(o,mm);};   // the windows stay the same size on every building, low or tall
-    const tower=(i,side,w,d,h,set,fall,shop)=>{const g=new THREE.Group(),mm_=fm[(n*5)%16],step=h>24&&n%5<2,h0=step?h*(n%2?.62:.76):h,cw=step?w*.66:w,cd=step?d*.66:d,back=(d-cd)/2,b=slab(w,h0,d,mm_);n++;b.position.set(0,h0/2,-d/2);b.castShadow=true;g.add(b);const LG=[],ledge=(y)=>LG.push(new THREE.BoxGeometry(w+.6,.55,d+.6).translate(0,y,-d/2));
+    const tower=(i,side,w,d,h,set,fall,shop)=>{{const p_=off(i,side*set,0,new THREE.Vector3());if(nearHyde(p_.x,p_.z,260))h=Math.min(h,11+h%7);}const g=new THREE.Group(),mm_=fm[(n*5)%16],step=h>24&&n%5<2,h0=step?h*(n%2?.62:.76):h,cw=step?w*.66:w,cd=step?d*.66:d,back=(d-cd)/2,b=slab(w,h0,d,mm_);n++;b.position.set(0,h0/2,-d/2);b.castShadow=true;g.add(b);const LG=[],ledge=(y)=>LG.push(new THREE.BoxGeometry(w+.6,.55,d+.6).translate(0,y,-d/2));
       if(step){const u=slab(cw,h-h0,cd,mm_);b.geometry=mergeGeometries([b.geometry.translate(0,h0/2,-d/2),u.geometry.translate(0,(h0+h)/2,-d/2)]);b.position.set(0,0,0);ledge(h0+.2);}
       if(h<30)ledge(h-.2);
       if(shop)g.add(sfShopFront(w,h));const C=[],D=[],bx=(L,sx,sy,sz,x,y,z,rz=0)=>{const o=gfJag(new THREE.BoxGeometry(sx,sy,sz,3,2,2),sx<.2||sz<.2?.04:.2,q);o.rotateZ(rz);o.translate(x,y,z);L.push(o);};
@@ -10105,7 +10179,10 @@ function sfBldTick(rdt){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
       const lat=side*Math.max(XW[i]+set,wallAt[i]+3);off(i,lat,0,g.position);g.rotation.order='YXZ';g.rotation.y=Math.atan2(-side*Nn[i].x,-side*Nn[i].z);scene.add(g);   // local +z faces the street; it pivots on its front foot and falls backwards
       if(set<30){const L=[],J=[];for(let k=0;k<46;k++){const o=gfChunk(Q(.25,k<5?1.9:.85),q);o.scale(Q(.7,1.5),Q(.35,.9),Q(.7,1.4));o.rotateY(Q(0,6));o.rotateX(Q(-.5,.5));let x=Q(-w*.6,w*.6);if(shop)x=(x<0?-1:1)*(w*.46+Math.abs(x)*.3);o.translate(x,Q(0,.45)+(Math.abs(x)<w*.25&&k%3===0?.7:0),Q(-.4,1.4));L.push(o);}for(let k=0;k<4;k++){const o=gfJag(new THREE.BoxGeometry(Q(2,4),.22,Q(1.4,2.6),4,1,3),.07,q);o.rotateZ(Q(-.7,.7));o.rotateY(Q(0,6));o.translate(shop?(k%2?1:-1)*w*.56:Q(-w*.45,w*.45),Q(.4,1.2),Q(0,1));L.push(o.index?o.toNonIndexed():o);}for(let k=0;k<6;k++){const o=gfBeam(Q(2,5.5));o.rotateZ(Q(-1,1));o.rotateY(Q(0,6));o.translate(shop?(k%2?1:-1)*w*Q(.55,.66):Q(-w*.5,w*.5),Q(.5,1.6),Q(-.2,1.2));J.push(o);}
         const o=new THREE.Group(),a=new THREE.Mesh(mergeGeometries(L.map(x=>x.index?x.toNonIndexed():x),false),rub),b=new THREE.Mesh(mergeGeometries(J,false),gfRust());a.castShadow=b.castShadow=true;o.add(a,b);o.position.copy(g.position);o.rotation.y=g.rotation.y;scene.add(o);SFB.r.push({o,i});}   // rubble already lying at its foot
-      SFB.l.push({g,i,h,d,side,fire,smk,st:0,t:0,dl:0,y0:g.position.y,ta:side<0?R(.6,1.05):R(.35,.75),sk:side<0?R(.55,.78):R(.35,.6),rz:side<0?R(-.26,.26):R(-.12,.12),fall});};
+      const crum=set<30&&n%3===1,rats=set<30&&n%4===2;let mound=null;
+      if(crum){const L=[];for(let k=0;k<70;k++){const o=gfChunk(Q(.45,k<9?2.3:1.2),q);o.scale(Q(.7,1.5),Q(.4,1),Q(.6,1.1));o.rotateY(Q(0,6));o.rotateX(Q(-.6,.6));const x=Q(-w*.55,w*.55),z=Q(-4,1);o.translate(x,Math.max(.2,(1-Math.abs(x)/(w*.62))*Q(0,4.2)*(1-z/6)),z);L.push(o.index?o.toNonIndexed():o);}
+        const me=new THREE.Mesh(mergeGeometries(L,false),rub);me.castShadow=true;mound=new THREE.Group();mound.add(me);mound.position.copy(g.position);mound.rotation.y=g.rotation.y;mound.visible=false;scene.add(mound);}
+      SFB.l.push({crum,rats,mound,lat,w,ran:0,ck:R(.72,.84),g,i,h,d,side,fire,smk,st:0,t:0,dl:0,y0:g.position.y,ta:side<0?R(.6,1.05):R(.35,.75),sk:side<0?R(.55,.78):R(.35,.6),rz:side<0?R(-.26,.26):R(-.12,.12),fall});};
     SFB.r=[];
     const size=k=>k===0?[Q(9,16),Q(9,13),Q(8,14)]:k===1?[Q(11,20),Q(11,16),Q(19,34)]:[Q(13,22),Q(13,19),Q(46,74)];   // low, middle, tall: never two alike next to each other
     for(const side of[1,-1]){let k=1,pw=0,s=Z.b1+m_(70),nb=0;const sky=(side>0?[400,470]:[340,560,590,620,731]);
@@ -10115,15 +10192,23 @@ function sfBldTick(rdt){if(!DRIVE)return;const m_=x=>Math.round(x/SEG);
     for(let i=Z.b1+m_(90);i<Z.downtown-m_(20);i+=m_(Q(26,36))){if([400,470].some(a=>Math.abs(i-Z.b1-m_(a))<m_(22)))continue;tower(i,1,Q(11,25),Q(10,18),Q(14,70),Q(36,52),1);}}   // a second row behind on the left, so there is no empty ground
   sfDustTick(rdt);marinRayTick(rdt);eyeShyTick(rdt);hydeQuakeTick(rdt);sfCoonTick(rdt);
   const pe=ents.find(e=>e.player);if(!pe)return;
-  if(CQ.st===0){for(const o of SFB.l)if(o.st){o.st=0;o.g.rotation.x=o.g.rotation.z=0;o.g.scale.y=1;o.g.position.y=o.y0;}return;}   // put back up for the next pass
+  for(const o of SFB.l){if(!o.rats)continue;const ds=o.i*SEG-pe.s;if(!o.ran&&ds<150&&ds>30&&G.state==='race'){o.ran=1;sfRatsOut(o);}else if(o.ran&&(ds>500||ds<-250))o.ran=0;}
+  sfRatTick(rdt,pe);sfFallTick(Math.min(rdt,.05));
+  if(CQ.st===0){for(const o of SFB.l)if(o.st){o.st=0;o.g.rotation.x=o.g.rotation.z=0;o.g.scale.y=1;o.g.position.y=o.y0;if(o.mound)o.mound.visible=false;sfFallReset();}return;}   // put back up for the next pass
   for(const o of SFB.r)o.o.visible=Math.abs(o.i*SEG-pe.s)<700;
   for(const o of SFB.l){const ds=o.i*SEG-pe.s;o.g.visible=ds>-500&&ds<1100;
     if(o.g.visible&&o.fire)gfFlick(o.fire,tmNow()+o.i);
+    if(o.mound)o.mound.visible=o.g.visible&&o.st>0&&o.t>o.dl;
+    if(o.crum&&o.st===2&&o.g.visible){o.t+=rdt;if(o.t<22&&Math.abs(ds)<420&&Math.random()<rdt*7){NOGY=1;puff(V.set(o.g.position.x+R(-6,6),o.y0+R(1,5),o.g.position.z+R(-6,6)),R(-1.5,1.5),R(1,3),R(-1.5,1.5),R(4,7),R(14,24),R(3,6),.5,Math.random()<.5?0x9a9284:0xb4a892);NOGY=0;}}   // the dust hangs over the heap for a while
     if(o.smk&&ds>-40&&ds<420&&Math.random()<rdt*3){o.g.updateMatrixWorld();NOGY=1;const p=o.g.localToWorld(V.set(o.smk[0]+R(-1,1),o.smk[1]*o.g.scale.y,.8));puff(p,R(-.6,1.2),R(2,4.5),R(-.8,.8),R(1.8,3.2),R(9,16),R(3,5),.55,Math.random()<.6?0x2c2825:0x55504a);if(Math.random()<.3)puff(p,R(-1,1),R(-3,-1),R(-1,1),R(.8,1.6),R(3,6),R(1.2,2),.5,0xb4a892);NOGY=0;}
     if(!o.st){if(ds<320&&ds>-200){o.st=1;o.t=0;o.dl=R(0,2.5);}continue;}
-    if(o.st===2)continue;o.t+=rdt;const t=o.t-o.dl;if(t<0)continue;const k=sst(t,0,4.5);
-    o.g.rotation.x=-o.ta*k*k;o.g.rotation.z=o.rz*k;o.g.scale.y=1-o.sk*k;o.g.position.y=o.y0-o.h*.12*k;   // tilts back, sags and sinks into its own rubble
-    if(t<4.5){if(Math.abs(ds)<260&&Math.random()<rdt*(o.side<0?5:2.5)){const j=wrapI(o.i),w=RW+XW[j],s=o.i*SEG+R(-9,9),from=o.side*(w+R(6,11)),h=R(8,o.h*.8),tF=Math.sqrt(2*h/18),to=o.side*R(w*.6,w+4),kd=Math.random()<.3?'chunk':Math.random()<.7?'brick':'glass';spawnDeb(s,from,h,kd,0,false,(from-to)/tF,kd==='chunk'?R(.35,.65):1);}   // lumps, bricks and glass break off as it goes
+    if(o.st===2)continue;o.t+=rdt;const t=o.t-o.dl;if(t<0)continue;const TT=o.crum?6.5:4.5,k=sst(t,0,TT),cr=o.crum?1:0;
+    o.g.rotation.x=-o.ta*k*k*(cr?.3:1);o.g.rotation.z=o.rz*k*(cr?.4:1);o.g.scale.y=1-(cr?o.ck:o.sk)*k;o.g.position.y=o.y0-o.h*(cr?.05:.12)*k;   // tilts back, sags and sinks into its own rubble; a crumbler comes almost right down
+    if(cr&&t<TT){o.mound.scale.y=.05+.95*k;o.mound.visible=true;
+      if(Math.abs(ds)<360){for(let q=rdt*55+Math.random()|0;q>0;q--)sfFallChunk(o);
+        if(Math.random()<rdt*26){const ry=o.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),x=R(-.5,.5)*o.w;NOGY=1;puff(V.set(o.g.position.x+fz*x,o.y0+R(.5,3),o.g.position.z-fx*x),fx*R(2,6)+R(-3,3),R(1,4),fz*R(2,6)+R(-3,3),R(5,9),R(20,34),R(3.5,6),.7,Math.random()<.5?0xa8a094:0x8f877a);
+          puff(V.set(o.g.position.x+fz*x-fx*R(1,8),o.y0+o.h*o.g.scale.y*R(.5,1),o.g.position.z-fx*x-fz*R(1,8)),R(-2,2),R(-3,2),R(-2,2),R(4,7),R(12,22),R(2.5,4.5),.65,0x9a948a);NOGY=0;}}}
+    if(t<TT){if(Math.abs(ds)<260&&Math.random()<rdt*(o.side<0?5:2.5)*(cr?1.6:1)){const j=wrapI(o.i),w=RW+XW[j],s=o.i*SEG+R(-9,9),from=o.side*(w+R(6,11)),h=R(8,o.h*.8),tF=Math.sqrt(2*h/18),to=o.side*R(w*.6,w+4),kd=Math.random()<.3?'chunk':Math.random()<.7?'brick':'glass';spawnDeb(s,from,h,kd,0,false,(from-to)/tF,kd==='chunk'?R(.35,.65):1);}   // lumps, bricks and glass break off as it goes
       if(!o.snd&&Math.abs(ds)<400){o.snd=1;sfxCrunch(.9);setTimeout(()=>sfxCrunch(.6),350);G.shake=Math.max(G.shake,.3);}
       if(Math.random()<rdt*42){NOGY=1;const p=o.g.localToWorld(V.set(R(-8,8),R(0,o.h*(1-o.sk*k)),-o.d*R(.2,.8)));puff(p,R(-3,3),R(-2,2),R(-3,3),R(3,6),R(10,18),R(2,3.5),.6,0x9a948a);
         puff(o.g.localToWorld(V.set(R(-10,10),1,-o.d*R(0,1.2))),R(-6,6),R(2,6),R(-6,0),R(6,10),R(16,26),R(2.5,4),.65,0xa8a094);NOGY=0;}}   // dust pouring off it and rolling out at the base
