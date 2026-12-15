@@ -1,0 +1,73 @@
+// Dylan's Off Road Track: the ground. A kidney-shaped dirt loop after the owner's storyboard, with deep dips, crests to
+// jump, whoops and banked turns. The whole ground is one height grid, used both for the mesh and for the wheels.
+import * as THREE from 'three';
+
+export const HALF = 9;                       // half the width of the dirt
+export const MOUND = {x: 14, z: 6};          // the rock mound in the middle (the scorpion goes on it later)
+const X0 = -240, Z0 = -190, CELL = 1.25, NX = 385, NZ = 305;
+
+// [x, z, height]: once round, starting on the straight and heading +x
+const CTRL = [[0, 112, 0], [70, 114, 0], [134, 92, 1], [168, 40, -5], [146, -14, 3], [158, -76, 6], [112, -118, 0],
+  [58, -92, -6.5], [12, -50, -2.5], [-40, -80, 1], [-88, -124, 7.5], [-142, -102, -3.5], [-170, -40, 0], [-128, 6, 4],
+  [-166, 58, 1], [-132, 106, -1.5], [-68, 116, 0]];
+
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hash = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
+export function noise(x, z) {
+  const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  return (hash(i, j) * (1 - u) + hash(i + 1, j) * u) * (1 - v) + (hash(i, j + 1) * (1 - u) + hash(i + 1, j + 1) * u) * v;
+}
+
+export function makeTrack() {
+  const flat = new THREE.CatmullRomCurve3(CTRL.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+  const high = new THREE.CatmullRomCurve3(CTRL.map(([x, z, h]) => new THREE.Vector3(x, h * 1.4, z)), true, 'centripetal');
+  const N = 900, S = [];
+  for (let i = 0; i < N; i++) { const u = i / N, t = flat.getUtoTmapping(u), p = flat.getPoint(t); S.push({x: p.x, z: p.z, y: high.getPoint(t).y}); }
+  const length = flat.getLength(), ds = length / N, at = i => S[(i + N) % N];
+  for (let i = 0; i < N; i++) { const a = at(i - 1), b = at(i + 1), dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); S[i].tx = dx / l; S[i].tz = dz / l; }
+  // curvature (positive = turning left), eased along the track, gives the banking and the berms
+  const raw = S.map((s, i) => { const a = at(i - 4), b = at(i + 4), d = Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz); return Math.atan2(Math.sin(d), Math.cos(d)) / (8 * ds); });
+  S.forEach((s, i) => { let c = 0; for (let k = -10; k <= 10; k++) c += raw[(i + k + N) % N]; s.k = c / 21; });
+  // jumps: a ramp that ends sharply; whoops: a run of humps
+  const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
+  S.forEach((s, i) => {
+    for (const [f, h] of [[.075, 1.7], [.515, 1.3], [.93, 1.5]]) { const d = along(i, f); if (d > -16 && d <= 0) s.y += h * Math.pow(1 + d / 16, 1.6); else if (d > 0 && d < 5) s.y += h * (1 - smooth(0, 5, d)); }
+    const w = along(i, .8); if (w > -28 && w < 28) s.y += .55 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
+  });
+
+  const H = new Float32Array(NX * NZ), D = new Float32Array(NX * NZ), I = new Int16Array(NX * NZ);
+  const best = new Float32Array(NX * NZ).fill(1e9);
+  const REACH = 40, R = Math.ceil(REACH / CELL);
+  for (let k = 0; k < N; k++) {
+    const s = S[k], ci = Math.round((s.x - X0) / CELL), cj = Math.round((s.z - Z0) / CELL);
+    for (let j = Math.max(0, cj - R); j <= Math.min(NZ - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(NX - 1, ci + R); i++) {
+      const x = X0 + i * CELL - s.x, z = Z0 + j * CELL - s.z, q = x * x + z * z, n = j * NX + i;
+      if (q < best[n]) { best[n] = q; I[n] = k; }
+    }
+  }
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL;
+    let h = noise(x / 34, z / 34) * 3.2 + noise(x / 11, z / 11) * .8 - 1.6;                                     // the open desert
+    h += 9 * Math.exp(-(((x - MOUND.x) / 17) ** 2 + ((z - MOUND.z) / 14) ** 2)) * (.75 + noise(x / 5, z / 5) * .5);
+    h += smooth(.82, 1.05, Math.hypot(x / 232, z / 182)) * 14;                                                  // the rim of the basin holds you in
+    let d = 99;
+    if (best[n] < 1e9) {
+      const s = S[I[n]], rx = x - s.x, rz = z - s.z, lat = rx * s.tz - rz * s.tx;                                // + = left of travel
+      d = Math.sqrt(best[n]);
+      const lc = Math.max(-HALF, Math.min(HALF, lat)), tilt = Math.max(-.2, Math.min(.2, s.k * 7));
+      const road = s.y - lc * tilt + (noise(x / 2.6, z / 2.6) - .5) * .16;
+      h = road + (h - road) * smooth(HALF, HALF + 17, d);
+      const outside = lat * s.k < 0 ? smooth(.008, .025, Math.abs(s.k)) : 0;                                     // a berm round the outside of the turns
+      h += outside * 1.7 * Math.exp(-(((d - HALF - 1.6) / 1.7) ** 2));
+    }
+    H[n] = h; D[n] = d;
+  }
+
+  const bil = (A, x, z) => {
+    const fx = Math.min(NX - 1.001, Math.max(0, (x - X0) / CELL)), fz = Math.min(NZ - 1.001, Math.max(0, (z - Z0) / CELL));
+    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, n = j * NX + i;
+    return (A[n] * (1 - u) + A[n + 1] * u) * (1 - v) + (A[n + NX] * (1 - u) + A[n + NX + 1] * u) * v;
+  };
+  const nearest = (x, z) => { let k = 0, q = 1e12; for (let i = 0; i < N; i++) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < q) { q = d; k = i; } } return k; };
+  return {S, N, length, ds, ground: (x, z) => bil(H, x, z), dist: (x, z) => bil(D, x, z), nearest, grid: {H, D, X0, Z0, CELL, NX, NZ}};
+}

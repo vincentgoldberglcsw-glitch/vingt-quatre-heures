@@ -44,5 +44,8 @@ function draw(ms){if(!alive)return;const t=ms/1000,d=Math.min(1.5,devicePixelRat
 const at=e=>tall?(e.clientY>innerHeight*(.4+.2*ease[0])?1:0):(e.clientX>innerWidth*(.4+.2*ease[0])?1:0);
 const go=i=>{alive=0;VL.pause();VA.pause();removeEventListener('keydown',key,true);box.remove();const s=document.getElementById('show');if(s)s.click();setTimeout(()=>{const b=document.getElementById(P[i].id);if(b){b.click();}},60);};
 const key=e=>{if(e.code==='ArrowLeft'||e.code==='ArrowUp'||e.code==='Digit1')sel=0;else if(e.code==='ArrowRight'||e.code==='ArrowDown'||e.code==='Digit2')sel=1;else if(e.code==='Enter'||e.code==='Space'){go(sel);}e.preventDefault();e.stopImmediatePropagation();};
+/* owner 2026-12-14: Dylan's Off Road Track, a separate page (offroad.html): the button at the top right, or key 3 */
+const dirt=document.createElement('a');dirt.href='offroad.html';dirt.innerHTML='<b>3</b> · DYLAN’S OFF ROAD TRACK';dirt.style.cssText='position:absolute;right:12px;top:calc(max(34px,6.5vh) + 16px);padding:9px 14px;border:2px solid #e9d6a8;border-radius:4px;background:rgba(122,58,24,.88);color:#f6efdc;font:700 13px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;letter-spacing:.1em;text-decoration:none';dirt.addEventListener('click',e=>e.stopPropagation());box.appendChild(dirt);
+const dirtKey=e=>{if(alive&&(e.code==='Digit3'||e.code==='Numpad3')){e.stopImmediatePropagation();location.href=dirt.href;}};addEventListener('keydown',dirtKey,true);
 box.addEventListener('mousemove',e=>sel=at(e));box.addEventListener('click',e=>{e.stopPropagation();go(at(e));});addEventListener('keydown',key,true);window.__menu={go,draw,set sel(v){sel=v;}};requestAnimationFrame(draw);};
 const wait=()=>{if(window.__test)start();else setTimeout(wait,300);};wait();})();

@@ -1,0 +1,267 @@
+// Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {dressOffroad} from '../offroad/dress.js';
+import {makeTrack, noise, HALF, MOUND} from './track.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a);
+const T = makeTrack(), ground = T.ground;
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 3000);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .45;
+const HAZE = 0xe6d3b3; scene.fog = new THREE.Fog(HAZE, 180, 900);
+// a hot white-blue sky with a low bright sun
+const SUNDIR = new THREE.Vector3(.45, .62, -.4).normalize();
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: {sun: {value: SUNDIR}},
+  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform vec3 sun;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.82,.70,.50),vec3(.22,.42,.68),smoothstep(0.,.45,n.y));float s=max(dot(n,sun),0.);c+=vec3(1.,.93,.75)*(pow(s,900.)*4.+pow(s,30.)*.35);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'})));
+scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x9a6a40, .9));
+const sun = new THREE.DirectionalLight(0xfff0d4, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
+Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 300}); scene.add(sun, sun.target);
+
+// ---------- the ground ----------
+{
+  const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), idx = [];
+  const sand = new THREE.Color(0xc89c6a), pale = new THREE.Color(0xd9b483), dirt = new THREE.Color(0xae7f54), rut = new THREE.Color(0x85603f), rock = new THREE.Color(0x8d654a), c = new THREE.Color();
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
+    P.set([x, H[n], z], n * 3); U.set([x / 6, z / 6], n * 2);
+    c.copy(sand).lerp(pale, noise(x / 23, z / 23));
+    const slope = i && j && i < NX - 1 && j < NZ - 1 ? Math.hypot(H[n + 1] - H[n - 1], H[n + NX] - H[n - NX]) / (2 * CELL) : 0;
+    c.lerp(rock, clamp((slope - .45) * 1.6, 0, 1));
+    if (d < HALF + 2) { const t = clamp((HALF + 2 - d) / 2.5, 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
+    C.set([c.r, c.g, c.b], n * 3);
+    if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { const v = Math.random(); x.fillStyle = v < .5 ? 'rgba(90,70,50,' + R(.1, .45) + ')' : 'rgba(255,255,255,' + R(.2, .7) + ')'; const r = Math.random() < .02 ? R(1.5, 3) : R(.5, 1.4); x.fillRect(R(0, 256), R(0, 256), r, r); }
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
+}
+// marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
+{
+  const dummy = new THREE.Object3D(), put = (mesh, k, x, y, z, ry = 0, s = 1) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); mesh.setMatrixAt(k, dummy.matrix); };
+  const n = Math.floor(T.N / 9), stakes = [0xb5271c, 0xf0ead8].map(col => new THREE.InstancedMesh(new THREE.BoxGeometry(.14, 1, .14), new THREE.MeshStandardMaterial({color: col, roughness: .8}), n));
+  for (let k = 0; k < n; k++) { const s = T.S[k * 9]; stakes.forEach((m, side) => { const o = (side ? -1 : 1) * (HALF + .6), x = s.x + s.tz * o, z = s.z - s.tx * o; put(m, k, x, ground(x, z) + .5, z, Math.atan2(s.tx, s.tz)); }); }
+  stakes.forEach(m => { m.castShadow = true; scene.add(m); });
+  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.45, 0), new THREE.MeshStandardMaterial({color: 0x9a7050, roughness: 1, flatShading: true}), 1400);
+  for (let k = 0; k < 1400;) { const x = R(-215, 215), z = R(-165, 165); if (T.dist(x, z) < HALF + 3) continue; put(stones, k++, x, ground(x, z) + .08, z, R(0, 6), Math.random() < .04 ? R(2, 4.5) : R(.25, 1.1)); }
+  stones.castShadow = stones.receiveShadow = true; scene.add(stones);
+  const s = T.S[0], sq = 1.5, a = new THREE.InstancedMesh(new THREE.PlaneGeometry(sq, sq).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0xf2eee0, polygonOffset: true, polygonOffsetFactor: -4}), 24), b = a.clone(); b.material = new THREE.MeshStandardMaterial({color: 0x1b1714, polygonOffset: true, polygonOffsetFactor: -4}); b.instanceMatrix = a.instanceMatrix.clone();
+  let na = 0, nb = 0;
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) { const o = -HALF + sq / 2 + i * sq, f = (j - .5) * sq, x = s.x + s.tz * o + s.tx * f, z = s.z - s.tx * o + s.tz * f, m = (i + j) % 2 ? a : b; put(m, m === a ? na++ : nb++, x, ground(x, z) + .09, z, Math.atan2(s.tx, s.tz)); }
+  a.count = na; b.count = nb; scene.add(a, b);
+}
+
+// ---------- dust ----------
+const PUFFS = [];
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+  g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv);
+  for (let i = 0; i < 140; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
+}
+let puffAt = 0;
+function puff(x, y, z, vx, vz, size, life, o) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
+function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
+
+// ---------- vehicles ----------
+// top in m/s (the owner's figures: Sherp 120 mph, Defender 150 mph); acc and grip in m/s2; lift lets the body ride over its wheels
+const VEHICLES = [
+  {key: 'sherp', name: 'SHERP N 1200', top: 53.65, acc: 9, grip: 13, turn: 1.9, skid: true, spring: 75, damp: 6.5, pitch: 1.5,
+    paints: [['MATTE BLACK', {base: '#34363a'}], ['YELLOW', {base: '#e8b52a'}], ['OLIVE', {base: '#5e6438'}], ['ORANGE', {base: '#e0602a'}]]},
+  {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 8, grip: 11, turn: 1.5, skid: false, spring: 95, damp: 11, pitch: 1,
+    paints: [['CONISTON GREEN', {mp: 'green'}], ['ARIZONA SAND', {mp: 'sand'}], ['ALPINE WHITE', {mp: 'white'}]]}];
+let vi = 0, pi = [1, 0], car = null;
+function buildCar() {
+  const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
+  if (car) scene.remove(car.root);
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
+  const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.copy(w.at); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at: w.at, front: w.front, r: w.r}; });
+  root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  D.seat(true); scene.add(root);
+  car = {V, D, root, body, wheels, inside: false};
+  $('veh').textContent = V.name + ' · ' + pname;
+}
+
+// ---------- driving ----------
+const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
+let first = true;
+function place(k) { const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
+const keys = {};
+const auto = {on: false};   // drives itself round, for testing: window.__dirt.auto.on=true
+function input() {
+  if (auto.on) {
+    const k = T.nearest(P.x, P.z), s = T.S[(k + 14) % T.N], want = Math.atan2(s.x - P.x, s.z - P.z), e = Math.atan2(Math.sin(want - P.h), Math.cos(want - P.h));
+    return {st: clamp(e * 2.4, -1, 1), gas: Math.hypot(P.vx, P.vz) < 22 ? 1 : 0, brk: 0, rev: 0};
+  }
+  const T_ = window.TOUCH;
+  return {st: T_ && T_.active ? T_.st : (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0),
+    gas: keys.ArrowUp || keys.KeyW ? 1 : 0, brk: keys.ArrowDown || keys.KeyS || keys.Space ? 1 : 0, rev: keys.KeyX ? 1 : 0};
+}
+const GRAV = 22;                              // heavier than life, so a jump is short and lands hard
+function step(dt) {
+  const V = car.V, I = input(), fx = Math.sin(P.h), fz = Math.cos(P.h);
+  let f = P.vx * fx + P.vz * fz, l = P.vx * fz - P.vz * fx;                     // forward and sideways (left) speed
+  P.steer += (I.st - P.steer) * Math.min(1, dt * 8);
+  const off = T.dist(P.x, P.z) > HALF + 1;
+  if (!P.air) {
+    const slope = (ground(P.x + fx * 1.5, P.z + fz * 1.5) - ground(P.x - fx * 1.5, P.z - fz * 1.5)) / 3;
+    let a = 0;
+    if (I.gas) a += V.acc * (1 - clamp(f / (V.top * (off ? .6 : 1)), 0, 1) ** 2);
+    if (I.brk) { if (f > .5) a -= 17; else a -= f > -9 ? V.acc * .6 : 0; }        // brake, then back up
+    if (I.rev && f > -9) a -= V.acc * .7;
+    a -= 14 * clamp(slope, -.7, .7) * .5;
+    f += a * dt;
+    f -= (.35 + f * f * .0009 + (off ? 1.4 : 0)) * Math.sign(f) * dt;
+    if (!I.gas && !I.brk && !I.rev && Math.abs(f) < .5 && Math.abs(slope) < .12) f = 0;
+    // the Sherp skid-steers, so it can turn on the spot; the Defender needs to be rolling
+    const roll = V.skid ? (f < -1 ? -1 : 1) : clamp(f / 7, -1, 1), want = P.steer * V.turn * roll / (1 + Math.abs(f) / (V.skid ? 34 : 30));
+    const hard = Math.min(1, V.grip / Math.max(1, Math.abs(want * f)));
+    P.h += want * (.45 + .55 * hard) * dt;
+    // the tyres take the sideways speed away, but only so fast: go in too hot and it slides
+    const slide = P.vx * Math.cos(P.h) - P.vz * Math.sin(P.h);
+    f = P.vx * Math.sin(P.h) + P.vz * Math.cos(P.h) + (f - (P.vx * fx + P.vz * fz));
+    l = Math.sign(slide) * Math.max(0, Math.abs(slide) - V.grip * (off ? .7 : 1) * dt) * Math.exp(-1.6 * dt);
+    const gx = Math.sin(P.h), gz = Math.cos(P.h); P.vx = gx * f + gz * l; P.vz = gz * f - gx * l;
+  }
+  P.x += P.vx * dt; P.z += P.vz * dt;
+  const e = Math.hypot(P.x / 228, P.z / 178);                                   // the far edge of the basin: it takes away only the speed that is carrying you out
+  if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (228 * 228), nz = P.z / (178 * 178); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.2; P.vz -= nz * out * 1.2; } }
+  // the rock mound is solid
+  const mx = P.x - MOUND.x, mz = P.z - MOUND.z, md = Math.hypot(mx, mz); if (md < 13) { P.x = MOUND.x + mx / md * 13; P.z = MOUND.z + mz / md * 13; const into = (P.vx * mx + P.vz * mz) / md; if (into < 0) { P.vx -= mx / md * into * 1.4; P.vz -= mz / md * into * 1.4; } }
+
+  // height: follow the ground, and fly off a crest when it drops away faster than the vehicle can fall
+  const gy = ground(P.x, P.z), speed = Math.hypot(P.vx, P.vz);
+  if (first) { P.y = gy; P.vy = 0; }
+  else if (P.air) {
+    P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22; thump(hit / 10); for (let i = 0; i < 14; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-4, 4), R(-4, 4), R(1.2, 2.4), R(.7, 1.3), .7); } P.air = 0; }
+  } else {
+    const vg = (gy - P.y) / dt;
+    const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
+    if (speed > 11 && ground(P.x + P.vx * soon, P.z + P.vz * soon) < P.y + P.vy * soon - GRAV * soon * soon / 2 - .22) { P.air = dt; P.vy -= GRAV * dt; P.y += P.vy * dt; } else { P.vy = clamp(vg, -25, 14); P.y = gy; }
+  }
+}
+
+function pose(dt, t) {
+  const V = car.V, fx = Math.sin(P.h), fz = Math.cos(P.h), speed = P.vx * fx + P.vz * fz;
+  // the ground under each wheel, in the vehicle's frame
+  const at = car.wheels.map(w => ground(P.x + fx * w.at.z + fz * w.at.x, P.z + fz * w.at.z - fx * w.at.x));
+  let zf = 0, zb = 0, f = 0, b = 0, lf = 0, rt = 0, zz = 0, xx = 0;
+  car.wheels.forEach((w, i) => { if (w.at.z > 0) { f += at[i]; zf += w.at.z; } else { b += at[i]; zb += w.at.z; } if (w.at.x > 0) lf += at[i]; else rt += at[i]; zz += Math.abs(w.at.z); xx += Math.abs(w.at.x); });
+  const n = car.wheels.length / 2, wb = (zf - zb) / n, tw = 2 * xx / car.wheels.length;
+  let tp = -Math.atan((f - b) / n / wb), tr = Math.atan((lf - rt) / n / tw);
+  if (P.air > .12) { tp = clamp(-Math.atan2(P.vy, Math.max(8, Math.abs(speed))) * .5, -.3, .3); tr = 0; }
+  if (first) { P.pitch = tp; P.roll = tr; }
+  const soft = P.air > .12 ? 3 : 14;
+  P.pitch += (tp - P.pitch) * Math.min(1, dt * soft); P.roll += (tr - P.roll) * Math.min(1, dt * soft);
+  // the body bobs, squats and leans on its springs over the wheels
+  P.vsq += (-P.sq * V.spring - P.vsq * V.damp + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .55 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -.22, .22);
+  car.root.position.set(P.x, P.y, P.z); car.root.rotation.set(P.pitch, P.h, P.roll, 'YXZ');
+  car.body.position.y = P.sq; car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch);
+  const c = Math.cos(P.pitch), mean = at.reduce((a, v) => a + v, 0) / at.length;
+  car.wheels.forEach((w, i) => {
+    // each wheel drops into holes and rides up over humps
+    const plane = mean - Math.sin(P.pitch) * w.at.z + Math.sin(P.roll) * w.at.x, travel = P.air > .12 ? -.16 : clamp((at[i] - plane) / c, -.25, .25);
+    w.pivot.position.y = w.at.y + travel;
+    w.pivot.rotation.y = !V.skid && w.front ? P.steer * .5 / (1 + Math.abs(speed) / 30) : 0;
+    w.spin.rotation.x += (speed + (V.skid ? -Math.sign(w.at.x) * P.steer * 4 : 0)) / w.r * dt;
+  });
+  car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
+  // dust off the back wheels
+  const s = Math.hypot(P.vx, P.vz);
+  if (!P.air && s > 4) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(40, s * 1.6)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .12 + R(-1, 1), P.vz * .12 + R(-1, 1), R(.8, 1.7), R(.8, 1.8), clamp(s / 45, .18, .55)); }
+}
+
+// ---------- camera ----------
+let cam = 0, camH = 0; const look = new THREE.Vector3(), tmp = new THREE.Vector3();
+function view(dt) {
+  const inside = cam === 2;
+  if (inside !== car.inside) { car.inside = inside; car.D.view(inside, 0); }
+  car.D.view(inside, P.steer * 1.5);
+  if (first) camH = P.h;
+  const s = Math.hypot(P.vx, P.vz), aim = s > 5 && P.vx * Math.sin(P.h) + P.vz * Math.cos(P.h) > 0 ? Math.atan2(P.vx, P.vz) * .35 : null;
+  const want = aim === null ? P.h : P.h + Math.atan2(Math.sin(Math.atan2(P.vx, P.vz) - P.h), Math.cos(Math.atan2(P.vx, P.vz) - P.h)) * .35;
+  camH += Math.atan2(Math.sin(want - camH), Math.cos(want - camH)) * Math.min(1, dt * 5);
+  if (inside) {
+    const eye = car.D.cockpit.eye; car.root.updateMatrixWorld(true);
+    camera.position.copy(car.body.localToWorld(tmp.set(eye[0], eye[1], eye[2])));
+    camera.fov = car.D.cockpit.fov; camera.up.set(0, 1, 0).applyQuaternion(car.root.quaternion);
+    car.body.localToWorld(look.set(eye[0] + P.steer * 3, eye[1] - 3.2, 30));
+  } else {
+    const back = cam ? 20 : 10.5, up = cam ? 10 : 4.4, x = P.x - Math.sin(camH) * back, z = P.z - Math.cos(camH) * back, y = Math.max(P.y + up, ground(x, z) + 2);
+    tmp.set(x, y, z); if (first) camera.position.copy(tmp); else camera.position.lerp(tmp, Math.min(1, dt * 9));
+    camera.fov = 62 + Math.min(10, s * .18); camera.up.set(0, 1, 0);
+    look.set(P.x + Math.sin(camH) * 5, P.y + 1.6, P.z + Math.cos(camH) * 5);
+  }
+  camera.lookAt(look); camera.updateProjectionMatrix();
+  sun.target.position.set(P.x, P.y, P.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120);
+}
+
+// ---------- sound ----------
+let AC = null, eng = null;
+function startSound() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    const g = AC.createGain(), lp = AC.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.connect(g); g.connect(AC.destination);
+    const o = ['sawtooth', 'square'].map((type, i) => { const q = AC.createOscillator(); q.type = type; q.frequency.value = 40; const a = AC.createGain(); a.gain.value = i ? .5 : 1; q.connect(a); a.connect(lp); q.start(); return q; });
+    eng = {g, lp, o};
+  } catch (e) { AC = null; }
+}
+function sound(gas) {
+  if (!eng) return;
+  const s = Math.hypot(P.vx, P.vz), low = car.V.skid ? .6 : .85, gear = Math.min(4, s / 14 | 0), rev = .25 + (s - gear * 14) / 14 * .75, f = (38 + rev * 62 + gear * 6) * low + (P.air && gas ? 40 : 0), t = AC.currentTime;
+  eng.o[0].frequency.setTargetAtTime(f, t, .08); eng.o[1].frequency.setTargetAtTime(f * .502, t, .08);
+  eng.lp.frequency.setTargetAtTime(220 + rev * 500 + gas * 350, t, .1); eng.g.gain.setTargetAtTime(.045 + gas * .035, t, .1);
+}
+function thump(v) {
+  if (!AC || v <= .05) return;
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + .25);
+  g.gain.setValueAtTime(Math.min(.5, v * .4), t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .32);
+}
+document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
+
+// ---------- keys and the loop ----------
+addEventListener('keydown', e => {
+  if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  startSound(); keys[e.code] = true; if (e.repeat) return;
+  if (e.code === 'KeyV') { vi = 1 - vi; buildCar(); }
+  else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
+  else if (e.code === 'KeyC') cam = (cam + 1) % 3;
+  else if (e.code === 'KeyR') place(T.nearest(P.x, P.z));
+  else if (e.code === 'Escape') location.href = './';
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('pointerdown', startSound);
+window.VQH = {state: 'race', home: false};   // so that js/touch.js shows the phone controls
+
+const q = new URLSearchParams(location.search);
+if (q.get('veh') === 'd130') vi = 1;
+buildCar(); place(T.N - 30);
+let last = performance.now(), acc = 0;
+const H = 1 / 120;
+function advance(dt, t) {
+  acc += dt; while (acc >= H) { step(H); acc -= H; }
+  pose(dt, t); dust(dt); view(dt); first = false;
+}
+function frame(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+  advance(dt, now / 1000); sound(input().gas);
+  $('speed').firstChild.textContent = Math.round(Math.hypot(P.vx, P.vz) * 2.237);
+  renderer.render(scene, camera); requestAnimationFrame(frame);
+}
+advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
+window.__dirt = {P, T, auto, place, camera, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+  run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); }};
