@@ -115,6 +115,8 @@ const auto = {on: false};   // drives itself round, for testing: window.__dirt.a
 function input() {
   if (auto.on) {
     const k = T.nearest(P.x, P.z), s = T.S[(k + 14) % T.N], want = Math.atan2(s.x - P.x, s.z - P.z), e = Math.atan2(Math.sin(want - P.h), Math.cos(want - P.h));
+    auto.t = Math.hypot(P.vx, P.vz) < 1.2 ? (auto.t || 0) + 1 / 120 : 0; auto.n = (auto.n || 0) + (auto.t > 1 && auto.t < 1.01 ? 1 : 0);   // stuck for a second: back away, wheel turned the other way
+    if (auto.t > 1 && auto.t < 3.4) return {st: -clamp(e * 2.4, -1, 1), gas: 0, brk: 1, rev: 0};
     return {st: clamp(e * 2.4, -1, 1), gas: Math.hypot(P.vx, P.vz) < (auto.v || 22) ? 1 : 0, brk: 0, rev: 0};
   }
   if (mode === 'desk' || sw) return {st: 0, gas: 0, brk: 0, rev: 0};
@@ -132,7 +134,7 @@ function swallowStep(dt) {
   P.y += (floor + .9 - Math.max(0, sw.t - .8) * 5 - P.y) * Math.min(1, dt * 5);
   if (sw.t < 2.2 && Math.random() < dt * 40) puff(P.x + R(-2, 2), P.y + .6, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1.5, 3), R(.9, 1.6), .45);
   if (sw.t > 1.9 && !sw.black) { sw.black = 1; fade.style.opacity = 1; }
-  if (sw.t > 2.9) { sw = null; place(lastK); fade.style.opacity = 0; }
+  if (sw.t > 2.9) { sw = null; place(lastK); const s = T.S[lastK]; P.vx = s.tx * 7; P.vz = s.tz * 7; fade.style.opacity = 0; }
 }
 function swallow() {
   if (sw) return; sw = {t: 0}; gulpSound(AC, thump);

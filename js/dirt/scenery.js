@@ -258,13 +258,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
     const SC = 1.45, spots = [];
     const sk = T.S.map(s => Math.abs(s.k)), signKs = [-96, -64, -30, 34, 66, TENT_K].map(k => (k + T.N) % T.N);
     const busy = k => signKs.some(b => { const d = Math.abs(k - b); return Math.min(d, T.N - d) < 14; }) || [.17, .3, .43, .57, .7, .84].some(f => Math.abs(k - Math.round(f * T.N)) < 12) || Math.min(k, T.N - k) < 36;
-    [.1, .2, .3, .385, .47, .56, .66, .76, .86, .95].forEach((f, n) => {
-      for (let d = 0; d < 130; d = d > 0 ? -d : -d + 5) {
-        const k = (Math.round(f * T.N) + d + T.N) % T.N; let ok = !busy(k); for (let j = -5; j <= 5 && ok; j++) ok = sk[(k + j + T.N) % T.N] < .011;
-        const o = (n % 2 ? -1 : 1) * (HALF + 8.2), q = side(k, o); if (!ok || T.dist(q.x, q.z) < HALF + 6.5 || Math.hypot(q.x - PIT.x, q.z - PIT.z) < PIT.R + 8 || crowdSpot(q.x, q.z)) continue;
-        spots.push({x: q.x, z: q.z, ry: q.ry + (n % 3 ? 0 : Math.PI) + R(-.12, .12)}); break;
-      }
-    });
+    // only where the dirt is straight for 30 m either side (so no overshoot or drift ends against one), and well clear of the ramp, the pit and the start
+    const cand = []; for (let k = 0; k < T.N; k++) { let ok = !busy(k) && k > 150 && Math.min(k, T.N - k) >= 36; for (let j = -18; j <= 18 && ok; j += 2) ok = sk[(k + j + T.N) % T.N] < .014; if (ok) cand.push(k); }
+    let nSide = 0; for (const k of cand) {
+      if (spots.some(p => { const d = Math.abs(p.k - k); return Math.min(d, T.N - d) < 75; })) continue;
+      const q = side(k, (nSide % 2 ? -1 : 1) * (HALF + 8.2)); if (T.dist(q.x, q.z) < HALF + 6.5 || Math.hypot(q.x - PIT.x, q.z - PIT.z) < PIT.R + 8 || crowdSpot(q.x, q.z)) continue;
+      spots.push({x: q.x, z: q.z, k, ry: q.ry + (nSide % 3 ? 0 : Math.PI) + R(-.12, .12)}); nSide++;
+    }
     const mats = forms.map(f => { const m = new THREE.InstancedMesh(f.geo, f.mat, spots.length); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
     spots.forEach((p, i) => {
       const y = ground(p.x, p.z); rocks[0].push({x: p.x, z: p.z, y: y + .2, ry: p.ry, s: 1, sx: 5.2, sy: 1.15, sz: 4.6});
