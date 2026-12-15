@@ -22,7 +22,7 @@ const R=[
 /*16 throat   */[[0,-10.9,3],[1.3,-10.8,3],[2.3,-10.6,2.6],[3.2,-10.3,2],[3.8,-9.9,1],[4.1,-9.6,0],[3.7,-9.2,-1.6],[2.9,-9,-3],[1.7,-8.9,-3.8],[0,-8.9,-4.1]]];
 const SKIN=0xc4906c,LIP=0xa5655a,GREY=0x8d8781,BROW=0x3a2a20,WHITE=0xd9d2c6,CLAY=0xe6e2da,TEETH=0xf2ecdc;
 const PEOPLE={
- driver:{label:'DRIVER',salt:[0x46403b,0x56514c,0x6d6863,0x8d8881],tall:.93,soft:.6,hair:0x33251c,shirt:0xf1ede2,jaw:1,width:1,nose:1,neck:1,glasses:'clear'},
+ driver:{label:'DRIVER',tall:.93,soft:1,locks:1,brow:0x7d6252,lip:0xb87a64,seam:0x94604c,hair:0x33251c,shirt:0xf1ede2,jaw:1,width:1,nose:1,neck:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
 let who='driver',P=PEOPLE.driver;
@@ -32,14 +32,15 @@ function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
   if(P.smile){if(i===11&&j===2){y+=.75;}if(i===11&&j===1)y+=.3;if(i===10&&j<=1)y+=.15;if(i===12&&j<=1){y-=.45;z-=.15;}if(i===9&&(j===3||j===2))z+=.35;}
   if(P.beard){if(i>=13&&j<=3){y-=(i>=14?.9:.35);z+=.55;}else if(i>=11&&j>=2&&j<=5){x*=1.04;z+=.2;}}
   if(who==='debbie'){if(i>=5&&i<=12)x*=1.12;else if(i>=13)x*=1.1;else if(i>=2)x*=1.04;if(i>=13)y+=.9;if(i>=14)z-=.3;if(i>=8&&i<=11&&(j===2||j===3))z+=.3;}
-  if(who==='driver'){y*=P.tall;x*=1.035;}
+  if(who==='driver'){if(i===11&&j===2)y+=.35;if(i===10&&j<=2)y-=.3;if(i===12&&j<=2)y+=.75;if(i===13&&j<=2)y+=.8;if(i===3&&j>0&&j<=2)y-=.3;if(i>=7&&i<=13&&j>=2&&j<=6){x*=1.05;}y*=P.tall;x*=1.07;}
   return[x,y,z];}
 function paint(i,j){
   const H=P.hair,skin=SKIN;
   if(P.smile&&i===11&&j<=1)return TEETH;
+  if(P.seam&&i===11&&j<=1)return P.seam;
   if((i===10&&j<=1)||(i===12&&j===0&&!P.beard)||(i===12&&j<=1))return P.lip||LIP;
   if(P.beard){if(i>=9&&i<=14&&j<=5&&!(i===9&&j>=2)){return(i>=12&&j<=2)?0xb9b4ac:(i>=13&&j<=4)?0x8a8079:0x4a3628;}if(i>=8&&i<=10&&j===5)return 0x4a3628;}
-  if(i===3&&j>0&&j<=2)return who==='debbie'?0x7a4a30:BROW;
+  if(i===3&&j>0&&j<=2)return who==='debbie'?0x7a4a30:P.brow||BROW;
   if(i===5&&(j===1||j===2)&&P.glasses!=='dark')return WHITE;
   if(who==='rafe'){if(i===0)return j<=1||j>=4?H:skin; if(i===1)return j>=4?H:skin; if((i>=2&&i<=4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}
   if(who==='debbie'){if(i===0)return H; if(i===1&&j>=2)return H; if(i>=2&&i<=4&&j>=5)return H; if(i>=5&&i<=10&&j>=7)return H; return skin;}
@@ -55,7 +56,7 @@ function build(id){who=id;P=PEOPLE[who];const painted=true,bare=true;
   const D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),quad=(a,b,c,d,h)=>{if(D(a,c)<D(b,d)){tri(a,d,c,h);tri(a,c,b,h);}else{tri(a,d,b,h);tri(b,d,c,h);}};   // a b along the upper row, d c below
   const m=p=>[-p[0],p[1],p[2]];
   const top=[0,11.8,-1.8],isHair=(i,j)=>i<0||(i<R.length-1&&j>=0&&j<9&&paint(i,j)===P.hair);
-  const V=R.map((row,i)=>row.map((p,j)=>{let q=shape(i,j,p);if(painted&&!P.long){const all=[[i-1,j-1],[i-1,j],[i,j-1],[i,j]].every(([a,b])=>a<0||b<0||b>8||isHair(a,b));if(all)q=[q[0]*1.06,q[1]+.4+Math.max(0,q[2])*.05,(q[2]+1.5)*1.05-1.5];}return q;}));
+  const V=R.map((row,i)=>row.map((p,j)=>{let q=shape(i,j,p);if(painted&&!P.long&&!P.locks){const all=[[i-1,j-1],[i-1,j],[i,j-1],[i,j]].every(([a,b])=>a<0||b<0||b>8||isHair(a,b));if(all)q=[q[0]*1.06,q[1]+.4+Math.max(0,q[2])*.05,(q[2]+1.5)*1.05-1.5];}return q;}));
   for(let j=0;j<9;j++){const a=V[0][j],b=V[0][j+1],h=who==='rafe'&&j>1&&j<4?SKIN:P.hair;tri(top,a,b,h);tri(top,m(b),m(a),h);}
   for(let i=0;i<R.length-1;i++)for(let j=0;j<9;j++){const h=paint(i,j),a=V[i][j],b=V[i][j+1],c=V[i+1][j+1],d=V[i+1][j];quad(a,b,c,d,h);quad(m(b),m(a),m(d),m(c),h);}
   // neck and shoulders, faceted
@@ -70,6 +71,7 @@ function build(id){who=id;P=PEOPLE[who];const painted=true,bare=true;
     for(let k=0;k<8;k++){const a=O[k],b=O[(k+1)%8];
       if(s>0){tri(I,a,b,SKIN);quad(a,B[k],B[(k+1)%8],b,SKIN);}else{tri(I,b,a,SKIN);quad(b,B[(k+1)%8],B[k],a,SKIN);}}
   }
+  if(P.locks){const o=groom(pos,col);pos.length=col.length=0;for(const v of o.pos)pos.push(v);for(const v of o.col)col.push(v);g.add(o.hair);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
   if(P.soft){const q=geo.attributes.position,nr=geo.attributes.normal,sum={},key=k=>q.getX(k).toFixed(2)+','+q.getY(k).toFixed(2)+','+q.getZ(k).toFixed(2);for(let k=0;k<q.count;k++){const a=sum[key(k)]||(sum[key(k)]=new THREE.Vector3());a.x+=nr.getX(k);a.y+=nr.getY(k);a.z+=nr.getZ(k);}
     const v=new THREE.Vector3(),w=new THREE.Vector3();for(let k=0;k<q.count;k++){v.set(nr.getX(k),nr.getY(k),nr.getZ(k));w.copy(sum[key(k)]).normalize();v.lerp(w,P.soft).normalize();nr.setXYZ(k,v.x,v.y,v.z);}}
@@ -87,17 +89,74 @@ function build(id){who=id;P=PEOPLE[who];const painted=true,bare=true;
     if(!bare)for(const[c,q]of[[0x1f9a5a,[[-7.5,-15.2],[-3.4,-14.6],[-2.4,-18],[-6.8,-19]]],[0x2a62c8,[[-6.6,-16],[-4.2,-15.4],[-3.8,-17.4],[-5.8,-18]]],[0xd23a2a,[[-5.9,-16.3],[-4.6,-16],[-4.9,-17.3]]],[0xe0b02c,[[2.4,-17.6],[7.8,-16.4],[8,-18.2],[3,-19.4]]]])poly(q.map(([x,y],n)=>[x,y,Z-Math.abs(x)*.12+(c===0x1f9a5a?0:c===0x2a62c8?.15:.3)]),c);
   }
   if(painted&&P.glasses){
-    for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.52,10),std(0x3b2618,.3));iris.position.set(s*3.15,0,8.72);iris.rotation.y=s*.12;if(P.glasses==='clear')g.add(iris);
+    for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.52,10),std(0x3b2618,.3));iris.position.set(s*3.15,0,P.locks?faceZ(pos,s*3.15,0)+.06:8.72);iris.rotation.y=s*.12;if(P.glasses==='clear')g.add(iris);
       const bar=(a,b,r,c)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),6),std(c,.35));o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(o);return o;};
       // tortoiseshell frames
       const F=[[1.1,.9],[2,1.45],[4.6,1.45],[5.5,.6],[5,-1.2],[3.4,-1.75],[1.7,-1.3]].map(([x,y])=>[s*x,y,11-Math.max(0,x-3.5)*.5]);
-      if(P.glasses==='dark')poly(F,0x0c0c0f,.12,.4);F.forEach((p,k)=>bar(p,F[(k+1)%F.length],.2,P.glasses==='dark'?0x14100e:0x3a2012));
+      if(P.glasses==='dark')poly(F,0x0c0c0f,.12,.4);F.forEach((p,k)=>bar(p,F[(k+1)%F.length],P.locks?.3:.2,P.glasses==='dark'?0x14100e:0x3a2012));
       bar(F[3],[s*7.9,.4,4],.16,0x3a2012);bar([s*7.9,.4,4],[s*8.5,.6,-1.4],.16,0x3a2012);
       if(s>0)bar([-1.1,.9,11],[1.1,.9,11],.17,0x3a2012);}
   }
   if(painted&&!P.glasses)for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.48,10),std(0x3b2618,.3));iris.position.set(s*3.3,0,8.75);iris.rotation.y=s*.12;g.add(iris);}
   return g;
 }
+
+// ---------------------------------------------------------------- owner 2026-12-14: softer features and a real head of hair on the driver (it read as a shaved head with stubble)
+// round a faceted mesh off: weld it, then split every triangle in four and ease the points towards their neighbours (Loop subdivision)
+function soften(faces,V){
+  const E=new Map(),key=(a,b)=>a<b?a+'_'+b:b+'_'+a,nb=V.map(()=>new Set()),edge=V.map(()=>[]);
+  for(const[a,b,c]of faces)for(const[p,q,o]of[[a,b,c],[b,c,a],[c,a,b]]){const k=key(p,q);let e=E.get(k);if(!e)E.set(k,e={p,q,o:[]});e.o.push(o);nb[p].add(q);nb[q].add(p);}
+  for(const e of E.values())if(e.o.length===1){edge[e.p].push(e.q);edge[e.q].push(e.p);}
+  const out=V.map((v,i)=>{if(edge[i].length===2){const[a,b]=edge[i];return v.clone().multiplyScalar(.75).addScaledVector(V[a],.125).addScaledVector(V[b],.125);}
+    const n=nb[i].size;if(edge[i].length||n<3)return v.clone();const beta=n===3?3/16:3/(8*n),r=v.clone().multiplyScalar(1-n*beta);for(const q of nb[i])r.addScaledVector(V[q],beta);return r;});
+  for(const e of E.values()){e.id=out.length;out.push(e.o.length===2?V[e.p].clone().add(V[e.q]).multiplyScalar(.375).addScaledVector(V[e.o[0]],.125).addScaledVector(V[e.o[1]],.125):V[e.p].clone().add(V[e.q]).multiplyScalar(.5));}
+  const F=[];for(const[a,b,c,h]of faces){const ab=E.get(key(a,b)).id,bc=E.get(key(b,c)).id,ca=E.get(key(c,a)).id;F.push([a,ab,ca,h],[ab,b,bc,h],[ca,bc,c,h],[ab,bc,ca,h]);}
+  return[F,out];}
+const CROWN=new THREE.Vector3(0,1.5,-1.8);
+// where the hair starts, by the angle round the head from the face (degrees) → height (cm)
+const LINE=[[0,7.5],[25,7.4],[40,6.9],[52,6.1],[60,3.8],[68,-1.2],[76,-1.5],[83,1.1],[96,1.3],[112,.4],[125,-2.4],[150,-4],[180,-4.4]];
+const around=p=>Math.atan2(Math.abs(p.x),p.z-CROWN.z)*180/Math.PI;
+function above(p){const a=around(p);let k=1;while(k<LINE.length-1&&LINE[k][0]<a)k++;const[a0,y0]=LINE[k-1],[a1,y1]=LINE[k];return p.y-(y0+(y1-y0)*Math.min(1,Math.max(0,(a-a0)/(a1-a0))));}
+const ease=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t);};
+const silver=p=>Math.max(1-ease(5,8,p.y),0)*ease(40,60,around(p));   // grey at the temples, sides and back; darker on top
+function groom(pos,col){
+  const ids=new Map();let V=[],F=[];const C=new THREE.Color();
+  const id=k=>{const n=pos[k].toFixed(3)+','+pos[k+1].toFixed(3)+','+pos[k+2].toFixed(3);let i=ids.get(n);if(i===undefined){ids.set(n,i=V.length);V.push(new THREE.Vector3(pos[k],pos[k+1],pos[k+2]));}return i;};
+  for(let k=0;k<pos.length;k+=9){const a=id(k),b=id(k+3),c=id(k+6);if(a!==b&&b!==c&&c!==a)F.push([a,b,c,C.setRGB(col[k],col[k+1],col[k+2]).getHex()]);}
+  [F,V]=soften(F,V);[F,V]=soften(F,V);
+  // the scalp: coloured along a smooth hairline and given some depth
+  const hairHex=PEOPLE.driver.hair,isEar=p=>Math.abs(p.x)>6.3&&p.y<1.1&&around(p)>78&&around(p)<120,mid=new THREE.Vector3(),base=new THREE.Color(0x3a3029),grey=new THREE.Color(0x6e6862);
+  for(const f of F){mid.copy(V[f[0]]).add(V[f[1]]).add(V[f[2]]).divideScalar(3);if(above(mid)>0&&!isEar(mid)&&mid.y>-6)f[3]=C.copy(base).lerp(grey,silver(mid)).getHex();else if(f[3]===hairHex||f[3]===GREY)f[3]=SKIN;}
+  const N=V.map(()=>new THREE.Vector3()),u=new THREE.Vector3(),v=new THREE.Vector3();
+  for(const[a,b,c]of F){u.subVectors(V[b],V[a]);v.subVectors(V[c],V[a]);u.cross(v);N[a].add(u);N[b].add(u);N[c].add(u);}
+  V.forEach((p,i)=>{const d=above(p);if(d<=0||isEar(p)||p.y<-6)return;N[i].normalize();if(N[i].dot(u.subVectors(p,CROWN))<0)N[i].negate();p.addScaledVector(N[i],ease(0,2.6,d)*(.25+.75*ease(4,10,p.y)+.45*ease(7,9,p.y)*(1-ease(20,60,around(p)))));});
+  const op=[],oc=[];for(const[a,b,c,h]of F){C.setHex(h);for(const i of[a,b,c]){op.push(V[i].x,V[i].y,V[i].z);oc.push(C.r,C.g,C.b);}}
+  // strands combed over it: how far the scalp is from the middle of the head, in every direction (binned from the points themselves, which is instant; casting rays at it took seconds)
+  const NA=48,NE=20,E0=-.7,dir=new THREE.Vector3(),dirAt=(az,el)=>dir.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
+  const rad=Array.from({length:NE+1},()=>new Array(NA).fill(0)),bin=(x,y,z)=>{dir.set(x,y,z).sub(CROWN);const r=dir.length(),el=Math.asin(dir.y/r),i=Math.round((el-E0)/(Math.PI/2-E0)*NE);if(i<0)return;const k=(Math.round(Math.atan2(dir.x,dir.z)/(Math.PI*2)*NA)+NA)%NA;rad[i][k]=Math.max(rad[i][k],r);};
+  for(let k=0;k<op.length;k+=9){bin(op[k],op[k+1],op[k+2]);bin(op[k+3],op[k+4],op[k+5]);bin(op[k+6],op[k+7],op[k+8]);bin((op[k]+op[k+3]+op[k+6])/3,(op[k+1]+op[k+4]+op[k+7])/3,(op[k+2]+op[k+5]+op[k+8])/3);}
+  for(const row of rad)for(let pass=0;pass<NA;pass++){let open=0;row.forEach((r,k)=>{if(!r){row[k]=Math.max(row[(k+1)%NA],row[(k+NA-1)%NA]);open++;}});if(!open)break;}
+  for(let i=NE-1;i>=0;i--)rad[i].forEach((r,k)=>{if(!r)rad[i][k]=rad[i+1][k];});rad[NE].fill(Math.max(...rad[NE])||9);
+  const onScalp=(p,lift)=>{dir.subVectors(p,CROWN).normalize();const az=(Math.atan2(dir.x,dir.z)/(Math.PI*2)+1)%1*NA,el=Math.min(NE-.001,Math.max(0,(Math.asin(dir.y)-E0)/(Math.PI/2-E0)*NE)),a=Math.floor(az),e=Math.floor(el),fa=az-a,fe=el-e,
+    r=(rad[e][a%NA]*(1-fa)+rad[e][(a+1)%NA]*fa)*(1-fe)+(rad[e+1][a%NA]*(1-fa)+rad[e+1][(a+1)%NA]*fa)*fe;return p.copy(CROWN).addScaledVector(dir,r+lift);};
+  let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const sp=[],sc=[],DARK=[0x3b2f26,0x4a3c30,0x2f261f,0x5a4d42,0x7a736c],LIGHT=[0x8d8781,0xa39d95,0x6d6863,0xb6b0a8,0x5c5650];
+  const flow=new THREE.Vector3(),n=new THREE.Vector3(),side=new THREE.Vector3(),tan=new THREE.Vector3();
+  for(let el=E0;el<1.55;el+=.115){const count=Math.max(1,Math.round(Math.cos(el)*48));for(let k=0;k<count;k++){
+    const p=onScalp(dirAt((k+rnd())/count*Math.PI*2,el+(rnd()-.5)*.09).clone().multiplyScalar(10).add(CROWN),.02);
+    if(above(p)<.05||isEar(p)||p.y<-5)continue;
+    const top=ease(4.5,7.5,p.y),tint=(rnd()<silver(p)*.9+.08?LIGHT:DARK)[Math.floor(rnd()*5)],pts=[p.clone()],STEPS=5,len=(.62+.5*top)*(.8+rnd()*.45),q=p.clone();
+    for(let s=1;s<=STEPS;s++){const back=ease(-4,-8,q.z);flow.set(.6*top+(rnd()-.5)*.22,(-.3*(1-top)-.9*back)+(rnd()-.5)*.16,-1+.8*back).normalize();
+      n.subVectors(q,CROWN).normalize();flow.addScaledVector(n,-flow.dot(n)).normalize();q.addScaledVector(flow,len);onScalp(q,.04+Math.sin(Math.PI*s/(STEPS+1))*(.18+.5*top));if(above(q)<-.5||isEar(q))break;pts.push(q.clone());}
+    if(pts.length<3)continue;
+    const w0=.3+rnd()*.16,rings=pts.map((c,s)=>{const t=s/(pts.length-1),w=w0*(1-.85*t*t)*(s?1:.55),h=w*.45;tan.subVectors(pts[Math.min(s+1,pts.length-1)],pts[Math.max(s-1,0)]).normalize();n.subVectors(c,CROWN).normalize();side.crossVectors(tan,n).normalize();
+      return[c.clone().addScaledVector(side,w),c.clone().addScaledVector(n,h),c.clone().addScaledVector(side,-w),c.clone().addScaledVector(n,-h*.4)];});
+    C.setHex(tint);for(let s=0;s<rings.length-1;s++)for(let j=0;j<4;j++){const a=rings[s][j],b=rings[s][(j+1)%4],c=rings[s+1][(j+1)%4],d=rings[s+1][j];for(const t of[a,b,c,a,c,d]){sp.push(t.x,t.y,t.z);sc.push(C.r,C.g,C.b);}}}}
+  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));hg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));hg.computeVertexNormals();
+  const hair=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide}));hair.castShadow=true;
+  return{pos:op,col:oc,hair};}
+// how far forward the face is at a point, for seating the eyes on it
+function faceZ(pos,x,y){const m=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3)),new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),h=new THREE.Raycaster(new THREE.Vector3(x,y,40),new THREE.Vector3(0,0,-1)).intersectObject(m)[0];m.geometry.dispose();return h?40-h.distance:8.7;}
 
 // a head in metres that drops onto the game's figures: its middle where the old round heads had theirs
 const HEADS={};

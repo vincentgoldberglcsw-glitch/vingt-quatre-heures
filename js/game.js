@@ -4226,7 +4226,7 @@ let flagman=null;
 if(!DRIVE){flagman=new THREE.Group();makeMan(flagman,{flag:1});const arm=flagman.arm;
   const pole=new THREE.Mesh(cyl(.013,.013,1.5,6),std({color:0x5a4a3a}));pole.position.y=1.25;arm.add(pole);
   const fg=new THREE.PlaneGeometry(1.35,1,8,6),fl=new THREE.Mesh(fg,std({side:THREE.DoubleSide,roughness:.9,map:canvas(128,96,(g)=>{for(let x=0;x<8;x++)for(let y=0;y<6;y++){g.fillStyle=(x+y)%2?'#f2efe6':'#141414';g.fillRect(x*16,y*16,16,16);}})}));fl.position.set(.69,1.5,0);fl.castShadow=true;arm.add(fl);
-  flagman.scale.setScalar(1.07);const cig=litCig();cig.scale.setScalar(.45);cig.position.set(.022,1.516,.128);cig.rotation.set(Math.PI/2+.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),0,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
+  flagman.scale.setScalar(1.07);const cig=litCig();cig.scale.setScalar(.45);cig.position.set(.022,1.516,.128);cig.rotation.set(Math.PI/2+.2,0,-.3);flagman.add(cig);flagman.cig=cig;flagman.arm=arm;flagman.flag=fl;at(S0+1.5,-(RW-.7),.06,flagman.position);flagman.rotation.y=yaw(START_I)+Math.PI;scene.add(flagman);}
 /* owner 2026-12-04, Le Mans: a bell each lap; the starter can be bumped; and once a race a Landes shepherd on stilts lets a flock of white sheep wander on to the track. Drive straight on (owner 2026-12-12: they never slow the car):
    the first one you run into goes flying, the rest hop out of the way, and the shepherd shouts after you */
 // owner 2026-12-05: the grandstand's roar as you complete a lap: a cheer that swells in half a second and fades away over about two and a half, mixed under the engine (the noise is made once, ahead of time)
@@ -4362,6 +4362,14 @@ const FOLK=[];if(!DRIVE){const capG=new THREE.CapsuleGeometry(1,1,3,8),sph=new T
   for(let k=0;k<9;k++){const i=88+k*7+rnd()*5,sd=k%3===2?1:-1;FOLK.push({g:person(std({color:coats[rnd()*coats.length|0],roughness:.9}),std({color:trou[rnd()*trou.length|0],roughness:.9}),'snap'),snap:1,s0:i*SEG,s:i*SEG,sd,lat:0,walk:1,dir:rnd()<.5?1:-1,st:0,t:rnd()*3,rng:6+rnd()*6,ft:0});}}
 const between=(m,a,b)=>{m.position.copy(a).add(b).multiplyScalar(.5);V.copy(b).sub(a);const L=V.length();m.scale.set(1,L,1);m.quaternion.setFromUnitVectors(YAX,V.divideScalar(L));};
 const mSh=new THREE.Vector3(...SHOULDER),mH=new THREE.Vector3(),mE=new THREE.Vector3(),mPole=new THREE.Vector3(-.7,-.6,-.35),mF=new THREE.Vector3(),mB=new THREE.Vector3();
+/* owner 2026-12-14: his soles rest on whatever is under them (the road surface lies a few centimetres above the line of the track): looked for once each time he is moved */
+const STAND={x:1e9,z:1e9,b:0,y:0,rc:new THREE.Raycaster()};
+function standOnGround(){const p=mcq.position;if(Math.abs(p.x-STAND.x)>.6||Math.abs(p.z-STAND.z)>.6||Math.abs(p.y-STAND.b)>.3){STAND.x=p.x;STAND.z=p.z;STAND.b=p.y;STAND.rc.camera=camera;
+    const solid=scene.children.filter(o=>o!==mcq&&o!==hero&&o.visible);let top=-1e9;scene.updateMatrixWorld();
+    for(const s of[-1,1]){const q=new THREE.Vector3(s*.11*Math.cos(mcq.rotation.y),0,-s*.11*Math.sin(mcq.rotation.y)).add(p);STAND.rc.set(q.setY(p.y+.45),new THREE.Vector3(0,-1,0));STAND.rc.far=.9;
+      const h=STAND.rc.intersectObjects(solid,true).find(h=>h.object.isMesh&&h.object.visible);if(h)top=Math.max(top,h.point.y);}
+    STAND.y=top>-1e9?top-p.y:0;}
+  p.y+=STAND.y;}
 function updateMcq(tm,rdt){if(!mcq.visible)return;const sm=mcq.sm;if(tm<sm.t0||tm>sm.t0+sm.per){sm.t0=tm;sm.per=R(6.5,11);}   // a drag on the cigarette now and then, not on a metronome
   const ph=(tm-sm.t0)/sm.per,up=sst(ph,.55,.66)-sst(ph,.82,.93);
   const I=mcq.inner,lk=mcq.lk;I.rotation.z=Math.sin(tm*.63)*.02+Math.sin(tm*1.7)*.004;I.rotation.y=Math.sin(tm*.29)*.07;I.position.x=Math.sin(tm*.63)*.018;I.scale.y=1+Math.sin(tm*1.5)*.007;   // weight shifting from foot to foot, and breathing
@@ -5415,7 +5423,7 @@ function starHead(dy=0){const g=new THREE.Group(),h=mcq.head.clone(true);h.posit
 function starOn(r,me){if(!me&&!r.star)return;if(!r.star){r.star=starHead();r.head.add(r.star);}r.star.visible=me;for(const x of r.head.children)if(x!==r.star&&x!==r.helm)x.visible=!me;}
 function walkCam(rdt){const k=1-Math.exp(-rdt*1.7),c=hero;c.localToWorld(V.set(-2.3,.78+Math.sin(tm*.3)*.04,7));c.localToWorld(V2.set(-.55,.55,0));
   if(!G.wk){G.wk=1;camP.copy(V);look.copy(V2);}else{camP.lerp(V,k);look.lerp(V2,Math.min(1,k*1.4));}camera.position.copy(camP);camera.fov=lerp(camera.fov,36,.1);hero.canopy.visible=true;interior.visible=false;
-  runners[5].visible=false;mcq.visible=true;c.localToWorld(mcq.position.set(-1.45,0,.75));mcq.position.y=c.position.y;mcq.rotation.set(0,c.rotation.y-.55+Math.sin(tm*.35)*.12,0);   /* owner 2026-12-14: the man by the car is the same driver as in Alameda */
+  runners[5].visible=false;mcq.visible=true;c.localToWorld(mcq.position.set(-1.45,0,.75));mcq.position.y=c.position.y;mcq.rotation.set(0,c.rotation.y-.55+Math.sin(tm*.35)*.12,0);standOnGround();updateMcq(tm,rdt);   /* owner 2026-12-14: the man by the car is the same driver as in Alameda */
   if(G.blipAt&&tm>=G.blipAt){G.blipAt=0;sfxBlip((ENG[G.model]||[0,6])[1]);G.puffB=tm+.6;G.puffT=tm+2.4;}
   if(G.puffT&&tm>G.puffB&&tm<G.puffT){const u=tm-G.puffB,big=u<.3||(u>.3&&u<.75);if(Math.random()<rdt*(big?45:9)){const zr=c.M.zR!=null?c.M.zR:-2,fx=Math.sin(c.rotation.y),fz=Math.cos(c.rotation.y),sp=R(.8,big?2.6:1.2);c.localToWorld(V.set(R(-.3,.3),.28,zr-.2));
     puff(V,-fx*sp+R(-.3,.3),R(.25,.8),-fz*sp+R(-.3,.3),.3,big?1.9:1.2,R(1,1.8),big?.42:.26,u<.3?0x6f6d6b:0xb9bcc4);}}}
@@ -12130,6 +12138,7 @@ function frame(manual){
   mcq.visible=(idle&&(DRIVE||G.state!=='title'))||after;   /* on the Le Mans title the driver in his race suit stands by the car instead (walkCam) */
   if(idle){V.set(-1.55,0,.35);hero.localToWorld(V);mcq.position.copy(V);mcq.rotation.y=hero.rotation.y-1.75;}
   else if(after){const i=w.idx;mcq.position.set(w.x-T[i].x*5-Nn[i].x*PL.crash.sd*2.5,0,w.z-T[i].z*5-Nn[i].z*PL.crash.sd*2.5);mcq.rotation.y=Math.atan2(w.x-mcq.position.x,w.z-mcq.position.z);}
+  if(mcq.visible)standOnGround();
   const diving=!!(PL.crash&&PL.crash.dive);if(diving)diveScene(tm);
   if(SEAM){if(SEAW===null){SEAW=0;scene.traverse(o=>{if(o.isMesh&&o.material===SEAM)SEAW=o;});}const rs=!(diving&&PL.crash.ph>=1);if(SEAW&&SEAW.receiveShadow!==rs)SEAW.receiveShadow=rs;}   // no shadows on the bay while down on the water in the dive scene: the bridge rails threw jagged, pixelly stripes across it
   updateMcq(tm,rdt);
