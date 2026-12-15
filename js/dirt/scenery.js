@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
-import {HALF, MOUND, noise} from './track.js';
+import {HALF, PIT, TENT_K, noise} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
@@ -36,8 +36,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
 
   // is this spot clear of the dirt, the mound and the crowd?
   const crowdSpot = (x, z) => x > -75 && x < 40 && z > 120 && z < 140;
-  const runOff = (x, z) => Math.hypot(x + 132, z - 56) < 30;                      // room to overshoot after the jump into the far bend
-  const clear = (x, z, m) => !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - MOUND.x, z - MOUND.z) > 17 && !crowdSpot(x, z);
+  const tentAt = (() => { const s = at(TENT_K), o = HALF + 8; return {x: s.x + s.tz * o, z: s.z - s.tx * o}; })();
+  const tentSpot = (x, z) => Math.hypot(x - tentAt.x, z - tentAt.z) < 10;
+  const runOff =(x, z) => Math.hypot(x + 132, z - 56) < 30;                      // room to overshoot after the jump into the far bend
+  const clear = (x, z, m) => !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
   // ---------- the desert beyond the basin ----------
   {
@@ -171,7 +173,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
         if (u < .45) q = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + m, HALF + 24));
         else if (u < 1 - rimShare) q = {x: R(-215, 215), z: R(-165, 165)};
         else { const a = R(0, 6.283), e = R(.85, 1.3); q = {x: Math.cos(a) * 228 * e, z: Math.sin(a) * 178 * e}; }
-        if (T.dist(q.x, q.z) > HALF + m && !crowdSpot(q.x, q.z)) out.push({x: q.x, z: q.z, y: yAt(q.x, q.z) - .08, ry: R(0, 6), s: R(smin, smax), c: pick(colours)});
+        if (T.dist(q.x, q.z) > HALF + m && !crowdSpot(q.x, q.z) && !tentSpot(q.x, q.z)) out.push({x: q.x, z: q.z, y: yAt(q.x, q.z) - .08, ry: R(0, 6), s: R(smin, smax), c: pick(colours)});
       }
       return out;
     };
@@ -203,18 +205,14 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       const q = side(k, o * (HALF + 6.2 + R(-.4, .8))), s = R(1.7, 2.7); if (T.dist(q.x, q.z) < HALF + 4) continue;
       rock(q.x, q.z, s); const b = side(k + 1, o * (HALF + 8.4)); if (T.dist(b.x, b.z) > HALF + 4) { rock(b.x, b.z, s * R(.9, 1.3), .7, false); rock(q.x, q.z, s * .6, 1.25, false); }
     }
-    // the mound in the middle
-    for (let k = 0; k < 70; k++) { const a = R(0, 6.283), d = Math.sqrt(rnd()) * 11.5; rock(MOUND.x + Math.cos(a) * d, MOUND.z + Math.sin(a) * d, R(1.3, 3) * (1 - d / 26), .15, false); }
   }
 
   // ---------- the scorpion ----------
   const scorpion = {tail: null, claws: []};
   {
-    const top = ground(MOUND.x, MOUND.z) + 2.4;
-    rocks[0].push({x: MOUND.x, z: MOUND.z, y: top - 2.2, ry: 1, s: 1, sx: 6.6, sy: 3.3, sz: 6.6});   // the slab it stands on
     const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
     const joint = std({color: 0x24160f, roughness: .45}), red = new THREE.MeshPhysicalMaterial({color: 0xb3120a, roughness: .22, clearcoat: 1, emissive: 0x2a0000});
-    const root = new THREE.Group(); root.position.set(MOUND.x, top, MOUND.z); root.rotation.y = Math.atan2(58 - MOUND.x, -92 - MOUND.z); scene.add(root);
+    const root = new THREE.Group();
     const add = (par, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
     const orb = new THREE.SphereGeometry(1, 24, 16);
     const oval = (par, mat, x, y, z, sx, sy, sz, rx = 0) => { const m = add(par, orb, mat, x, y, z); m.scale.set(sx, sy, sz); m.rotation.x = rx; return m; };
@@ -253,7 +251,27 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
     oval(tail, shell, 0, 4.02, .28, .46, .42, .62, .3);
     limb(tail, [[0, 3.95, .75], [0, 3.62, 1.2], [0, 3.12, 1.36], [0, 2.7, 1.22]], [.24, .17, .09, .008], red);
     oval(tail, red, 0, 3.95, .72, .27, .26, .34, .5);
-    root.scale.setScalar(1.15);
+    // built once, merged by material, and set down several times along the edge of the dirt, each on a low slab of rock
+    root.updateMatrixWorld(true);
+    const sets = new Map(); root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (o.matrixWorld.determinant() < 0) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } } g.deleteAttribute('uv'); if (!sets.has(o.material)) sets.set(o.material, []); sets.get(o.material).push(g.index ? g.toNonIndexed() : g); });
+    const forms = [...sets].map(([mat, list]) => ({geo: mergeGeometries(list), mat}));
+    const SC = 1.45, spots = [];
+    const sk = T.S.map(s => Math.abs(s.k)), signKs = [-96, -64, -30, 34, 66, TENT_K].map(k => (k + T.N) % T.N);
+    const busy = k => signKs.some(b => { const d = Math.abs(k - b); return Math.min(d, T.N - d) < 14; }) || [.17, .3, .43, .57, .7, .84].some(f => Math.abs(k - Math.round(f * T.N)) < 12) || Math.min(k, T.N - k) < 36;
+    [.1, .2, .3, .385, .47, .56, .66, .76, .86, .95].forEach((f, n) => {
+      for (let d = 0; d < 130; d = d > 0 ? -d : -d + 5) {
+        const k = (Math.round(f * T.N) + d + T.N) % T.N; let ok = !busy(k); for (let j = -5; j <= 5 && ok; j++) ok = sk[(k + j + T.N) % T.N] < .011;
+        const o = (n % 2 ? -1 : 1) * (HALF + 8.2), q = side(k, o); if (!ok || T.dist(q.x, q.z) < HALF + 6.5 || Math.hypot(q.x - PIT.x, q.z - PIT.z) < PIT.R + 8 || crowdSpot(q.x, q.z)) continue;
+        spots.push({x: q.x, z: q.z, ry: q.ry + (n % 3 ? 0 : Math.PI) + R(-.12, .12)}); break;
+      }
+    });
+    const mats = forms.map(f => { const m = new THREE.InstancedMesh(f.geo, f.mat, spots.length); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+    spots.forEach((p, i) => {
+      const y = ground(p.x, p.z); rocks[0].push({x: p.x, z: p.z, y: y + .2, ry: p.ry, s: 1, sx: 5.2, sy: 1.15, sz: 4.6});
+      const mx = matrixOf({x: p.x, y: y + .75, z: p.z, ry: p.ry, s: SC}); mats.forEach(m => m.setMatrixAt(i, mx));
+      for (const e of [-1, 1]) { const ex = p.x + Math.sin(p.ry) * e * 3.2, ez = p.z + Math.cos(p.ry) * e * 3.2; wall(ex, ez, 2.9, 3); }
+    });
+    scorpion.spots = spots;
   }
   rocks.forEach((list, v) => scatter(rockGeo(v), rockMat, list, {cast: true, cell: 110}));
 
@@ -340,7 +358,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
     [-96, -64, -30, 34, 66].forEach((k, i) => sign(k, HALF + 4.6, i, .55));
     [34, 68].forEach((k, i) => sign(k, -HALF - 4.8, i + 2, -.55));
     // and here and there round the lap
-    [.17, .3, .43, .57, .7, .84].forEach((f, i) => { const k = Math.round(f * T.N); for (const o of [HALF + 5, -HALF - 5]) { const q = side(k, o); if (T.dist(q.x, q.z) > HALF + 4 && Math.hypot(q.x - MOUND.x, q.z - MOUND.z) > 17) { sign(k, o, i, o > 0 ? .6 : -.6); break; } } });
+    [.17, .3, .43, .57, .7, .84].forEach((f, i) => { const k = Math.round(f * T.N); for (const o of [HALF + 5, -HALF - 5]) { const q = side(k, o); if (T.dist(q.x, q.z) > HALF + 4 && Math.hypot(q.x - PIT.x, q.z - PIT.z) > PIT.R + 6) { sign(k, o, i, o > 0 ? .6 : -.6); break; } } });
   }
 
   // ---------- the crowd by the finish ----------
@@ -437,7 +455,6 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
     }
   }
   function update(dt, P, t) {
-    if (scorpion.tail) { scorpion.tail.rotation.x = Math.sin(t * 1.3) * .06; scorpion.claws.forEach((c, i) => { c.rotation.y = Math.sin(t * .9 + i * 2) * .07; c.rotation.x = Math.sin(t * .7 + i) * .04; }); }
     for (let n = loose.length - 1; n >= 0; n--) {
       const o = loose[n]; o.age += dt;
       for (const p of o.parts) {
@@ -453,7 +470,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) { for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; loose.splice(n, 1); }
     }
   }
-  return {collide, update};
+  return {collide, update, scorpions: scorpion.spots};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));

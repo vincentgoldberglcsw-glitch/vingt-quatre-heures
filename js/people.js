@@ -24,10 +24,12 @@ const SKIN=0xc4906c,LIP=0xa5655a,GREY=0x8d8781,BROW=0x3a2a20,WHITE=0xd9d2c6,CLAY
 const PEOPLE={
  driver:{label:'DRIVER',tall:.93,soft:1,locks:1,brow:0x7d6252,lip:0xb87a64,seam:0x94604c,hair:0x33251c,shirt:0xf1ede2,jaw:1,width:1,nose:1,neck:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
+ dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
 let who='driver',P=PEOPLE.driver;
 function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
   if(i>=7&&i<=9&&j<=1){z-=(1-P.nose)*(j===0&&i===8?2.2:.5);if(j===1)x*=.7+.3*P.nose;}
+  if(who==='dylan'){y*=.86;if(i>=8&&i<=10&&j<=1)z-=.5;if(i<=4)y+=.3;x*=1.1;}   // a child's face: big forehead, small nose and jaw
   if(who==='debbie'){if((i===3||i===4)&&j<=3)z-=.3;if(i===1&&j<=2)y+=.2;if(i>=14&&j<=2)y+=.35;if((i===10||i===12)&&j<=1)z+=.25;}
   if(P.smile){if(i===11&&j===2){y+=.75;}if(i===11&&j===1)y+=.3;if(i===10&&j<=1)y+=.15;if(i===12&&j<=1){y-=.45;z-=.15;}if(i===9&&(j===3||j===2))z+=.35;}
   if(P.beard){if(i>=13&&j<=3){y-=(i>=14?.9:.35);z+=.55;}else if(i>=11&&j>=2&&j<=5){x*=1.04;z+=.2;}}
@@ -42,6 +44,7 @@ function paint(i,j){
   if(P.beard){if(i>=9&&i<=14&&j<=5&&!(i===9&&j>=2)){return(i>=12&&j<=2)?0xb9b4ac:(i>=13&&j<=4)?0x8a8079:0x4a3628;}if(i>=8&&i<=10&&j===5)return 0x4a3628;}
   if(i===3&&j>0&&j<=2)return who==='debbie'?0x7a4a30:P.brow||BROW;
   if(i===5&&(j===1||j===2)&&P.glasses!=='dark')return WHITE;
+  if(who==='dylan'){if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=5)return H; if((i===3||i===4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}   // a boy of eight: fair hair all round, no grey
   if(who==='rafe'){if(i===0)return j<=1||j>=4?H:skin; if(i===1)return j>=4?H:skin; if((i>=2&&i<=4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}
   if(who==='debbie'){if(i===0)return H; if(i===1&&j>=2)return H; if(i>=2&&i<=4&&j>=5)return H; if(i>=5&&i<=10&&j>=7)return H; return skin;}
   if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=6)return H; if(i===2&&j===5)return GREY;

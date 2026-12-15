@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 
 export const HALF = 9;                       // half the width of the dirt
-export const MOUND = {x: 14, z: 6};          // the rock mound in the middle (the scorpion goes on it later)
+export const PIT = {x: 14, z: 6, R: 17, mouth: 3.6, floor: -9};   // the sand pit in the middle of the course
+export const TENT_K = -12;                    // the entry tent stands beside the start straight at this point along the track
+export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
 const X0 = -240, Z0 = -190, CELL = 1.25, NX = 385, NZ = 305;
 
 // [x, z, height]: once round, starting on the straight and heading +x
@@ -31,7 +33,9 @@ export function makeTrack() {
   // jumps: a ramp that ends sharply; whoops: a run of humps
   const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
   S.forEach((s, i) => {
-    for (const [f, h] of [[.075, 1.7], [.515, 1.3], [.93, 1.5]]) { const d = along(i, f); if (d > -16 && d <= 0) s.y += h * Math.pow(1 + d / 16, 1.6); else if (d > 0 && d < 5) s.y += h * (1 - smooth(0, 5, d)); }
+    for (const [f, h] of [[.515, 1.3], [.93, 1.5]]) { const d = along(i, f); if (d > -16 && d <= 0) s.y += h * Math.pow(1 + d / 16, 1.6); else if (d > 0 && d < 5) s.y += h * (1 - smooth(0, 5, d)); }
+    // the big climb: a long, steepening ramp, then the ground falls away
+    { const d = along(i, RAMP_F); if (d > -34 && d <= 0) s.y += 9.5 * Math.pow(1 + d / 34, 1.9); else if (d > 0 && d < 6) s.y += 9.5 * (1 - smooth(0, 6, d)); }
     const w = along(i, .8); if (w > -28 && w < 28) s.y += .55 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
   });
 
@@ -48,7 +52,8 @@ export function makeTrack() {
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL;
     let h = noise(x / 34, z / 34) * 3.2 + noise(x / 11, z / 11) * .8 - 1.6;                                     // the open desert
-    h += 9 * Math.exp(-(((x - MOUND.x) / 17) ** 2 + ((z - MOUND.z) / 14) ** 2)) * (.75 + noise(x / 5, z / 5) * .5);
+    { const r = Math.hypot(x - PIT.x, z - PIT.z), u = Math.min(1, r / PIT.R);                                  // a funnel of sand: shallow at the rim, steeper to the mouth
+      h += (-.6 - h) * (1 - smooth(PIT.R + 3, PIT.R + 16, r)) + PIT.floor * Math.pow(1 - u, 1.7) * (r < PIT.R ? 1 : 0) + .7 * Math.exp(-(((r - PIT.R - 1.5) / 2.2) ** 2)); }
     h += smooth(.82, 1.05, Math.hypot(x / 232, z / 182)) * 14;                                                  // the rim of the basin holds you in
     let d = 99;
     if (best[n] < 1e9) {

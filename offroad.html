@@ -16,6 +16,16 @@
   #keys b{border:1px solid rgba(246,239,220,.5);border-radius:3px;padding:0 5px;margin:0 4px 0 14px;font-weight:400}
   #load{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#1a120b;font-size:16px;letter-spacing:.2em;text-align:center;padding:20px}
   body.touch #keys{display:none}
+  #desk{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px 22px;background:linear-gradient(0deg,rgba(10,6,3,.88),rgba(10,6,3,0))}
+  #desk h2{margin:0;font-size:clamp(15px,3.4vw,22px);letter-spacing:.16em;text-shadow:0 2px 8px #000;text-align:center}
+  #desk h2 small{display:block;font-size:12px;letter-spacing:.12em;opacity:.8;margin-top:4px}
+  #desk .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  #desk button{cursor:pointer;min-width:min(300px,86vw);padding:12px 18px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(20,13,8,.78);color:#f6efdc;font:inherit;text-align:left;letter-spacing:.1em}
+  #desk button b{display:block;font-size:17px;margin-bottom:3px}
+  #desk button span{font-size:12px;opacity:.8}
+  #desk button.on{border-color:#e9a13a;background:rgba(95,52,16,.82)}
+  #desk .hint{font-size:11px;letter-spacing:.14em;opacity:.7}
+  #chg{display:none;position:fixed;right:16px;top:12px;z-index:3;padding:6px 10px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(10,6,3,.55);color:#f6efdc;font:12px inherit;letter-spacing:.12em;cursor:pointer}
   body.touch #speed{top:52px;bottom:auto;font-size:34px}
 </style>
 <script src="js/touch.js"></script>
@@ -28,7 +38,12 @@
 <div class="hud" id="name">DYLAN'S OFF ROAD TRACK</div>
 <div class="hud" id="veh"></div>
 <div class="hud" id="speed"><span>0</span><small>MPH</small></div>
-<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>V</b>VEHICLE<b>K</b>COLOUR<b>C</b>CAMERA<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
+<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
+<div id="desk"><h2>“WHICH VEHICLE DO YOU WANT?”<small>DYLAN, AGED 8, AT THE ENTRY DESK</small></h2>
+<div class="row"><button data-i="0"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
+<button data-i="1"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button></div>
+<div class="hint">← → CHOOSE · ENTER OR TAP TO DRIVE · ESC TITLE</div></div>
+<button id="chg">V · CHANGE VEHICLE</button>
 <script>addEventListener('error',function(e){var l=document.getElementById('load');if(l)l.textContent='COULD NOT START: '+(e.message||'error');});</script>
 <script type="module" src="js/dirt/main.js"></script>
 </body>
