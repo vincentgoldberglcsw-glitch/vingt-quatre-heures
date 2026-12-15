@@ -39,6 +39,8 @@ const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-p
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+/* owner 2026-12-14 (lag in Alameda): tens of thousands of parked-away, hidden things were having their positions worked out again every frame; a hidden branch of the scene is now skipped */
+{const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
 const ANISO=renderer.capabilities.getMaxAnisotropy();
@@ -4425,7 +4427,7 @@ if(!DRIVE){const c=hillTex.image,g=c.getContext('2d');c.width=2048;c.height=256;
 hillTex.wrapS=THREE.RepeatWrapping;hillTex.repeat.x=3;
 const hills=new THREE.Mesh(new THREE.CylinderGeometry(3000,3000,300,64,1,true),new THREE.MeshBasicMaterial({map:hillTex,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));hills.renderOrder=-1;scene.add(hills);
 if(DRIVE){hills.material.map=Terrain.panorama();hills.material.needsUpdate=true;}   // free drive: the true skyline from where the car is, drawn from the survey
-const sun=new THREE.DirectionalLight(0xffdcae,3.4);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
+const sun=new THREE.DirectionalLight(0xffdcae,3.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
@@ -11136,6 +11138,22 @@ function fqStep(q,F){G.shake=q.nm==='MARIN'?.22:1;const hole=q.nm==='I-80';sfxCr
   if(!hole)for(let k=0;k<4;k++){const p=F.pts[Math.random()*F.pts.length*.8|0];fqDeb(q,F.s+p.c+R(-1.5,1.5),p.lat,R(.3,.9),0,R(.2,.4),R(5,11));}}
 // The Golden Gate, once a drive: a rolling earthquake runs along the bridge. The bridge itself is baked into the static scenery, so the travelling wave is
 // carried by the car (pushed side to side) and the view (rolling and heaving), with a deep rumble and the sky going dark.
+/* smoother play (owner 2026-12-14). Town is made of tens of thousands of little parts (trim, pickets, twigs, petals). Two things are now done with the small ones, a few thousand a frame:
+   one too far off to be seen is left undrawn (it is moved off the camera's layer, so the game's own showing and hiding is untouched), and the smallest cast a shadow only near the car.
+   And if the frames come slowly, the picture is drawn a little less sharp until they are quick again. */
+const SMO={l:null,i:0,pr:2,t:0,n:0,good:0};window.__SMO=SMO;
+function smoothTick(rdt){const S=SMO;
+  if(!S.l){if(G.state!=='race')return;S.l=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.updateWorldMatrix(true,false);
+      const e=o.matrixWorld.elements,r=g.boundingSphere.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
+      if(r<4)S.l.push({o,g,sh:o.castShadow&&r<.8,lamp:!!(o.material&&o.material.isMeshBasicMaterial)});});}
+  const L=S.l,x=PL.x,z=PL.z,c=camera.position;for(let k=Math.min(3500,L.length);k>0;k--){const q=L[S.i=(S.i+1)%L.length],o=q.o,e=o.matrixWorld.elements,b=q.g.boundingSphere;
+    const s2=Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]),r=b.radius*Math.sqrt(s2),cx=b.center.x,cy=b.center.y,cz=b.center.z,
+      wx=e[0]*cx+e[4]*cy+e[8]*cz+e[12],wy=e[1]*cx+e[5]*cy+e[9]*cz+e[13],wz=e[2]*cx+e[6]*cy+e[10]*cz+e[14],far=Math.max(130,r*(q.lamp?1200:420));
+    o.layers.set(r<4&&(wx-c.x)**2+(wy-c.y)**2+(wz-c.z)**2>far*far?1:0);
+    if(q.sh)o.castShadow=(wx-x)**2+(wz-z)**2<32*32;}
+  if(G.state!=='race'||G.paused||rdt<=0||rdt>.25){S.t=S.n=0;return;}
+  S.t+=rdt;S.n++;if(S.t<2.5)return;const avg=S.t/S.n;S.t=S.n=0;const top=Math.min(devicePixelRatio,2);
+  if(avg>1/45){S.good=0;S.pr=Math.max(Math.min(top,1)*.8,Math.min(S.pr,top)-.25);}else if(avg<1/56&&++S.good>=4){S.good=0;S.pr=Math.min(top,S.pr+.25);}}
 const GGQ={st:0,t:0,sw:0};
 /* owner 2026-12-14: no earthquake here any more. A high wind blows across the bridge from the left: motorcycles are plucked off and go over the right-hand side, every which way,
    through a thick orange and green fog with lightning flickering in it. G.ggw is how far into the weather you are (0..1). */
@@ -12380,6 +12398,7 @@ function frame(manual){
     ggwSky();
     if(G.smk>.01&&G.tun>.2){const k=G.smk*G.tun;scene.fog.color.multiplyScalar(1-k*.93);scene.fog.near=lerp(scene.fog.near,1.5,k);scene.fog.far=lerp(scene.fog.far,26,k);}   // black smoke building up in the tube
     const fk=sst(PL.idx,Z.b0-250,Z.b0-70)*(1-sst(PL.idx,Z.b0+110,Z.b0+330))*sst(hour,6,8)*(1-sst(hour,17.5,19.5))*(1-G.brg*.7)*(PL.crash?0:1);$('flare').style.opacity=(fk*(.8+.1*Math.sin(tm*2.3))).toFixed(3);}   // low sun in your eyes on the climb to the bridge
+  if(DRIVE)smoothTick(rdt);
   updatePrecip(rdt,tm);updateFx(dt>0?dt:(G.state==='title'||G.paused?rdt:0),rdt);
   if(DRIVE){const cp=camera.position;for(const o of CULL){const s=o.boundingSphere||o.geometry.boundingSphere,r=3000+s.radius;o.visible=cp.distanceToSquared(s.center)<r*r;}}   // scenery beyond 3 km is in the fog anyway
   sky.position.copy(camera.position);hills.position.copy(camera.position).setY(DRIVE?camera.position.y+93:95);
@@ -12387,7 +12406,7 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(devicePixelRatio,G.state==='intro'?1.5:2);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
+  grade.uniforms.time.value=tm;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(devicePixelRatio,G.state==='intro'?1.5:2,SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
   if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
