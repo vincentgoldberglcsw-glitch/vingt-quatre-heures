@@ -84,7 +84,7 @@ function wheel(M, K, rim, spoke, r, wide) {
 }
 
 const PRESET = {gulf: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: '20', logos: 'gulf', rim: 'black', helmet: '#1d3a6a'},
-  salzburg: {base: '#c4281c', swoop: '#f3efe2', num: '23', logos: 'shell', rim: 'black', sideF: '#f3efe2', helmet: '#e6e1d0'},
+  salzburg: {base: '#f03a26', swoop: '#f3efe2', num: '23', logos: 'shell', rim: 'black', helmet: '#e6e1d0'},
   blanc: {base: '#eae6d8', stripe: '#1f3358', pin: '#b3241c', num: '21', helmet: '#b3241c'}, martini: {base: '#ecebe4', martini: 1, num: '22', helmet: '#14244f'}};
 
 export function build(M, {paint = 'gulf'} = {}) {
@@ -127,11 +127,15 @@ export function build(M, {paint = 'gulf'} = {}) {
   if (L.twin) { const m = coat(gloss(L.twin), -3); for (const sd of [-1, 1]) lay(() => sd * .5, () => sd * .6, m, .0045); }
   if (L.martini) ['#14244f', '#3d8fcf', '#c4202a'].forEach((c, i) => { const m = coat(gloss(c), -3), e = z => { const t = clamp01((NOSE - .05 - z) / 1.05); return .2 + .5 * t * t * (3 - 2 * t); };
     for (const sd of [-1, 1]) lay(z => sd * (e(z) + i * .06), z => sd * (e(z) + i * .06 + .052), m, .004 + i * .0006); });
-  if (L.swoop) {   // the white sweeps: from the tip of the nose out over each wing and back to the tail
-    const at = pts => curve(pts.map(([la, y]) => [along(y), la]).sort((a, b) => a[0] - b[0])),
-      outer = at([[.03, 0], [.2, 60], [.42, 120], [.62, 180], [.73, 250], [.77, 330], [.77, 1024]]), inner = at([[.03, 150], [.2, 190], [.42, 245], [.53, 300], [.55, 340], [.55, 1024]]),
-      m = coat(gloss(L.swoop), -3);
-    for (const sd of [-1, 1]) lay(z => sd * (z > along(150) ? 0 : inner(z)), z => sd * outer(z), m, .0045);
+  if (L.swoop) {   // Salzburg: white lobes round the headlamp bays and over the nose corners, thin rakes fanning back over the bonnet, a white sill band down each side
+    const m = coat(gloss(L.swoop), -3), t = z => clamp01((1.95 - z) / 1.4);
+    for (const sd of [-1, 1]) {
+      lay(() => sd * .6, () => sd * 1.0, m, .0045, 1.4, NOSE);
+      for (const [a, w] of [[.2, .035], [.3, .03], [.4, .026]]) lay(z => sd * (a + .12 * t(z)), z => sd * (a + w + .12 * t(z)), m, .0045, .5, 1.9);
+      sheet((u, v) => { const z = 1.98 - .52 * u, y = .15 + .38 * v; return [sd * (sideX(z, y) + .012), y, z]; }, [14, 8], m, 3);
+      for (const [z0, z1] of [[1.97, 1.46], [.68, -.8]]) sheet((u, v) => { const z = z0 + (z1 - z0) * u, y = .15 + .075 * v; return [sd * (sideX(z, y) + .012), y, z]; }, [30, 2], m, 3);
+    }
+    sheet((u, v) => { const x = -.4 + .8 * u, y = .15 + .06 * v; return [x, y, front(x, y) + .004]; }, [10, 2], m, 3);
   }
 
   // ---- the nose: the mesh grille, a round brake duct each side, the small slots above, the crest
@@ -203,7 +207,7 @@ export function build(M, {paint = 'gulf'} = {}) {
     onFlank(disc, sd, .2, .5, .42, .37);
     if (L.martini) onFlank(decal(tag('MARTINI RACING TEAM', null, '#14244f', 640)), sd, -.02, .25, .7, .085);
     if (L.logos === 'gulf') onFlank(decal(gulfDisc()), sd, -.5, .47, .17, .17);
-    if (L.logos === 'shell') { onFlank(decal(tag('Shell', '#f3efe2', '#c4231a')), sd, 1.58, .3, .28, .09); onFlank(decal(tag('PORSCHE', '#c4281c', '#f3efe2', 480)), sd, .05, .24, .66, .11); }
+    if (L.logos === 'shell') { onFlank(decal(tag('Shell', '#f3efe2', '#c4231a')), sd, 1.58, .3, .28, .09); onFlank(decal(tag('PORSCHE', null, '#f3efe2', 800)), sd, -.06, .285, .95, .095); }
     if (!L.logos && !L.martini) { onFlank(decal(tag('HUILES', '#f2ead2', '#a3301f')), sd, .56, .5, .16, .055); onFlank(decal(tag('PNEUS', '#e3b63a', '#111')), sd, .56, .38, .16, .055); onFlank(decal(tag('BOUGIES', '#1f4f8a', '#f2ead2')), sd, -.55, .48, .17, .055); }
   }
   if (L.logos === 'gulf') onDeck(decal(gulfDisc()), 0, 1.72, .14, .13);
