@@ -11982,6 +11982,7 @@ const KMAP={ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',Arro
 const codeOf=e=>e.code||KMAP[e.key]||(e.key&&e.key.length===1?'Key'+e.key.toUpperCase():e.key);
 // Home screen is two steps: first choose the track, then (on that track) the car, colours, weather and steering.
 let HOME=!QS.get('go')&&!QS.has('auto'),trkSel=DRIVE?1:0;
+const menuFresh=()=>{try{return Date.now()-(+sessionStorage.getItem('vqh-menu')||0)<2500;}catch(e){return false;}};   /* owner 2026-12-15: the Enter that chose the track must not also start the race on the car screen */
 window.VQH={get state(){return G.state;},get home(){return HOME;},drive:DRIVE};   // read by js/touch.js to show the touch controls only while driving
 function showHome(){$('title').classList.toggle('home',HOME);$('trk1').classList.toggle('on',HOME?trkSel===0:!DRIVE);$('trk2').classList.toggle('on',HOME?trkSel===1:DRIVE);
   for(const b of document.querySelectorAll('#jmp button'))b.classList.toggle('on',DRIVE&&b.dataset.j===JUMP);
@@ -12006,7 +12007,7 @@ addEventListener('keydown',e=>{const c=codeOf(e);keys[c]=true;if(['ArrowUp','Arr
     if(c==='ArrowRight'||c==='ArrowLeft')stepModel(c==='ArrowRight'?1:-1);
     if(c==='KeyD'||c==='KeyA'){const n=LIVS[G.model].length;pickLiv((G.liv%n+(c==='KeyD'?1:n-1))%n);}
     if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:WKEYS.length-1))%WKEYS.length];refreshTitle();}
-    if(c==='Enter'&&G.ready){if(DRIVE)startDrive();else startIntro();}
+    if(c==='Enter'&&G.ready&&!menuFresh()){if(DRIVE)startDrive();else startIntro();}
     if(c==='Digit1'||c==='Numpad1'||e.key==='1'){pickTrack(false);return;}if(c==='Digit2'||c==='Numpad2'||e.key==='2'){pickTrack(true);return;}
     if(c==='KeyF'){const q=new URLSearchParams();if(!DRIVE)q.set('mode','drive');q.set('go','1');q.set('model',G.model);q.set('liv',G.liv);q.set('wx',G.weather);if(DRIVE)q.set('film','1');location.search=q.toString();}   // switch between the race and the free drive
     return;}
