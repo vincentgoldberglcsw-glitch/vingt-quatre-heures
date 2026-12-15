@@ -5,22 +5,25 @@ import * as THREE from 'three';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // polynomial smooth minimum: the two shapes run into each other over about k metres
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 // a cone with rounded ends from a (radius ra) to b (radius rb)
-function cone(a, b, ra, rb) {
+export function cone(a, b, ra, rb) {
   const ax = a[0], ay = a[1], az = a[2], dx = b[0] - ax, dy = b[1] - ay, dz = b[2] - az, L = dx * dx + dy * dy + dz * dz || 1;
   return (x, y, z) => { const px = x - ax, py = y - ay, pz = z - az, t = clamp((px * dx + py * dy + pz * dz) / L, 0, 1); return Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - (ra + (rb - ra) * t); };
 }
-function ellipsoid(c, r) {
+export function ellipsoid(c, r) {
   return (x, y, z) => { const px = (x - c[0]) / r[0], py = (y - c[1]) / r[1], pz = (z - c[2]) / r[2], k0 = Math.hypot(px, py, pz), k1 = Math.hypot(px / r[0], py / r[1], pz / r[2]); return k1 ? k0 * (k0 - 1) / k1 : -Math.min(...r); };
 }
-const blend = (list, k) => (x, y, z) => { let d = 1e9; for (const f of list) d = smin(d, f(x, y, z), k); return d; };
+export const blend = (list, k) => (x, y, z) => { let d = 1e9; for (const f of list) d = smin(d, f(x, y, z), k); return d; };
 
 // surface nets: one vertex in every cell the surface passes through, a quad across every grid edge whose ends are on opposite sides
-export function surface(f, min, max, h, colour) {
+export function surface(f, min, max, h, colour, sparse) {
   const nx = Math.ceil((max[0] - min[0]) / h) + 1, ny = Math.ceil((max[1] - min[1]) / h) + 1, nz = Math.ceil((max[2] - min[2]) / h) + 1;
   const V = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = f(min[0] + i * h, min[1] + j * h, min[2] + k * h);
+  if (!sparse) for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) V[at(i, j, k)] = f(min[0] + i * h, min[1] + j * h, min[2] + k * h);
+  // a fine mesh: whole blocks well away from the surface are filled from their middle, which is far quicker
+  else for (let k = 0; k < nz; k += 4) for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx; i += 4) { const mid = f(min[0] + (i + 1.5) * h, min[1] + (j + 1.5) * h, min[2] + (k + 1.5) * h), far = Math.abs(mid) > h * 7;
+    for (let c = k; c < Math.min(nz, k + 4); c++) for (let b = j; b < Math.min(ny, j + 4); b++) for (let a = i; a < Math.min(nx, i + 4); a++) V[at(a, b, c)] = far ? mid : f(min[0] + a * h, min[1] + b * h, min[2] + c * h); }
   const cell = new Int32Array(nx * ny * nz).fill(-1), pos = [], nor = [], col = [], idx = [], C = new THREE.Color(1, 1, 1), e = h * .5, c = new Float32Array(8);
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let neg = 0; for (let n = 0; n < 8; n++) { c[n] = V[at(i + (n & 1), j + (n >> 1 & 1), k + (n >> 2))]; if (c[n] < 0) neg++; }
@@ -121,24 +124,4 @@ export function handGeo({bend = [.25, .55, .75], thumb = [[-.047, -.014, .052], 
     C.setRGB(k, k, k); };
   const s = mirror ? -1 : 1;
   return HANDS[id] = surface(shape, [s > 0 ? -.085 : -.056, -.075, -.062], [s > 0 ? .056 : .085, .04, .18], .0026, colour);
-}
-// two hands closed round a steering wheel of radius R (in the wheel's own frame: its plane is x-y, the driver on the -z side), with forearms and upper arms
-export function gripHands(R, {glove, sleeveMat, cuffMat, bare = false, rim = .016}) {
-  const g = new THREE.Group(), up = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
-  const add = (geo, m, par = g) => { const o = new THREE.Mesh(geo, m); o.castShadow = false; par.add(o); return o; };
-  const limb = (a, b, geo, m) => { const d = b.clone().sub(a), o = add(geo, m); o.position.copy(a).add(b).multiplyScalar(.5); o.scale.y = d.length(); o.quaternion.setFromUnitVectors(up, d.normalize()); return o; };
-  const fore = sleeve(.043, .041, .030), upper = sleeve(.056, .052, .043);
-  for (const s of [-1, 1]) {
-    const th = s > 0 ? .3 : Math.PI - .3, out = new THREE.Vector3(Math.cos(th), Math.sin(th), 0), P = out.clone().multiplyScalar(R);
-    const geo = handGeo({bend: [1.05, 2.2, 3.15], thumb: [[-.040, -.030, .052], [-.031, -.050, .068]], mirror: s < 0, glove: !bare});
-    const hand = add(geo, glove), X = new THREE.Vector3().crossVectors(out, Z);
-    hand.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, out, Z));
-    hand.position.copy(P).addScaledVector(out, .012 + rim).addScaledVector(Z, -.082);
-    const wrist = hand.position.clone().addScaledVector(Z, -.012), el = new THREE.Vector3(s * (R + .12), -.19, -.27), sh = new THREE.Vector3(s * (R + .07), -.04, -.55);
-    limb(el, wrist, fore, sleeveMat);
-    if (cuffMat) limb(wrist.clone().lerp(el, .12), wrist.clone().lerp(el, .17), new THREE.CylinderGeometry(.0338, .0338, 1, 24, 1, true), cuffMat);
-    add(new THREE.SphereGeometry(.043, 20, 14), sleeveMat).position.copy(el);
-    limb(sh, el, upper, sleeveMat);
-  }
-  return g;
 }

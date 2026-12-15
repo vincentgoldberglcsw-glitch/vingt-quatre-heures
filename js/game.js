@@ -10,7 +10,8 @@ import {footprints,plantRealTrees} from './world/realtrees.js';
 import {goldenGate,sfStreets} from './world/sfdetails.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
 import {head as personHead,driverGeo,armGeo,dressRafe,debbieBody} from './people.js';
-import {manShape,onBody,sleeve,elbow,handGeo,gripHands,SHOULDER,WRIST_L} from './body.js';
+import {manShape,onBody,sleeve,elbow,handGeo,SHOULDER,WRIST_L} from './body.js';
+import {gripHands,periodWheel,rimOf} from './cockpit.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
 import {shapeE24,dressE24,wheelE24,cockpitE24,soundE24} from './e24.js';
 import {makeMoto} from './moto.js';
@@ -4024,8 +4025,8 @@ function heroMake(model,liv){
   interior.smoke=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdcdad4,transparent:true,depthWrite:false,opacity:0}));s.userData={t:i/28*5,L:5,sx:R(-1,1),sz:R(-1,1)};interior.add(s);interior.smoke.push(s);}
   const tilt=new THREE.Group();tilt.position.set(-.24,.62,.5);tilt.rotation.x=-.42;const spin=new THREE.Group();tilt.add(spin);interior.add(tilt);interior.spin=spin;spin.add(cig,ctip);
   if(E24){const c=cockpitE24(interior,{THREE,std,canvas,dial,spin,suit});interior.needle=c.needle;Object.assign(interior.d,c.d);interior.add(interior.lamp);interior.lamp.position.set(-.236,.726,.64);}
-  else{spin.add(new THREE.Mesh(new THREE.TorusGeometry(.155,IN.rim?.017:.014,8,32),rimM));if(IN.hub){const hb=new THREE.Mesh(cyl(.038,.038,.012,16).rotateX(Math.PI/2),std({color:IN.hub,metalness:.5,roughness:.4}));spin.add(hb);}for(let i=0;i<3;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(.15,IN.spoke?.03:.02,.006),spokeM);const a=i*2.094+Math.PI/2;sp.position.set(Math.cos(a)*.075,Math.sin(a)*.075,0);sp.rotation.z=a;spin.add(sp);}}
-  spin.add(gripHands(E24?.157:.155,{bare:E24,glove:E24?std({color:0xb98a6c,roughness:.7,vertexColors:true}):std({color:0x5a3a24,roughness:.55,vertexColors:true}),sleeveMat:E24?std({color:0x3a2a22,roughness:.75}):suit,cuffMat:E24?null:std({color:0x1f3f8a,roughness:.7}),rim:E24?.0175:.015}));
+  else{spin.add(periodWheel(model,.165));}
+  spin.add(gripHands(E24?.157:.165,{key:model,rim:E24?.0175:rimOf(model),env:{shine:()=>{}}}));
   for(const sd of[-1,1]){const a=new THREE.Vector3(sd*.6,.52,1.02),b=new THREE.Vector3(sd*.46,1.0,.42),pl=new THREE.Mesh(new THREE.BoxGeometry(.022,.022,a.distanceTo(b)),blk);pl.position.copy(a).add(b).multiplyScalar(.5);pl.lookAt(b);if(!MODELS[model].open&&model!=='t87'&&!E24)interior.add(pl);}
   interior.visible=false;interior.position.y=MODELS[model].eye||0;hero.add(interior);if(hero.gm)for(const c of interior.children)c.visible=false;   // a modelled car brings its own cabin
   spot=new THREE.SpotLight(0xfff0cc,0,240,.44,.7,1.3);spot.position.set(0,.6,1.6);spot.target.position.set(0,-.2,40);hero.add(spot,spot.target);
@@ -4958,7 +4959,7 @@ function cineCam(rdt){const C=PL.crash.cine;C.t+=rdt;const t=C.t,EYES_T=1.25,AHE
   // the view ahead: the car covers its last few metres, very slowly
   const u=clamp((t-EYES_T)/(AHEAD_T-EYES_T),0,1),back=7*(1-u)*(1-u*.4);hero.position.x=PL.x-ux*back;hero.position.z=PL.z-uz*back;hero.updateMatrixWorld(true);
   const ck=hero.gm&&hero.gm.cockpit,ey=hero.M.eye||0,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;hero.canopy.visible=false;interior.visible=true;if(hero.gm)hero.gm.view(true,PL.steer*1.5);
-  V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.set(V.x+R(-1,1)*.006*u,V.y+R(-1,1)*.006*u,V.z);camera.fov=(ck?ck.fov:74)-12*u;look.set(V.x+ux*30,V.y-2.2,V.z+uz*30);
+  V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.set(V.x+R(-1,1)*.006*u,V.y+R(-1,1)*.006*u,V.z);camera.fov=((ck?ck.fov:74)*.8)-12*u;look.set(V.x+ux*30,V.y-2.2,V.z+uz*30);
   cineBlack(C.face||t>=AHEAD_T);
   if(t>=END){const pe=ents.find(e=>e.player),c=PL.crash;c.cine=null;cineOff();hero.position.x=PL.x;hero.position.z=PL.z;if(hero.gm)hero.gm.view(false,0);hero.canopy.visible=true;interior.visible=false;
     G.slow=.3;G.slowT=2.6;startWreck(pe,C.vx,C.vz,C.sev,C.atWall);if(C.thru&&hero.wreck){hero.wreck.thru=C.thru;hero.wreck.brake=10;}c.quick=1;
@@ -12153,11 +12154,11 @@ function frame(manual){
       const a=sst(u,0,4.6),c=sst(u,3.8,5.8),b=sst(u,5.6,7.6),th=lerp(Math.PI*1.02,Math.PI*2,a),r=lerp(6.5,13.5,c),cx=-fx*Math.cos(th)+Math.cos(PL.h)*Math.sin(th),cz=-fz*Math.cos(th)-Math.sin(PL.h)*Math.sin(th);
       V.set(PL.x+cx*r,gy+lerp(lerp(9.6,3.4,a),8.5,c),PL.z+cz*r).lerp(camera.position,b);   /* owner 2026-12-14: starts higher still (below the roofs of the stands) and swoops down to the car */camera.position.copy(V);
       V2.set(PL.x+fx*c*3,gy+.45,PL.z+fz*c*3).lerp(look,b);look.copy(V2);camera.fov=lerp(lerp(40,48,c),camera.fov,b);}}   // carried up by the mosquito: back and above, looking down past the car at the road
-  else if(G.cam===1){const ey=hero.M.eye||0,ck=hero.gm&&hero.gm.cockpit,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=ck?ck.fov:74;look.set(ex-PL.steer*3,ck?eh-2.8:.68+ey,30);hero.localToWorld(look);
+  else if(G.cam===1){const ey=hero.M.eye||0,ck=hero.gm&&hero.gm.cockpit,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;V.set(ex,eh,ck?ck.eye[2]:.12);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=ck?ck.fov:74;look.set(ex-PL.steer*3,(ck?eh-2.8:.68+ey)-1.7,30);hero.localToWorld(look);
     interior.spin.rotation.z=PL.steer*1.5;const sw=(n,k)=>{n.rotation.z=-Math.PI*.75+clamp(k,0,1)*Math.PI*1.5;},D=interior.d,rv=PL.rpm/8400;
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
-    for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.03+k*.44;
-      s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.2;}}
+    for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.02+k*.2;
+      s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.07;}}
   else if(G.cam===5){V.set(3.4,2.2+(hero.M.eye||0)*1.7,-3.8);hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy*.5+Math.sin(tm*29)*.006*f/60;camera.fov=lerp(58,74,clamp(f/105,0,1));look.set(-3-PL.steer*2.5,-.1,11);hero.localToWorld(look);}   // owner 2026-12-05: the low camera now sits off the left rear quarter, a little higher: a partial profile of the driver side and front left of the car, looking diagonally past the nose well down the road
   else if(G.cam===2){camera.position.set(PL.x+Math.sin(tm*.07)*34,52+(PL.gy||0),PL.z+Math.cos(tm*.07)*34);camera.fov=30;look.set(PL.x+fx*6,PL.gy||0,PL.z+fz*6);}
   else{if(G.tvS===null||wdiff(G.tvS-pe.s)<-22||wdiff(G.tvS-pe.s)>240){G.tvS=wrapS(pe.s+150+Math.random()*40);G.tvSide=Math.random()<.5?-1:1;}

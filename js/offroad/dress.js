@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {baseMats, DETAIL} from './kit.js';
-import {gripHands} from '../body.js';
+import {gripHands, periodWheel, rimOf} from '../cockpit.js';
 import {build as m1} from './m1.js';
 import {build as sherp} from './sherp.js';
 import {build as lm002} from './lm002.js';
@@ -136,11 +136,12 @@ function prototype(key, paint, env) {
 }
 
 // the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty; 2026-12-14: real hands, not sticks: js/body.js)
-let HANDS = null;
-function driverHands(steer) {
-  if (!HANDS) HANDS = {sleeveMat: new THREE.MeshStandardMaterial({color: 0xdcd9cf, roughness: .85}), glove: new THREE.MeshStandardMaterial({color: 0x5a3a24, roughness: .55, vertexColors: true}), cuffMat: new THREE.MeshStandardMaterial({color: 0x1f3f8a, roughness: .7})};
+// the wheel is the one of the car's period, whatever the model was built with
+function driverHands(steer, key, env) {
   const box = new THREE.Box3(); steer.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); } });
-  const r = Math.min(.2, Math.max(.12, (box.max.x - box.min.x) / 2 - .014)), g = gripHands(r, HANDS);
+  const rim = rimOf(key), r = Math.min(.19, Math.max(.14, (box.max.x - box.min.x) / 2 - rim)), g = gripHands(r, {key, rim, env});
+  for (const c of steer.children) c.visible = false;
+  steer.add(periodWheel(key, r, env));
   g.visible = false; steer.add(g); return g;
 }
 
@@ -152,7 +153,7 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer ? driverHands(steer) : null;
+  const hands = steer ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();
