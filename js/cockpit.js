@@ -17,7 +17,7 @@ export const CABIN = {
   m1: {wheel: 'leather', spokes: 'black', badge: 'bmw', glove: 'open', leather: BLACK, sleeve: 'jacket'}, bb: {wheel: 'leather', spokes: 'black', badge: 'ferrari', glove: 'open', leather: TAN, sleeve: 'jacket'},
   cw311: {wheel: 'leather', spokes: 'black', badge: 'mercedes', glove: 'open', leather: BLACK, sleeve: 'jacket'}, e24: {wheel: 'leather', badge: 'bmw', glove: 'bare', sleeve: 'knit'},
   ac: {wheel: 'leather', spokes: 'black', badge: 'plain', glove: 'race', leather: BLACK, sleeve: 'red'}, lm002: {wheel: 'leather', spokes: 'black', badge: 'plain', glove: 'bare', sleeve: 'knit'},
-  d130: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'}, sherp: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'},
+  manx: {wheel: 'leather', spokes: 'alloy', badge: 'plain', glove: 'bare', sleeve: 'knit'}, d130: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'}, sherp: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'},
 };
 
 // cloth and skin keep a little of their own colour in a dim cabin, or the detail is lost
@@ -119,14 +119,14 @@ const std = (color, roughness = .8, metalness = 0, k = .14) => lit(new THREE.Mes
 const clothM = (color, roughness) => { const m = std(color, roughness); m.vertexColors = true; return m; };
 let MAT = null;
 function mats() {
-  return MAT || (MAT = {suit: clothM(0xd9d4c4, .9), jacket: clothM(0x2a3142, .92), knit: clothM(0x3b4a5c, .97), red: clothM(0xb8361a, .82), shirt: std(0xf2f0ea, .65, 0, .2), blue: std(0x1f3f8a, .7), dark: std(0x15161a, .9),
+  return MAT || (MAT = {suit: clothM(0xd9d4c4, .9), jacket: clothM(0x2a3142, .92), knit: clothM(0x3b4a5c, .97), tee: clothM(0x151518, .9), red: clothM(0xb8361a, .82), shirt: std(0xf2f0ea, .65, 0, .2), blue: std(0x1f3f8a, .7), dark: std(0x15161a, .9),
     skin: std(0xc58c6c, .62), gold: std(0xd6b466, .28, .9, .1), hand: lit(new THREE.MeshPhysicalMaterial({vertexColors: true, roughness: .46, clearcoat: .35, clearcoatRoughness: .55}), .17), flesh: lit(new THREE.MeshStandardMaterial({vertexColors: true, roughness: .6}), .14)});
 }
 
 // two hands on a wheel of radius R whose rim is rim thick, with forearms and upper arms. The hands go round with the wheel (up to a comfortable turn, then the rim slides
 // through them) while the arms stay joined to the shoulders. Nothing is built until it is first looked at.
-export function gripHands(R, {key = 'k', rim = .016, env} = {}) {
-  const c = CABIN[key] || CABIN.k, g = new THREE.Group(), up = V(0, 1, 0), Z = V(0, 0, 1);
+export function gripHands(R, {key = 'k', rim = .016, env, casual = false} = {}) {
+  const c0 = CABIN[key] || CABIN.k, c = casual ? {...c0, glove: 'bare', sleeve: 'tee'} : c0, g = new THREE.Group(), up = V(0, 1, 0), Z = V(0, 0, 1);
   let arms = null;
   const build = () => {
     const M = mats(), turner = new THREE.Group(); g.add(turner);
@@ -142,7 +142,7 @@ export function gripHands(R, {key = 'k', rim = .016, env} = {}) {
       hand.scale.setScalar(1.12); hand.position.copy(out).multiplyScalar(R).addScaledVector(Y, (rim + .01) * 1.12).addScaledVector(F, -.08 * 1.12);
       const wrist = hand.position.clone().addScaledVector(F, c.glove === 'race' ? -.052 : -.004);
       const part = (geo, m) => add(geo, m, g);
-      const a = {s, wrist, dir: F, fore: part(fore, cloth), upper: part(upper, cloth), elbow: part(white(new THREE.SphereGeometry(.047, 24, 16)), cloth), bits: []};
+      const tee = c.sleeve === 'tee', a = {s, wrist, dir: F, fore: part(fore, tee ? M.skin : cloth), upper: part(upper, cloth), up2: tee ? part(sleeveGeo(.05, .046, .02), M.skin) : null, elbow: part(white(new THREE.SphereGeometry(.047, 24, 16)), tee ? M.skin : cloth), bits: []};   // owner 2026-12-15: casual in Alameda: a short black T-shirt sleeve, bare forearm
       // from the hand backwards: skin at the wrist, then the cuff the sleeve ends in (distance along the forearm, length)
       const bit = (geo, m, d, len) => { const o = part(geo, m); a.bits.push({o, d, len}); return o; };
       const tube = (r0, r1) => new THREE.CylinderGeometry(r1, r0, 1, 32, 1, true);
@@ -151,6 +151,7 @@ export function gripHands(R, {key = 'k', rim = .016, env} = {}) {
       if (c.sleeve === 'jacket') { bit(tube(.0345, .0335), M.shirt, .045, .034); bit(new THREE.SphereGeometry(.0065, 14, 10), M.gold, .042, 1).userData.side = V(s * .25, 1, -.4).normalize().multiplyScalar(.0355); a.sleeveFrom = .06; }
       else if (c.sleeve === 'suit') { bit(tube(.0345, .034), M.blue, .05, .022); bit(tube(.0352, .0348), M.shirt, .05, .006); }
       else if (c.sleeve === 'red') bit(tube(.035, .034), M.dark, .038, .03);
+      else if (c.sleeve === 'tee') { /* bare to the wrist */ }
       else bit(tube(.0345, .0325), cloth, .044, .032);
       return a;
     });
@@ -164,7 +165,7 @@ export function gripHands(R, {key = 'k', rim = .016, env} = {}) {
       const toWheel = p => p.applyAxisAngle(Z, -angle);
       const W = toWheel(a.wrist.clone().applyAxisAngle(Z, held)), E = toWheel(V(a.s * (R + .05), -.25, -.24)), S = toWheel(V(a.s * (R + .13), -.13, -.54));
       const back = E.clone().sub(W).normalize();
-      limb(a.fore, E, W.clone().addScaledVector(back, a.sleeveFrom)); limb(a.upper, S, E); a.elbow.position.copy(E);
+      limb(a.fore, E, W.clone().addScaledVector(back, a.sleeveFrom)); if (a.up2) { const m = S.clone().lerp(E, .5); limb(a.upper, S, m); limb(a.up2, m, E); } else limb(a.upper, S, E); a.elbow.position.copy(E);
       for (const b of a.bits) { if (b.o.userData.side) { b.o.position.copy(W).addScaledVector(back, b.d).add(b.o.userData.side); continue; } limb(b.o, W.clone().addScaledVector(back, b.d + b.len / 2), W.clone().addScaledVector(back, b.d - b.len / 2)); }
     }
     shown = angle;
