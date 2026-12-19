@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vingt-Quatre Heures · vehicle inventory</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--ink:#1d1a15;--paper:#efe6cc;--red:#b3241c;--mute:#6b6252}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px Georgia,serif}
+  header{padding:28px 32px 10px;border-bottom:3px double var(--ink)}
+  h1{margin:0;font:900 30px Georgia,serif;letter-spacing:.06em}
+  header p{margin:6px 0 0;color:var(--mute);max-width:780px;line-height:1.45}
+  .tot{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 4px;font:700 12px Arial;letter-spacing:.14em}
+  .tot b{font:900 22px Georgia;display:block;letter-spacing:0}
+  .bar{display:flex;gap:6px;flex-wrap:wrap;padding:14px 32px;position:sticky;top:0;background:var(--paper);border-bottom:1px solid #c9bd9c;z-index:2}
+  .bar button{font:700 11px Arial;letter-spacing:.12em;padding:7px 10px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+  .bar button.on{background:var(--ink);color:var(--paper)}
+  section{padding:10px 32px 24px}
+  h2{font:900 13px Arial;letter-spacing:.24em;margin:22px 0 4px;border-bottom:1px solid var(--ink);padding-bottom:6px}
+  h2 span{font:italic 14px Georgia;letter-spacing:0;color:var(--mute);margin-left:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:12px}
+  .c{background:#f8f2e0;border:1px solid #c9bd9c;display:flex;flex-direction:column}
+  .c .pic{aspect-ratio:16/10;background:#2a2620 center/cover no-repeat;position:relative}
+  .c .pic i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfc4a6;font:italic 13px Georgia;text-align:center;padding:16px}
+  .c .t{padding:9px 11px 11px;flex:1;display:flex;flex-direction:column;gap:5px}
+  .c h3{margin:0;font:700 16px Georgia}.c h3 em{font-weight:400;color:var(--mute);font-size:13px;margin-left:4px}
+  .tags{display:flex;gap:4px;flex-wrap:wrap}
+  .tag{font:700 9px Arial;letter-spacing:.12em;padding:3px 6px;border:1px solid currentColor}
+  .s-done{color:#2f6b2f}.s-work{color:#a8650f}.s-pick{color:var(--red)}.s-hold{color:#5a5a5a}
+  .src{color:var(--mute)}
+  .c p{margin:0;font-size:13px;line-height:1.38}
+  .where{font:11px Arial;color:var(--mute);letter-spacing:.04em}
+  footer{padding:20px 32px 40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>VEHICLE INVENTORY</h1>
+  <p>Every car and vehicle in the merged game (Claude version + ChatGPT Build 17B), grouped the way the new garage could be. The status is my suggestion: you decide what stays, what gets rebuilt and what goes.</p>
+  <div class="tot" id="tot"></div>
+</header>
+<div class="bar" id="bar"></div>
+<main id="out"></main>
+<footer>Pictures come from the model preview. Cars marked "picture to come" are built inside the main game file rather than the model kit, so they need an in-game shot.</footer>
+<script>
+// key, name, year, group, source, status, where it shows today, note
+// status: done = finished, work = needs work / rebuild, pick = two versions, choose one, hold = shelved or reserve
+const V = [
+ ['k','Porsche 917K','1970','race','Claude','done','Le Mans racers','Upgraded to the reference standard.'],
+ ['f512','Ferrari 512 S','1970','race','Claude','done','Le Mans racers','Matched to the spec sheet, cabin rebuilt.'],
+ ['gt40','Ford GT40','1965','race','Claude','done','Le Mans racers',''],
+ ['lhs','Porsche 917LH Special','1970','race','Claude','done','Le Mans racers','Built inside the game file.'],
+ ['lm250','Ferrari 250 LM','1964','race','Claude','done','Le Mans racers','ChatGPT moved it from classics to the grid.'],
+ ['p904','Porsche 904 Carrera GTS','1964','race','Claude','done','Le Mans racers','ChatGPT moved it to the grid.'],
+ ['p906','Porsche 906 Carrera 6','1966','race','Claude','done','Le Mans racers','ChatGPT moved it to the grid.'],
+ ['c9','Sauber-Mercedes C9','1989','race','Claude','done','Classics','First go; doors and cockpit not matched yet. A racer by type.'],
+ ['o','Porsche 917','1969','race','Claude','hold','Shelved by ChatGPT','The original 917. Built inside the game file.'],
+ ['lh','Porsche 917LH','1971','race','Claude','hold','Shelved by ChatGPT','Built inside the game file.'],
+ ['f512m','Ferrari 512 M','1970','race','ChatGPT','work','Shelved','ChatGPT development preview. Rebuild to our standard if wanted.'],
+
+ ['carabo','Alfa Romeo Carabo · Claude','1968','classic','Claude','pick','Classics','Our build. Pick this or ChatGPT\'s.'],
+ ['caraboGpt','Alfa Romeo Carabo · ChatGPT','1968','classic','ChatGPT','pick','Kept aside for comparison','ChatGPT\'s build.'],
+ ['cad66','Cadillac Fleetwood · Claude','1966','classic','Claude','pick','Classics','Our build from the v2 sheet (single-piece windscreen).'],
+ ['fleetwood','Cadillac Fleetwood · ChatGPT','1966','classic','ChatGPT','pick','Reserve','ChatGPT\'s build (split windscreen).'],
+ ['p911s','Porsche 911 · Claude','1964','classic','Claude','done','Classics','Built from your sheet. Engine lid has a slight kink.'],
+ ['p911','Porsche 911 Carrera','1973','classic','Claude','hold','Shelved','Earlier 911, shelved since 4 Dec.'],
+ ['p911gpt','Porsche 911 Carrera · ChatGPT edit','1973','classic','ChatGPT','pick','Kept aside for comparison','ChatGPT\'s changes to the 911 model.'],
+ ['phantom','Rolls-Royce Phantom II','1930s','classic','Claude','done','Classics','From your sheet.'],
+ ['t87','Tatra T87','1938','classic','Claude','done','Classics','Built inside the game file.'],
+ ['bz','Bizzarrini 5300 Strada','1965','classic','Claude','done','Classics',''],
+ ['f400','Ferrari 400 Superamerica','1962','classic','Claude','done','Classics',''],
+ ['ghibli','Maserati Ghibli','1967','classic','Claude','done','Classics','ChatGPT had put it in reserve; back in.'],
+ ['bb','Ferrari 512 BB','1976','classic','Claude','done','Classics','ChatGPT had put it in reserve; back in.'],
+ ['b507','BMW 507','1957','classic','Claude','done','Classics','ChatGPT had put it in reserve; back in.'],
+ ['e24','BMW 633 CSi','1983','classic','Claude','done','Classics','Built inside the game file. ChatGPT had put it in reserve; back in.'],
+ ['m1','BMW M1','1978','classic','Claude','done','Sports test',''],
+ ['cw311','Mercedes-Benz CW311','1978','classic','Claude','work','Sports test','ChatGPT worked on its shell.'],
+ ['toy','Cast-Iron Racer','1930s','classic','Claude','done','Classics','The wind-up toy.'],
+ ['bmwe9','BMW 3.0 CS (E9)','1972','classic','ChatGPT','work','Reserve','ChatGPT model test, awaiting approval.'],
+ ['osceola','Cadillac Osceola Coupe','1905','classic','ChatGPT','work','Reserve','ChatGPT model test.'],
+
+ ['conceptc','Audi Concept C','2025','concept','Claude','done','Prototypes','From your sheet. Roof doesn\'t fold yet, no EV sound.'],
+ ['ac','Concept Coupe','2025','concept','Claude','hold','Shelved','Built inside the game file.'],
+ ['t50','Gordon Murray T.50','2020','concept','ChatGPT','work','Sports test','ChatGPT model test. Rebuild to our standard if wanted.'],
+ ['xkss','Jaguar XKSS','1957','concept','ChatGPT','work','Sports test','ChatGPT model test.'],
+ ['m6gt','McLaren M6GT','1969','concept','ChatGPT','work','Sports test','ChatGPT model test.'],
+
+ ['sherp','Sherp N 1200','2015','off','Claude','work','Miscellaneous · Alameda · Dylan\'s track','Dusted; needs reference detail.'],
+ ['d130','Land Rover Defender 130','1996','off','Claude','done','Miscellaneous · Alameda · Dylan\'s track',''],
+ ['lm002','Lamborghini LM002','1986','off','Claude','done','Miscellaneous · Alameda · Dylan\'s track',''],
+ ['manx','Meyers Manx','1960s','off','Claude','done','Miscellaneous · Dylan\'s track',''],
+ ['h1','Hummer H1','1990s','off','Claude','work','Preview only','Dusted; not drivable yet.'],
+ ['lr','Land Rover Series II pickup','1958','off','Claude','work','Shelved','Dusted; not drivable on Dylan\'s track yet.'],
+ ['firetruck','Land Rover · Cheshire Fire Brigade','Vintage','off','Claude','done','Miscellaneous',''],
+ ['swing','Swing-A-Ling Mobile Record Shack','1960','off','ChatGPT','work','Miscellaneous','ChatGPT model test.'],
+ ['cane','Sugarcane Haulage Truck','Vintage','off','ChatGPT','work','Miscellaneous','ChatGPT model test.'],
+ ['greentruck','Vintage Green Transport · JMD 728','Vintage','off','ChatGPT','work','Miscellaneous','ChatGPT model test.'],
+ ['fury','Plymouth Fury Police Sedan','1971','off','ChatGPT','work','Miscellaneous','ChatGPT model test.'],
+ ['soundstack','Sound stack','—','off','ChatGPT','hold','Preview only','A prop, not a vehicle.'],
+];
+const G = {race: ['LE MANS RACERS', 'the grid'], classic: ['CLASSIC ROAD CARS', 'pre-war to the eighties'], concept: ['CONCEPTS & MODERN SPORTS', 'new and one-off'], off: ['OFF-ROAD & UTILITY', 'trucks, 4x4s and oddities']};
+const S = {done: ['FINISHED', 's-done'], work: ['NEEDS WORK', 's-work'], pick: ['PICK ONE', 's-pick'], hold: ['SHELVED', 's-hold']};
+const NOPIC = new Set(['o', 'lh', 'lhs', 't87', 'e24', 'ac']);
+let filt = 'all';
+function draw() {
+  const out = document.getElementById('out'); out.innerHTML = '';
+  for (const g in G) {
+    const rows = V.filter(v => v[3] === g && (filt === 'all' || v[5] === filt || v[4] === filt)); if (!rows.length) continue;
+    const sec = document.createElement('section'); sec.innerHTML = `<h2>${G[g][0]}<span>${G[g][1]} · ${rows.length}</span></h2><div class="grid"></div>`;
+    for (const [k, name, year, , src, st, where, note] of rows) {
+      const c = document.createElement('div'); c.className = 'c';
+      c.innerHTML = `<div class="pic" style="${NOPIC.has(k) ? '' : `background-image:url(assets/inventory/${k}.jpg)`}">${NOPIC.has(k) ? '<i>picture to come</i>' : ''}</div>
+        <div class="t"><h3>${name}<em>${year}</em></h3><div class="tags"><span class="tag ${S[st][1]}">${S[st][0]}</span><span class="tag src">${src.toUpperCase()}</span></div>
+        <div class="where">${where}</div>${note ? `<p>${note}</p>` : ''}</div>`;
+      sec.querySelector('.grid').append(c);
+    }
+    out.append(sec);
+  }
+}
+const n = s => V.filter(v => v[5] === s).length;
+document.getElementById('tot').innerHTML = `<div><b>${V.length}</b>IN ALL</div>` + Object.entries(S).map(([k, [l]]) => `<div><b>${n(k)}</b>${l}</div>`).join('') + `<div><b>${V.filter(v => v[4] === 'Claude').length}</b>CLAUDE</div><div><b>${V.filter(v => v[4] === 'ChatGPT').length}</b>CHATGPT</div>`;
+const bar = document.getElementById('bar');
+for (const [k, l] of [['all', 'ALL'], ['pick', 'PICK ONE'], ['work', 'NEEDS WORK'], ['done', 'FINISHED'], ['hold', 'SHELVED'], ['ChatGPT', 'FROM CHATGPT'], ['Claude', 'FROM CLAUDE']]) {
+  const b = document.createElement('button'); b.textContent = l; b.className = k === filt ? 'on' : ''; b.onclick = () => { filt = k; for (const x of bar.children) x.className = ''; b.className = 'on'; draw(); }; bar.append(b);
+}
+draw();
+</script>
+</body>
+</html>
