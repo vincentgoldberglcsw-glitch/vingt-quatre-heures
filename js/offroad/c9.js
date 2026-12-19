@@ -88,7 +88,7 @@ export function build(M) {
   const black = coat(M.dark), decal = t => new THREE.MeshStandardMaterial({map: t, transparent: true, roughness: .3, metalness: .1, polygonOffset: true, polygonOffsetFactor: -5, depthWrite: false, side: THREE.DoubleSide});
   // decals: on a flank (read from that side), on top (read from behind), on the nose face (read from ahead)
   const onFlank = (m, sd, z, y, w, h) => sheet((u, v) => { const pz = z + sd * w * (.5 - u), py = y + h * (v - .5); return [sd * (sideX(pz, py) + .008), py, pz]; }, [20, 8], m, 6);
-  const onDeck = (m, x, z, w, l, ry = 0) => sheet((u, v) => { const a = w * (.5 - u), b = l * (.5 - v), px = x + a * Math.cos(ry) + b * Math.sin(ry), pz = z - a * Math.sin(ry) + b * Math.cos(ry); return [px, topY(pz, px) + .008, pz]; }, [14, 10], m, 6);
+  const onDeck = (m, x, z, w, l, ry = 0) => sheet((u, v) => { const a = w * (u - .5), b = l * (.5 - v), px = x + a * Math.cos(ry) + b * Math.sin(ry), pz = z - a * Math.sin(ry) + b * Math.cos(ry); return [px, topY(pz, px) + .008, pz]; }, [14, 10], m, 6);
   const onNose = (m, x, y, w, h) => sheet((u, v) => { const px = x + w * (u - .5), py = y + h * (v - .5); return [px, py, front(px, py) + .008]; }, [20, 6], m, 6);
 
   // ---- the nose: three black openings low across it, the splitter lip, the lettering above, the star on top
@@ -140,7 +140,7 @@ export function build(M) {
     { const x = sd * .76, y = .64, z = tailZ(x, y); cyl(.075, .075, .03, M.black, x, y, z - .006, 'z', 32); add(new THREE.SphereGeometry(.056, 28, 10, 0, PI * 2, 0, PI / 2).rotateX(-PI / 2).scale(1, 1, .45), M.red, x, y, z - .02); torus(.058, .006, chr, x, y, z - .024, 'z', K.root, 32); }
   }
   // the numbers on the front wing and the small badge on the tail
-  onDeck(decal(plate('62')), -.62, 1.68, .24, .24, PI);
+  onDeck(decal(plate('62')), -.62, 1.68, .24, .24);
   // screen seals, the single wiper, the roof aerial
   for (const z of [SB, ST]) tube(run(-1, 1, 30).map(u => { const x = u * Math.min(CW(z), .56) * .98; return [x, topY(z, x) + .005, z]; }), .008, M.black, {bend: .01});
   line(onTop([[.02, SB - .02], [-.16, .74], [-.3, .56]], .02), .008, M.black);
