@@ -2,7 +2,7 @@
    Open with G or the GARAGE button on the programme card; arrows move, Enter takes the car, 1–4 or Tab change group, Esc or G closes.
    Talks to the game only through window.VQH_GARAGE (js/game.js). Pictures: assets/inventory/<key>.jpg */
 (() => {
-  const NOPIC = new Set(['o', 'lh', 'lhs', 't87', 'e24', 'ac']);   // built inside game.js, no preview picture yet
+  const NOPIC = new Set(['o', 'lh', 't87', 'e24', 'ac']);   // built inside game.js, no preview picture yet
   const css = document.createElement('style');
   css.textContent = `
   #gar{position:fixed;inset:0;z-index:9000;background:rgba(10,8,6,.86);display:none;font-family:Georgia,'Times New Roman',serif;color:#1d1a15}

@@ -44,7 +44,7 @@
 <footer>Pictures come from the model preview. Cars marked "picture to come" are built inside the main game file rather than the model kit, so they need an in-game shot.</footer>
 <script>
 // key, name, year, group, source, status, where it shows today, note
-// status: done = finished, work = needs work / rebuild, pick = two versions, choose one, hold = shelved or reserve
+// status: dev = under development (off the menu), done = finished, work = needs work / rebuild, pick = two versions, choose one, hold = shelved or reserve
 const V = [
  ['k','Porsche 917K','1970','race','Claude','done','Le Mans racers','Upgraded to the reference standard.'],
  ['f512','Ferrari 512 S','1970','race','Claude','done','Le Mans racers','Matched to the spec sheet, cabin rebuilt.'],
@@ -60,7 +60,7 @@ const V = [
 
  ['carabo','Alfa Romeo Carabo · Claude','1968','classic','Claude','pick','Classics','Our build. Pick this or ChatGPT\'s.'],
  ['caraboGpt','Alfa Romeo Carabo · ChatGPT','1968','classic','ChatGPT','pick','Kept aside for comparison','ChatGPT\'s build.'],
- ['cad66','Cadillac Fleetwood · Claude','1966','classic','Claude','pick','Classics','Our build from the v2 sheet (single-piece windscreen).'],
+ ['cad66','Cadillac Fleetwood · Claude','1966','classic','Claude','dev','Classics','Under development (owner, 19 Dec 2026): off the menu for now. Our build from the v2 sheet (single-piece windscreen).'],
  ['fleetwood','Cadillac Fleetwood · ChatGPT','1966','classic','ChatGPT','pick','Reserve','ChatGPT\'s build (split windscreen).'],
  ['p911s','Porsche 911 · Claude','1964','classic','Claude','done','Classics','Built from your sheet. Engine lid has a slight kink.'],
  ['p911','Porsche 911 Carrera','1973','classic','Claude','hold','Shelved','Earlier 911, shelved since 4 Dec.'],
@@ -68,26 +68,26 @@ const V = [
  ['phantom','Rolls-Royce Phantom II','1930s','classic','Claude','done','Classics','From your sheet.'],
  ['t87','Tatra T87','1938','classic','Claude','done','Classics','Built inside the game file.'],
  ['bz','Bizzarrini 5300 Strada','1965','classic','Claude','done','Classics',''],
- ['f400','Ferrari 400 Superamerica','1962','classic','Claude','done','Classics',''],
+ ['f400','Ferrari 400 Superamerica','1962','classic','Claude','dev','Classics','Under development (owner, 19 Dec 2026): off the menu for now. '],
  ['ghibli','Maserati Ghibli','1967','classic','Claude','done','Classics','ChatGPT had put it in reserve; back in.'],
- ['bb','Ferrari 512 BB','1976','classic','Claude','done','Classics','ChatGPT had put it in reserve; back in.'],
- ['b507','BMW 507','1957','classic','Claude','done','Classics','ChatGPT had put it in reserve; back in.'],
- ['e24','BMW 633 CSi','1983','classic','Claude','done','Classics','Built inside the game file. ChatGPT had put it in reserve; back in.'],
+ ['bb','Ferrari 512 BB','1976','classic','Claude','dev','Classics','Under development (owner, 19 Dec 2026): off the menu for now.'],
+ ['b507','BMW 507','1957','classic','Claude','dev','Classics','Under development (owner, 19 Dec 2026): off the menu for now.'],
+ ['e24','BMW 633 CSi','1983','classic','Claude','dev','Classics','Under development (owner, 19 Dec 2026): off the menu for now. Built inside the game file.'],
  ['m1','BMW M1','1978','classic','Claude','done','Sports test','Fitted to the owner’s blueprint and reference sheet (19 Dec 2026). Approved by the owner.'],
  ['cw311','Mercedes-Benz CW311','1978','classic','Claude','work','Sports test','ChatGPT worked on its shell.'],
  ['toy','Cast-Iron Racer','1930s','classic','Claude','done','Classics','The wind-up toy.'],
  ['bmwe9','BMW 3.0 CS (E9)','1972','classic','ChatGPT','work','Reserve','ChatGPT model test, awaiting approval.'],
  ['osceola','Cadillac Osceola Coupe','1905','classic','ChatGPT','work','Reserve','ChatGPT model test.'],
 
- ['conceptc','Audi Concept C','2025','concept','Claude','done','Prototypes','From your sheet. Roof doesn\'t fold yet, no EV sound.'],
+ ['conceptc','Audi Concept C','2025','concept','Claude','dev','Prototypes','Under development (owner, 19 Dec 2026): off the menu for now. From your sheet. Roof doesn\'t fold yet, no EV sound.'],
  ['ac','Concept Coupe','2025','concept','Claude','hold','Shelved','Built inside the game file.'],
  ['t50','Gordon Murray T.50','2022','concept','Claude','done','Concepts & sports','Rebuilt from the owner’s reference sheet (19 Dec 2026). Benchmark car; approved by the owner.'],
  ['xkss','Jaguar XKSS','1957','concept','Claude','done','Concepts & sports','Rebuilt from the owner’s reference sheet (19 Dec 2026). Approved by the owner.'],
  ['m6gt','McLaren M6GT','1969','concept','Claude','done','Concepts & sports','Rebuilt from the owner’s reference sheet (19 Dec 2026). Approved by the owner.'],
 
  ['sherp','Sherp N 1200','2015','off','Claude','work','Miscellaneous · Alameda · Dylan\'s track','Dusted; needs reference detail.'],
- ['d130','Land Rover Defender 130','1996','off','Claude','done','Miscellaneous · Alameda · Dylan\'s track',''],
- ['lm002','Lamborghini LM002','1986','off','Claude','done','Miscellaneous · Alameda · Dylan\'s track',''],
+ ['d130','Land Rover Defender 130','1996','off','Claude','dev','Miscellaneous · Alameda · Dylan\'s track','Under development (owner, 19 Dec 2026): off the menu for now. '],
+ ['lm002','Lamborghini LM002','1986','off','Claude','dev','Miscellaneous · Alameda · Dylan\'s track','Under development (owner, 19 Dec 2026): off the menu for now. '],
  ['manx','Meyers Manx','1960s','off','Claude','done','Miscellaneous · Dylan\'s track',''],
  ['h1','Hummer H1','1990s','off','Claude','work','Preview only','Dusted; not drivable yet.'],
  ['lr','Land Rover Series II pickup','1958','off','Claude','work','Shelved','Dusted; not drivable on Dylan\'s track yet.'],
@@ -99,7 +99,7 @@ const V = [
  ['soundstack','Sound stack','—','off','ChatGPT','hold','Preview only','A prop, not a vehicle.'],
 ];
 const G = {race: ['LE MANS RACERS', 'the grid'], classic: ['CLASSIC ROAD CARS', 'pre-war to the eighties'], concept: ['CONCEPTS & MODERN SPORTS', 'new and one-off'], off: ['OFF-ROAD & UTILITY', 'trucks, 4x4s and oddities']};
-const S = {done: ['FINISHED', 's-done'], work: ['NEEDS WORK', 's-work'], pick: ['PICK ONE', 's-pick'], hold: ['SHELVED', 's-hold']};
+const S = {dev: ['UNDER DEVELOPMENT', 's-work'], done: ['FINISHED', 's-done'], work: ['NEEDS WORK', 's-work'], pick: ['PICK ONE', 's-pick'], hold: ['SHELVED', 's-hold']};
 const NOPIC = new Set(['o', 'lh', 'lhs', 't87', 'e24', 'ac']);
 let filt = 'all';
 function draw() {
