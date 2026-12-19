@@ -44,7 +44,7 @@ const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe
 export const OFFROAD = {
   t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
   xkss:{build:xkss,paint:o=>o.base||'brg',lamp:[.58,.585,1.86]},
-  m6gt:{build:m6gt,paint:()=>'cream',lamp:[.65,.52,1.79]},
+  m6gt:{build:m6gt,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
@@ -212,7 +212,7 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','m6gt'].includes(key) ? driverHands(steer, key, env) : null;
+  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury'].includes(key) ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();
