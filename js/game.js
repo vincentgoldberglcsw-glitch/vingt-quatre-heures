@@ -313,6 +313,9 @@ const roadBump=canvas(512,512,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h
 roadTex.wrapS=roadTex.wrapT=roadBump.wrapS=roadBump.wrapT=THREE.RepeatWrapping;roadBump.repeat.set(6,6);
 const roadMat=std({map:roadTex,bumpMap:roadBump,bumpScale:1.2,roughness:.72});
 let QK=null;
+// the Yerba Buena Island tunnel on the Bay Bridge, between the truss half and the suspension towers (pad: how far the island reaches beyond each portal)
+const YB=DRIVE?{a:Z.b0+Math.round((Z.b1-Z.b0)*.458),b:Z.b0+Math.round((Z.b1-Z.b0)*.494),pad:Math.round(120/SEG)}:null;
+const ybIn=i=>YB&&i>YB.a&&i<YB.b,ybNear=i=>YB&&i>YB.a-YB.pad&&i<YB.b+YB.pad;
 // the Bay Bridge earthquake: 120 m of deck goes, all the right-hand lanes and most of the left, leaving a strip about 4 m wide along the left rail (ls: where the break runs)
 if(DRIVE){const qa=Z.b0+Math.round((Z.b1-Z.b0)*.74),qb=qa+36,ls=1.2;ribbon(i=>-RW-XW[i],i=>RW+XW[i],.02,.02,roadMat,28,0,qa);ribbon(i=>-RW-XW[i],i=>RW+XW[i],.02,.02,roadMat,28,qb,NS);
   QK={a:qa,b:qb,ls,st:0,t:0,side:-1,half:[ribbon(ls,i=>RW+XW[i],.02,.02,roadMat,28,qa,qb),ribbon(i=>-RW-XW[i],ls,.02,.02,roadMat,28,qa,qb)]};}   // half[0] is the strip that stays; half[1] is what falls
@@ -2735,7 +2738,7 @@ await BOOT.step('SPANNING THE BAY · THREE BRIDGES',.49);
       const n=c1-c0,cnt=o.deco||o.tie?0:Math.floor(n/6)*2,susp=new THREE.InstancedMesh(cyl(.07,.07,1,5),cableM,Math.max(1,cnt));let k=0;for(let i=c0+6;i<c1;i+=6)for(const sd of[-1,1]){const h=hgt(i)-1.2;if(h<1.5||k>=cnt)continue;M4.compose(off(i,sd*(10.3+XW[i]),1.2+h/2,V),Q.identity(),S.set(1,h,1));susp.setMatrixAt(k++,M4);}susp.count=k;scene.add(susp);
       {const cl=new THREE.InstancedMesh(new THREE.SphereGeometry(.32,6,5),lampMat,Math.floor(n/3)*2+4);let c=0;for(let i=c0+3;i<c1;i+=3)for(const sd of[-1,1]){M4.compose(off(i,sd*(10.3+XW[i]),hgt(i)+.6,V),Q.identity(),S.set(1,1,1));cl.setMatrixAt(c++,M4);}cl.count=c;scene.add(cl);}
       const ln=Math.floor((b-a)/22)*2,posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,7.5,.16),sm,ln),bulbs=new THREE.InstancedMesh(new THREE.SphereGeometry(.34,8,6),lampMat,ln);k=0;
-      for(let i=a+11;i<b&&k<ln;i+=22)for(const sd of[-1,1]){M4.compose(off(i,sd*(8.7+XW[i]),3.75,V),Q.identity(),S.set(1,1,1));posts.setMatrixAt(k,M4);M4.compose(off(i,sd*(8.1+XW[i]),7.5,V),Q,S);bulbs.setMatrixAt(k++,M4);}posts.count=bulbs.count=k;scene.add(posts,bulbs);
+      for(let i=a+11;i<b&&k<ln;i+=22)for(const sd of[-1,1]){if(YB&&i>YB.a-6&&i<YB.b+6)continue;   /* no lamp posts through the tunnel arch */M4.compose(off(i,sd*(8.7+XW[i]),3.75,V),Q.identity(),S.set(1,1,1));posts.setMatrixAt(k,M4);M4.compose(off(i,sd*(8.1+XW[i]),7.5,V),Q,S);bulbs.setMatrixAt(k++,M4);}posts.count=bulbs.count=k;scene.add(posts,bulbs);
       for(const i of sup.slice(1,-1)){const g=new THREE.Group(),deep=45+H[i],xw=XW[i];for(const sd of[-1,1]){B(o.leg||2.6,TH+deep,o.legD||3.6,sm,sd*(10.3+xw),(TH-deep)/2,0,0,g);if(o.deco){for(const y of[TH*.35,TH*.6,TH*.82])B((o.leg||2.6)+.8,3,(o.legD||3.6)+.8,sm,sd*(10.3+xw),y,0,0,g);}}
         for(const y of o.deco?[TH*.34,TH*.59,TH*.81,TH]:[11.5,34,57,TH])B(20.6+2*xw,o.deco?5:2.2,o.deco?3.4:2.8,sm,0,y,0,0,g);
         if(!o.deco){for(const[y0,y1]of[[12.6,33],[35,56],[58,TH-1]])for(const s of[-1,1]){const x=B(Math.hypot(18+2*xw,y1-y0),.9,.9,sm,0,(y0+y1)/2,0,0,g);x.rotation.z=s*Math.atan2(y1-y0,18+2*xw);}}
@@ -2760,7 +2763,79 @@ await BOOT.step('SPANNING THE BAY · THREE BRIDGES',.49);
       if(!noPost){posts.castShadow=true;scene.add(posts,arms,heads);}pools.renderOrder=2;scene.add(pools);};
     roadLamps(Z.tu1+m(60),Z.toll-m(60),20,8.6+.4);roadLamps(Z.i80+m(40),Z.wt1-m(80),20,8.6+.4);   // I-880 and I-80
     roadLamps(Z.rb0+4,Z.rb1-4,12,8.7,{h:9,arm:2});                                               // the San Rafael bridge, close together
-    roadLamps(Z.b0+11,Z.b1,22,8.1+.5,{noPost:true});roadLamps(Z.gg0+11,Z.gg1,22,8.1+.5,{noPost:true});}   // pools under the lamps the suspension bridges already have
+    roadLamps(Z.b0+11,Z.b1,22,8.1+.5,{noPost:true});roadLamps(Z.gg0+11,Z.gg1,22,8.1+.5,{noPost:true});   // pools under the lamps the suspension bridges already have
+    // ---- Yerba Buena Island and its tunnel (owner's photos, 2026-12-14): stepped concentric concrete arches in a tall flat headwall at both ends,
+    // a short arched tube with two rows of lamps, a eucalyptus hill over it, the island under it, retaining walls, tall white poles and yellow diamond signs
+    const yerbaBuena=()=>{const{a,b}=YB,SEA_=47;   // the bay lies about this far below zero here (the bridge piers go down to -45)
+let seed=4177;const hq=()=>(seed=seed*16807%2147483647)/2147483647,hr=(p,q)=>p+hq()*(q-p);
+      const noise=(x,z)=>Math.sin(x*.071+z*.043)*1.7+Math.sin(x*.19-z*.13+2)*.9+Math.sin(z*.31+x*.27)*.5,sm_=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+      const conT=canvas(512,512,g=>{g.fillStyle='#a19f98';g.fillRect(0,0,512,512);speck(g,512,512,14000,['rgba(60,58,52,.22)','rgba(214,212,204,.22)','rgba(110,104,92,.18)'],2);
+        for(let k=0;k<90;k++){const x=hq()*512,y=hq()*512,gr=g.createLinearGradient(0,y,0,y+150);gr.addColorStop(0,'rgba(52,48,40,.2)');gr.addColorStop(1,'rgba(52,48,40,0)');g.fillStyle=gr;g.fillRect(x,y,3+hq()*12,150);}
+        g.strokeStyle='rgba(50,48,44,.4)';g.lineWidth=2;for(let x=0;x<=512;x+=220){g.beginPath();g.moveTo(x,0);g.lineTo(x,512);g.stroke();}for(let y=0;y<=512;y+=256){g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke();}});
+      conT.wrapS=conT.wrapT=THREE.RepeatWrapping;conT.repeat.set(1/13,1/13);
+      const conU=conT.clone();conU.repeat.set(1,1);   // boxes and ribbons run 0-1 across, extrusions in metres
+      const lit={roughness:.92,emissive:0x86827a},con=std({...lit,map:conT,emissiveMap:conT}),con2=std({...lit,map:conT,emissiveMap:conT,color:0xd4d2cc}),conB=std({...lit,map:conU,emissiveMap:conU,color:0xd4d2cc}),conD=std({map:conU,color:0xb9b7b0,roughness:.95,side:D2});   // conD: walls and curbs
+      // the island: one skin of rock and scrub from the water up, cut through for the road, closed over the tube
+      {const gT=canvas(256,256,g=>{g.fillStyle='#c8c8c8';g.fillRect(0,0,256,256);speck(g,256,256,9000,['rgba(40,40,30,.4)','rgba(255,250,225,.35)','rgba(90,80,50,.35)'],3);});gT.wrapS=gT.wrapT=THREE.RepeatWrapping;
+        const L=[10.2,12.5,15.5,19,24,31,40,50,62,76,92,112,135],lats=[...L.map(l=>-l).reverse(),-10.19,0,10.19,...L],nl=lats.length,step=Math.max(1,Math.round(6/SEG)),E=Math.round(125/SEG),rows=[];
+        for(let i=a-E;i<a;i+=step)rows.push([i,0]);rows.push([a,0],[a,1]);for(let i=a+step;i<b;i+=step)rows.push([i,1]);rows.push([b,1],[b,0]);for(let i=b+step;i<=b+E;i+=step)rows.push([i,0]);
+        const pos=[],col=[],uv=[],idx=[],c=new THREE.Color(),W=new THREE.Vector3(),grid=[];
+        for(const[i,inside]of rows){const R_=P[i].y,out=Math.max(0,a-i,i-b)*SEG,line=[];
+          for(const l of lats){const al=Math.abs(l),corr=al<10.195,d=Math.max(0,al-10.2);off(i,l+Math.sign(l)*XW[i],0,W);
+            // a rounded, ragged shore: how far out this point is, both along the road and across it
+            const rad=Math.hypot(out/116,d/122)+noise(W.x*.6,W.z*.6)*.045*sm_(4,30,d),k=1-sm_(.24,1,rad),
+              nz=noise(W.x,W.z)*(inside?sm_(9,20,d):sm_(0,8,d));let y;
+            if(inside)y=(R_+14.6+(corr?0:Math.min(d*.3,9))+nz)*k-(1-k)*SEA_;
+            else if(corr)y=(R_-8.5)*k-(1-k)*SEA_;
+            else y=(R_+Math.min(.6+d*1.15,21)+nz*1.6)*k-(1-k)*SEA_;
+            line.push([W.x,y,W.z,l]);}
+          grid.push(line);}
+        for(const line of grid)for(const[x,y,z]of line){pos.push(x,y,z);uv.push(x/11,(z+y)/11);const n=noise(x*2.3,z*2.3);c.setHex(y<-34?0x6e685c:n>1.1?0x6f6038:n>-.4?0x3b4a26:0x2d3b20);col.push(c.r,c.g,c.b);}
+        for(let r=0;r<rows.length-1;r++){const seam=rows[r][0]===rows[r+1][0];for(let q=0;q<nl-1;q++){if(seam&&Math.abs(lats[q]+lats[q+1])/2<19)continue;const u=r*nl+q;idx.push(u,u+nl,u+1,u+1,u+nl,u+nl+1);}}
+        const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));gg.setIndex(idx);gg.computeVertexNormals();
+        gg.addGroup(0,idx.length,0);const hill=new THREE.Mesh(gg,[std({map:gT,vertexColors:true,roughness:1,side:D2})]);hill.receiveShadow=hill.castShadow=true;scene.add(hill);   // (a material list, so the later merge of still scenery leaves it, and its colours, alone)
+        // eucalyptus: pale leaning trunks and hanging clumps of long narrow leaves, thick on the slopes and over the tube, with scrub below
+        const lf=canvas(256,256,g=>{g.clearRect(0,0,256,256);for(let k=0;k<620;k++){const r=Math.sqrt(hq())*108,t=hq()*6.28;g.save();g.translate(128+Math.cos(t)*r,128+Math.sin(t)*r);g.rotate(hr(-.55,.55));g.fillStyle=['#44593a','#586b48','#32452c','#6a7a54','#4c5f36'][hq()*5|0];g.beginPath();g.ellipse(0,0,hr(2.2,3.6),hr(10,19),0,0,7);g.fill();g.restore();}});
+        const card=new THREE.PlaneGeometry(1,1),parts=[];for(let k=0;k<9;k++){const q=card.clone();q.scale(hr(.75,1.15),hr(.8,1.2),1);q.rotateY(k*2.4);q.rotateX(hr(-.35,.35));q.translate(hr(-.4,.4),hr(-.45,.45),hr(-.4,.4));parts.push(q);}
+        const clump=mergeGeometries(parts),nrm=clump.attributes.normal,cp=clump.attributes.position,nv=new THREE.Vector3();for(let k=0;k<cp.count;k++){nv.fromBufferAttribute(cp,k);nv.y+=.5;nv.normalize();nrm.setXYZ(k,nv.x,nv.y,nv.z);}
+        const NT=620,NS_=900,trunk=new THREE.InstancedMesh(cyl(.16,.34,1,5).translate(0,.5,0),std({color:0xa89a82,roughness:.95}),NT),
+          leaf=new THREE.InstancedMesh(clump,std({map:lf,alphaTest:.45,side:D2,roughness:.95}),NT*3+NS_),q_=new THREE.Quaternion(),e_=new THREE.Euler(),s_=new THREE.Vector3(),p_=new THREE.Vector3(),w_=new THREE.Vector3(),m_=new THREE.Matrix4();let nt=0,nc=0;
+        const spot=()=>{const r=Math.floor(hq()*(rows.length-1)),q=Math.floor(hq()*(nl-1));if(rows[r][0]===rows[r+1][0])return null;const A_=grid[r][q],B_=grid[r+1][q],C_=grid[r][q+1],D_=grid[r+1][q+1],u=hq(),v=hq(),
+            mix=k=>(A_[k]*(1-u)+B_[k]*u)*(1-v)+(C_[k]*(1-u)+D_[k]*u)*v;const l=mix(3),y=mix(1),inside=rows[r][1],i=rows[r][0];
+          if(y<-32||Math.abs(l)>115||(!inside&&Math.abs(l)<15)||(inside&&Math.abs(l)<21&&((i-a)*SEG<9||(b-i)*SEG<9)))return null;return p_.set(mix(0),y,mix(2));};
+        for(let k=0;k<9000&&nt<NT;k++){const p=spot();if(!p)continue;const h=hr(6,13),lx=hr(-.09,.09),lz=hr(-.09,.09);p.y-=.6;q_.setFromEuler(e_.set(lx,0,lz));m_.compose(p,q_,s_.set(1,h*.9,1));trunk.setMatrixAt(nt++,m_);
+          for(let j=0;j<3;j++){const yy=h*(.55+j*.22),w=hr(3.4,5.4)*(1-j*.14);m_.compose(s_.set(p.x-lz*yy+hr(-1.3,1.3),p.y+yy,p.z+lx*yy+hr(-1.3,1.3)),q_.setFromAxisAngle(YAX,hr(0,6.3)),w_.set(w,w*hr(.9,1.3),w));leaf.setMatrixAt(nc++,m_);}}
+        for(let k=0,n=0;k<9000&&n<NS_;k++){const p=spot();if(!p)continue;n++;const w=hr(2.2,4.6);p.y+=w*.2;m_.compose(p,q_.setFromAxisAngle(YAX,hr(0,6.3)),s_.set(w,w*hr(.5,.8),w));leaf.setMatrixAt(nc++,m_);}
+        trunk.count=nt;leaf.count=nc;trunk.castShadow=leaf.castShadow=true;trunk.frustumCulled=leaf.frustumCulled=false;scene.add(trunk,leaf);}
+      // the tube: straight walls up to the springing, then an elliptical vault
+      const TW=9.2,TOP=9.4,SP=2.6,arch=(w,h,n=28)=>{const o=[[-w,0]];for(let k=0;k<=n;k++){const t=Math.PI*(1-k/n);o.push([w*Math.cos(t),SP+(h-SP)*Math.sin(t)]);}o.push([w,0]);return o;};
+      {const pr=arch(TW,TOP),np=pr.length,pos=[],uv=[],idx=[],W=new THREE.Vector3(),k0=Math.round(2.4/SEG);
+        for(let i=a+k0,r=0;i<=b-k0;i++,r++){let run=0;for(let j=0;j<np;j++){const[l,y]=pr[j];if(j)run+=Math.hypot(l-pr[j-1][0],y-pr[j-1][1]);off(i,l+Math.sign(l)*XW[i],y,W);pos.push(W.x,W.y,W.z);uv.push(run,i*SEG);if(j&&i<b-k0){const u=r*np+j-1;idx.push(u,u+np,u+1,u+1,u+np,u+np+1);}}}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+        const t=new THREE.Mesh(g,std({map:conT,color:0xd2ccbc,emissive:0x8c7c58,emissiveMap:conT,roughness:.85,side:D2}));t.receiveShadow=true;scene.add(t);
+        for(const sd of[-1,1])ribbon(i=>sd*(8.3+XW[i]),i=>sd*(TW+.1+XW[i]),.14,.14,conD,3,a,b);
+        const lx=7.6,ly=SP+(TOP-SP)*Math.sqrt(1-(lx/TW)**2)-.28,every=Math.max(1,Math.round(2.6/SEG)),n=Math.ceil((b-a)/every)*2+4,
+          lamps=new THREE.InstancedMesh(new THREE.BoxGeometry(.46,.3,.55),new THREE.MeshBasicMaterial({color:0xfff1cc}),n),dark=std({color:0x3c3d3e,roughness:.6,metalness:.4,side:D2});let k=0;
+        for(const sd of[-1,1]){const l=i=>sd*(lx+XW[i]);ribbon(l,l,ly+.16,ly+.42,dark,3,a+k0,b-k0);for(let i=a+k0+1;i<b-k0;i+=every){off(i,l(i),ly,V);M4.compose(V,Q.setFromAxisAngle(YAX,yaw(i)),S.set(1,1,1));lamps.setMatrixAt(k++,M4);}}lamps.count=k;scene.add(lamps);}
+      // the portals: a tall flat headwall with three arches stepping back into it
+      {const flat=(pts,d,mm,z,par)=>{const sh=new THREE.Shape();pts.forEach(([x,y],k)=>k?sh.lineTo(x,y):sh.moveTo(x,y));const o=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false}),mm);o.position.z=z;o.castShadow=o.receiveShadow=true;par.add(o);return o;};
+        const dia=fn=>{const t=canvas(256,256,g=>{g.clearRect(0,0,256,256);g.translate(128,128);g.rotate(Math.PI/4);g.fillStyle='#f2b81c';g.fillRect(-87,-87,174,174);g.strokeStyle='#161412';g.lineWidth=7;g.strokeRect(-78,-78,156,156);g.rotate(-Math.PI/4);g.fillStyle='#161412';fn(g);});return std({map:t,alphaTest:.5,roughness:.55,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.18});};
+        const tri=(g,x,y,dy,w)=>{g.beginPath();g.moveTo(x,y+dy);g.lineTo(x-w,y);g.lineTo(x+w,y);g.fill();};
+        const clr=dia(g=>{g.font='bold 58px "Arial Narrow",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('14\'0"',0,3);tri(g,0,-40,-22,17);tri(g,0,44,22,17);}),
+          mrg=dia(g=>{g.fillRect(-9,-38,18,104);tri(g,0,-36,-34,28);g.beginPath();g.moveTo(34,62);g.lineTo(50,62);g.lineTo(50,44);g.lineTo(9,2);g.lineTo(9,30);g.lineTo(34,54);g.fill();});
+        for(const[i,turn,front]of[[a,0,1],[b,Math.PI,0]]){const g=new THREE.Group(),x=XW[i],w1=TW+x,w2=w1+1.3,w3=w1+2.8,h2=TOP+1.25,h3=TOP+2.65;
+          flat([[-20,-1],[-20,15.4],[20,15.4],[20,-1],[w3,-1],...arch(w3,h3).reverse(),[-w3,-1]],1.1,con,-.1,g);
+          flat([...arch(w3+.05,h3+.05),...arch(w2,h2).reverse()],1.2,con2,1,g);flat([...arch(w2+.05,h2+.05),...arch(w1,TOP).reverse()],1.2,con,2.2,g);
+          B(40.8,.55,1.9,conB,0,15.5,.4,0,g);for(const sd of[-1,1]){B(.5,15.4,.5,conB,sd*(13.9+x),7.2,-.25,0,g);B(4.6,8.6,2.4,conB,sd*(17.9+x),3.3,-.6,0,g);B(3,4.4,3.6,conB,sd*(18.8+x),1.2,-1,0,g);B(4.8,.4,2.6,conB,sd*(17.9+x),7.7,-.6,0,g);}
+          if(front){const d=(x_,y,mm)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(2.1,2.1),mm);o.position.set(x_,y,.65);o.rotation.y=Math.PI;g.add(o);};
+            const xr=-(w1+.9);   // the driver's right is the portal's own -x
+            d(-xr,3.9,clr);d(xr,3.9,clr);d(xr*.93,6.2,mrg);}
+          g.position.copy(P[i]);g.rotation.y=yaw(i)+turn;scene.add(g);}}
+      // low retaining walls along the cuttings and the tall white poles with their white cameras and horns
+      {const wht=std({color:0xe8e8e2,roughness:.6,metalness:.2});
+        for(const[p0,p1]of[[a-Math.round(46/SEG),a],[b,b+Math.round(26/SEG)]])for(const sd of[-1,1]){const l=i=>sd*(10.1+XW[i]);ribbon(l,l,-2,2.7,conD,3,p0,p1);ribbon(l,i=>sd*(11+XW[i]),2.7,2.7,conD,3,p0,p1);}
+        for(const i of[a-Math.round(10/SEG),a-Math.round(38/SEG),b+Math.round(12/SEG)])for(const sd of[-1,1]){const g=new THREE.Group(),x=sd*(10.55+XW[i]);B(.24,15,.24,wht,x,7.5,0,0,g);for(const y of[11.2,12.6,14.4])B(.75,.5,.6,wht,x-sd*.3,y,0,0,g);g.position.copy(P[i]);g.rotation.y=yaw(i);scene.add(g);}}};
+    yerbaBuena();}
 
 await BOOT.step('SAN FRANCISCO',.55);
   // ---- San Francisco: a dense downtown as you come off the bridge with the pyramid tower ahead, Victorians stepping up Hyde Street with the cable car tracks, the view from the top, Fisherman's Wharf at the bottom, then the Marina
@@ -3514,6 +3589,7 @@ const MODELS={
   m1:{cls:1,name:'BMW M1',year:'1978',desc:'Mid-engined wedge: flat nose, louvred tail. Quick and well balanced.',CL:4.36,B:[.50,.53,.54,.53,.49,.43,.37,.32,.28,.23,.10],W:[.90,.93,.94,.94,.93,.92,.93,.94,.93,.89,.76],rb:.07,fb:.08,top:81,grip:.93,acc:.8,twitch:0,lamp:'rect',wh:'dial',road:.85,int:{dash:0x121212,panel:0x161616,rim:0x101010,spoke:0x1a1a1a,hub:0xc9cbc8}},
   p904:{cls:1,name:'Porsche 904 Carrera GTS',year:'1964',desc:'Small, light and curvy: a glass-fibre body on a steel frame, the headlamps under teardrop covers, and a flat-eight racing engine behind the seats. Light, nimble and very quick.',CL:4.09,B:[.40,.47,.51,.51,.47,.41,.37,.37,.37,.31,.12],W:[.80,.88,.93,.95,.94,.92,.93,.95,.94,.86,.62],rb:.26,fb:.3,top:84,grip:.97,acc:.74,twitch:0,cy:1.02,cw:.92,lamp:'round',int:{dash:0xb8201a,panel:0xb8201a,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
   p906:{cls:1,name:'Porsche 906 Carrera 6',year:'1966',desc:'A featherweight Group 4 prototype: a glass-fibre body on a tubular frame, gullwing doors hinged from the roof, twin stacked headlamps under clear covers and a flat-six under an amber perspex lid. Very light, very nimble and forgiving, with a high top speed for two litres.',CL:4.1,B:[.38,.45,.50,.51,.48,.42,.38,.37,.37,.33,.14],W:[.72,.84,.92,.95,.95,.93,.93,.95,.94,.84,.58],rb:.22,fb:.26,top:88,grip:1,acc:.8,twitch:0,cy:1.02,cw:.92,lamp:'round',int:{dash:0x141416,panel:0x26272a,rim:0x101010,spoke:0xc9cbc8,hub:0x141414}},
+  carabo:{cls:1,name:'Alfa Romeo Carabo',year:'1968',desc:'Bertone’s concept on the Tipo 33: one flat green wedge, a bronze screen as long as the bonnet, scissor doors, black slats over a mid-mounted V8 and an orange lip on the nose. Low, wide and quick to turn.',CL:4.17,B:[.40,.50,.58,.66,.72,.76,.76,.70,.64,.52,.38],W:[.80,.87,.89,.88,.87,.87,.87,.88,.87,.83,.70],rb:.22,fb:.14,top:72,grip:1,acc:.78,twitch:0,cy:1.0,cw:.92,lamp:'round',int:{dash:0x17181a,panel:0x26272a,rim:0x101010,spoke:0xc9cbc8,hub:0x141414}},
   ghibli:{cls:1,name:'Maserati Ghibli',year:'1967',desc:'Front-engined grand tourer: a very long bonnet and a fastback tail. Fast, heavy, likes a straight.',CL:4.59,B:[.40,.48,.53,.55,.53,.48,.45,.43,.41,.37,.20],W:[.84,.90,.93,.94,.94,.93,.93,.93,.92,.88,.72],rb:.09,fb:.07,top:85,grip:.86,acc:.76,twitch:0,cy:1,cw:1,cz:-.55,lamp:'rect',int:{dash:0x1c1c1e,panel:0x3a3a3c,rim:0x8a5a2a,spoke:0xc9cbc8,hub:0x141414}},
   bb:{cls:1,name:'Ferrari 512 BB',year:'1976',desc:'Flat-twelve berlinetta: a long low nose with pop-up lamps, a roof that runs back into two sails, the paint over a black lower body and a NACA duct ahead of each rear wheel. Five litres, 360 bhp: fast and heavy.',CL:4.4,B:[.47,.51,.52,.51,.47,.42,.37,.32,.28,.22,.09],W:[.92,.95,.96,.96,.95,.94,.95,.96,.95,.91,.78],rb:.1,fb:.1,top:83,grip:.92,acc:.86,twitch:0,cy:1,cw:1.03,cz:.05,lamp:'rect',int:{dash:0x121212,panel:0x1a1a1a,rim:0x101010,spoke:0xc9cbc8,hub:0x141414}},
   cw311:{cls:1,name:'Mercedes-Benz CW311',year:'1978',desc:'A mid-engined wedge built for the AMG V8: a low nose with the big star in a black mesh grille, a very raked screen, gullwing doors, a periscope on the roof and a full-width ribbed tail-lamp bar. Strong and stable at speed.',CL:4.2,B:[.48,.52,.54,.55,.53,.48,.44,.40,.36,.30,.14],W:[.88,.93,.95,.96,.96,.96,.96,.96,.95,.92,.80],rb:.08,fb:.08,top:86,grip:.91,acc:.84,twitch:0,lamp:'round',wh:'dial',road:.85,int:{dash:0x141416,panel:0x26272a,rim:0x101010,spoke:0x1a1a1a,hub:0xc9cbc8}},
@@ -3589,7 +3665,6 @@ function raceWear(g,lo,seed,tf=.2,tr=.78,soot=0){let sd=seed*7919+13;const q=()=
   for(let i=0;i<26;i++){const x=.9+q()*.1,a=.32+q()*.36;g.fillStyle=`rgba(10,9,8,${.1+q()*.2})`;g.beginPath();g.ellipse(x,a,.01+q()*.03,.01+q()*.03,0,0,7);g.fill();}
   if(soot){const side=q()<.5;   // owner 2026-12-04: the rivals run sooty: the deck and tail blackened round the exhausts, streaks blown back along the paint, a thin film over part of one flank
     const blob=(x,a,rx,ra,c,al)=>{g.save();g.translate(x,a);g.scale(rx,ra);const rg=g.createRadialGradient(0,0,0,0,0,1);rg.addColorStop(0,`rgba(${c},${al*soot})`);rg.addColorStop(.55,`rgba(${c},${al*soot*.6})`);rg.addColorStop(1,`rgba(${c},0)`);g.fillStyle=rg;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore();};
-  carabo:{cls:1,name:'Alfa Romeo Carabo',year:'1968',desc:'Bertone’s concept on the Tipo 33: one flat green wedge, a bronze screen as long as the bonnet, scissor doors, black slats over a mid-mounted V8 and an orange lip on the nose. Low, wide and quick to turn.',CL:4.17,B:[.40,.50,.58,.66,.72,.76,.76,.70,.64,.52,.38],W:[.80,.87,.89,.88,.87,.87,.87,.88,.87,.83,.70],rb:.22,fb:.14,top:72,grip:1,acc:.78,twitch:0,cy:1.0,cw:.92,lamp:'round',int:{dash:0x17181a,panel:0x26272a,rim:0x101010,spoke:0xc9cbc8,hub:0x141414}},
     blob(1,.5,.2,.34,'14,12,10',.95);for(const s of[-1,1])blob(.985,.5+s*.085,.085,.075,'4,3,3',1);
     for(let i=0;i<34;i++)blob(.8+q()*.18,.5+(q()-.5)*.44,.03+q()*.09,.004+q()*.012,'12,10,9',.3+q()*.4);
     for(let i=0;i<7;i++)blob(.62+q()*.3,side?q()*.3:1-q()*.3,.07+q()*.12,.05+q()*.1,'36,31,26',.2+q()*.25);
@@ -4014,6 +4089,7 @@ const LIVS={   // each car has its own set of colours
   p911:[{name:'GIALLO',d:'Signal yellow with a black side stripe.',base:'#f2c21a',side:'#141414',num:'911',helmet:'#141414'},{name:'GRAND PRIX WHITE',d:'White with a blue side stripe.',base:'#eeebe2',side:'#1d4fa8',num:'73',helmet:'#1d4fa8'},{name:'BLOOD ORANGE',d:'Orange with a black side stripe.',base:'#e2601e',side:'#141414',num:'27',helmet:'#141414'}],
   p904:[{name:'OLIV 63',d:'Olive green with a silver nose, sills and deck stripe, black wheels. No. 63.',base:'#8d9a3a',mp:'olive63',num:'63',helmet:'#e6e1d0'},{name:'SILBER 33',d:'Works silver, white disc wheels.',base:'#c6cacd',mp:'silver33',num:'33',helmet:'#e6e1d0'},{name:'ROT 35',d:'Signal red, silver disc wheels.',base:'#d0190f',mp:'red35',num:'35',helmet:'#e6e1d0'},{name:'SILBER 98',d:'Silver with a blue and red stripe.',base:'#c2c6c9',mp:'silver98',num:'98',helmet:'#1d3f8c'}],
   p906:[{name:'WEISS 34',d:'White with a red nose panel and red sills, yellow wheels. No. 34.',base:'#f0eee6',mp:'white34',num:'34',helmet:'#c8201a'},{name:'WEISS 14',d:'White, bare silver wheels. No. 14.',base:'#e8e6de',mp:'white14',num:'14',helmet:'#1d3f8c'}],
+  carabo:[{name:'VERDE',d:'Metallic beetle green over black, with the orange nose band.',base:'#8fae52',num:'68',helmet:'#e6e1d0'}],
   ghibli:[{name:'VERDE GEMMA',d:'Metallic lime-gold green.',base:'#a8b02a',num:'51',helmet:'#e6e1d0'},{name:'ROSSO CHIARO',d:'Bright red, as in the photos.',base:'#cc120a',mp:'chiaro',num:'50',helmet:'#e6e1d0'},{name:'BLU SERA',d:'Midnight blue.',base:'#141c36',num:'52',helmet:'#b9bcc0'},{name:'ROSSO',d:'Deep red.',base:'#b81f18',num:'53',helmet:'#1a1a1a'}],
   bb:[{name:'AZZURRO E NERO',d:'Pale blue over a black lower body.',base:'#9fb4c6',edge:'#141414',mp:'azzurro',num:'63',helmet:'#141414'},{name:'ROSSO E NERO',d:'Red over a black lower body.',base:'#a8121a',edge:'#141414',mp:'rosso',num:'61',helmet:'#e6e1d0'},{name:'ARGENTO E NERO',d:'Silver over a black lower body.',base:'#bfc3c6',edge:'#141414',mp:'argento',num:'62',helmet:'#c4231a'}],
   cw311:[{name:'WEISS',d:'White, as built: the black mesh grille and the bb letters on the flanks.',base:'#eceae2',mp:'weiss',num:'31',helmet:'#1a1a1a'},{name:'SILBER',d:'Silver, like the later Isdera Imperator.',base:'#c0c4c6',mp:'silber',num:'32',helmet:'#c4231a'}],
@@ -4089,7 +4165,6 @@ function heroMake(model,liv){
   for(const sd of[-1,1]){const a=new THREE.Vector3(sd*.6,.52,1.02),b=new THREE.Vector3(sd*.46,1.0,.42),pl=new THREE.Mesh(new THREE.BoxGeometry(.022,.022,a.distanceTo(b)),blk);pl.position.copy(a).add(b).multiplyScalar(.5);pl.lookAt(b);if(!MODELS[model].open&&model!=='t87'&&!E24)interior.add(pl);}
   interior.visible=false;interior.position.y=MODELS[model].eye||0;hero.add(interior);if(hero.gm)for(const c of interior.children)c.visible=false;   // a modelled car brings its own cabin
   spot=new THREE.SpotLight(0xfff0cc,0,240,.44,.7,1.3);spot.position.set(0,.6,1.6);spot.target.position.set(0,-.2,40);hero.add(spot,spot.target);
-  carabo:[{name:'VERDE',d:'Metallic beetle green over black, with the orange nose band.',base:'#8fae52',num:'68',helmet:'#e6e1d0'}],
 }
 
 await BOOT.step('THE DRIVER',.84);
@@ -4482,7 +4557,7 @@ const flakes=new THREE.Points(flG,new THREE.PointsMaterial({map:glowTex,color:0x
 const pr=[];for(let i=0;i<Math.max(NR,NF);i++)pr.push([R(-30,30),R(0,26),R(-30,30),Math.random()]);
 const camPrev=new THREE.Vector3(),camVel=new THREE.Vector3(),camFwd=new THREE.Vector3();
 function updatePrecip(rdt,tm){const w=G.weather,isRain=w==='rain',isSnow=w==='snow',isHail=w==='hail';
-  LMU.visible=!DRIVE&&(isRain||isHail);rain.visible=isRain&&G.tun<.5;flakes.visible=(isSnow||isHail)&&G.tun<.5;rain.material.opacity=DRIVE?.42:.42+.3*(G.storm||0);if(!rain.visible&&!flakes.visible)return;
+  LMU.visible=!DRIVE&&(isRain||isHail);rain.visible=isRain&&G.tun<.5&&!ybIn(PL.idx);flakes.visible=(isSnow||isHail)&&G.tun<.5&&!ybIn(PL.idx);rain.material.opacity=DRIVE?.42:.42+.3*(G.storm||0);if(!rain.visible&&!flakes.visible)return;
   camera.getWorldDirection(camFwd);const cx=camera.position.x+camFwd.x*16,cy=camera.position.y,cz=camera.position.z+camFwd.z*16;
   const fall=isRain?22:isHail?26:2.2,n=isRain?NR:NF;
   if(flakes.visible){flakes.material.size=isHail?.11:.17;flakes.material.opacity=isHail?1:.9;}
@@ -9299,8 +9374,9 @@ const GRIP=7.6;
 function beetleOff(){const B=BTL;B.on=0;B.zz=0;if(B.swy){B.swy=0;for(const[o,p,rz]of B.br.rb||[]){o.position.copy(p);o.rotation.z=rz;}}if(B.A2)B.A2.scale.setScalar(1);if(B.g){B.g.visible=false;for(const r of B.rings)r.visible=false;}}
 function beetleTick(rdt){const B=BTL;if(!DRIVE||!Z.rb1)return;const pe=ents.find(e=>e.player);if(!pe)return;beetleShake(rdt);const i=PL.idx,m_=x=>Math.round(x/SEG);
   const BR=[['bb',Z.b0,Z.b1],['gg',Z.gg0,Z.gg1],['rb',Z.rb0,Z.rb1]];for(const[k,a,b]of BR)if(i<a-m_(400)||i>b)B.armed[k]=1;   // ready again for the next pass
-  if(!B.on&&G.state==='race'&&!PL.crash&&zoneArr[i]===4&&!SAFEZ()){const br=BR.find(([k,a,b])=>B.armed[k]&&i>=a&&i<Math.min(b,a+m_(160)));if(br)beetleStart(br[0]);}
+  if(!B.on&&G.state==='race'&&!PL.crash&&zoneArr[i]===4&&!SAFEZ()){const br=BR.find(([k,a,b])=>B.armed[k]&&i>=a&&i<Math.min(b,a+m_(160)));if(br&&!(br[0]==='bb'&&ybNear(i+Math.round(230/SEG))))beetleStart(br[0]);}
   if(!B.on)return;if(G.state!=='race'){beetleOff();return;}
+  if(B.k==='bb'&&B.st==null&&ybNear(Math.floor((B.s+60)/SEG)))B.st=B.t;   // Yerba Buena Island is in his way: he goes back under
   B.t+=rdt;const t=B.t,V=B.V,g=B.g;
   if(B.st==null&&(zoneArr[i]!==4||PL.crash))B.st=t;   // off the bridge (or wrecked): he goes back under
   if(B.st==null){B.lead=lerp(B.lead,B.big?70:B.k==='rb'&&t>3&&t<7+GRIP?52:90,clamp(rdt*(B.k==='rb'?.8:.4),0,1));B.s=lerp(B.s,pe.s+B.lead,clamp(rdt*1.5,0,1));}   // he wades along beside you, a little ahead
@@ -9340,8 +9416,8 @@ function beetleTick(rdt){const B=BTL;if(!DRIVE||!Z.rb1)return;const pe=ents.find
   if(!B.roar&&t>2.6){B.roar=1;sfxBeetleRoar(clamp(260/(cd+60),.35,1));say('THE BEETLE !',B.big?'HE COMES BACK ROUND':'RISING FROM THE BAY',2.2);}
   if(B.st!=null&&t-B.st>5.3){beetleOff();B.rs=0;if(B.k==="bb"&&!PL.crash&&!B.big)B.ub={n:2,cd:R(2,3.5)};B.big=0;}}   // on the Bay Bridge he comes back unseen: his head bumps the underside of the deck
 function beetleShake(rdt){const B=BTL;   // after a hit: the bridge shakes (a drop, then a decaying sway, the towers rocking), and the car weaves for a couple of seconds
-  if(B.ub){const i=PL.idx;if(G.state!=="race"||PL.crash||B.on||i<Z.b0||i>Z.b1)B.ub=null;else if((B.ub.cd-=rdt)<=0){beetleUnder();B.ub.cd=R(3,4.5);if(--B.ub.n<=0){B.ub=null;B.bigCd=R(1.5,2.5);}}}
-  if(B.bigCd>0){const i=PL.idx;if(G.state!=="race"||PL.crash||B.on||i<Z.b0||i>Z.b1)B.bigCd=0;else if((B.bigCd-=rdt)<=0){B.bigCd=0;beetleStart("bb",1);}}   // after the second thud he comes back round for one huge blow
+  if(B.ub){const i=PL.idx;if(G.state!=="race"||PL.crash||B.on||i<Z.b0||i>Z.b1)B.ub=null;else if(!ybNear(i)&&(B.ub.cd-=rdt)<=0){beetleUnder();B.ub.cd=R(3,4.5);if(--B.ub.n<=0){B.ub=null;B.bigCd=R(1.5,2.5);}}}
+  if(B.bigCd>0){const i=PL.idx;if(G.state!=="race"||PL.crash||B.on||i<Z.b0||i>Z.b1)B.bigCd=0;else if(!ybNear(i+Math.round(230/SEG))&&(B.bigCd-=rdt)<=0){B.bigCd=0;beetleStart("bb",1);}}   // after the second thud he comes back round for one huge blow
   if(B.pb){B.pbT+=rdt;if(PL.crash||B.pbT>4)B.pb=0;else if(!PL.air&&B.pbT>.3){B.pb=0;PL.air=1;PL.vy=R(4.5,5.5);PL.safe=Math.max(PL.safe,2);}}   // the car bounces once more off the deck
   if(B.bsA>0){B.bsT+=rdt;const t=B.bsT,a=B.bsA*Math.exp(-t*1.5),L=B.br[B.k]||[],n=B.bn;
     if(a<.012||t>(B.bsA>1.2?4.5:3)){for(const[o,p,rz]of L){o.position.copy(p);o.rotation.z=rz;}B.bsA=0;}
