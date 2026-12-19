@@ -45,7 +45,7 @@ export const OFFROAD = {
   t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
   xkss:{build:xkss,paint:o=>o.base||'brg',lamp:[.58,.585,1.86]},
   m6gt:{build:m6gt,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
-  m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
+  m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : o.base === '#9a9ea2' ? 'silver' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},

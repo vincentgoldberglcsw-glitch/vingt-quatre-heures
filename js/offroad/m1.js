@@ -53,7 +53,7 @@ const inPoly = (z, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i
 
 function skin() {
   const zs = new Set([NOSE, TAIL, .37, .35, -.01, .02, -.78, -.8, -1.0, -.985, -1.86]);
-  for (let z = TAIL; z < NOSE; z += .016) zs.add(+z.toFixed(3));
+  for (let z = TAIL; z < NOSE; z += .023) zs.add(+z.toFixed(3));
   for (const c of [ZF, ZR]) for (let i = 0; i <= 36; i++) zs.add(+(c - RA * Math.cos(i / 36 * PI)).toFixed(4));
   const Z = [...zs].sort((a, b) => b - a), S = Z.map(section), paint = [], glass = [], black = [], under = [], vent = [];
   const tri = (list, a, b, c) => list.push(...a, ...b, ...c);
@@ -84,17 +84,17 @@ function wheel(M, K, wide) {
   const g = new THREE.Group();
   const T = tyreParts([[-.088, .2], [-.112, .225], [-.126, .265], [-.12, .293], [-.104, .309], [-.07, .314], [0, .316], [.07, .314], [.104, .309], [.12, .293], [.126, .265], [.112, .225], [.088, .2]]);
   K.add(T.carcass, M.rubber, 0, 0, 0, g);
-  const lugs = [], N = 56, d = PI * 2 / N;
+  const lugs = [], N = 40, d = PI * 2 / N;
   for (let i = 0; i < N; i++) { const a = i * d;
     for (const [s0, s1, k] of [[.34, .405, .5], [.42, .485, 0], [.515, .58, 0], [.595, .66, -.5]]) lugs.push(T.block([[a, s0], [a + d * .84, s0], [a + d * (.84 + k), s1], [a + d * k, s1]], .006, {nu: 2, nv: 1, ch: .08}));
     for (const [s0, s1] of [[.285, .33], [.67, .715]]) lugs.push(T.block([[a, s0], [a + d * .7, s0], [a + d * .8, s1], [a + d * .1, s1]], .0055, {nu: 2, nv: 2})); }
   K.add(T.merge(lugs), M.rubber, 0, 0, 0, g);
   const silver = phys({color: 0xcdd3d8, metalness: .72, roughness: .34, clearcoat: .7}), hub = phys({color: 0x17181a, metalness: .6, roughness: .35, clearcoat: .5});
-  const lathe = (pts, m) => K.add(new THREE.LatheGeometry(pts.map(p => V2(p[0], p[1])), 96).rotateZ(-PI / 2), m, 0, 0, 0, g);
+  const lathe = (pts, m) => K.add(new THREE.LatheGeometry(pts.map(p => V2(p[0], p[1])), 64).rotateZ(-PI / 2), m, 0, 0, 0, g);
   lathe([[.2, -.09], [.196, .09], [.208, .108], [.209, .118], [.198, .12], [.19, .108], [.186, .1], [.182, .09], [.17, .092], [.12, .102], [.075, .104], [.07, .096], [.001, .096]], silver);
   // five fans of cooling slots
   for (let k = 0; k < 5; k++) { const s = new THREE.Group(); s.rotation.x = k / 5 * PI * 2; g.add(s);
-    for (let j = -2; j <= 1; j++) { const t = (j + .5) * .021, len = .062 - Math.abs(j + .5) * .007; const b = K.box(.006, len, .0085, M.dark, .1035 - .004, .132, 0, .003, s); b.position.set(.0985, Math.cos(t / .13) * .131, Math.sin(t / .13) * .131); b.rotation.x = t / .13; } }
+    for (let j = -2; j <= 2; j++) { const t = j * .02, len = .084 - Math.abs(j) * .01; const b = K.box(.006, len, .0135, M.dark, .1035 - .004, .132, 0, .004, s); b.position.set(.0985, Math.cos(t / .13) * .128, Math.sin(t / .13) * .128); b.rotation.x = t / .13; } }
   lathe([[.068, .096], [.064, .11], [.045, .114], [.04, .124], [.02, .128], [.001, .129]], hub);
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + .3; K.cyl(.008, .008, .014, silver, .115, Math.cos(a) * .052, Math.sin(a) * .052, 'x', 6, g); }
   K.add(new THREE.CircleGeometry(.019, 32), phys({color: 0x1565a8, roughness: .3}), .1297, 0, 0, g).rotation.y = PI / 2; K.torus(.021, .0028, silver, .1295, 0, 0, 'x', g);
@@ -103,8 +103,8 @@ function wheel(M, K, wide) {
 
 export function build(M, {paint = 'orange'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, slab, prism, label} = K;
-  const COL = {orange: 0xff5408, red: 0xe0120c, white: 0xefeee8, procar: 0xefeee8, noir: 0x141518}, glow = paint === 'orange' || paint === 'red';
-  const body = phys({color: COL[paint] ?? COL.orange, roughness: 0.226, metalness: .04, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.4, emissive: 0x000000, emissiveIntensity: 0}),
+  const COL = {orange: 0xff5408, red: 0xe0120c, white: 0xefeee8, procar: 0xefeee8, noir: 0x141518, silver: 0x9a9ea2}, glow = paint === 'orange' || paint === 'red';
+  const body = phys({color: COL[paint] ?? COL.orange, roughness: paint === 'silver' ? .3 : 0.226, metalness: paint === 'silver' ? .55 : .04, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.4, emissive: 0x000000, emissiveIntensity: 0}),
     blk = phys({color: 0x0c0d0e, roughness: .42, metalness: .35, clearcoat: .5}),
     glass = M.glass, mats = skin();
   if (paint === 'procar') procarStripes(body);
@@ -132,14 +132,14 @@ export function build(M, {paint = 'orange'} = {}) {
     line(onSide(sd, run(.255, .805, 1) && [[.265, .81], [.33, .74], [.335, .6]])); line(onSide(sd, [[.335, .6], [.34, .45], [.31, .33], [.25, .285], [.0, .278], [-.35, .278], [-.62, .28], [-.665, .33], [-.675, .45], [-.675, .56], [-.67, .7], [-.665, .815]]));
     const hy = .715; box(.012, .03, .145, M.dark, sd * (sideX(-.53, hy) + .001), hy, -.53); box(.018, .014, .12, blk, sd * (sideX(-.53, hy) + .008), hy + .006, -.53);
     cyl(.012, .012, .006, M.chrome, sd * (sideX(-.58, .665) + .002), .665, -.58, 'x', 16);
-    if (sd > 0) { const y = .75, z = -.93; cyl(.047, .047, .012, blk, sideX(z, y) + .002, y, z, 'x'); torus(.047, .005, M.alloy, sideX(z, y) + .008, y, z, 'x'); }
+    { const y = .75, z = -.93; cyl(.047, .047, .012, blk, sideX(z, y) + .002, y, z, 'x'); torus(.047, .005, M.alloy, sideX(z, y) + .008, y, z, 'x'); }
     for (const [z, y] of [[1.88, .49], [-1.97, .66]]) box(.012, .032, .085, M.amber, sd * (sideX(z, y) + .001), y, z, .005);
     // the black vents let into the flying buttresses
-    for (let k = 0; k < 9; k++) { const z = -1.27 - k * .07, y0 = Y7(z) - .095, y1 = Y7(z) - .022; tube([[z + .055, y0], [z + .033, (y0 + y1) / 2], [z + .005, y1]].map(([zz, y]) => [sd * (sideX(zz, y) + .002), y, zz]), .0125, blk, {bend: .006}); }
+    for (let k = 0; k < 9; k++) { const z = -1.27 - k * .07, y0 = Y7(z) - .085, y1 = Y7(z) - .042; tube([[z + .055, y0], [z + .033, (y0 + y1) / 2], [z + .005, y1]].map(([zz, y]) => [sd * (sideX(zz, y) + .002), y, zz]), .009, blk, {bend: .006}); }
     // BMW roundels on the tail deck
     { const x = sd * .56, z = -2.0, g = new THREE.Group(); g.position.set(x, topY(z, .56) + .004, z); g.rotation.x = -PI / 2 - .33; K.root.add(g); add(new THREE.CircleGeometry(.04, 32), roundel(), 0, 0, .001, g); torus(.041, .0035, M.chrome, 0, 0, .001, 'z', g); }
     // mirrors
-    { const z = .17, x = sideX(z, .83); tube([[sd * (x - .01), .835, z], [sd * (x + .07), .875, z - .01]], .017, blk); const h = box(.17, .1, .105, blk, sd * (x + .13), .905, z - .015, .04); h.rotation.y = -sd * .12; box(.145, .075, .005, M.chrome, sd * (x + .126), .905, z - .071, .002); }
+    { const z = .17, x = sideX(z, .83); tube([[sd * (x - .01), .835, z], [sd * (x + .07), .875, z - .01]], .017, blk); const h = box(.17, .1, .105, blk, sd * (x + .13), .905, z - .015, .04); h.rotation.y = -sd * .12; box(.145, .075, .005, phys({color: 0x9aa6b0, metalness: 1, roughness: .06}), sd * (x + .126), .905, z - .071, .002); }
     // bonnet: lamp lids, panel gaps, the little cowl vents
     line(onTop([[sd * .37, 1.52], [sd * .66, 1.52], [sd * .65, 1.82], [sd * .37, 1.82], [sd * .37, 1.52]]), .003);
     line(onTop(run(2.05, .47, 30).map(z => [sd * (.7 - Math.max(0, z - 1.8) * .25), z])), .0034);
@@ -158,8 +158,8 @@ export function build(M, {paint = 'orange'} = {}) {
     box(.4, .15, .03, blk, sd * .575, .665, TAIL - .006, .014);
     box(.235, .122, .022, M.red, sd * .5, .665, TAIL - .018, .008); box(.13, .062, .022, M.amber, sd * .69, .695, TAIL - .018, .008); box(.13, .056, .022, M.red, sd * .69, .632, TAIL - .018, .008);
     for (let k = -3; k <= 3; k++) box(.385, .0028, .004, M.dark, sd * .575, .665 + k * .0175, TAIL - .03, .001);
-    // exhausts
-    cyl(.04, .04, .15, M.chrome, sd * .5, .262, TAIL + .075, 'z'); add(new THREE.CircleGeometry(.034, 24), M.dark, sd * .5, .262, TAIL - .002).rotation.y = PI;
+    // exhausts: the pair together on the left, as the blueprint's rear view
+    if (sd > 0) for (const x of [.6, .7]) { cyl(.04, .04, .15, M.chrome, x, .262, TAIL + .075, 'z'); add(new THREE.CircleGeometry(.034, 24), M.dark, x, .262, TAIL - .002).rotation.y = PI; }
     // wipers
     line([[sd * .12 - .06, topY(.39, .18) + .02, .395], [sd * .12 - .36, topY(.31, .42) + .016, .31]], .008, blk);
   }
@@ -198,16 +198,45 @@ export function build(M, {paint = 'orange'} = {}) {
   for(let i=0;i<3;i++)box(.032,.009,.047,M.black,-.065+i*.065,.584,.16,.003);
   for(const x of [.28,.38,.48])box(.05,.08,.012,M.alloy,x,.46,.53,.003).rotation.x=-.4;
 
+  // the black headliner under the roof
+  { const P = [], U = [], I = [], nx = 16, nz = 14; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const z = -.02 - .74 * j / nz, x = (2 * i / nx - 1) * (X7(z) - .06); P.push(x, topY(z, Math.abs(x)) - .022, z); U.push(i / nx, j / nz); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; I.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const hm = M.trim.clone(); hm.side = THREE.DoubleSide; add(g, hm).castShadow = false; }
   // under the tail: gearbox and silencer
   box(.7, .2, .42, M.iron, 0, .38, -1.8, .07);
+  // the three slanted slots in the bonnet on the driver's right, as the blueprint's top view
+  { const sh = (x0, x1, z0, z1, o, m) => { const P = [], I = []; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 8; i++) { const x = x0 + (x1 - x0) * i / 8, z = z0 + (z1 - z0) * j / 4; P.push(x, topY(z, Math.abs(x)) + o, z); } for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) { const a = j * 9 + i; I.push(a, a + 10, a + 1, a, a + 9, a + 10); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); add(g, m); };
+    // the centred recessed vent in the bonnet with its four slots (the owner's reference sheet); its outline
+    sh(-.17, .17, 1.36, 1.64, .0015, Object.assign(M.dark.clone(), {polygonOffset: true, polygonOffsetFactor: -3})); line(onTop([[-.17, 1.36], [.17, 1.36], [.17, 1.64], [-.17, 1.64], [-.17, 1.36]], .003), .004, blk);
+    for (let k = 0; k < 4; k++) { const x = -.105 + k * .07; line(onTop([[x - .015, 1.61], [x + .015, 1.39]], .004), .011, blk); }
+    // the small slots on each rear corner of the roof
+    for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const z = -.83 - k * .03; line(onTop([[sd * .3, z], [sd * .41, z]], .003), .006, blk); } }
+
+  // ---- fit to the owner's blueprint: the body was first drawn from photos with the front overhang too long, the wheelbase short and the cabin too far back.
+  // Every part is moved along the car to the blueprint (axles at 1.18 and -1.38: 2,560 mm; screen base at .76, roof front at .12); the arches move whole, so they stay round.
+  K.root.updateMatrixWorld(true);
+  const keep = new Set(); helm.traverse(o => keep.add(o));
+  const parts = []; K.root.traverse(o => { if (o.isMesh && !keep.has(o)) parts.push(o); });
+  for (const m of parts) {
+    let g = m.geometry.clone().applyMatrix4(m.matrixWorld); g.computeBoundingBox();
+    const b = g.boundingBox, cz = (b.min.z + b.max.z) / 2, p = g.attributes.position;
+    if (b.max.z - b.min.z > .3) { for (let i = 0; i < p.count; i++) p.setZ(i, fz(p.getZ(i))); if (g.index) g.computeVertexNormals(); else g = toCreasedNormals(g, PI * .21); }
+    else g.translate(0, 0, fz(cz) - cz);
+    m.geometry = g; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); K.root.add(m);
+  }
+  helm.position.z = fz(helm.position.z);
+
   const fw = wheel(M, K, false), rw = wheel(M, K, true);
   const wheels = [];
-  for (const sd of [-1, 1]) for (const [z, w, x, s] of [[ZF, fw, .775, 1], [ZR, rw, .775, 1.06]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  for (const sd of [-1, 1]) for (const [z, w, x, s] of [[fz(ZF), fw, .775, 1], [fz(ZR), rw, .788, 1.1]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: w === fw, r: TR}); }
   // the silver pinstripe along each side of the black car
   if (paint === 'noir') for (const sd of [-1, 1]) for (const [a, b] of [[2.1, -2.1]]) line(onSide(sd, run(a, b, 90).map(z => [z, STRIP(z) + .052]), .002), .0045, M.alloy);
-  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · rebuilt from your photos · ' + paint, length: 4.5, height: 1.45, centre: .55, road: true,
-    cockpit: {eye: [.38, 1.02, -.3], look:[.38,.92,10], fov: 72}};
+  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · fitted to your blueprint · ' + paint, length: 4.36, height: 1.14, centre: .55, road: true,
+    cockpit: {eye: [.38, 1.02, fz(-.3)], look:[.38,.92,10], fov: 72}};
 }
+// old z (the photo build) to blueprint z: matched points, straight between them
+const MAPZ = [[2.17, 2.17], [1.335, 1.565], [.95, 1.18], [.565, .795], [.37, .76], [-.01, .12], [-1.165, -.995], [-1.55, -1.38], [-1.935, -1.765], [-2.17, -2.17]];
+function fz(z) { if (z >= MAPZ[0][0]) return z; for (let i = 0; i < MAPZ.length - 1; i++) { const [a, A] = MAPZ[i], [b, B] = MAPZ[i + 1]; if (z >= b) return A + (z - a) * (B - A) / (b - a); } return z; }
 let RT = null;
 function roundel() {
   if (RT) return RT; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#101214'; g.beginPath(); g.arc(128, 128, 128, 0, 7); g.fill();
