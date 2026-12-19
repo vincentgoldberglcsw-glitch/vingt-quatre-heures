@@ -12,7 +12,7 @@ const race = (badge, spokes = 'black') => ({wheel: 'leather', spokes, badge, glo
 const tourer = (badge, leather = TAN) => ({wheel: 'wood', spokes: 'alloy', badge, glove: 'open', leather, sleeve: 'jacket'});
 export const CABIN = {
   k: race('porsche'), o: race('porsche'), lh: race('porsche'), lhs: race('porsche'), f512: race('ferrari', 'alloy'), gt40: race('ford', 'alloy'),
-  lm250: tourer('ferrari', BLACK), f400: tourer('ferrari'), ghibli: tourer('maserati', BROWN), bz: tourer('plain'), p904: tourer('porsche', BLACK), p906: race('porsche', 'alloy'), carabo: tourer('plain', BLACK),
+  lm250: tourer('ferrari', BLACK), f400: tourer('ferrari'), ghibli: tourer('maserati', BROWN), bz: tourer('plain'), p904: tourer('porsche', BLACK), p906: race('porsche', 'alloy'), carabo: tourer('plain', BLACK), c9: tourer('plain', BLACK),
   b507: {wheel: 'ivory', badge: 'bmw', glove: 'open', leather: TAN, sleeve: 'jacket'}, t87: {wheel: 'ivory', badge: 'plain', glove: 'open', leather: BROWN, sleeve: 'jacket'},
   m1: {wheel: 'leather', spokes: 'black', badge: 'bmw', glove: 'open', leather: BLACK, sleeve: 'jacket'}, bb: {wheel: 'leather', spokes: 'black', badge: 'ferrari', glove: 'open', leather: TAN, sleeve: 'jacket'},
   cw311: {wheel: 'leather', spokes: 'black', badge: 'mercedes', glove: 'open', leather: BLACK, sleeve: 'jacket'}, e24: {wheel: 'leather', badge: 'bmw', glove: 'bare', sleeve: 'knit'},
