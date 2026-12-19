@@ -17,7 +17,7 @@ export const CABIN = {
   m1: {wheel: 'leather', spokes: 'black', badge: 'bmw', glove: 'open', leather: BLACK, sleeve: 'jacket'}, bb: {wheel: 'leather', spokes: 'black', badge: 'ferrari', glove: 'open', leather: TAN, sleeve: 'jacket'},
   cw311: {wheel: 'leather', spokes: 'black', badge: 'mercedes', glove: 'open', leather: BLACK, sleeve: 'jacket'}, e24: {wheel: 'leather', badge: 'bmw', glove: 'bare', sleeve: 'knit'},
   ac: {wheel: 'leather', spokes: 'black', badge: 'plain', glove: 'race', leather: BLACK, sleeve: 'red'}, lm002: {wheel: 'leather', spokes: 'black', badge: 'plain', glove: 'bare', sleeve: 'knit'},
-  toy: {wheel: 'leather', spokes: 'black', badge: 'plain', glove: 'bare', sleeve: 'suit'}, manx: {wheel: 'leather', spokes: 'alloy', badge: 'plain', glove: 'bare', sleeve: 'knit'}, d130: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'}, sherp: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'},
+  toy: {wheel: 'leather', spokes: 'black', badge: 'plain', glove: 'bare', sleeve: 'suit'}, manx: {wheel: 'leather', spokes: 'alloy', badge: 'plain', glove: 'bare', sleeve: 'knit'}, h1: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'}, d130: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'}, sherp: {wheel: 'truck', badge: 'plain', glove: 'bare', sleeve: 'knit'},
 };
 
 // cloth and skin keep a little of their own colour in a dim cabin, or the detail is lost

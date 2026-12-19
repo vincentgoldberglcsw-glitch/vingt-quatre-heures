@@ -8,6 +8,7 @@ import {build as m1} from './m1.js';
 import {build as sherp} from './sherp.js';
 import {build as lm002} from './lm002.js';
 import {build as manx} from './manx.js';
+import {build as h1} from './h1.js';
 import {build as f400} from './f400.js';
 import {build as b507} from './b507.js';
 import {build as p911} from './p911.js';
@@ -34,6 +35,7 @@ const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe
 export const OFFROAD = {
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
+  h1: {build: h1, paint: o => o.mp || 'sand', lamp: [.7, 1.0, 2.2]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},

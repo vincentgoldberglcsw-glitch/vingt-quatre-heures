@@ -95,9 +95,12 @@ const VEHICLES = [
     paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}]]},
   // Meyers Manx: ~1,350 lb, 95-105 mph, tail-happy and nimble (owner's spec sheet, 2026-12-15)
   {key: 'manx', name: 'MEYERS MANX', top: 45.5, acc: 20, grip: 15, turn: 2.0, skid: false, spring: 70, damp: 5.5, pitch: 1.55, low: .5, travel: 1.4, exh: [[.6, .42, -1.9]],
-    paints: [['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]}];
-const CHOICES = [0, 2, 1, 3];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
-let vi = 0, pi = [1, 0, 0, 0], car = null;
+    paints: [['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]},
+  // Hummer H1 wagon, lifted on mud tyres: heavy, wide and sure-footed (owner 2026-12-19)
+  {key: 'h1', name: 'HUMMER H1 WAGON', top: 49, acc: 15, grip: 18, turn: 1.4, skid: false, spring: 90, damp: 9, pitch: 1.1, low: .55, travel: 1.7, lift: .1, exh: [[-.45, .6, -2.5]],
+    paints: [['SAND-SILVER', {mp: 'sand'}], ['MILITARY GREEN', {mp: 'green'}], ['BLACK', {mp: 'black'}], ['WHITE', {mp: 'white'}], ['ORANGE', {mp: 'orange'}]]}];
+const CHOICES = [0, 2, 1, 3, 4];                   // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover, Manx, Hummer
+let vi = 0, pi = [1, 0, 0, 0, 0], car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
   if (car) scene.remove(car.root);
@@ -292,7 +295,7 @@ addEventListener('keydown', e => {
   startSound(); keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') pick(sel - 1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') pick(sel + 1);
-    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3);
+    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3); else if (e.code === 'Digit5' || e.code === 'Numpad5') start(4);
     else if (e.code === 'Enter' || e.code === 'Space') start(sel); else if (e.code === 'Escape') location.href = './';
     return;
   }
