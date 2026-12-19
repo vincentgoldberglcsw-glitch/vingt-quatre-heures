@@ -182,40 +182,42 @@ export function build(M, {paint = 'rosso'} = {}) {
   // the engine cover: a low ridge down the deck with its row of cooling slots
   const skinSide = body.clone(); skinSide.side = THREE.DoubleSide;
   // the engine window: the V12's two banks of intake trumpets under a riveted, faintly yellowed cover
-  box(.6, .012, .82, M.black, 0, .742, -1.14, .004); box(.16, .05, .72, bright, 0, .755, -1.14, .016);
-  for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const x = sd * .17, z = -.83 - k * .124; cyl(.036, .027, .045, bright, x, .757, z, 'y', 18); torus(.036, .006, chr, x, .78, z, 'y', K.root, 18); tube([[x, .748, z], [sd * .06, .765, z]], .014, M.iron); }
-  { const c = [[-.31, -.72], [.31, -.72], [.31, -1.56], [-.31, -1.56]];
-    sheet((u, v) => [-.31 + .62 * u, .794, -.72 - .84 * v], [2, 2], coverGlass, 7);
-    tube(c.map(([x, z]) => [x, .794, z]), .014, body, {closed: true, bend: .04}); K.rivets(c.map(([x, z]) => [x, .808, z]), .07, .006, chr, [0, 1, 0], true);
-    c.forEach(([x, z], i) => { const [a, b] = c[(i + 1) % 4]; sheet((u, v) => [x + (a - x) * u, .72 + .074 * v, z + (b - z) * u], [2, 2], skinSide, 3); }); }
-  line(onTop(run(-.56, .56, 24).map(x => [x, -.66])), .003); line(onTop(run(-.56, .56, 24).map(x => [x, 1.12])), .003);
+  box(.56, .012, .56, M.black, 0, .737, -1.31, .004); box(.14, .03, .5, bright, 0, .745, -1.31, .012);
+  for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const x = sd * .17, z = -1.09 - k * .11; cyl(.032, .024, .03, bright, x, .75, z, 'y', 18); torus(.032, .005, chr, x, .766, z, 'y', K.root, 18); tube([[x, .744, z], [sd * .05, .752, z]], .012, M.iron); }
+  { const c = [[-.3, -1.01], [.3, -1.01], [.3, -1.61], [-.3, -1.61]];
+    sheet((u, v) => [-.3 + .6 * u, .778, -1.01 - .6 * v], [2, 2], coverGlass, 7);
+    tube(c.map(([x, z]) => [x, .778, z]), .012, body, {closed: true, bend: .04}); K.rivets(c.map(([x, z]) => [x, .79, z]), .07, .006, chr, [0, 1, 0], true);
+    c.forEach(([x, z], i) => { const [a, b] = c[(i + 1) % 4]; sheet((u, v) => [x + (a - x) * u, .715 + .063 * v, z + (b - z) * u], [2, 2], skinSide, 3); }); }
+  line(onTop(run(-.56, .56, 24).map(x => [x, 1.12])), .003);
 
-  // ---- the wraparound screen: deep at the front, falling away along the doors, with its bright frame, wiper and mirror
-  const foot = u => { const x = u * .585, z = Math.abs(u) <= .94 ? SB(x) + .012 : SB(x); return [x, topY(z, x) + .006, z]; },
-    head = u => { const a = Math.abs(u), x = u * .5, z = .34 - .14 * a ** 3, y = 1.02 - .05 * a ** 2.4; return [x, y, z]; };
-  const edge = u => { const [x, y, z] = foot(u), [a, b, c] = head(u); return t => [x + (a - x) * t + u * .03 * Math.sin(t * PI), y + (b - y) * t, z + (c - z) * t + .05 * (1 - u * u) * Math.sin(t * PI)]; };
-  sheet((u, v) => edge(u * 2 - 1)(v), [56, 10], glass, 7);
-  tube(run(-1, 1, 56).map(u => head(u)), .01, L.filip ? M.black : chr, {bend: .012});
-  tube(run(-1, 1, 56).map(u => foot(u)), .009, M.black, {bend: .012});
-  for (const u of [-1, 1]) tube(run(0, 1, 8).map(t => edge(u)(t)), .01, L.filip ? M.black : chr, {bend: .012});
-  { const e = edge(.05), f = edge(.5); line([e(.03), e(.5), f(.55)].map(([x, y, z]) => [x, y + .012, z + .012]), .007, M.black); }
-  // ---- the roof: a painted bubble from the top of the screen back over the seats, a side window each side, and a rear window falling to the deck between two buttresses
-  { const RB = -.36, E = -.64, rx = .5, roofAt = (u, v) => { const [x, y, z] = head(u), bz = RB - .02 * u * u, by = .995 - .05 * Math.abs(u) ** 2.4; return [x + (u * rx - x) * v, y + (by - y) * v + .045 * Math.sin(v * PI) * (1 - u * u * .6), z + (bz - z) * v]; };
+  // ---- the cabin, after the owner's pictures: one smooth low bubble. The screen wraps right round the front, the roof runs back over the seats and the painted
+  // sails fall away into the engine deck; a window in each door and a small one between the sails
+  { const H = curve([[-.98, .735], [-.8, .81], [-.62, .895], [-.42, .97], [-.2, 1.005], [.05, 1.01], [.26, .975], [.46, .9], [.66, .77], [.82, .665]]),
+      B = curve([[-.98, .40], [-.8, .50], [-.6, .56], [-.34, .585], [.2, .59], [.36, .575], [.55, .47], [.7, .32], [.82, .06]]),
+      T = curve([[-.98, .22], [-.62, .31], [-.3, .39], [.1, .41], [.3, .37], [.55, .25], [.82, .03]]);
+    const at = (z, t, o = 0) => { const b = B(z), yb = topY(z, b) - .006, h = Math.max(H(z), topY(z, 0) + .012), tx = Math.min(T(z), b - .02),
+        q = (p, c, r, k) => [0, 1].map(i => (1 - k) * (1 - k) * p[i] + 2 * (1 - k) * k * c[i] + k * k * r[i]),
+        p = t < .7 ? q([b, yb], [b - .025, yb + (h - yb) * .8], [tx, h - .014], t / .7) : q([tx, h - .014], [tx * .55, h + .014], [0, h + .014], (t - .7) / .3);
+      return [p[0], p[1] + o, z]; };
     const skinM = body.clone(); skinM.side = THREE.DoubleSide;
-    sheet((u, v) => roofAt(u * 2 - 1, v), [40, 16], skinM, 3).castShadow = true;
-    const tailAt = (u, v) => { const a = roofAt(u, 1), x = u * .56, b = [x, topY(E, x) + .008, E]; return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v]; };
-    sheet((u, v) => tailAt((u * 2 - 1) * .7, v), [20, 8], glass, 7);
-    for (const sd of [-1, 1]) {
-      sheet((u, v) => tailAt(sd * (.7 + .3 * u), v), [6, 8], skinM, 3);
-      const A = foot(sd), B = head(sd), C = roofAt(sd, 1), D = [sd * .575, topY(-.46, sd * .575) + .004, -.46], mix = (p, q, t) => p.map((c, i) => c + (q[i] - c) * t);
-      const topEdge = t => mix(B, C, t), lowEdge = t => { const p = mix(A, D, t); return [p[0], Math.max(p[1], topY(p[2], p[0]) + .004), p[2]]; };
-      sheet((u, v) => mix(lowEdge(u), topEdge(u), v), [20, 6], glass, 7);
-      tube([A, mix(A, B, .5), B], .016, body, {bend: .02});
-      tube(run(0, 1, 16).map(topEdge), .02, body, {bend: .02});
-      tube([C, mix(C, D, .5), D], .03, body, {bend: .02});
-      tube(run(0, 1, 24).map(lowEdge), .008, M.black, {bend: .01});
-      tube([mix(lowEdge(.62), topEdge(.62), 0), mix(lowEdge(.62), topEdge(.62), 1)], .008, M.black, {bend: .01});
-    } }
+    // the pillars rake: the screen's trailing edge and the window's rear edge lean in towards the roof, as in the side view
+    const F = t => .34 - .24 * t, R = t => -.44 + .12 * t, val = (q, t) => typeof q === 'function' ? q(t) : q;
+    const patch = (z0, z1, t0, t1, m, ro = 3) => { for (const sd of [-1, 1]) { const e = sheet((u, v) => { const t = t0 + (t1 - t0) * v, a = val(z0, t), [x, y, z] = at(a + (val(z1, t) - a) * u, t); return [sd * x, y, z]; }, [24, 20], m, ro); if (m === skinM) e.castShadow = true; } };
+    patch(F, .82, 0, 1, glass, 7);                                     // the wraparound screen
+    patch(t => F(t) - .03, F, 0, 1, skinM);
+    patch(R, t => F(t) - .03, 0, .1, skinM); patch(R, t => F(t) - .03, .1, .68, glass, 7); patch(R, t => F(t) - .03, .68, 1, skinM);   // door, window, roof
+    patch(t => R(t) - .08, R, 0, 1, skinM);
+    patch(-.74, t => R(t) - .08, 0, .66, skinM); patch(-.74, t => R(t) - .08, .66, 1, glass, 7);   // the sails and the rear window
+    patch(-.98, -.74, 0, 1, skinM);
+    const rim = (pts, r = .007, m = M.black) => tube(pts, r, m, {bend: .012, cap: false});
+    for (const sd of [-1, 1]) { const P = (z, t) => { const [x, y, zz] = at(z, t, .004); return [sd * x, y, zz]; };
+      rim(run(0, 1, 30).map(t => P(F(t), t)), .008);
+      rim([...run(F(.68) - .03, R(.68), 20).map(z => P(z, .68)), ...run(.68, .1, 12).map(t => P(R(t), t)), ...run(R(.1), F(.1) - .03, 20).map(z => P(z, .1)), ...run(.1, .68, 12).map(t => P(F(t) - .03, t))]);
+      rim([...run(R(.66) - .08, -.74, 10).map(z => P(z, .66)), ...run(.66, 1, 8).map(t => P(-.74, t))]); rim(run(.66, 1, 8).map(t => P(R(t) - .08, t)));
+      rim(run(.20, .80, 24).map(z => P(z, .004)), .009);   // the foot of the screen
+    }
+    rim(run(.02, .98, 20).map(v => { const [x, y, z] = at(.66 - .30 * v, .25 + .5 * Math.sin(v * 1.4), .012); return [x * (1 - 1.2 * v * .35), y, z]; }), .006);   // the wiper
+  }
 
   // ---- numbers, shields and the livery's own small panels
   const disc = decal(roundel(L.num || '7'));
@@ -261,7 +263,7 @@ export function build(M, {paint = 'rosso'} = {}) {
     onDeck(disc, .55, -1.66, .36, .32);
   }
   // the compact red intake scoop on the roof, at the top of the screen, its mouth facing forward
-  { const y = 1.06, z = .04; box(.05, .05, .06, body, 0, y - .02, z, .012); cyl(.05, .05, .09, body, 0, y + .035, z, 'z', 24); add(new THREE.CircleGeometry(.04, 20), M.black, 0, y + .035, z + .047); torus(.043, .006, chr, 0, y + .035, z + .046, 'z', K.root, 24); }
+  { const y = 1.045, z = .1; box(.05, .05, .06, body, 0, y - .02, z, .012); cyl(.05, .05, .09, body, 0, y + .035, z, 'z', 24); add(new THREE.CircleGeometry(.04, 20), M.black, 0, y + .035, z + .047); torus(.043, .006, chr, 0, y + .035, z + .046, 'z', K.root, 24); }
   // cockpit details: bare aluminium dash panel with its switches, the gear gate, red belts, the diagonal of the cage
   box(.62, .11, .012, bright, .18, .6, .524, .004);
   for (let i = 0; i < 8; i++) cyl(.009, .009, .03, M.iron, -.04 + i * .065, .6 + (i % 2) * .02, .51, 'z', 10);
