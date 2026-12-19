@@ -17,6 +17,7 @@ import {build as carabo} from './carabo.js';
 import {build as c9} from './c9.js';
 import {build as cad66} from './cad66.js';
 import {build as phantom} from './phantom.js';
+import {build as conceptc} from './conceptc.js';
 import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
 import {build as d130} from './d130.js';
@@ -45,6 +46,7 @@ export const OFFROAD = {
   p911s: {build: p911, paint: () => 'classic', lamp: [.55, .7, 1.95]},
   cad66: {build: cad66, paint: () => 'black', lamp: [.84, .65, 2.9]},
   phantom: {build: phantom, paint: () => 'burgundy', lamp: [.45, 1.0, 2.3]},
+  conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
