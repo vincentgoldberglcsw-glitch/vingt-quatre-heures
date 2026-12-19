@@ -15,6 +15,7 @@ import {head as personHead,driverGeo,armGeo,dressRafe,gripRafe,rafeHold,debbieBo
 import {manShape,onBody,sleeve,elbow,handGeo,SHOULDER,WRIST_L} from './body.js';
 import {gripHands,periodWheel,rimOf} from './cockpit.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
+import {attachSoundRig,SwingRadio,STATION} from './swing-radio.js';
 import {shapeE24,dressE24,wheelE24,cockpitE24,soundE24} from './e24.js';
 import {makeMoto} from './moto.js';
 import {buildTables,makeCar as makeDyn,createVehicle,createInput,createEnv,resetVehicle,stepVehicle,latCap,MU_REF} from './sim/vehicle.js';
@@ -4127,6 +4128,7 @@ function makeCar(o){
     const D=car.gm=dressOffroad(o.model,o,{shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});car.add(D.root);car.tail=D.tail;car.wheels=[];car.corners=[];car.knuckles=[];
     for(const w of D.wheels){const sd=Math.sign(w.at.x),kn=new THREE.Group(),holder=new THREE.Group(),t=new THREE.Group(),un=new THREE.Group();kn.position.copy(w.at);holder.rotation.z=-sd*Math.PI/2;un.rotation.z=sd*Math.PI/2;un.add(w.node);t.add(un);holder.add(t);kn.add(holder);car.add(kn);t.userData.dir=sd*.33/(w.r*(M.hs||1));car.wheels.push(t);car.corners.push(kn);if(w.front)car.knuckles.push(kn);}
     let k=0;for(const c of car.children)if(c.isSprite)c.position.set((k++?1:-1)*D.lamp[0],D.lamp[1],D.lamp[2]);
+    if(o.model==='swing')car.rig=attachSoundRig(THREE,car);
     if(o.model==='sherp'){car.sherpTyres=car.wheels.map((t,i)=>[t,car.corners[i]]);car.knuckles=[];}}   // the Sherp skid-steers (no steered wheels) and keeps its own bouncy ride and engine voice
   car.bodyMat=bodyMat;car.canopy=can;car.M=M;car.o=o;
   // Keep the geometry and livery maps; apply graded wear to actual vehicle surfaces and wheels.
@@ -5248,6 +5250,7 @@ function readInput(racing){let st=0,thr=0,brk=0;if(!racing)return[0,0,0];
   const gp=navigator.getGamepads?[...navigator.getGamepads()].find(p=>p):null;G.pad=!!gp&&(Math.abs(gp.axes[0]||0)>.08||(gp.buttons[7]&&gp.buttons[7].value>.05)||(gp.buttons[6]&&gp.buttons[6].value>.05));
   if(gp){const ax=gp.axes[0]||0;if(Math.abs(ax)>.08)st=-ax;if(gp.buttons[7])thr=Math.max(thr,gp.buttons[7].value);if(gp.buttons[6])brk=Math.max(brk,gp.buttons[6].value);}
   const TC=window.TOUCH;if(TC&&TC.active){st=TC.st;G.pad=true;}   // phone: the steering thumb works like an analogue stick (js/touch.js)
+  if(SWR.ap&&G.state==='race')return swingAuto();
   if(G.autoSt!=null)st=G.autoSt;return[st,thr,brk];}
 /* owner 2026-12-04: at 3060 Shane Dr the car is drawn up into the driveway, Grandpa comes out to say hello, and a fine big turkey sits on his roof */
 function roofTurkey(){const g=turkeyInst(true);g.userData.neck=g.getObjectByName('neck');g.userData.tail=g.getObjectByName('tail');return g;}   // the big tom on Grandpa's roof: the same bird as the wild ones
@@ -5542,7 +5545,7 @@ function sim(dt){const pe=ents.find(e=>e.player);
       if(DRIVE)i=backOnRoad(pe,i,PL.crash.s);else{pe.dist+=wdiff(i*SEG-pe.s);pe.s=i*SEG;pe.lat=0;PL.x=P[i].x;PL.z=P[i].z;PL.h=G.camH=yaw(i);}PL.vx=PL.vz=0;PL.steer=0;PL.crash=null;sndRestore();PL.safe=3;resetVehicle(VS,hero.M.dyn,0);clearCrack();fqAfterReset();
       hero.position.set(PL.x,H[i],PL.z);hero.rotation.set(0,PL.h,0);GY=PL.gy=PL.cy=H[i];PL.air=0;PL.vy=0;say(DRIVE?'BACK ON THE ROAD':'BACK IN THE RACE','',1.5);}}
   if(G.state==='race'){G.doomT-=dt;if(G.doomT<=0){G.doomT=R(38,70);const c=ents.filter(e=>!e.player&&e.out<=0&&!e.doom&&wdiff(e.s-pe.s)>45&&wdiff(e.s-pe.s)<230&&e.v>35);if(c.length){const e=c[Math.random()*c.length|0];e.doom=Math.random()<.5?-1:1;}else G.doomT=6;}
-    if(!DRIVE&&pe.dist>=LAPS*LEN+3.8){G.state='finish';   /* owner 2026-12-12: the race ends as you pass the flag waver (he stands just past the line) */G.finT=0;G.slow=.3;G.slowT=3.2;first=true;sfxCheer();say('DRAPEAU À DAMIER','P'+(standings().indexOf(pe)+1)+' · '+LAPS+' LAPS',4);announce("Le drapeau à damier ! Les vingt-quatre heures sont terminées !");}}
+    if(!DRIVE&&pe.dist>=(SWR.ap?1:LAPS)*LEN+3.8){G.state='finish';   /* owner 2026-12-12: the race ends as you pass the flag waver (he stands just past the line) */G.finT=0;G.slow=.3;G.slowT=3.2;first=true;sfxCheer();say('DRAPEAU À DAMIER','P'+(standings().indexOf(pe)+1)+' · '+LAPS+' LAPS',4);announce("Le drapeau à damier ! Les vingt-quatre heures sont terminées !");}}
   driveHome(pe);cafeTick(dt,pe);gasTick(dt,pe);if(G.state==='finish'&&DRIVE){VS.u*=Math.exp(-1.6*dt);VS.v*=Math.exp(-3*dt);}   // home: the car rolls to a stop at the kerb
   if(G.state==='finish'){if(Math.abs(pe.v)<.5&&!(PL.auto&&!PL.auto.fin))G.stopT+=dt;if(G.stopT>(DRIVE?2.5:.6)&&$('res').style.display!=='block')showResults();}
 }
@@ -12223,6 +12226,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
     return;}
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
   if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!(window.TEASER&&TEASER.first(startRace)))startRace();}
+  if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
   if(c==='KeyC'){G.cam=[4,5,3,0,1,2][G.cam]||0;G.panT=7.6;say(['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER'][G.cam],'',.9);} // six forward-facing driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
@@ -12611,12 +12615,33 @@ window.__test={ELE,ONC,vhW,PARTY,DWARN,CARGO,ALM,HTR,HYC,EYED,CFIRE,LBOX,LUCY,RI
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
   level:()=>{if(!AC)return'no audio';if(!window.__an){window.__an=AC.createAnalyser();master.connect(window.__an);}const d=new Float32Array(2048);window.__an.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v));}return{state:AC.state,rms:Math.sqrt(s/d.length).toFixed(4),peak:p.toFixed(3),step:stepN};}};
 const clock=new THREE.Clock(),look=new THREE.Vector3(),camP=new THREE.Vector3();let tm=0,first=true;
+// ---- owner 2026-12-19: the Swing-A-Ling radio lap, the Le Mans signature. B (or a click on the amp's gain knob) plays Alpha Boys School Radio live
+// through the truck's sound system (js/swing-radio.js). The speaker stack stands beside the truck when it is parked and is packed away when it drives.
+// From the car card: free drive, or the autopilot takes one lap while the view changes by itself.
+const SWR={radio:null,ap:false,camT:0,camI:0,still:9,stuck:0,err:false,music:false},SWVIEWS=[4,0,2,5,3,1],SWNAMES=['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER'];
+function swingRadio(){if(!SWR.radio){initAudio();SWR.radio=new SwingRadio({context:AC,output:master,onstate:(s)=>{SWR.err=s==='error';
+    if(s==='on')say('♫ '+STATION,'LIVE FROM KINGSTON · B TURNS IT OFF',3.2);else if(s==='loading')say('RADIO','TUNING IN…',1.6);else if(s==='error')say('STREAM OFFLINE','THE STATION ISN’T ANSWERING · B TRIES AGAIN',3);else if(s==='off')say('RADIO OFF','',1.2);}});}
+  const on=SWR.radio.toggle();if(on&&musicOn){SWR.music=true;musicOn=false;}else if(!on&&SWR.music){musicOn=true;SWR.music=false;}return on;}
+function swingAuto(){const pe=ents.find(e=>e.player),idx=PL.idx,lk=wrapI(idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG));
+  const tx=P[lk].x+Nn[lk].x*line[lk]*.6-PL.x,tz=P[lk].z+Nn[lk].z*line[lk]*.6-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;
+  const lim=Math.min(vcp[wrapI(idx+5)]*Math.sqrt(wx.grip*hero.M.grip*hero.M.dyn.gk)*.85,26);return[clamp(dh*5,-1,1),pe.v<lim?1:0,pe.v>lim+2?1:0];}
+function swingTick(rdt,pe){const rig=hero&&hero.rig;
+  if(rig){SWR.still=pe&&Math.abs(pe.v)>.4?0:SWR.still+rdt;rig.group.visible=G.state==='title'||SWR.still>1.5;rig.setOn(!!SWR.radio&&SWR.radio.on);rig.tick(rdt,SWR.err);}
+  if(!SWR.ap||G.state!=='race'||!pe)return;
+  SWR.camT-=rdt;if(SWR.camT<=0){SWR.camT=8;G.cam=SWVIEWS[SWR.camI++%SWVIEWS.length];G.panT=7.6;say(SWNAMES[G.cam],'AUTOPILOT · ONE LAP · B RADIO · ESC TO LEAVE',1.6);}
+  SWR.stuck=!PL.crash&&Math.abs(pe.v)<1?SWR.stuck+rdt:0;if(SWR.stuck>5){SWR.stuck=0;const i=PL.idx;PL.x=P[i].x;PL.z=P[i].z;PL.h=G.camH=yaw(i);PL.vx=PL.vz=0;resetVehicle(VS,hero.M.dyn,0);}}
+{const rc=new THREE.Raycaster(),pt=new THREE.Vector2(),over=e=>{const rig=hero&&hero.rig;if(!rig||!rig.group.visible)return false;pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);rc.setFromCamera(pt,camera);return rc.intersectObject(rig.hit,false).length>0;};
+  renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0&&over(e)){e.stopImmediatePropagation();swingRadio();}},true);
+  renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=over(e)?'pointer':'';});}
+window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.ready||(typeof HOME!=='undefined'&&HOME))return false;if(!MISC.includes('swing'))return false;MKEYS=MISC;pickModel('swing');
+    SWR.ap=!!auto;SWR.camT=0;SWR.camI=0;if(radio&&!(SWR.radio&&SWR.radio.on))swingRadio();if(auto)say('AUTOPILOT','ONE LAP OF LE MANS · SIT BACK',3);startRace();return true;},
+  radio:()=>swingRadio(),state:()=>SWR.radio?SWR.radio.state:'off'};
 function frame(manual){
   const rdt=Math.min(clock.getDelta(),.05);tm+=rdt;
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
   let dt=rdt*G.slow;if(G.paused||G.state==='title')dt=0;
   if(FILM&&FILM.on){starterVisibility(null);FILM.tick(rdt,tm);if(manual!==true)requestAnimationFrame(frame);return;}
-  const pe=ents.find(e=>e.player);
+  const pe=ents.find(e=>e.player);swingTick(rdt,pe);
   if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);sfxBeep(false);}else{say('PARTEZ !','',1.2);sfxBeep(true);sfxRoar();G.waveT=tm+5;G.state='race';first=true;announce("Et c'est parti pour les vingt-quatre heures !");}}placeAll(0);
     // drivers sprint across the road to their cars; engines fire and smoke as they arrive
     if(MKEYS!==MISC)runStart(clamp(G.t/2.7,0,1),rdt);}

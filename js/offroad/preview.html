@@ -77,6 +77,7 @@ const fill = new THREE.DirectionalLight(0xbcd0f0, .55); fill.position.set(-7, 3,
 
 const mod = await import(FILES[car]), M = baseMats(), v = mod.build(M, {paint: q.get('paint') || PAINT[car] || 'red'});
 if(!wire)applyWeathering(v.root,car);
+if (q.get('car') === 'swing' && !q.has('norig')) { const {attachSoundRig} = await import('../swing-radio.js'); const rig = attachSoundRig(THREE, v.root); rig.setOn(true); rig.tick(1); }   // the parked sound rig, radio on
 scene.add(v.root); v.root.updateMatrixWorld(true);
 if(['greentruck','cane','swing'].includes(car)){Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,far:40});sun.shadow.camera.updateProjectionMatrix();}
 if (!wire) { // soft contact shadow under the body
