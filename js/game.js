@@ -1191,7 +1191,7 @@ function armcoHit(bi,sd,vn){const A=ARM;if(!A||vn<2.5)return;const q=sd>0?1:0,id
 function armcoBreach(bi,sd){const A=ARM;if(!A)return false;const q=sd>0?1:0;let id=-1;for(const j of[bi,bi-1,bi+1,bi-2]){id=A.map[wrapI(j)*2+q];if(id>=0)break;}if(id<0)return false;
   const s=A.sec[id];A.bend(s,clamp((bi-s.i+.5)/2,.25,.75),.75,2);const pv=A.map[wrapI(s.i-1)*2+q],nx=A.map[wrapI(s.i+2)*2+q];if(pv>=0)A.bend(A.sec[pv],.9,.5,false);if(nx>=0)A.bend(A.sec[nx],.1,.5,false);
   if(!A.gap)A.gap=new Uint8Array(NS*2);for(let j=s.i-2;j<=s.i+4;j++)A.gap[wrapI(j)*2+q]=1;
-  const n=Nn[bi];off(bi,sd*A.OF,.6,V);for(let i=0;i<40;i++)spark(V,n.x*sd*R(2,9)+R(-6,6),R(1,9),n.z*sd*R(2,9)+R(-6,6));for(let i=0;i<6;i++)puff(V,n.x*sd*R(1,4),R(.5,2),n.z*sd*R(1,4),.8,3,R(1,2),.45,0x8a7a60);
+  const n=Nn[bi];off(bi,sd*A.OF,.6,V);for(let i=0;i<160;i++)spark(V,n.x*sd*R(2,9)+R(-6,6),R(1,9),n.z*sd*R(2,9)+R(-6,6));railShards(V,n.x,n.z,sd,PL.vx,PL.vz,H[bi]);for(let i=0;i<6;i++)puff(V,n.x*sd*R(1,4),R(.5,2),n.z*sd*R(1,4),.8,3,R(1,2),.45,0x8a7a60);
   sfxCrunch(1);sfxThump(1.3);sfxClang(1);G.shake=Math.max(G.shake,1);return true;}
 // Le Mans straw bales: the car never wrecks on them. Running into a stretch knocks the bales near the car loose: they tumble, slide and bounce off with its momentum (a fast hit bursts one open in a puff of straw), then settle where they land and stay
 function baleZone(bi,sd){const B=BALE;if(!B)return false;const q=sd>0?1:0;for(let j=bi-3;j<=bi+3;j++)if(B.at[wrapI(j)*2+q])return true;return false;}
@@ -5185,7 +5185,7 @@ function cineEyes(w,t){let c=CINE.cv;if(!c){c=CINE.cv=document.createElement('ca
     for(let i=0;i<26000;i++){g.fillStyle=r()<.5?'rgba(60,26,16,.13)':'rgba(255,220,190,.09)';g.fillRect(r()*1200,r()*500,1+r()*2.4,1+r()*2.4);}
     g.strokeStyle='rgba(70,34,22,.16)';g.lineWidth=3;for(const y of[58,88]){g.beginPath();g.moveTo(300,y+10);g.bezierCurveTo(460,y-8,720,y-6,900,y+12);g.stroke();}
     CINE.r=r;}
-  const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);c.style.display='block';g.drawImage(CINE.base,0,0,1200,500);const push=1+.80*sst(t,.22,1.85),jt=w*1.15;g.save();g.translate(600+Math.sin(t*13)*jt,250+Math.cos(t*17)*jt);g.scale(push,push);g.translate(-600,-250);
+  const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);c.style.display='block';g.drawImage(CINE.base,0,0,1200,500);const dz=sst(t,1.15,1.8),push=(1+.80*sst(t,.22,1.3))*Math.pow(42,dz*dz),jt=w*1.15*(1-dz),fk=sst(t,.95,1.5),fx=lerp(600,353,fk),fy=lerp(250,254,fk);g.save();g.translate(600+Math.sin(t*13)*jt,250+Math.cos(t*17)*jt);g.scale(push,push);g.translate(-fx,-fy);   /* owner 2026-12-19: the last half second dives into his pupil until the screen is black */
   for(const m of[1,-1]){const cx=600-m*250,cy=262,open=lerp(32,57,w)-19*Math.exp(-Math.pow((t-.16)/.052,2)),low=lerp(19,29,w),HW=128,inx=cx+m*HW,outx=cx-m*HW;
     const lids=()=>{g.beginPath();g.moveTo(outx,cy-4);g.bezierCurveTo(cx-m*70,cy-open*1.3,cx+m*55,cy-open*1.34,inx,cy+12);g.bezierCurveTo(cx+m*55,cy+low*1.22,cx-m*65,cy+low*1.3,outx,cy-4);g.closePath();};
     g.save();lids();g.clip();const wh=g.createRadialGradient(cx,cy,20,cx,cy,150);wh.addColorStop(0,'#e9ded2');wh.addColorStop(.6,'#c9b3a4');wh.addColorStop(1,'#7d5246');g.fillStyle=wh;g.fillRect(cx-150,cy-110,300,220);
@@ -5212,13 +5212,13 @@ function cineEyes(w,t){let c=CINE.cv;if(!c){c=CINE.cv=document.createElement('ca
   const vg=g.createRadialGradient(560,250,240,600,250,700);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.82)');g.fillStyle=vg;g.fillRect(0,0,1200,500);
   for(const[a,b]of[[0,26],[474,500]]){const e=g.createLinearGradient(0,a,0,b);e.addColorStop(a?0:0,a?'rgba(0,0,0,0)':'#000');e.addColorStop(1,a?'#000':'rgba(0,0,0,0)');g.fillStyle=e;g.fillRect(0,a,1200,b-a);}
   if(G.weather!=='sun'){g.fillStyle=G.weather==='rain'?'rgba(37,55,76,.19)':'rgba(72,78,88,.09)';g.fillRect(0,0,1200,500);}
-  for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.16)':'rgba(255,240,215,.08)';g.fillRect(Math.random()*1200,Math.random()*500,2,2);}}function cineKnit(){return CINE.knit||(CINE.knit=(()=>{const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');g.lineCap='round';
+  for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.16)':'rgba(255,240,215,.08)';g.fillRect(Math.random()*1200,Math.random()*500,2,2);}{const bk=sst(t,1.5,1.72);if(bk>0){g.setTransform(2,0,0,2,0,0);g.fillStyle='rgba(0,0,0,'+bk+')';g.fillRect(0,0,1200,500);}}}function cineKnit(){return CINE.knit||(CINE.knit=(()=>{const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d');g.lineCap='round';
   g.lineWidth=3.2;g.strokeStyle='rgba(60,46,32,.42)';for(const x of[0,7,14]){g.beginPath();g.moveTo(x,0);g.lineTo(x,14);g.stroke();}
   g.lineWidth=2.6;g.strokeStyle='rgba(255,252,240,.5)';for(const x of[3.5,10.5])for(const y of[-7,0,7,14]){g.beginPath();g.moveTo(x-2.4,y);g.lineTo(x,y+4.5);g.lineTo(x+2.4,y);g.stroke();}return c;})());}
 function cineHud(hide){for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.toggle('hide',hide);}
 function cineBlack(v){let k=CINE.k;if(!k){k=CINE.k=document.createElement('div');k.style.cssText='position:fixed;inset:0;background:#000;z-index:6;pointer-events:none;display:none';document.body.appendChild(k);}k.style.display=v?'block':'none';}
 function cineOff(){if(!CINE.on)return;CINE.on=0;cineBlack(0);if(CINE.cv)CINE.cv.style.display='none';cineHud(false);}
-function cineCam(rdt){const C=PL.crash.cine;C.t+=rdt;const t=C.t,EYES_T=1.85,AHEAD_T=3.30,END=3.68;if(!CINE.on){CINE.on=1;cineHud(true);}
+function cineCam(rdt){const C=PL.crash.cine;C.t+=rdt;const t=C.t,EYES_T=1.85,AHEAD_T=1.86,END=2.3;   /* owner 2026-12-19: eyes, into black, then a white flash forward to the wreck (the slow view ahead is gone) */if(!CINE.on){CINE.on=1;cineHud(true);}
   C.face=t<EYES_T;const sp=Math.hypot(C.vx,C.vz)||1,ux=C.vx/sp,uz=C.vz/sp;
   if(C.face&&!FILM?.studio?.crashEyes)cineEyes(sst(t,.35,.86),t);else if(CINE.cv)CINE.cv.style.display='none';
   // the view ahead: the car covers its last few metres, very slowly
@@ -5231,7 +5231,7 @@ function cineCam(rdt){const C=PL.crash.cine;C.t+=rdt;const t=C.t,EYES_T=1.85,AHE
   look.set(V.x+aimX*35,V.y-1.55-.35*u,V.z+aimZ*35);
   cineBlack((C.face&&!FILM?.studio?.crashEyes)||t>=AHEAD_T);
   if(t>=AHEAD_T&&!C.cutSound){C.cutSound=1;sfxThump(.65);}
-  if(t>=END){const pe=ents.find(e=>e.player),c=PL.crash;c.cine=null;cineOff();hero.position.x=PL.x;hero.position.z=PL.z;if(hero.gm)hero.gm.view(false,0);hero.canopy.visible=true;interior.visible=false;
+  if(t>=END){const pe=ents.find(e=>e.player),c=PL.crash;c.cine=null;cineOff();$("flash").style.opacity=1;hero.position.x=PL.x;hero.position.z=PL.z;if(hero.gm)hero.gm.view(false,0);hero.canopy.visible=true;interior.visible=false;
     G.slow=.3;G.slowT=2.6;startWreck(pe,C.vx,C.vz,C.sev,C.atWall);if(C.thru&&hero.wreck){hero.wreck.thru=C.thru;hero.wreck.brake=10;}c.quick=1;
     camera.position.set(PL.x-ux*9,(hero.position.y||0)+11,PL.z-uz*9);look.copy(hero.position).setY(hero.position.y+1);camera.fov=40;
     say('ACCIDENT','No. '+LIV().num+' · McQUEEN',3);announce('Accident ! La Porsche de McQueen est sortie de la piste !');}}
@@ -12227,7 +12227,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
   if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!(window.TEASER&&TEASER.first(startRace)))startRace();}
   if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
-  if(c==='KeyC'){G.cam=[4,5,3,0,1,2][G.cam]||0;G.panT=7.6;say(['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER'][G.cam],'',.9);} // six forward-facing driving views
+  if(c==='KeyC'){G.cam=[4,5,3,6,1,2,0][G.cam]||0;G.panT=7.6;say(['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER','ORBIT'][G.cam],'',.9);} // six forward-facing driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
   if(c==='KeyM'){musicOn=!musicOn;say(musicOn?'MUSIC ON':'MUSIC OFF','',1);}
@@ -12615,10 +12615,27 @@ window.__test={ELE,ONC,vhW,PARTY,DWARN,CARGO,ALM,HTR,HYC,EYED,CFIRE,LBOX,LUCY,RI
   introAt:(type,n)=>{if(!INTRO)startIntro();const s=INTRO.shots.filter(x=>x.type===type)[n||0];G.t=s.t0+s.d*.4;INTRO.hold=1;return s;},step:n=>{for(let i=0;i<n;i++)sim(1/60);},autopilot,info:()=>renderer.info.render,
   level:()=>{if(!AC)return'no audio';if(!window.__an){window.__an=AC.createAnalyser();master.connect(window.__an);}const d=new Float32Array(2048);window.__an.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v));}return{state:AC.state,rms:Math.sqrt(s/d.length).toFixed(4),peak:p.toFixed(3),step:stepN};}};
 const clock=new THREE.Clock(),look=new THREE.Vector3(),camP=new THREE.Vector3();let tm=0,first=true;
+// ---- owner 2026-12-19: breaking through the Armco must look like it: torn lengths of corrugated rail and snapped post tops fly off,
+// tumble and land, and a long shower of sparks sprays from the tear while the car scrapes through.
+const RAILB={l:[],sp:[]};
+{const galv=new THREE.MeshStandardMaterial({color:0x8c9094,roughness:.45,metalness:.85}),rust=new THREE.MeshStandardMaterial({color:0x6e4530,roughness:.8,metalness:.3}),
+  rg=(()=>{const s=new THREE.Shape();s.moveTo(0,-.155);for(let i=0;i<=12;i++){const y=-.155+i*.31/12;s.lineTo(Math.sin(i/12*Math.PI*3)*.035,y);}s.lineTo(.008,.155);for(let i=12;i>=0;i--){const y=-.155+i*.31/12;s.lineTo(Math.sin(i/12*Math.PI*3)*.035+.008,y);}return s;})();
+  for(let k=0;k<12;k++){const len=k<8?R(.9,2.4):R(.25,.5),g=k<8?new THREE.ExtrudeGeometry(rg,{depth:len,bevelEnabled:false}).translate(0,0,-len/2):new THREE.BoxGeometry(.12,len,.12);
+    if(k<8){const a=g.attributes.position;for(let i=0;i<a.count;i++){const z=a.getZ(i);a.setX(i,a.getX(i)+Math.sin(z*2.2+k)*.09*Math.abs(z));}g.computeVertexNormals();}
+    const m=new THREE.Mesh(g,k<8?galv:rust);m.castShadow=true;m.visible=false;scene.add(m);RAILB.l.push({m,v:new THREE.Vector3(),w:new THREE.Vector3(),on:0,t:0,fl:0});}}
+function railShards(pos,nx,nz,sd,vx,vz,fl){const sp=Math.hypot(vx,vz);for(const b of RAILB.l){b.on=1;b.t=0;b.fl=fl;b.m.visible=true;b.m.position.set(pos.x+R(-1.2,1.2),pos.y+R(.2,.7),pos.z+R(-1.2,1.2));b.m.rotation.set(R(0,6),R(0,6),R(0,6));
+    b.v.set(vx*R(.25,.65)+nx*sd*R(2,7)+R(-2,2),R(2.5,7)+sp*R(.02,.07),vz*R(.25,.65)+nz*sd*R(2,7)+R(-2,2));b.w.set(R(-14,14),R(-10,10),R(-14,14));}
+  RAILB.sp.push({p:pos.clone(),nx,nz,sd,vx,vz,t:0});}
+function railTick(dt){if(dt<=0)return;for(const b of RAILB.l){if(!b.on)continue;b.t+=dt;const m=b.m;
+    if(m.position.y>b.fl+.05||b.v.y>0){b.v.y-=9.8*dt;m.position.addScaledVector(b.v,dt);m.rotation.x+=b.w.x*dt;m.rotation.y+=b.w.y*dt;m.rotation.z+=b.w.z*dt;
+      if(m.position.y<=b.fl+.05){m.position.y=b.fl+.05;if(Math.abs(b.v.y)>2.5){b.v.y*=-.28;b.v.x*=.55;b.v.z*=.55;b.w.multiplyScalar(.4);sfxClang(.25);for(let i=0;i<6;i++)spark(m.position,R(-3,3),R(1,4),R(-3,3));}else{b.v.set(0,0,0);m.rotation.x=R(-.2,.2)+Math.PI/2*Math.round(m.rotation.x/(Math.PI/2));m.rotation.z=0;}}}
+    if(b.t>40){b.on=0;m.visible=false;}}
+  for(let i=RAILB.sp.length-1;i>=0;i--){const s=RAILB.sp[i];s.t+=dt;if(s.t>1.6){RAILB.sp.splice(i,1);continue;}const n=Math.round((1.6-s.t)*90*dt*10);
+    for(let k=0;k<n;k++)spark(s.p,s.vx*R(.2,.6)+s.nx*s.sd*R(1,8)+R(-5,5),R(1.5,8),s.vz*R(.2,.6)+s.nz*s.sd*R(1,8)+R(-5,5));}}
 // ---- owner 2026-12-19: the Swing-A-Ling radio lap, the Le Mans signature. B (or a click on the amp's gain knob) plays Alpha Boys School Radio live
 // through the truck's sound system (js/swing-radio.js). The speaker stack stands beside the truck when it is parked and is packed away when it drives.
 // From the car card: free drive, or the autopilot takes one lap while the view changes by itself.
-const SWR={radio:null,ap:false,camT:0,camI:0,still:9,stuck:0,err:false,music:false},SWVIEWS=[4,0,2,5,3,1],SWNAMES=['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER'];
+const SWR={radio:null,ap:false,camT:0,camI:0,still:9,stuck:0,err:false,music:false},SWVIEWS=[4,6,0,2,5,3,1],SWNAMES=['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER','ORBIT'];
 function swingRadio(){if(!SWR.radio){initAudio();SWR.radio=new SwingRadio({context:AC,output:master,onstate:(s)=>{SWR.err=s==='error';
     if(s==='on')say('♫ '+STATION,'LIVE FROM KINGSTON · B TURNS IT OFF',3.2);else if(s==='loading')say('RADIO','TUNING IN…',1.6);else if(s==='error')say('STREAM OFFLINE','THE STATION ISN’T ANSWERING · B TRIES AGAIN',3);else if(s==='off')say('RADIO OFF','',1.2);}});}
   const on=SWR.radio.toggle();if(on&&musicOn){SWR.music=true;musicOn=false;}else if(!on&&SWR.music){musicOn=true;SWR.music=false;}return on;}
@@ -12641,7 +12658,7 @@ function frame(manual){
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
   let dt=rdt*G.slow;if(G.paused||G.state==='title')dt=0;
   if(FILM&&FILM.on){starterVisibility(null);FILM.tick(rdt,tm);if(manual!==true)requestAnimationFrame(frame);return;}
-  const pe=ents.find(e=>e.player);swingTick(rdt,pe);
+  const pe=ents.find(e=>e.player);swingTick(rdt,pe);railTick(dt);
   if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);sfxBeep(false);}else{say('PARTEZ !','',1.2);sfxBeep(true);sfxRoar();G.waveT=tm+5;G.state='race';first=true;announce("Et c'est parti pour les vingt-quatre heures !");}}placeAll(0);
     // drivers sprint across the road to their cars; engines fire and smoke as they arrive
     if(MKEYS!==MISC)runStart(clamp(G.t/2.7,0,1),rdt);}
@@ -12677,7 +12694,7 @@ function frame(manual){
   const sh=G.shake;G.shake*=Math.exp(-4*rdt);const jx=R(-1,1)*sh*.25,jy=R(-1,1)*sh*.25;
   const fx=Math.sin(PL.h),fz=Math.cos(PL.h),f=pe.v,cock=(G.cam===1||G.cam===5)&&!idle&&!PL.crash;
   hero.canopy.visible=!cock;interior.visible=cock;mcq.visible=mcq.visible&&G.state!=='count';if(hero.gm)hero.gm.view(cock,PL.steer*1.5);
-  {const on=G.state!=='title'&&G.state!=='film'&&G.state!=='intro';hero.gm?.seat(on);for(const e of ents)e.car.gm?.seat(on);}   // an open car's own driver: not while yours and theirs are still on foot
+  {const on=G.state!=='title'&&G.state!=='film'&&G.state!=='intro';hero.gm?.seat(on&&!(G.paused&&mcq.visible));for(const e of ents)e.car.gm?.seat(on);}   // an open car's own driver: not while yours and theirs are still on foot
   if(G.titleClose>0)G.titleClose-=rdt;
   const gridShot=G.state==='count',walk=G.state==='title'&&!DRIVE&&!QS.has('a');
   if(shot&&G.state==='intro')introCam(shot);
@@ -12702,6 +12719,8 @@ function frame(manual){
   else if(PL.crash){if(!PL.crash.cam){PL.crash.cam=1;at(PL.crash.s+55,-PL.crash.sd*5.5,1.6,camP);look.copy(hero.position);}camera.position.copy(camP);camera.position.x+=jx;camera.position.y+=jy;
     const d=camP.distanceTo(hero.position);camera.fov=lerp(camera.fov,clamp(2*Math.atan(6/d)*57.3,9,38),.08);look.lerp(V.copy(hero.position).setY(hero.position.y+.6),.2);}
   else if(G.state==='finish'&&G.finT<4.4&&!DRIVE){at(S0-15,-(RW-3.4),1.05,camera.position);camera.fov=lerp(camera.fov,34,.2);look.lerp(V.copy(hero.position).setY(.6),first?1:.25);}   // low by the line as the flag falls
+  else if(G.cam===6){ // owner 2026-12-19: orbit, the camera sweeps slowly all the way round the car (about 18 s a turn), rising and falling, so you see the car and the track on every side
+    G.orbA=(G.orbA||0)+rdt*.35;const gy=PL.cy||0,r=Math.max(8.2,(hero.M.CL||4.2)*2),a=PL.h+Math.PI+G.orbA,y=gy+2.6+Math.sin(G.orbA*.5)*1.3;camera.position.set(PL.x+Math.sin(a)*r+jx,y+jy,PL.z+Math.cos(a)*r);camera.fov=lerp(camera.fov,50,.1);look.set(PL.x+fx*1.5,gy+.7,PL.z+fz*1.5);}
   else if(G.cam===0||G.cam===4){ // chase: the camera swings round a little behind the car, so you see it turn in. Mode 4 (raised chase; owner 2026-12-14: flatter and further back): 10.2 m back and 3 m up, looking down about 10 degrees
     const hi=G.cam===4;let dh=((PL.h-G.camH+Math.PI*3)%(Math.PI*2))-Math.PI;G.camH+=dh*clamp(rdt*4.5,0,1);if(first)G.camH=PL.h;
     const gy=PL.cy||0,sl=(PL.air?0:PL.slope||0)*(DRIVE?1:.2),mq=MOSQ.lift?clamp((PL.cy-PL.gy)/12,0,1):0,cd=((MKEYS===MISC||MKEYS===TEST_SPORTS)?Math.max(hi?10.2:7.4,hero.M.CL*1.65):hi?10.2:7.4)+mq*4;camera.position.set(PL.x-Math.sin(G.camH)*cd+jx,(hi?Math.max(3,(MKEYS===MISC||MKEYS===TEST_SPORTS)?hero.M.camY:3):hero.M.camY||1.75)+gy-sl*7.4+jy+mq*4.5+Math.sin(tm*31)*.008*f/60,PL.z-Math.cos(G.camH)*cd);camera.fov=hi?lerp(58,68,clamp(f/105,0,1)):lerp(56,74,clamp(f/105,0,1));look.set(PL.x+fx*(hi?4:9),((MKEYS===MISC||MKEYS===TEST_SPORTS)?hero.M.camY*.42:hi?.5:.85)+gy+sl*9-mq*3.5,PL.z+fz*(hi?4:9));
