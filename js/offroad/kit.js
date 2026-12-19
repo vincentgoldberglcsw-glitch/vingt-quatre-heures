@@ -5,7 +5,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries, mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), PI = Math.PI;
-export const DETAIL = {low: false};   // the game builds a lighter version: the same shapes with fewer segments (the preview page keeps full detail)
+export const DETAIL = {low: false, classic: false};   // the game builds a lighter version: the same shapes with fewer segments (the preview page keeps full detail)
 const lo = () => DETAIL.low;
 
 export function canvasTex(w, h, fn, {srgb = true, repeat} = {}) {
@@ -64,8 +64,8 @@ export function makeKit(M) {
   const add = (g, m, x = 0, y = 0, z = 0, par = root) => { const e = new THREE.Mesh(g, m); e.position.set(x, y, z); e.castShadow = m !== M.glass; e.receiveShadow = true; if (m === M.glass) e.renderOrder = 2; par.add(e); return e; };
   const box = (w, h, d, m, x, y, z, r = .008, par) => add(new RoundedBoxGeometry(w, h, d, lo() ? (Math.max(w, h, d) < .12 || r < .006 ? 1 : 2) : 3, Math.min(r, w / 2.05, h / 2.05, d / 2.05)), m, x, y, z, par);
   // a cylinder or disc lying along an axis
-  const cyl = (r1, r2, len, m, x, y, z, axis = 'y', seg = 32, par) => { if (lo()) { const R = Math.max(r1, r2); seg = Math.min(seg, R < .015 ? 8 : R < .05 ? 14 : R < .2 ? 24 : 40); } const g = new THREE.CylinderGeometry(r1, r2, len, seg); if (axis === 'x') g.rotateZ(-PI / 2); if (axis === 'z') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
-  const torus = (R, r, m, x, y, z, axis = 'z', par, seg = 48, arc) => { const g = new THREE.TorusGeometry(R, r, lo() ? 6 : 10, lo() ? Math.ceil(seg * (R < .06 ? .4 : .7)) : seg, arc); if (axis === 'x') g.rotateY(PI / 2); if (axis === 'y') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
+  const cyl = (r1, r2, len, m, x, y, z, axis = 'y', seg = 32, par) => { if (lo()) { const R = Math.max(r1, r2); seg = Math.min(seg, R < .015 ? (DETAIL.classic ? 10 : 8) : R < .05 ? (DETAIL.classic ? 18 : 14) : R < .2 ? (DETAIL.classic ? 32 : 24) : 40); } const g = new THREE.CylinderGeometry(r1, r2, len, seg); if (axis === 'x') g.rotateZ(-PI / 2); if (axis === 'z') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
+  const torus = (R, r, m, x, y, z, axis = 'z', par, seg = 48, arc) => { const g = new THREE.TorusGeometry(R, r, lo() ? 6 : 10, lo() ? Math.ceil(seg * (DETAIL.classic ? (R < .06 ? .6 : .85) : (R < .06 ? .4 : .7))) : seg, arc); if (axis === 'x') g.rotateY(PI / 2); if (axis === 'y') g.rotateX(PI / 2); return add(g, m, x, y, z, par); };
   // bent tubing: straight runs with a rounded bend at each inner point
   const path = (pts, bend, closed) => {
     const p = pts.map(q => V(...q)), n = p.length, c = new THREE.CurvePath(), ends = [];
@@ -198,7 +198,7 @@ export const arc2 = (id, n, a0, c, a1) => ({id, pts: Array.from({length: n + 1},
 export const inPoly = (z, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && z < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 // section(z) gives runs of [x,y] from the sill up to the centre line. pick(id, z, y, x) names the material of each facet.
 // nose and tail are closed by rings that shrink and bulge outward by front / rear metres, so neither end is a flat wall.
-export function loft({section, yb, zs, pick, wellX = .52, front = .06, rear = .05}) {
+export function loft({section, yb, zs, pick, wellX = .52, front = .06, rear = .05, wellInset = 0}) {
   const Z = [...new Set(zs.map(z => +z.toFixed(4)))].sort((a, b) => b - a), S = Z.map(section), lists = {};
   const tri = (k, a, b, c) => (lists[k] ||= []).push(...a, ...b, ...c);
   const half = z => section(z).flatMap(r => r.pts);
@@ -210,7 +210,7 @@ export function loft({section, yb, zs, pick, wellX = .52, front = .06, rear = .0
         if (sd > 0) { tri(k, a, b, c); tri(k, a, c, d); } else { tri(k, a, c, b); tri(k, a, d, c); }
       } });
     // wheel wells and the belly
-    const u = k => { const s = S[k][0].pts[0], y = yb(Z[k]); return [[sd * s[0], s[1], Z[k]], [sd * wellX, Math.max(s[1], y), Z[k]], [sd * wellX, y, Z[k]], [0, y, Z[k]]]; };
+    const u = k => { const s = S[k][0].pts[0], y = yb(Z[k]); return [[sd * s[0], s[1], Z[k]], [sd * wellX, Math.max(s[1]-wellInset, y), Z[k]], [sd * wellX, y, Z[k]], [0, y, Z[k]]]; };
     const p = u(j), q = u(j + 1); for (let i = 0; i < 3; i++) { tri('under', p[i], q[i], q[i + 1]); tri('under', p[i], q[i + 1], p[i + 1]); }
   }
   const ends = [[Z[0], front], [Z[Z.length - 1], -rear]].map(([z, depth]) => {

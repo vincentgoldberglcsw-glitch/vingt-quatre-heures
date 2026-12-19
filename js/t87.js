@@ -69,12 +69,12 @@ function prep(M, { THREE, FL }) {
   const trim = FL.seam(M.skin, bright, .018);
   // the louvres over the engine, in body colour, each following the curve of the fastback
   const louvres = [];
-  for (let k = 0; k < 8; k++) { const z = -1.2 - k * .1; for (const sd of [-1, 1]) { const w = M.x8(z) - .035; louvres.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 1, 2, 3, 4].map(i => { const x = sd * (.035 + (w - .035) * i / 4); return V(x, top(x, z) + .014, z); })), 10, .016, 6)); } }
+  for (let k = 0; k < 8; k++) { const z = -1.2 - k * .1; for (const sd of [-1, 1]) { const w = M.x8(z) - .035; louvres.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 1, 2, 3, 4].map(i => { const x = sd * (.035 + (w - .035) * i / 4); return V(x, top(x, z) + .014, z); })), 18, .016, 10)); } }
   // the dorsal fin down the engine cover
   const fz = [-.72, -.95, -1.2, -1.45, -1.7, -1.95, -2.2, -2.38], fh = [.0, .07, .14, .2, .24, .25, .22, .13], sh = new THREE.Shape(), ys = fz.map(z => top(0, z));
   sh.moveTo(fz[0], ys[0]); const crest = fz.map((z, i) => new THREE.Vector2(z - (i === 7 ? .04 : 0), ys[i] + fh[i])); sh.splineThru(crest.slice(1)); for (let i = 7; i >= 0; i--) sh.lineTo(fz[i], ys[i] - .035); sh.closePath();
-  const fin = new THREE.ExtrudeGeometry(sh, { depth: .026, bevelEnabled: true, bevelThickness: .01, bevelSize: .008, bevelSegments: 3, curveSegments: 24 }); fin.translate(0, 0, -.013); fin.rotateY(-Math.PI / 2);
-  const finEdge = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(crest.map(c => V(0, c.y + .006, c.x))), 48, .009, 8);
+  const fin = new THREE.ExtrudeGeometry(sh, { depth: .026, bevelEnabled: true, bevelThickness: .01, bevelSize: .008, bevelSegments: 5, curveSegments: 32 }); fin.translate(0, 0, -.013); fin.rotateY(-Math.PI / 2);
+  const finEdge = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(crest.map(c => V(0, c.y + .006, c.x))), 64, .009, 12);
   return M.t87 = { top, front, back, side, bead, seams, trim, louvres, fin, finEdge };
 }
 
@@ -85,12 +85,12 @@ export function dressT87(M, o, { THREE, FL, car, add, body, can, paint, chrome, 
   const box = (w, h, d, m, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z);
   body.userData.sh = can.userData.sh = 1;
   // brightwork that picks up the studio reflections, and thin glass you can see the cabin through
-  const bright = new THREE.MeshPhysicalMaterial({ color: 0xe6e8e6, metalness: 1, roughness: .12, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide }),
-    glass = new THREE.MeshPhysicalMaterial({ color: 0x1c2b31, metalness: .35, roughness: .03, clearcoat: 1, clearcoatRoughness: .02, transparent: true, opacity: .46, depthWrite: false, envMap: env, envMapIntensity: .75, side: THREE.DoubleSide }),
+  const bright = new THREE.MeshPhysicalMaterial({ color: 0xe6e8e6, metalness: 1, roughness: .15, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide }),
+    glass = new THREE.MeshPhysicalMaterial({ color: 0x1c2b31, metalness: .35, roughness: .03, clearcoat: 1, clearcoatRoughness: .05, transparent: true, opacity: .46, depthWrite: false, envMap: env, envMapIntensity: .75, side: THREE.DoubleSide }),
     line = std({ color: 0x050505, roughness: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    strip = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e0, metalness: 1, roughness: .16, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    strip = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e0, metalness: 1, roughness: .19, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
     lens = new THREE.MeshPhysicalMaterial({ color: 0xf6f1de, emissive: 0xffe6b0, emissiveIntensity: .55, roughness: .05, metalness: .3, clearcoat: 1, envMap: env });
-  for (const m of [bright, glass, strip, lens]) REFL.add(m);
+  for (const m of [bright, glass, strip, lens]) { m.userData.k = m === glass ? 1.25 : m === lens ? 1.1 : 1.45; REFL.add(m); }
   can.material = glass; can.castShadow = false; can.renderOrder = 2;
   mesh(T.bead, bright); mesh(T.seams, line); mesh(T.trim, strip);
   for (const g of T.louvres) mesh(g, paint, 0, 0, 0, true);
@@ -114,6 +114,10 @@ export function dressT87(M, o, { THREE, FL, car, add, body, can, paint, chrome, 
     const hat = inn(new THREE.SphereGeometry(.108, 20, 10, 0, 6.2832, 0, 1.45), std({ color: 0x4a3a28, roughness: .9 }), -.31, 1.2, .06); hat.scale.set(1, .85, 1.08);
     inn(new THREE.BoxGeometry(.13, .012, .07), suit, -.31, 1.205, .17).rotation.x = .2;
     for (const sd of [-1, 1]) { const a = inn(new THREE.CapsuleGeometry(.038, .34, 4, 8), suit, -.31 + sd * .165, .94, .22); a.rotation.x = 1.22; a.rotation.z = -sd * .06; inn(new THREE.SphereGeometry(.035, 10, 8), skin, -.31 + sd * .15, 1.0, .41); } }
+
+  // Small dashboard switchgear and leather piping on the front seat cushions.
+  for(let i=0;i<4;i++){const k=inn(new THREE.CylinderGeometry(.011,.011,.018,12),bright,.16+i*.075,.88,.60);k.rotation.x=PI/2;}
+  for(const x of [-.33,.33])for(const sd of [-1,1]){const p=inn(new THREE.CylinderGeometry(.005,.005,.16,8),leather,x+sd*.22,.715,.02);p.rotation.x=PI/2;}
 
   // ---- the face: three big round lamps across the nose, the badge, the lower air slots
   for (const [x, r] of [[-.5, .105], [0, .115], [.5, .105]]) {

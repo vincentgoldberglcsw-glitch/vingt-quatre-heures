@@ -1,0 +1,28 @@
+Build 02 — Visual and effects pass, based on your tested Build 01 ZIP.
+Launch PLAY-BUILD-02.bat. Separate port 8766. Requires internet for existing Three.js CDN.
+Changes:
+- Tree core color lift
+- Leaf color lift
+- Foliage cutout
+- Body material A
+- Body material B
+- Rain transparency
+- Rain streak length
+- Road dust visual
+- Rival exhaust
+- Player exhaust
+- Rival wet spray
+- Player wet spray
+- Sun intensity
+- Ambient fill
+- Exposure
+- Environmental reflections
+- Wet asphalt response
+- Leaf shadow fill
+- Flag cloth resolution
+- Flag rest geometry
+- Animated flag cloth
+- Flying cigarette tobacco ends
+- Packet material
+- Crash and scrape spark rendering
+No changes to vehicle simulation module, track layout, car geometry, controls, crash physics, flagman collision trigger or cinematic timing. No new architecture or character models. Not visually playtested.

@@ -1,0 +1,2 @@
+Build 09 — Countryside & Atmosphere
+Le Mans only: enhanced pasture shader with broad and fine variation, derivative-based filtering; more varied existing tree silhouette and lighter foliage; wheat, ploughed soil, stubble, stone, plaster and roof texture overlays using independent deterministic seeds. Dawn haze, warmer low sunlight and subtle overcast light variation. No new scenery positions, track edits, physics or crash changes. No new weather or gameplay systems. Visual and performance playtest pending; shader runtime not verified.

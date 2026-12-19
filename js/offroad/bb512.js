@@ -102,7 +102,7 @@ const COL = {rosso: [0xa8121a, .05, .22], argento: [0xbfc3c6, .6, .26], azzurro:
 export function build(M, {paint = 'rosso'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'rosso';
-  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.3});
+  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.45});
   const lower = phys({color: 0x0e0f10, metalness: .25, roughness: .4, clearcoat: .6, clearcoatRoughness: .2});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x4e5c62); glass.opacity = .36;

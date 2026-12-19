@@ -1,6 +1,7 @@
 // BMW M1 (1978), rebuilt from the owner's photos (preview stage). The body is one lofted skin: key curves along the car drive a fine cross-section,
 // creases stay sharp where the real car has them, and the glass is cut from the same surface so it sits flush.
 import * as THREE from 'three';
+import {recessRegion,ventBlade} from './recess-detail.js';
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
 
@@ -51,10 +52,10 @@ const WIN1 = [[.265, .825], [-.085, 1.062], [-.2, 1.075], [-.655, 1.073], [-.655
 const inPoly = (z, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && z < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 
 function skin() {
-  const zs = new Set([NOSE, TAIL, .37, .35, -.01, .02, -.78, -.8, -1.0, -.985]);
-  for (let z = TAIL; z < NOSE; z += .022) zs.add(+z.toFixed(3));
+  const zs = new Set([NOSE, TAIL, .37, .35, -.01, .02, -.78, -.8, -1.0, -.985, -1.86]);
+  for (let z = TAIL; z < NOSE; z += .016) zs.add(+z.toFixed(3));
   for (const c of [ZF, ZR]) for (let i = 0; i <= 36; i++) zs.add(+(c - RA * Math.cos(i / 36 * PI)).toFixed(4));
-  const Z = [...zs].sort((a, b) => b - a), S = Z.map(section), paint = [], glass = [], black = [], under = [];
+  const Z = [...zs].sort((a, b) => b - a), S = Z.map(section), paint = [], glass = [], black = [], under = [], vent = [];
   const tri = (list, a, b, c) => list.push(...a, ...b, ...c);
   for (let j = 0; j < Z.length - 1; j++) for (const sd of [1, -1]) {
     S[j].forEach((r, ri) => { const r2 = S[j + 1][ri];
@@ -64,7 +65,7 @@ function skin() {
         if (r.id === 'side') { if (inPoly(mz, my, WIN1) || inPoly(mz, my, WIN2)) list = glass; else if (mz < .37 && mz > -.74 && my < 1.09) list = black; }
         if ((r.id === 'roofo' || r.id === 'roofc') && mz < .352 && mz > .018) list = glass;
         if (r.id === 'roofc' && mz < -.785 && mz > -.998) list = glass;
-        if (r.id === 'roofc' && mz <= -1.0 && mz > -1.86) list = black;
+        if (r.id === 'roofc' && mz <= -1.0 && mz > -1.86) list = vent;
         if (sd > 0) { tri(list, a, b, c); tri(list, a, c, d); } else { tri(list, a, c, b); tri(list, a, d, c); }
       } });
     // wheel wells and the belly
@@ -76,7 +77,7 @@ function skin() {
     for (const sd of [1, -1]) { const ring = [[0, YB(z)], [.56, YB(z)], ...p]; for (let i = 0; i < ring.length - 1; i++) tri(list, o, [sd * ring[i][0], ring[i][1], z], [sd * ring[i + 1][0], ring[i + 1][1], z]); }
   }
   const geo = P => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return toCreasedNormals(g, PI * .21); };
-  return {paint: geo(paint), glass: geo(glass), black: geo(black), under: geo(under)};
+  return {paint: geo(paint), glass: geo(glass), black: geo(black), under: geo(under), vent: geo(vent)};
 }
 
 function wheel(M, K, wide) {
@@ -103,12 +104,13 @@ function wheel(M, K, wide) {
 export function build(M, {paint = 'orange'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, slab, prism, label} = K;
   const COL = {orange: 0xff5408, red: 0xe0120c, white: 0xefeee8, procar: 0xefeee8, noir: 0x141518}, glow = paint === 'orange' || paint === 'red';
-  const body = phys({color: COL[paint] ?? COL.orange, roughness: .24, metalness: .04, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.25, emissive: glow ? COL[paint] : 0x000000, emissiveIntensity: .07}),
+  const body = phys({color: COL[paint] ?? COL.orange, roughness: 0.226, metalness: .04, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.4, emissive: 0x000000, emissiveIntensity: 0}),
     blk = phys({color: 0x0c0d0e, roughness: .42, metalness: .35, clearcoat: .5}),
     glass = M.glass, mats = skin();
   if (paint === 'procar') procarStripes(body);
   glass.color.set(0x25353a); glass.opacity = .56;
   add(mats.paint, body); add(mats.glass, glass).castShadow = false; add(mats.black, blk); add(mats.under, M.dark);
+  recessRegion(K,mats.vent,M.dark,blk,.025);
   const line = (pts, r = .0036, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, Math.abs(x)) + o, z]);
@@ -173,7 +175,7 @@ export function build(M, {paint = 'orange'} = {}) {
   label(.46, .11, plate('M · VQ 1978'), 0, .665, TAIL - .018, {ry: PI});
   label(.13, .045, (g, w, h) => { g.fillStyle = '#141414'; g.font = '900 italic 130px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M1', w / 2, h / 2); }, .0, topY(-2.04, 0) + .004, -2.04, {rx: -PI / 2 - .3, ry: PI});
   // engine cover: louvres across the deck
-  for (let k = 0; k < 11; k++) { const z = -1.05 - k * .075; tube([-.41, -.2, 0, .2, .41].map(x => [x, topY(z, Math.abs(x)) + .017, z]), .011, blk, {bend: .1}); }
+  for (let k = 0; k < 11; k++) { const z = -1.05 - k * .075; ventBlade(K,topY,z,Math.min(.41,X8(z)-.008),.042,.014,blk); }
   for (const sd of [-1, 1]) tube(run(-1.0, -1.86, 24).map(z => [sd * X8(z), Y8(z) + .008, z]), .011, body, {bend: .01});
   // screen surrounds, roof aerial, bonnet badge
   for (const z of [.358, .012]) tube(run(-1, 1, 24).map(u => { const x = u * (X7(z) - .004); return [x, topY(z, Math.abs(x)) + .003, z]; }), .01, blk, {bend: .01});
@@ -188,6 +190,14 @@ export function build(M, {paint = 'orange'} = {}) {
   box(.24, .2, 1.2, trim, 0, .48, -.18, .06); cyl(.01, .01, .13, M.black, -.02, .63, -.12); add(new THREE.SphereGeometry(.027, 18, 12), M.black, -.02, .71, -.12);
   const helm = new THREE.Group(); { const w = helm; w.position.set(.38, .76, .0); w.rotation.x = .36; K.root.add(w); torus(.168, .017, blk, 0, 0, 0, 'z', w, 64); for (const a of [0, PI, -PI / 2]) box(.15, .034, .012, blk, Math.cos(a) * .083, Math.sin(a) * .083, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, blk, 0, 0, 0, 'z', 28, w); add(new THREE.CircleGeometry(.018, 24), roundel(), 0, 0, -.017, w).rotation.y = PI; }
   for (const x of [-.38, .38]) { box(.46, .11, .46, cloth, x, .45, -.4, .05); const b = new THREE.Group(); b.position.set(x, .68, -.69); b.rotation.x = -.24; K.root.add(b); box(.36, .46, .09, cloth, 0, 0, 0, .04, b); for (const s of [-1, 1]) { box(.09, .44, .15, trim, s * .205, 0, .02, .045, b); box(.09, .13, .44, trim, x + s * .215, .48, -.4, .04); } box(.22, .13, .08, trim, 0, .29, -.01, .035, b); }
+  // Period black door cards, recessed switchgear and horizontal air registers.
+  for(const s of [-1,1]){box(.032,.27,.76,trim,s*.70,.61,-.12,.022);box(.062,.066,.36,blk,s*.67,.66,-.18,.017);tube([[s*.68,.72,.08],[s*.64,.72,-.04],[s*.68,.69,-.11]],.009,M.alloy,{bend:.018,cap:false});}
+  for(const x of [-.36,-.12,.055]){box(.135,.055,.016,blk,x,.734,.112,.006);for(let j=0;j<5;j++)box(.118,.004,.007,M.iron,x,.714+j*.009,.101,.001);}
+  for(const [x,label] of [[.08,'OIL'],[-.04,'TEMP']]){add(new THREE.CircleGeometry(.025,28),face(label,5),x,.72,.105).rotation.y=PI;torus(.026,.003,M.alloy,x,.72,.103);}
+  // Centre console and pedal trim complement the existing analogue binnacle.
+  for(let i=0;i<3;i++)box(.032,.009,.047,M.black,-.065+i*.065,.584,.16,.003);
+  for(const x of [.28,.38,.48])box(.05,.08,.012,M.alloy,x,.46,.53,.003).rotation.x=-.4;
+
   // under the tail: gearbox and silencer
   box(.7, .2, .42, M.iron, 0, .38, -1.8, .07);
   const fw = wheel(M, K, false), rw = wheel(M, K, true);
@@ -196,7 +206,7 @@ export function build(M, {paint = 'orange'} = {}) {
   // the silver pinstripe along each side of the black car
   if (paint === 'noir') for (const sd of [-1, 1]) for (const [a, b] of [[2.1, -2.1]]) line(onSide(sd, run(a, b, 90).map(z => [z, STRIP(z) + .052]), .002), .0045, M.alloy);
   return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · rebuilt from your photos · ' + paint, length: 4.5, height: 1.45, centre: .55, road: true,
-    cockpit: {eye: [.38, 1.02, -.3], fov: 72}};
+    cockpit: {eye: [.38, 1.02, -.3], look:[.38,.92,10], fov: 72}};
 }
 let RT = null;
 function roundel() {

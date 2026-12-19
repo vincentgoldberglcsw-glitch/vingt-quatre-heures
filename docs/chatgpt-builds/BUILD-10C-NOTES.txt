@@ -1,0 +1,5 @@
+VINGT-QUATRE HEURES — Build 10C: Curated quality-test garage
+
+Based on Build 10B. Withdraws Porsche 911 Carrera, BMW M1, Alfa Romeo Carabo and Concept Coupe from normal remaster selection; retains their code and assets for future reference-based remodeling. Also shelves the preliminary Ferrari 512 M and the other non-core classic models pending review. The three available classics are Tatra T87, Bizzarrini 5300 Strada and Ferrari 400 Superamerica; the CW311 remains available in Fictional for review. Nine established racing entries remain, with working liveries unchanged. Classic AI grid is generated from the active classic selection, with existing liveries, seven opponents and unchanged vehicle simulation. Old URL links to withdrawn models fall back to the 917K. No helmet changes, new cars or geometry claims.
+
+Launch PLAY-BUILD-10C.bat (localhost:8779). Internet connection required for initial Three.js dependency. Browser visual playtest remains outstanding.

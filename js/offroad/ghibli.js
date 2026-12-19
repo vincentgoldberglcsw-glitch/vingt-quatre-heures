@@ -104,7 +104,7 @@ const COL = {chiaro: [0xe31005, 0, .26], rosso: [0xa31a14, .1, .24], verde: [0x9
 export function build(M, {paint = 'chiaro'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'chiaro';
-  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
+  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.91, clearcoat: 1, clearcoatRoughness: 0.075, envMapIntensity: 1.42});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x44525a); glass.opacity = .42;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
