@@ -25,8 +25,8 @@ function section(z) {
     p6 = [Math.min(X6(z), xw - .03), Math.min(Y6(z) + Math.max(0, yw - YW(z)), yw + .022)],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), a + .075)], p8 = [X8(z), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
-  return [arc2('low', 9, sill, [w - .006, bo + (yc - bo) * .38], c), arc2('up', 12, c, mid(c, sh, .03), sh), arc2('sh', 10, sh, [w - .055, yw + .008], top),
-    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, mid(p6, p7, .022, .006), p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .005], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .008), p9)];
+  return [arc2('low', 9, sill, [w - .006, bo + (yc - bo) * .38], c), arc2('up', 12, c, mid(c, sh, .03), sh), arc2('sh', 12, sh, [w - .055, yw + .008], top),
+    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 25, p6, mid(p6, p7, .022, .006), p7), arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .005], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .008), p9)];
 }
 
 const WIN = [[.315, .932], [-.11, 1.195], [-.3, 1.222], [-.575, 1.215], [-.615, .932]], QUARTER = [[-.685, .934], [-.665, 1.21], [-.85, 1.17], [-1.03, 1.09], [-1.19, .978], [-1.12, .944]];
@@ -34,7 +34,7 @@ const SCREEN = x => [.41 - .095 * (x / .64) ** 2, -.115 - .045 * (x / .54) ** 2]
 
 function skin() {
   const zs = [NOSE, TAIL, .4, .43, -.1, -.85, -1.55];
-  for (let z = TAIL; z < NOSE; z += .017) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - RA * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .065, rear: .07, pick: (id, z, y, x) => {
     if (id === 'side' && (inPoly(z, y, WIN) || inPoly(z, y, QUARTER))) return 'glass';
@@ -72,7 +72,7 @@ export function build(M, {paint = 'navy'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
   const COL = {navy: [0x182c60, .48, .22], rosso: [0x9c0f12, .12, .22], silver: [0xc3c8ca, .75, .26]};
   if (!COL[paint]) paint = 'navy';
-  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .025, envMapIntensity: 1.35}),
+  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.48}),
     chr = M.chrome, glass = M.glass, S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x55696b); glass.opacity = .36;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.under, M.dark);
@@ -165,6 +165,10 @@ export function build(M, {paint = 'navy'} = {}) {
     cyl(.05, .056, .03, M.alloy, 0, 0, .008, 'z', 32, w); label(.066, .066, (g, W2) => { g.fillStyle = '#f2cf1e'; g.beginPath(); g.arc(W2 / 2, W2 / 2, W2 / 2, 0, 7); g.fill(); g.fillStyle = '#111'; g.font = `900 ${W2 * .78}px "Segoe UI Symbol",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♞', W2 / 2, W2 * .52); }, 0, 0, -.009, {ry: PI, px: 256, par: w}); tube([[0, 0, .025], [0, 0, .24]], .019, M.black, {par: w}); }
   box(.2, .22, .85, hide, 0, .49, -.28, .06); box(.075, .05, .12, M.alloy, 0, .62, -.42, .014); tube([[0, .6, -.05], [.015, .76, -.14]], .008, chr); add(new THREE.SphereGeometry(.025, 18, 12), wood, .015, .775, -.147);
   for (const x of [-.37, .37]) { box(.45, .13, .48, hide, x, .5, -.47, .062); const b = new THREE.Group(); b.position.set(x, .77, -.76); b.rotation.x = -.22; K.root.add(b); box(.43, .45, .1, hide, 0, 0, 0, .05, b); for (let k = -4; k <= 4; k++) { tube([[k * .036, -.17, .05], [k * .036, .17, .05]], .01, hide, {par: b}); tube([[x + k * .036, .565, -.65], [x + k * .036, .565, -.3]], .01, hide); } }
+  // Fine seat piping and period switchgear.
+  for(const x of [-.37,.37])for(const sd of [-1,1])tube([[x+sd*.19,.56,-.67],[x+sd*.21,.56,-.47],[x+sd*.18,.56,-.26]],.004,hide,{bend:.035,cap:false});
+  for(let i=0;i<3;i++)cyl(.008,.008,.015,chr,-.20-i*.055,.75,.116,'z',12);
+
   // axles and silencers
   cyl(.03, .03, 1.2, M.iron, 0, .31, ZF, 'x'); cyl(.045, .045, 1.2, M.iron, 0, TR, ZR, 'x'); for (const x of [-.3, .3]) cyl(.07, .07, .7, M.iron, x, .28, -.5, 'z');
   { const y = topY(-.14, 0); tube([[0, y - .005, -.14], [0, y - .055, -.15]], .005, chr); box(.16, .05, .025, chr, 0, y - .075, -.155, .018); }

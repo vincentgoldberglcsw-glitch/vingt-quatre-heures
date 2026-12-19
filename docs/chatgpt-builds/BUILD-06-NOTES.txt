@@ -1,0 +1,2 @@
+Build 06 — automotive geometry first pass
+Seven existing lofted cars: denser longitudinal body sections and selected cross-section curves. Tatra: fin bevel refinement. 512 M: distinct detailed 512 S-derived model and cockpit, revised rear aero. Carabo: independent preliminary wedge mesh, sampled wheel arch openings, period cockpit and wheels. Carabo still requires visual evaluation and further surface detail. Existing vehicle physics, selections and livery data unchanged. Static checks only; browser playtest required. Lola held.

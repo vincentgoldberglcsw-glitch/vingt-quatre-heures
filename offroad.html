@@ -19,7 +19,7 @@
   #desk{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 12px 22px;background:linear-gradient(0deg,rgba(10,6,3,.88),rgba(10,6,3,0))}
   #desk h2{margin:0;font-size:clamp(15px,3.4vw,22px);letter-spacing:.16em;text-shadow:0 2px 8px #000;text-align:center}
   #desk h2 small{display:block;font-size:12px;letter-spacing:.12em;opacity:.8;margin-top:4px}
-  #desk .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  #desk .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(1050px,96vw);max-height:60vh;overflow-y:auto}
   #desk button{cursor:pointer;min-width:min(300px,86vw);padding:12px 18px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(20,13,8,.78);color:#f6efdc;font:inherit;text-align:left;letter-spacing:.1em}
   #desk button b{display:block;font-size:17px;margin-bottom:3px}
   #desk button span{font-size:12px;opacity:.8}
@@ -43,7 +43,13 @@
 <div class="row"><button data-i="0"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
 <button data-i="1"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button>
 <button data-i="2"><b>3 · LAND ROVER</b><span>Defender 130, lifted on big chunky tyres · 150 mph</span></button>
-<button data-i="3"><b>4 · MEYERS MANX</b><span>Dune buggy, 1,350 lb of fibreglass, tail-happy · 100 mph</span></button></div>
+<button data-i="3"><b>4 · MEYERS MANX</b><span>Dune buggy, 1,350 lb of fibreglass, tail-happy · 100 mph</span></button>
+<button data-i="4"><b>5 · CHESHIRE FIRE BRIGADE</b><span>Vintage Land Rover pickup · photo-based model test</span></button>
+<button data-i="5"><b>6 · VINTAGE GREEN TRANSPORT</b><span>JMD 728 · green/silver box truck · provisional reference model</span></button>
+<button data-i="6"><b>7 · SWING-A-LING</b><span>Morris Minor mobile record shack · new model test</span></button>
+<button data-i="7"><b>8 · SUGARCANE HAULAGE</b><span>6×4 loaded timber cage truck · new model test</span></button>
+<button data-i="8"><b>9 · PLYMOUTH FURY</b><span>1971 5 PCT police sedan · new model test</span></button>
+<button data-i="9"><b>10 · BMW 3.0 CS</b><span>1972 E9 metallic blue · new model test</span></button></div>
 <div class="hint">← → CHOOSE · ENTER OR TAP TO DRIVE · ESC TITLE</div></div>
 <button id="chg">V · CHANGE VEHICLE</button>
 <script>addEventListener('error',function(e){var l=document.getElementById('load');if(l)l.textContent='COULD NOT START: '+(e.message||'error');});</script>

@@ -1,0 +1,10 @@
+VINGT-QUATRE HEURES — BUILD 16
+Baseline: Build 15A Cane Dynamics. Keep the older build as a backup.
+Launch PLAY-BUILD-16.bat; press C to cycle close chase, far chase, cockpit, driver, bonnet, bumper.
+PLAY-CRASH-TEST-16.bat activates the dedicated crash test. Other 16 launchers inspect the named vehicles or development collection.
+
+Weathering: road cars subtle, endurance cars heavier, service vehicles worn, cane truck especially worn. Original paint and livery maps retained; material-layer dirt, chips, spray and roughness variation. All 39 model profile keys covered; future Formula 1 profile heavier still. No dedicated Formula 1 vehicle is in the current selectable collection. Wear is deterministic, not cumulative race damage.
+Crash: original opening helmet composition, 1.85-second eye push-in, 1.45-second forward view, .38-second blackout, existing aftermath. Major wreck fragments favor coherent sections of actual car surfaces, with crumple and revised debris motion. Not exact panel seam fracture simulation.
+Road: half-width 9.50 to 10.45 metres, roadside and collision offsets adjusted. Historically informed guardrail coverage and rural openings, not a verified segment-by-segment reconstruction of 1970.
+Preservation: all 42 existing model source files and both simulation modules byte-identical to Build 15A; existing cane-truck dynamics retained. No changes to FOUR REALMS.
+Verification: see TEST-16.txt. Source tests and mocked shader-hook tests only. CDN connection unavailable here; actual WebGL shader compilation, frame rate, camera clipping, road alignment and crash appearance require live gameplay verification.

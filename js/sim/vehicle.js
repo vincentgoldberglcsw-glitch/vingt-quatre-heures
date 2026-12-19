@@ -45,6 +45,22 @@ const torqueAt = n => { const f = (n < 0 ? 0 : n > TMAX ? TMAX : n) * (NT / TMAX
 // Matched by lap time (owner 2026-12-12): hp and mu are tuned so the racing cars all lap within about 2 % of each other, and
 // the classics likewise. Changing one car's mass, downforce, grip or top speed means timing it again.
 const SPEC = {
+  // Sports model-test configurations: gameplay estimates, not calibrated performance claims.
+  t50:{m:986,hp:661,cla:.45,wf:.43,mu:1.20,h:.42,L:2.7,tw:1.556,R:.333,red:12100,idle:1000,launch:3500,down:5800,gears:[.27,.40,.55,.70,.85,1.07],brakeG:1.32,gov:1,spr:[50,6],roll:.008,pitch:.008,steer:.90},
+  xkss:{m:921,hp:250,cla:0,wf:.49,mu:.93,h:.47,L:2.30,tw:1.245,R:.335,red:6000,idle:800,launch:2200,down:3000,gears:[.34,.52,.75,1.07],brakeG:.88,gov:1,spr:[38,6],roll:.013,pitch:.011,steer:.86},
+  m6gt:{m:1000,hp:370,cla:.25,wf:.43,mu:1.12,h:.40,L:2.45,tw:1.35,R:.315,red:6700,idle:850,launch:2500,down:3200,gears:[.30,.46,.63,.83,1.07],brakeG:1.07,gov:1,spr:[45,6],roll:.010,pitch:.009,steer:.86},
+  // Build 12 solo circuit vehicle configurations: provisional; tandem cane uses effective rear bogie centre.
+  swing:{m:1150,hp:43,cla:0,wf:.44,mu:.70,h:.95,L:2.18,tw:1.28,R:.30,red:4500,idle:750,launch:1600,down:1900,gears:[.30,.49,.73,1.07],brakeG:.55,gov:1,spr:[32,6],roll:.023,pitch:.014,steer:.70},
+  cane:{m:18000,hp:460,cla:0,wf:.32,mu:.68,h:1.45,L:5.575,tw:2,R:.50,red:2400,idle:600,launch:1200,down:1250,gears:[.22,.35,.52,.76,1.07],brakeG:.48,gov:1,spr:[16,2.5],roll:.037,pitch:.022,steer:.47},
+  greentruck:{m:6500,hp:110,cla:0,wf:.43,mu:.70,h:1.20,L:3.94,tw:1.70,R:.43,red:2800,idle:600,launch:1300,down:1400,gears:[.25,.43,.70,1.07],brakeG:.55,gov:1,spr:[46,8],roll:.020,pitch:.012,steer:.55},
+  firetruck:{m:1950,hp:72,cla:0,wf:.51,mu:.78,h:.82,L:2.77,tw:1.40,R:.37,red:4200,idle:700,launch:1800,down:1900,gears:[.27,.45,.70,1.07],brakeG:.62,gov:1,spr:[39,7],roll:.016,pitch:.012,steer:.72},
+  manx:{m:612,hp:85,cla:0,wf:.41,mu:.91,h:.48,L:2.03,tw:1.35,R:.32,red:5200,idle:850,launch:2000,down:2600,gears:[.32,.53,.76,1.07],brakeG:.82,gov:1,spr:[40,6],roll:.011,pitch:.011,steer:.85},
+  fury:{m:1940,hp:300,cla:0,wf:.55,mu:.82,h:.63,L:3.048,tw:1.594,R:.348,red:4900,idle:650,launch:1800,down:2300,gears:[.40,.69,1.07],brakeG:.72,gov:1,spr:[34,6],roll:.014,pitch:.011,steer:.65},
+
+  // Only the two Cadillac test vehicles use these new per-car engine and chassis overrides.
+  bmwe9:{m:1400,hp:180,cla:0,wf:.53,mu:.87,h:.55,L:2.624,tw:1.424,R:.3143,red:6200,idle:800,launch:2200,down:3100,gears:[.35,.56,.79,1.07],brakeG:.79,gov:1,spr:[38,6],roll:.010,pitch:.010,steer:.75},
+  fleetwood:{m:2130,hp:340,cla:0,wf:.54,mu:.82,h:.64,L:3.378,tw:1.63,R:.365,red:4900,idle:580,launch:1800,down:2500,gears:[.42,.71,1.07],brakeG:.67,gov:1,spr:[32,6],roll:.012,pitch:.012,steer:.65},
+  osceola:{m:740,hp:9,cla:0,wf:.47,mu:.48,h:.91,L:1.84,tw:1.34,R:.355,red:1450,idle:380,launch:700,down:650,gears:[.48,1.07],brakeG:.25,gov:1,spr:[26,4],roll:.024,pitch:.015,steer:.55},
   k:      { m: 900,  hp: 527, cla: 1.55, wf: 0.42, mu: 1.347, h: 0.37 },
   o:      { m: 880,  hp: 662, cla: 0.95, wf: 0.43, mu: 1.534, h: 0.37, aeroF: 0.56 },   // 1969 tail: little rear downforce, light at speed
   lh:     { m: 920,  hp: 652, cla: 1.05, wf: 0.42, mu: 1.484, h: 0.37 },
@@ -75,16 +91,16 @@ const GEAR_V = [0.30, 0.46, 0.63, 0.83, 1.07];   // road speed at the redline in
 // Fixed numbers for one car, derived from its spec and from the top speed and grip the game already lists for it.
 export function makeCar(key, M) {
   const s = SPEC[key] || SPEC.k, road = M.cls ? 1 : 0;
-  const m = s.m, L = 2.55, a = L * (1 - s.wf), b = L * s.wf, tw = 1.52, R = 0.33, red = 8200, eff = 0.88, crr = 0.015;
+  const m = s.m, L = s.L??2.55, a = L * (1 - s.wf), b = L * s.wf, tw = s.tw??1.52, R = s.R??0.33, red = s.red??8200, eff = 0.88, crr = 0.015;
   const wRed = red * Math.PI / 30, P = s.hp * 745.7, Tpk = P / (0.882 * wRed);
-  const top = M.top, gr = new Float32Array(5); for (let i = 0; i < 5; i++) gr[i] = wRed * R / (GEAR_V[i] * top);
+  const top = M.top, gv=s.gears||GEAR_V, gr = new Float32Array(gv.length); for (let i = 0; i < gv.length; i++) gr[i] = wRed * R / (gv[i] * top);
   // drag area is whatever makes the car run out of power exactly at its listed top speed
   const cda = Math.max(0.3, (P * (0.870 / 0.882) * eff / (top * (s.over || 1)) - crr * m * G0) / (0.5 * RHO * (top * (s.over || 1)) ** 2));
-  const brakeG = road ? 1.5 : 2.3, bf = 0.62;
+  const brakeG = s.brakeG??(road ? 1.5 : 2.3), bf = 0.62;
   const C = {
     key, m, L, a, b, tw, R, red, eff, crr, cda, cla: s.cla, aeroF: s.aeroF || 0.42, hcg: s.h, Iz: m * 1.45, mu: s.mu, gk: s.mu / MU_REF,
     Wf: m * G0 * b / L, Wr: m * G0 * a / L, Fz0: m * G0 / 4, kDf: 0.5 * RHO * s.cla / m, ls: 0.10, rsf: 0.6, muR: road ? 1.04 : 1.08,
-    Tpk, gr, idle: 1100, launch: 4300, up: red * 0.965, down: 6300, shift: road ? 0.26 : 0.17, Iw: road ? 1.1 : 1.3, Ie: 0.13, lsd: road ? 25 : 70,
+    Tpk, gr, idle: s.idle??1100, launch: s.launch??4300, up: red * 0.965, down: s.down??6300, shift: road ? 0.26 : 0.17, Iw: road ? 1.1 : 1.3, Ie: 0.13, lsd: road ? 25 : 70,
     TbF: m * G0 * brakeG * bf * 0.5 * R, TbR: m * G0 * brakeG * (1 - bf) * 0.5 * R, lock: 0.56,
     rollG: road ? 0.0042 : 0.0022, pitchG: road ? 0.0044 : 0.0026, steer: 1, sprK: 90, sprD: 11,
   };
@@ -94,6 +110,7 @@ export function makeCar(key, M) {
   if (s.loose) Object.assign(C, { muR: 1.2, Iz: m * 2.1, steer: 0.55, shift: 0.2, sprK: 150, sprD: 4.5, rollG: 0.0012, pitchG: 0.0014 });
   if (s.gov) C.gov = top;
   if (s.spr) { C.sprK = s.spr[0]; C.sprD = s.spr[1]; C.rollG *= 1.5; C.pitchG *= 1.5; }   // softer, bouncier springs: more lean and a visible bob
+  if(s.roll) C.rollG=s.roll;if(s.pitch) C.pitchG=s.pitch;if(s.steer)C.steer=s.steer;
   return C;
 }
 // Lateral acceleration a car can hold at speed v: tyres on its own weight plus downforce. With no car given this is the
@@ -111,7 +128,7 @@ export const createEnv = () => ({ mu: new Float32Array([1, 1, 1, 1]), grade: 0, 
 export function resetVehicle(S, C, u = 0) {
   S.u = u; S.v = 0; S.r = 0; S.w.fill(u / (C ? C.R : 0.33)); S.abs.fill(1); S.tc = 1; S.thr = S.brk = 0; S.delta = S.steerIn = S.steerN = 0; S.shiftT = S.shiftLock = 0;
   S.ax = S.ay = S.axF = S.ayF = S.roll = S.rollV = S.pitch = S.pitchV = 0; S.slip = S.under = S.spin = S.lock = 0;
-  S.gear = 1; if (C) { const v = Math.abs(u); for (let g = 0; g < 4; g++) if (v * C.gr[g] / C.R * 9.5493 > C.up * 0.9) S.gear = g + 2; S.rpm = Math.max(C.idle, v * C.gr[S.gear - 1] / C.R * 9.5493); }
+  S.gear = 1; if (C) { const v = Math.abs(u); for (let g = 0; g < C.gr.length-1; g++) if (v * C.gr[g] / C.R * 9.5493 > C.up * 0.9) S.gear = g + 2; S.rpm = Math.max(C.idle, v * C.gr[S.gear - 1] / C.R * 9.5493); }
 }
 
 const FZ = new Float32Array(4);
@@ -137,7 +154,7 @@ export function stepVehicle(S, C, I, E, dt) {
   else if (S.gear < 1) S.gear = 1;
   else if (S.shiftT <= 0 && S.shiftLock <= 0) {
     const g = S.gear, rpmW = Math.abs(0.5 * (S.w[2] + S.w[3]) * C.gr[g - 1]) * 9.5493, slipR = Math.max(S.kap[2], S.kap[3]);
-    if (rpmW > C.up && g < 5 && S.thr > 0.3 && slipR < 0.3) { S.gear++; S.shiftT = C.shift; S.shiftLock = 0.45; S.shifted = 1; }
+    if (rpmW > C.up && g < C.gr.length && S.thr > 0.3 && slipR < 0.3) { S.gear++; S.shiftT = C.shift; S.shiftLock = 0.45; S.shifted = 1; }
     else if (g > 1 && rpmW * C.gr[g - 2] / C.gr[g - 1] < C.down + (S.brk > 0.2 ? 500 : 0)) { S.gear--; S.shiftT = C.shift * 0.8; S.shiftLock = 0.35; S.shifted = -1; }
   }
 
@@ -175,7 +192,8 @@ export function stepVehicle(S, C, I, E, dt) {
   S.spin = S.thr > 0.2 && Math.max(S.kap[2], S.kap[3]) > LUT.kPk * 1.6 ? 1 : 0;
   S.lock = v2 > 3 && Math.min(S.kap[0], S.kap[1], S.kap[2], S.kap[3]) < -0.5 ? 1 : 0;
   // the body leans on its springs: roll in corners, dive under braking, squat on the throttle
-  const pT = clamp(-S.axF * C.pitchG, -0.06, 0.06), rT = clamp(-S.ayF * C.rollG, -0.07, 0.07);
+  const pitchMax=C.key==='cane'?.115:.06,rollMax=C.key==='cane'?.17:.07;
+  const pT = clamp(-S.axF * C.pitchG, -pitchMax, pitchMax), rT = clamp(-S.ayF * C.rollG, -rollMax, rollMax);
   S.pitchV += (C.sprK * (pT - S.pitch) - C.sprD * S.pitchV) * dt; S.pitch += S.pitchV * dt;
   S.rollV += (C.sprK * (rT - S.roll) - C.sprD * S.rollV) * dt; S.roll += S.rollV * dt;
 }

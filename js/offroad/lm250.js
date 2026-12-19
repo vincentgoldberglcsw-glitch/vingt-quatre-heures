@@ -33,9 +33,9 @@ function section(z) {
     p6 = [Math.min(X6(z), xw - .025), Math.max(Y6(z), yw + .012)],
     p7 = [Math.min(X7(z), p6[0] - .015), Y7(z)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SBS && z > RB, butt = z <= RB && z > BE;
-  return [arc2('low', 8, sill, [w + .002, bo + (yc - bo) * .28], c), arc2('up', 10, c, mid(c, sh, .02), sh), arc2('sh', 7, sh, [w - .02, yw + .012], top),
-    arc2('led', 5, top, mid(top, p6, 0, .016), p6), arc2('side', 18, p6, mid(p6, p7, cab ? .04 : .012, cab ? .004 : .014), p7),
-    arc2('roofo', 8, p7, cab ? [p7[0] - (p7[0] - p8[0]) * .22, Math.max(p7[1], p8[1]) + .03] : butt ? [p7[0] - (p7[0] - p8[0]) * .7, p7[1]] : mid(p7, p8, 0, .004), p8), arc2('roofc', 16, p8, mid(p8, p9, 0, .003), p9)];
+  return [arc2('low', 8, sill, [w + .002, bo + (yc - bo) * .28], c), arc2('up', 10, c, mid(c, sh, .02), sh), arc2('sh', 9, sh, [w - .02, yw + .012], top),
+    arc2('led', 5, top, mid(top, p6, 0, .016), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .04 : .012, cab ? .004 : .014), p7),
+    arc2('roofo', 10, p7, cab ? [p7[0] - (p7[0] - p8[0]) * .22, Math.max(p7[1], p8[1]) + .03] : butt ? [p7[0] - (p7[0] - p8[0]) * .7, p7[1]] : mid(p7, p8, 0, .004), p8), arc2('roofc', 20, p8, mid(p8, p9, 0, .003), p9)];
 }
 
 const WIN = [[.235, .815], [.075, 1.01], [-.04, 1.035], [-.37, 1.022], [-.325, .815]];
@@ -44,7 +44,7 @@ const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .665) ** 2, in
 function skin(stripe) {
   const zs = [NOSE, TAIL];
   for (const b of [SBC, SBS, ST, RB, RW, BE]) zs.push(b - .001, b + .001);
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - (AR + .012) * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .02, rear: .012, wellX: .5, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
@@ -93,7 +93,7 @@ const COL = {rosso: 0xca0f08, corsa: 0xb3101a, stripe: 0xb3101a, giallo: 0xe8c21
 export function build(M, {paint = 'rosso'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'rosso';
-  const body = phys({color: COL[paint], metalness: .08, roughness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
+  const body = phys({color: COL[paint], metalness: .08, roughness: 0.224, clearcoat: 1, clearcoatRoughness: 0.085, envMapIntensity: 1.35});
   const S = skin(paint === 'stripe'), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x56666c); glass.opacity = .36;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
@@ -242,5 +242,8 @@ export function build(M, {paint = 'rosso'} = {}) {
   const rim = phys({color: 0xc9cbca, metalness: .9, roughness: .25, clearcoat: .5});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  // Compact metal fasteners on the existing centre tunnel.
+  for(let i=0;i<3;i++)cyl(.009,.009,.008,M.alloy,.045,.405,-.12+i*.12,'y',12);
+
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [DX, 1.0, -.18], look: [DX, .8, 2], fov: 72}, name: 'Ferrari 250 LM', sub: '1964 · from your photos · ' + paint, length: 4.09, height: 1.13, centre: .48, road: true};
 }

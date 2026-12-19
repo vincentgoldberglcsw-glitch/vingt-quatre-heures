@@ -86,7 +86,7 @@ const COL = {navy: [0x172d66, .45, .25, true], turquoise: [0x0cb09a, .08, .24, t
 export function build(M, {paint = 'navy'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
   if (!COL[paint]) paint = 'navy';
-  const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.3});
+  const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.92, clearcoat: 1, clearcoatRoughness: 0.075, envMapIntensity: 1.48});
   const glass = M.glass, S = skin(open), shut = open ? skin(false) : S, {sideX, topY, noseZ, tailZ} = S, chr = M.chrome;
   glass.color.set(0x66797c); glass.opacity = .34;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);

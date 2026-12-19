@@ -11,37 +11,62 @@ import {build as manx} from './manx.js';
 import {build as f400} from './f400.js';
 import {build as b507} from './b507.js';
 import {build as p911} from './p911.js';
+import {build as p911film} from './p911-film.js';
+import {createCaneMotion,stepCaneMotion} from '../sim/cane-motion.js';
 import {build as p904} from './p904.js';
 import {build as p906} from './p906.js';
 import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
 import {build as d130} from './d130.js';
+import {build as firetruck} from './firetruck.js';
+import {fleetwood, osceola} from './cadillacs.js';
+import {build as greenTruck} from './green-truck.js';
+import {swing,cane,bmwe9,fury} from './new-reference.js';
 import {build as ghibli} from './ghibli.js';
 import {build as bz} from './bz.js';
 import {build as lm250} from './lm250.js';
 import {build as f512} from './f512.js';
+import {build as f512m} from './f512m.js';
+import {build as carabo} from './carabo.js';
 import {build as gt40} from './gt40.js';
 import {build as k917} from './k917.js';
 import {build as toy} from './toy.js';
+import {build as t50} from './t50.js';
+import {build as xkss} from './xkss.js';
+import {build as m6gt} from './m6gt.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail});   // the racers carry the whole colour scheme
 export const OFFROAD = {
+  t50:{build:t50,paint:()=>'yellow',lamp:[.64,.52,1.76]},
+  xkss:{build:xkss,paint:()=>'black',lamp:[.55,.58,1.78]},
+  m6gt:{build:m6gt,paint:()=>'cream',lamp:[.65,.52,1.79]},
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
-  p911film: {build: p911, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
+  p911: {build:p911,paint:o=>o.base==='#f2c21a'?'yellow':o.base==='#e2601e'?'orange':'blue',lamp:[.55,.72,2.05]},
+  p911film: {build: p911film, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
   b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
   p904: {build: p904, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   p906: {build: p906, paint: o => o.mp || 'white34', lamp: [.6, .5, 1.9]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
+  firetruck: {build: firetruck, paint: () => 'brigade', lamp: [.62,.88,1.5]},
+  fleetwood: {build:fleetwood,paint:()=> 'jet-black',lamp:[.825,.71,2.86]},
+  osceola: {build:osceola,paint:()=> 'forest-green',lamp:[.595,1.20,.39]},
+  swing: {build:swing,paint:()=>'reference',lamp:[.52,.72,1.70]},
+  cane: {build:cane,paint:()=>'reference',lamp:[.88,1.27,5.12]},
+  bmwe9: {build:bmwe9,paint:()=>'reference',lamp:[.65,.62,2.30]},
+  fury: {build:fury,paint:()=>'reference',lamp:[.77,.72,2.83]},
+  greentruck: {build: greenTruck, paint: () => 'green-silver', lamp: [.78,1.03,3.20]},
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
   ghibli: {build: ghibli, paint: o => o.mp || {'#141c36': 'blu', '#a8b02a': 'verde', '#b81f18': 'rosso'}[o.base] || 'chiaro', lamp: [.55, .5, 2.12]},
   bz: {build: bz, paint: o => o.patina ? 'patina' : o.mp || {'#b3201a': 'rosso', '#b8bcbe': 'argento', '#2a4a8a': 'blu'}[o.base] || 'notte', lamp: [.56, .52, 2.12]},
   lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.6, .55, 1.8]},
+  carabo: {build: carabo, paint: livery, lamp: [.48, .32, 1.99]},
+  f512m: {build: f512m, paint: livery, lamp: [.66, .55, 1.82]},
   f512: {build: f512, paint: livery, lamp: [.66, .55, 1.82]},
   gt40: {build: gt40, paint: livery, lamp: [.67, .45, 1.8]},
   k: {build: k917, paint: livery, lamp: [.72, .5, 1.88]},
@@ -74,8 +99,8 @@ function bake(group) {
 
 // ---------- wheel detail, added to every road and racing car's wheel before it is baked ----------
 // the make moulded into the sidewall, by car; race cars in white paint, road cars in the faint grey of the rubber itself
-const TYRE = {o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLOP', p904: 'DUNLOP', p906: 'DUNLOP', b507: 'CONTINENTAL', m1: 'PIRELLI', manx: 'BFGOODRICH', cw311: 'PIRELLI', bb: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
-const RACE = {k: 1, o: 1, lh: 1, lhs: 1, f512: 1, gt40: 1, lm250: 1, p904: 1, p906: 1};
+const TYRE = {f512m: 'FIRESTONE', carabo: 'PIRELLI', o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLAP', p904: 'DUNLAP', p906: 'DUNLAP', b507: 'CONTINENTAL', m1: 'PIRELLI', manx: 'BFGOODRICH', cw311: 'PIRELLI', bb: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
+const RACE = {f512m: 1, k: 1, o: 1, lh: 1, lhs: 1, f512: 1, gt40: 1, lm250: 1, p904: 1, p906: 1};
 const WORDS = {};
 // a ring of lettering facing +x, reading twice round the tyre
 export function tyreLettering(word, r0, r1, race) {
@@ -122,23 +147,40 @@ function wheelDetail(key, paint, wheel, r, M) {
   if (r1 - r0 > .035) { const word = key === 'k' && /"logos":"shell"|^salzburg$/.test(paint) ? 'GOODYEAR' : TYRE[key]; const ring = tyreLettering(word, r0, r1, !!RACE[key]); ring.position.x = half + .0015; wheel.add(ring); }
 }
 
+const CLASSIC_FINISH = new Set(['m1','f400','b507','p904','p906','bb','cw311','ghibli','bz','lm250','toy']);
+function classicFinish(M, key, paint) {
+  // Keep model-specific window tint, paint, patina and racing stripes intact.
+  M.chrome.roughness = .145; M.chrome.envMapIntensity = 1.55;
+  M.alloy.roughness = .31; M.alloy.envMapIntensity = 1.22;
+  M.rubber.roughness = .92; M.rubber.envMapIntensity = .35;
+  M.rubber.bumpMap = M.rubber.map; M.rubber.bumpScale = .0012;
+  M.lens.roughness = .11; M.lens.clearcoatRoughness = .07;
+  M.red.roughness = .17; M.amber.roughness = .16;
+  M.trim.roughness = .79;
+  if (key !== 'toy') { M.glass.roughness = .055; M.glass.clearcoatRoughness = .045; M.glass.envMapIntensity = 1.35; }
+}
 const CACHE = {};
 function prototype(key, paint, env) {
   const id = key + paint; if (CACHE[id]) return CACHE[id];
-  DETAIL.low = true; const M = baseMats(), v = OFFROAD[key].build(M, {paint}); DETAIL.low = false;
+  const M = baseMats();
+  const classic = CLASSIC_FINISH.has(key);
+  if (classic) classicFinish(M, key, paint);
+  DETAIL.low = true; DETAIL.classic = classic;
+  let v; try { v = OFFROAD[key].build(M, {paint}); } finally { DETAIL.low = false; DETAIL.classic = false; }
   v.root.updateMatrixWorld(true);
   const made = new Map(), wheels = v.wheels.map(w => {
     v.root.remove(w.node);
-    if (!made.has(w.of)) { if (TYRE[key]) wheelDetail(key, paint, w.of, w.r, M); made.set(w.of, bake(w.of)); }
+    if (!made.has(w.of)) { if (TYRE[key] && key !== 'carabo') wheelDetail(key, paint, w.of, w.r, M); made.set(w.of, bake(w.of)); }
     const node = made.get(w.of).clone(); node.quaternion.copy(w.node.quaternion); node.scale.copy(w.node.scale);
     return {node, at: w.node.position.clone(), front: w.front, r: w.r};
   });
   let steer = null;
   if (v.steer) { v.root.remove(v.steer); steer = bake(v.steer); steer.position.copy(v.steer.position); steer.rotation.copy(v.steer.rotation); }
+  const cargo = v.cargo ? (v.root.remove(v.cargo),bake(v.cargo)) : null;
   const body = bake(v.root);
   const seen = new Set();
-  for (const g of [body, steer, ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
-  return CACHE[id] = {body, steer, wheels, M, cockpit: v.cockpit};
+  for (const g of [body, steer, cargo, ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
+  return CACHE[id] = {body, steer, cargo, wheels, M, cockpit: v.cockpit};
 }
 
 // the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty; 2026-12-14: real hands, not sticks: js/body.js)
@@ -156,15 +198,17 @@ export function dressOffroad(key, o, env) {
   const glass = P.M.glass.clone(), tail = P.M.red.clone(); tail.emissive.set(0x4a0502); tail.emissiveIntensity = 1.8; env.shine(glass); env.shine(tail);
   const copy = g => { const c = g.clone(true); c.traverse(m => { if (m.material === P.M.glass) m.material = glass; else if (m.material === P.M.red) m.material = tail; }); return c; };
   root.add(copy(P.body));
+  let load=null, motion=null;if(P.cargo){load=new THREE.Group();const c=copy(P.cargo);c.scale.set(.90,1,.95);c.position.set(0,-2.18,1.52*.95);load.add(c);load.position.set(0,2.18,-1.52);root.add(load);motion=createCaneMotion();}
+  const resetLoad=()=>{if(!load)return;motion=createCaneMotion();root.position.y=0;load.position.set(0,2.18,-1.52);load.rotation.set(0,0,0);};
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer ? driverHands(steer, key, env) : null;
+  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','t50','xkss','m6gt'].includes(key) ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();
-  return {root, wheels, tail, lamp: def.lamp, cockpit: P.cockpit,
-    seat(on) { if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
+  return {root, wheels, tail, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
+    seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
     // each frame: clear glass from the driver's seat, and the steering wheel turns
     view(cock, turn) { if (cock !== inside) { inside = cock; showDriver(); glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
 }

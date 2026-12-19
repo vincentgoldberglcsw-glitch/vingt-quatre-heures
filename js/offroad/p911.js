@@ -1,6 +1,7 @@
 // Porsche 911 Carrera RS 2.7 (1973), built from the owner's photos (preview stage). One lofted skin: torpedo front wings with the bonnet
 // lying between them, the unbroken fastback roof and the swelling rear haunches; ducktail, side script and tail lettering added on top.
 import * as THREE from 'three';
+import {recessRegion} from './recess-detail.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .318, ZF = 1.22, ZR = -1.05, RA = .383, NOSE = 2.05, TAIL = -1.98;
@@ -86,15 +87,15 @@ function wheel(M, K, accent, half) {
 
 export function build(M, {paint = 'blue'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
-  const ACC = {blue: [0x0b6fd6, '#0b6fd6'], red: [0xe23c14, '#e23c14'], black: [0x101112, '#121314'], slate: [0x2b2e33, '#c9cdd0'], bleu: [0x2b2e33, '#d8d4c8']};
+  const ACC = {yellow:[0x101112,'#121314'],orange:[0x101112,'#121314'],blue: [0x0b6fd6, '#0b6fd6'], red: [0xe23c14, '#e23c14'], black: [0x101112, '#121314'], slate: [0x2b2e33, '#c9cdd0'], bleu: [0x2b2e33, '#d8d4c8']};
   // slate and bleu are the film's plain cars (the storyboard's 911): no side band, no ducktail
-  const plain = paint === 'slate' || paint === 'bleu', tint = paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : 0xfbf9f1;
+  const plain = paint === 'slate' || paint === 'bleu', tint = paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : paint==='yellow'?0xf2c21a:paint==='orange'?0xe2601e:0xfbf9f1;
   if (!ACC[paint]) paint = 'blue';
-  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.15, emissive: tint, emissiveIntensity: plain ? 0 : .075}),
+  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.15, emissive: 0x000000, emissiveIntensity: 0}),
     rubber = phys({color: 0x101112, roughness: .5, clearcoat: .4}), glass = M.glass, chr = M.chrome;
   const S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x38505a); glass.opacity = .46;
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.grille, M.dark); add(S.geo.under, M.dark);
+  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.glass, glass).castShadow = false; recessRegion(K,S.geo.grille,M.dark,rubber,.015); add(S.geo.under, M.dark);
   const seam = phys({color: 0x6e6e6a, roughness: .7});
   const line = (pts, r = .0025, m = seam) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
@@ -190,7 +191,8 @@ export function build(M, {paint = 'blue'} = {}) {
     [...'PORSCHE'].forEach((ch, i) => { g.save(); g.translate(w * (.14 + i * .12), h * .54); g.scale(1.45, 1); g.fillText(ch, 0, 0); g.restore(); });
     g.globalCompositeOperation = 'destination-out'; g.fillRect(w * .08, h * .46, w * .84, h * .09); }, 90, 6);
   // engine lid grille slats and badge, lid shut line
-  for (let k = -8; k <= 8; k++) line(onTop(run(-1.285, -1.585, 10).map(z => [k * .039, z]), .005), .0075, rubber);
+  for (let k = -8; k <= 8; k++) line(onTop(run(-1.285, -1.585, 16).map(z => [k * .039, z]), .003), .0055, rubber);
+  for(const z of [-1.285,-1.585])line(onTop(run(-.34,.34,24).map(x=>[x,z]),.004),.005,rubber);
   line(onTop(run(-.34, .34, 16).map(x => [x, -1.435]), .012), .006, rubber);
   line(onTop([[-.35, -1.265], [.35, -1.265]], .005), .005, rubber); line(onTop([[-.35, -1.605], [.35, -1.605]], .005), .005, rubber);
   for (const sd of [-1, 1]) line(onTop(run(-1.23, -1.66, 16).map(z => [sd * .43, z])), .003);
@@ -203,12 +205,15 @@ export function build(M, {paint = 'blue'} = {}) {
   const cloth = phys({color: 0x222325, roughness: .95, map: grain('#cfcfcf', ['rgba(255,255,255,.4)', 'rgba(40,40,40,.4)'], 6000, 1.6, {repeat: [3, 3]})});
   box(1.3, .04, 1.05, M.trim, 0, .37, .08); box(1.04, .04, .4, M.trim, 0, .37, -.55); box(1.04, .5, .05, M.trim, 0, .64, -.74);
   box(1.28, .15, .24, M.trim, 0, .79, .5, .06);
-  for (const [x, r] of [[.33, .062], [.19, .05], [.47, .05], [.06, .042], [.58, .036]]) { add(new THREE.CircleGeometry(r, 28), M.dark, x, .815, .374).rotation.y = PI; torus(r + .002, .004, chr, x, .815, .373); }
-  { const w = new THREE.Group(); w.position.set(.33, .825, .22); w.rotation.x = .34; K.root.add(w); torus(.175, .018, rubber, 0, 0, 0, 'z', w, 72); for (const a of [0, PI, -PI / 2]) box(.17, .03, .012, rubber, Math.cos(a) * .09, Math.sin(a) * .09, .012, .004, w).rotation.z = a; cyl(.058, .064, .035, rubber, 0, 0, .01, 'z', 32, w); tube([[0, 0, .03], [0, 0, .17]], .022, M.black, {par: w}); }
+  const dials=[[.33,.062,'RPM',8],[.19,.05,'OIL',5],[.47,.05,'KM/H',12],[.06,.042,'FUEL',4],[.58,.036,'CLOCK',12]];
+  for(const [x,r,unit,n] of dials){const tex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#141414';g.fillRect(0,0,w,h);g.strokeStyle='#eee9d9';g.fillStyle='#eee9d9';g.font='16px Arial';g.textAlign='center';for(let i=0;i<=n*4;i++){const a=PI*.75+i/(n*4)*PI*1.5,L=i%4?12:23;g.lineWidth=i%4?2:4;g.beginPath();g.moveTo(128+110*Math.cos(a),128+110*Math.sin(a));g.lineTo(128+(110-L)*Math.cos(a),128+(110-L)*Math.sin(a));g.stroke();if(i%4===0)g.fillText(unit==='KM/H'?i*5:i/4,128+75*Math.cos(a),132+75*Math.sin(a));}g.fillText(unit,128,184);g.strokeStyle='#e56333';g.lineWidth=5;g.beginPath();g.moveTo(128,128);g.lineTo(64,176);g.stroke();});add(new THREE.CircleGeometry(r,40),phys({map:tex,roughness:.55}),x,.815,.374).rotation.y=PI;torus(r+.002,.003,chr,x,.815,.373);}
+  for(const side of [-1,1]){box(.035,.27,.70,M.trim,side*.61,.63,.01,.018);box(.052,.065,.34,rubber,side*.59,.65,-.04,.015);tube([[side*.58,.71,.20],[side*.55,.74,.07],[side*.58,.71,-.02]],.010,chr,{bend:.02,cap:false});}
+  for(let i=0;i<3;i++)box(.05,.075,.012,M.iron,.23+i*.09,.42,.53,.004).rotation.x=-.35;
+  const steering=new THREE.Group(); { const w = steering; w.position.set(.33, .825, .22); w.rotation.x = .34; K.root.add(w); torus(.175, .018, rubber, 0, 0, 0, 'z', w, 72); for (const a of [0, PI, -PI / 2]) box(.17, .03, .012, rubber, Math.cos(a) * .09, Math.sin(a) * .09, .012, .004, w).rotation.z = a; cyl(.058, .064, .035, rubber, 0, 0, .01, 'z', 32, w); tube([[0, 0, .03], [0, 0, .17]], .022, M.black, {par: w}); }
   box(.17, .13, .85, M.trim, 0, .45, -.05, .05); cyl(.009, .009, .17, M.black, 0, .57, .05); add(new THREE.SphereGeometry(.026, 18, 12), M.black, 0, .665, .05);
   for (const x of [-.33, .33]) { box(.46, .12, .46, cloth, x, .47, -.16, .06); const b = new THREE.Group(); b.position.set(x, .76, -.44); b.rotation.x = -.22; K.root.add(b); box(.36, .52, .09, cloth, 0, 0, 0, .045, b); for (const s of [-1, 1]) box(.085, .48, .14, M.trim, s * .2, -.01, .025, .042, b); box(.22, .15, .08, M.trim, 0, .33, -.02, .035, b); }
   cyl(.025, .025, 1.2, M.iron, 0, .3, ZF, 'x'); box(.5, .22, .6, M.iron, 0, .38, -1.35, .08);
   const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, .11), wheels = [];
   for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
-  return {root: K.root, wheels, cockpit: null, name: 'Porsche 911 Carrera RS 2.7', sub: '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: 4.35, height: 1.35, centre: .55, road: true};
+  return {root: K.root, wheels, steer:steering, cockpit:{eye:[.33,1.12,-.14],look:[.33,.94,10],fov:72}, name: 'Porsche 911 Carrera RS 2.7', sub: '1973 · from your photos · ' + paint, length: 4.35, height: 1.35, centre: .55, road: true};
 }

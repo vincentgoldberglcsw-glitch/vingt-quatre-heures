@@ -1,0 +1,4 @@
+Build 10I — Carabo refinement candidate, based on 10H.
+New front bonnet and fender loft stations, corrected tire and inner liner clearance, wider inner wheel wells, door seam and cockpit details. Nominal shell dimensions unchanged. Existing 917, Swing-A-Ling and all other vehicles/physics unchanged.
+Use PLAY-BUILD-10I.bat or VIEW-CARABO-10I.bat.
+Static geometry verified; full WebGL and 917-level visual quality remain unverified.
