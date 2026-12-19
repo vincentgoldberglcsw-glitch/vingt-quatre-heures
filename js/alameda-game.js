@@ -110,7 +110,7 @@ await BOOT.step('SURVEYING THE ROAD',.04);
 /* ================= TRACK ================= */
 // pit straight (grandstand), fast right-hander, back straight, esses, hairpin loop
 // Free drive (mode=drive) is a second world on the same engine: a town street, a tube, a freeway, a long bridge, a city, and a shore road home.
-const DRIVE=QS.get('mode')==='drive',RW=DRIVE?6.6:10.45,LAPS=2;   // RW: half-width of the tarmac (the circuit is wider than the public road)
+const DRIVE=true,RW=DRIVE?6.6:10.45,LAPS=2;   // RW: half-width of the tarmac (the circuit is wider than the public road)
 const PIT0=72,PIT1=168,LMCL=[],LMU=new THREE.Group(),LMCR=[],LMFIG=[];   /* Le Mans: the pit block faces the grandstand (PIT0..PIT1, on the right); LMCL: where the fence crowd bunches, for the figures in the round; LMU: umbrellas, out only in rain or hail */
 // Free drive route: a turtle drives the loop and leaves named marks. Axes: x is east, z is south; a heading th points along (sin th, cos th), so a right turn lowers th.
 // From 1611 San Antonio: west straight into Central Ave, right up Wilma Chan Way, the Posey Tube, I-880 past the port, the Bay Bridge,
@@ -12211,7 +12211,7 @@ const KMAP={ArrowLeft:'ArrowLeft',ArrowRight:'ArrowRight',ArrowUp:'ArrowUp',Arro
 const codeOf=e=>e.code||KMAP[e.key]||(e.key&&e.key.length===1?'Key'+e.key.toUpperCase():e.key);
 // Home screen is two steps: first choose the track, then (on that track) the car, colours, weather and steering.
 const OLDFRONT=!!window.VQH_ALAMEDA_PAGE;   /* merge 2026-12-19: alameda.html keeps the old front page with both worlds; index.html is the Le Mans title from the ChatGPT build */
-let HOME=OLDFRONT&&!QS.get('go')&&!QS.has('auto'),trkSel=OLDFRONT&&DRIVE?1:0;
+let HOME=false,trkSel=1;   /* split 2026-12-19: Alameda is its own game (js/alameda-game.js): no track chooser */
 const menuFresh=()=>{try{return Date.now()-(+sessionStorage.getItem('vqh-menu')||0)<(OLDFRONT?2500:300);}catch(e){return false;}};   /* owner 2026-12-15: the Enter that chose the track must not also start the race on the car screen */
 window.VQH={get state(){return G.state;},get home(){return HOME;},drive:DRIVE};   // read by js/touch.js to show the touch controls only while driving
 function showHome(){$('title').classList.toggle('home',HOME);$('trk1').classList.toggle('on',HOME?trkSel===0:!DRIVE);$('trk2').classList.toggle('on',HOME?trkSel===1:DRIVE);

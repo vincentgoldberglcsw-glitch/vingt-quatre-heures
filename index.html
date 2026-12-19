@@ -212,7 +212,6 @@
   <div class="opt">[ ] &nbsp;STEERING SENSITIVITY &nbsp;<span id="oSens" style="display:inline;color:#efe9d6;font-size:14px">50%</span></div>
   <div class="go">PRESS ENTER TO START</div>
   
-  <a href="alameda.html" style="display:inline-block;margin:6px 0 10px;padding:7px 12px;border:1px solid rgba(239,233,214,.6);color:#efe9d6;font:700 11px Arial;letter-spacing:.18em;text-decoration:none">ALAMEDA DRIVE →</a>
 <div class="keys">ESC — BACK TO OPENING TITLES<br>DRIVER: S. McQUEEN<br>Two laps through 24 hours of light. First across the line wins.</div>
 </div>
 <dialog id="garageDialog"><h2>CLASSIC GARAGE</h2><p>Choose from active classics. Unapproved models are held in reserve; nothing is deleted. Inspect them separately in the workshop.</p><div id="garageList"></div><p id="garageStatus" aria-live="polite"></p><button id="garageCancel">Cancel</button> <button id="garageSave">Save selection</button></dialog><style>#garageDialog{background:#efe6cc;color:#201c16;padding:20px;border:2px solid #201c16;max-width:90vw;max-height:85vh;overflow:auto;z-index:9999}#garageDialog::backdrop{background:#000a}#garageList{display:grid;gap:6px}#garageList label{display:block;font:16px Arial;color:#201c16}#garageDialog button,#garageOpen,#raceStart10{cursor:pointer;font:700 13px Arial;padding:10px;border:1px solid #30271d;color:#201c16;background:#e9d7af}#garageOpen,#raceStart10{display:block;width:100%;margin-top:7px}#raceStart10{background:#b32820;color:#fff4da;border:0;font-size:15px}.classPick{font-size:12px;padding:8px}#show #lmMontage img.active{animation:none!important;transform:none!important}</style><div id="show" role="region" aria-label="Le Mans opening titles"><video id="lmTitleFilm" muted playsinline preload="none"></video><div id="lmMontage" aria-hidden="true"></div><div class="lmTitleText"><div class="lmKicker">FRANCE &nbsp; / &nbsp; 13–14 JUIN 1970</div><h1>VINGT-QUATRE<br>HEURES</h1><div class="lmSub">LE MANS</div><div class="lmTag">AN ENDURANCE FILM YOU CAN DRIVE</div><button id="lmEnter" type="button">ENTER THE PADDOCK &nbsp; →</button><div class="lmHint">ENTER OR TAP · CHOOSE YOUR CAR</div></div></div>
@@ -224,7 +223,8 @@
 </style><script src="js/title-montage.js"></script>
 <div id="res"><h1>CLASSEMENT</h1><div id="resList"></div><div class="go">ENTER — RACE AGAIN</div></div>
 
-<script type="module" src="js/game.js"></script>
+<script src="js/intro-film.js"></script>
+<script type="module" src="js/lemans-game.js"></script>
 <script src="js/garage.js"></script><script src="js/swing-ui.js"></script>
 <script src="js/startbtn.js"></script>
 </body>

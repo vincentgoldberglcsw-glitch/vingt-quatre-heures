@@ -8,10 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="24 Heures">
 <script src="js/touch.js"></script>
-<script src="js/menu.js" defer></script>
 <style>#teaserBtn{display:none;margin-top:10px;font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.18em;color:#efe9d6;background:rgba(8,10,12,.55);border:1px solid rgba(239,233,214,.45);padding:8px 12px;cursor:pointer;pointer-events:auto}#teaserBtn:hover{border-color:#e9a13a;color:#e9a13a}#title.lm:not(.home) #teaserBtn{display:inline-block}</style>
-<title>Vingt-Quatre Heures</title>
-<meta name="description" content="A 3D driving film you can play: Le Mans 1970, and a 34 km drive from Alameda round San Francisco Bay.">
+<title>Alameda — Around the Bay</title>
+<meta name="description" content="Alameda: a 34 km drive from Alameda round San Francisco Bay, from the makers of Vingt-Quatre Heures.">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js" crossorigin>
@@ -165,7 +164,7 @@
   }
 
 /* the track is chosen once, on the first screen: after it, Le Mans shows only the cars; Alameda the cars and where to start */
-#title:not(.home) #trk1,#title:not(.home) #trk2{display:none}
+#title:not(.home) #trk1,#title:not(.home) #trk2{display:none}#trk1{display:none!important}
 #title.lm:not(.home) #trk{display:none}
 </style>
 <script type="importmap">
@@ -178,7 +177,7 @@
   <svg id="ldHills" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100V62C40 58 70 44 110 40s70 12 110 10 60-26 100-30 60 16 90 22 50-6 80-4 50 22 90 24 70-30 110-34 60 14 90 20 60-8 90-6 70 26 130 22V100Z" fill="#191613"/><path d="M0 100V82c60-6 90-14 150-12s80 14 140 12 90-20 150-18 70 16 130 14 90-14 150-12 90 18 150 16 70-8 130-6V100Z" fill="#0f0d0c"/></svg>
   <div id="ldRoad"><div id="ldPlane"><div class="ldEdge" style="left:calc(50% - 26vh)"></div><div class="ldEdge" style="left:calc(50% + 25vh)"></div><div id="ldDash"></div></div></div>
   <div id="ldVig"></div>
-  <div id="ldBox"><h1>VINGT-QUATRE<br>HEURES</h1><div id="ldSub">LE MANS · 1970</div></div>
+  <div id="ldBox"><h1>VINGT-QUATRE<br>HEURES</h1><div id="ldSub">ALAMEDA · AROUND THE BAY</div></div>
   <div id="ldFoot">
     <div id="ldRow"><div id="ldPct">00</div><div id="ldStage">STARTING THE ENGINE</div></div>
     <div id="ldTrack"><div id="ldBar"></div></div>
@@ -211,11 +210,12 @@ if(new URLSearchParams(location.search).get('mode')==='drive')document.getElemen
   <div class="opt">[ ] &nbsp;STEERING SENSITIVITY &nbsp;<span id="oSens" style="display:inline;color:#efe9d6;font-size:14px">50%</span></div>
   <div class="go">PRESS ENTER TO START</div>
   
-  <div class="keys">ESC — BACK TO TRACK CHOICE<br>DRIVER: S. McQUEEN<br>Two laps through 24 hours of light. First across the line wins.</div>
+  <div class="keys">ESC — BACK TO THE TITLE<br>DRIVER: S. McQUEEN<br>Two laps through 24 hours of light. First across the line wins.</div>
 </div>
 <div id="show"><h1>VINGT-QUATRE<br>HEURES</h1><p id="showC"></p><u>PRESS ANY KEY · OR CLICK</u></div>
 <script>{// the opening: full-screen moments from both drives, before the track choice. Any key or a click goes on to the choices.
   const S=[['lm1','LES 24 HEURES DU MANS','Two laps through 24 hours of light'],['lm2','LES 24 HEURES DU MANS','Evening falls on the circuit'],['bb','ALAMEDA · THE BAY BRIDGE','Around the Bay and back',1],['lm3','LES 24 HEURES DU MANS','Rain in the night'],['tube','ALAMEDA · THE POSEY TUBE','Under the estuary',1],['gg','ALAMEDA · THE GOLDEN GATE','A free drive round the Bay',1],['sf','ALAMEDA · SAN FRANCISCO','Downtown, then up Hyde St',1]],box=document.getElementById('show'),cap=document.getElementById('showC');
+  for(let j=S.length-1;j>=0;j--)if(!/^ALAMEDA/.test(S[j][1]))S.splice(j,1);   /* split 2026-12-19: Alameda moments only */
   const q=new URLSearchParams(location.search);if(!q.has('go')&&!q.has('auto')&&!q.has('render')){box.classList.add('on');
   const im=S.map(s=>{const i=document.createElement('img');i.src='assets/shot-'+s[0]+'.jpg';i.alt='';box.insertBefore(i,box.firstChild);return i;});let k=0;
   const go=()=>{im.forEach((i,j)=>i.classList.toggle('on',j===k));const s=S[k];cap.innerHTML=(s[3]?'<b>BONUS</b>':'')+s[1]+'<em>'+s[2]+'</em>';k=(k+1)%S.length;};go();const iv=setInterval(go,4500);
@@ -226,7 +226,7 @@ if(new URLSearchParams(location.search).get('mode')==='drive')document.getElemen
 addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-dirt]");if(t){e.stopPropagation();e.preventDefault();location.href="offroad.html";}},true);
 addEventListener("keydown",e=>{const j=document.getElementById("jmp");if((e.code==="Digit0"||e.code==="Numpad0")&&j&&j.offsetParent){e.stopImmediatePropagation();location.href="offroad.html";}},true);</script>
 <script>window.VQH_ALAMEDA_PAGE=1;</script>
-<script type="module" src="js/game.js"></script>
+<script type="module" src="js/alameda-game.js"></script>
 <script src="js/startbtn.js"></script>
 </body>
 </html>
