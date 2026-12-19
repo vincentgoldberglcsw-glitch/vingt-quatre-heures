@@ -25,7 +25,7 @@ import {build as k917} from './k917.js';
 import {build as toy} from './toy.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
-const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail});   // the racers carry the whole colour scheme
+const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip});   // the racers carry the whole colour scheme
 export const OFFROAD = {
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
@@ -119,7 +119,7 @@ function wheelDetail(key, paint, wheel, r, M) {
   if (RACE[key]) for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; add(along(new THREE.CylinderGeometry(.0048, .0048, .008, 6)), M.iron, lip + .005, Math.cos(a) * (bead - .004), Math.sin(a) * (bead - .004)); }   // the bolts of a split rim
   add(along(new THREE.CylinderGeometry(.004, .006, .03, 8)), M.chrome, lip, bead * .9, 0);   // valve stem
   const r0 = bead + .022, r1 = Math.min(r - .016, r0 + .075);
-  if (r1 - r0 > .035) { const word = key === 'k' && /"logos":"shell"|^salzburg$/.test(paint) ? 'GOODYEAR' : TYRE[key]; const ring = tyreLettering(word, r0, r1, !!RACE[key]); ring.position.x = half + .0015; wheel.add(ring); }
+  if (r1 - r0 > .035) { const word = (key === 'k' && /"logos":"shell"|^salzburg$/.test(paint)) || (key === 'f512' && /"filip"|^filip$/.test(paint)) ? 'GOODYEAR' : TYRE[key]; const ring = tyreLettering(word, r0, r1, !!RACE[key]); ring.position.x = half + .0015; wheel.add(ring); }
 }
 
 const CACHE = {};

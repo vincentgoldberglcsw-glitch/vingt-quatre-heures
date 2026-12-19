@@ -5,7 +5,7 @@
 // The game's liveries (stripes, sweeps, numbers, their own lettering) are painted on it; paint is a name or the livery as JSON.
 // Right-hand drive. The 1969 917 and the two long-tails (owner 2026-12-12: as detailed as the K) are this car with the tail drawn out and laid down: livery field tail = 'o', 'lh' or 'lhs'.
 import * as THREE from 'three';
-import {V2, PI, phys, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {V2, PI, phys, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd, wavy} from './kit.js';
 
 const ZF = 1.06, ZR = -1.24, NOSE = 2.04, TAIL = -2.08, AR = [.35, .392], TRF = .30, TRR = .33;
 const SBC = .98, SBS = .55, ST = .36, RB = -.3;   // screen base (centre, and the pillar foot), screen top, back of the roof
@@ -90,14 +90,6 @@ const PRESET = {gulf: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: 
 export function build(M, {paint = 'gulf'} = {}) {
   const L = paint[0] === '{' ? JSON.parse(paint) : PRESET[paint] || PRESET.gulf;
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
-  // hand-laid fibreglass: the paint's reflections ripple very slightly, as the panels are never quite true (a small shader nudge to the normals, by position on the body)
-  const wavy = m => { m.onBeforeCompile = sh => {
-    sh.vertexShader = 'varying vec3 vFg;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFg = position;');
-    const ripple = 'vec3 q = vFg * 7.0; vec3 w = vec3(sin(q.y * 1.7 + q.z * 2.3) + sin(q.z * 3.1 - q.x * 1.3), sin(q.z * 1.9 + q.x * 2.7) + sin(q.x * 2.9 + q.y * 1.1), sin(q.x * 2.1 + q.y * 3.3) + sin(q.y * 2.5 - q.z * 1.7)); w = (normalMatrix * w);';
-    sh.fragmentShader = 'varying vec3 vFg;\nuniform mat3 normalMatrix;\n' + sh.fragmentShader
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + ripple + '\nnormal = normalize(normal + (w - dot(w, normal) * normal) * .014);')
-      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(clearcoatNormal + (w - dot(w, clearcoatNormal) * clearcoatNormal) * .014);'); };
-    m.customProgramCacheKey = () => 'wavy'; return m; };
   const gloss = color => wavy(phys({color, metalness: .06, roughness: .2, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2}));
   const body = L.bare ? wavy(phys({color: L.base, metalness: .82, roughness: .3, envMapIntensity: 1.25})) : gloss(L.base), alu = phys({color: 0xc4c7c8, metalness: .85, roughness: .34});
   const S = skin(L), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
