@@ -2,6 +2,7 @@
 // below, the starter's silk tricolour, and the noses of two cars on the line with the crowd soft behind them.
 import * as THREE from 'three';
 import { limb, hand, setHand } from './people.js';
+import { handGeo } from '../body.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, sm = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const seeded = s => () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -174,8 +175,9 @@ export function buildFlag(env) {
   for (let i = 0; i < 14; i++) add(new THREE.TorusGeometry(.162, .016, 6, 24), thread, -W / 2 - .06, -H / 2 - .26 - i * .035, 0, flag).rotation.x = Math.PI / 2;
   // the starter at the left edge, as in the still: a dark-suited arm and his fist round the staff, the rest of him out of frame
   { const suit = new THREE.MeshStandardMaterial({ color: 0x14151b, roughness: .85 }), cuff = new THREE.MeshStandardMaterial({ color: 0xe6e3da, roughness: .8 }), skin = new THREE.MeshPhysicalMaterial({ color: 0xb47a5e, roughness: .6 }), X = -W / 2 - .06;
-    const fist = setHand(hand(skin, { curl: 1.35 }), [X - .5, -2.45, .1], [1, .04, .06], [0, .25, 1]); fist.scale.setScalar(7.6); flag.add(fist);
-    limb([X - .78, -2.52, .12], [X - .46, -2.46, .12], .27, .25, cuff, flag); limb([X - 2.7, -4.3, .35], [X - .72, -2.54, .12], .5, .3, suit, flag); limb([X - 4.1, -4.75, .3], [X - 2.7, -4.3, .35], .8, .55, suit, flag); limb([X - 4.7, -10, -.1], [X - 4.2, -4.9, .2], 1.9, 1.15, suit, flag); }
+    // owner 2026-12-19: the fist is the sculpted hand (js/body.js), fingers wrapped round the staff, not the old tube fingers
+    const fist = setHand(new THREE.Mesh(handGeo({ bend: [.95, 2.05, 2.85], thumb: [[-.05, -.03, .055], [-.03, -.052, .083]], glove: false }), new THREE.MeshPhysicalMaterial({ color: 0xc08a6c, vertexColors: true, roughness: .55, sheen: .3, sheenColor: new THREE.Color(0xffd8c0) })), [X - .62, -2.45, .1], [1, .04, .06], [0, .25, 1]); fist.scale.setScalar(7.6); fist.castShadow = true; flag.add(fist);
+    limb([X - .92, -2.52, .12], [X - .6, -2.46, .12], .27, .25, cuff, flag); limb([X - 2.7, -4.3, .35], [X - .86, -2.54, .12], .5, .3, suit, flag); limb([X - 4.1, -4.75, .3], [X - 2.7, -4.3, .35], .8, .55, suit, flag); limb([X - 4.7, -10, -.1], [X - 4.2, -4.9, .2], 1.9, 1.15, suit, flag); }
   { const q = seeded(813), Q = (a, b) => a + q() * (b - a), TOP = ['#e6e2d6', '#d9661f', '#a52a22', '#2b3558', '#c9c2ae', '#8fa6c4', '#3a3d44', '#e6e2d6'];
     for (let row = 0; row < 3; row++) for (let i = 0; i < 17; i++) { const x = -19 + i * 2.35 + Q(-.7, .7) + row * .8; const cap = q() < .55 ? ['#ece9e0', '#ece9e0', '#c63a20', '#e07a1c', '#1b2340'][q() * 5 | 0] : null;
       onlooker(scene, q() < .12 ? GENDARME : { top: TOP[q() * TOP.length | 0], cap, band: cap, tie: q() < .3 }, x, -10.4 + row * 3.1 + Q(-.5, .5), -13 - row * 3.2, 3.1, Q(-.35, .35)); } }
@@ -265,10 +267,9 @@ function art() {
 function dressNoses(a, b) {
   const A = art();
   // take off the stock lamp fairings: the covered twin lamps go in their place
-  for (const car of [a, b]) { const off = []; car.traverse(m => { if (!m.isMesh || m === car.canopy || m.parent !== car) return; m.geometry.computeBoundingBox(); const s = m.geometry.boundingBox.getSize(V3()).multiply(m.scale); if (Math.abs(m.position.x) > .36 && Math.abs(m.position.x) < .78 && m.position.z > 1.25 && Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)) < .8) off.push(m); }); for (const m of off) m.visible = false; }
+  for (const car of [b]) { const off = []; car.traverse(m => { if (!m.isMesh || m === car.canopy || m.parent !== car) return; m.geometry.computeBoundingBox(); const s = m.geometry.boundingBox.getSize(V3()).multiply(m.scale); if (Math.abs(m.position.x) > .36 && Math.abs(m.position.x) < .78 && m.position.z > 1.25 && Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)) < .8) off.push(m); }); for (const m of off) m.visible = false; }
   // the long-tail: red along the fenders, the big 25 on the nose lid, cat-and-chequers on the wings, twin lamps under covers
-  for (const s of [-1, 1]) { sticker(a, A.stripe, s * .43, 1.62, .17, 1.12, .008); sticker(a, A.lamp, s * .62, 1.8, .26, .46, .016, .05); sticker(a, A.cat, s * .52, 1.38, .4, .25, .026); }
-  sticker(a, A.lid, 0, 1.52, .64, .72, .012);
+  // (owner 2026-12-19: the front car is now the Gulf 917K, which keeps its own livery: the 917LH's stickers are not put on)
   // the Ferrari: the big white disc, yellow lamp-maker's stickers on the wings, script across the nose
   sticker(b, A.six, 0, 1.43, .64, .66, .014);
   for (const s of [-1, 1]) { sticker(b, A.carello, s * .55, 1.12, .34, .1, .02); sticker(b, A.lamp, s * .63, 1.7, .22, .46, .014, .05); sticker(b, A.rect, s * .34, 1.98, .17, .1, .02, .05); }
