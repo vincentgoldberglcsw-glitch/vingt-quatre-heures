@@ -1,11 +1,11 @@
 // Hummer H1 wagon, lifted: pale sand-silver metallic, black brush guard and roof frame with light bars, mud tyres on black bead-ring wheels.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd, dust} from './kit.js';
 
 const TR = .535, WX = .985, ZF = 1.62, ZR = -1.68;
 
 function wheel(M, K) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.wheel = 1;
   const T = tyreParts([[-.12, .3], [-.165, .33], [-.186, .39], [-.178, .45], [-.155, .485], [-.1, .497], [0, .5], [.1, .497], [.155, .485], [.178, .45], [.186, .39], [.165, .33], [.12, .3]]);
   K.add(T.carcass, M.rubber, 0, 0, 0, g);
   const lugs = [], N = 22, d = PI * 2 / N;
@@ -182,5 +182,6 @@ export function build(M) {
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
   const sp = w.clone(); sp.position.set(-.42, 1.36, -2.62); sp.rotation.y = PI / 2; sp.scale.setScalar(.82); K.root.add(sp);
   bar([[.82, .86, -2.45], [.82, 1.36, -2.43], [-.42, 1.36, -2.43], [-.42, .86, -2.45]], .035);
+  dust(K.root, M, {low: .5, high: 1.4});
   return {root: K.root, name: 'HUMMER H1 WAGON', sub: 'lifted · sand-silver', length: 4.95, height: 2.4, centre: 1.13};
 }

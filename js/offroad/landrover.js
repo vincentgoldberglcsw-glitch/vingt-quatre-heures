@@ -1,11 +1,11 @@
 // Land Rover Series I, 80 inch (1950): bronze green panels, canvas tilt, spare on the bonnet, lamps behind the mesh, galvanised cappings and bumper.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd, dust} from './kit.js';
 
 const TR = .39, WX = .645, ZF = 1.016, ZR = -1.016;
 
 export function wheel(M, K, green) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.wheel = 1;
   const T = tyreParts([[-.062, .215], [-.088, .25], [-.098, .3], [-.087, .342], [-.068, .365], [-.03, .37], [.03, .37], [.068, .365], [.087, .342], [.098, .3], [.088, .25], [.062, .215]]);
   K.add(T.carcass, M.rubber, 0, 0, 0, g);
   const lugs = [], N = 30;
@@ -163,5 +163,6 @@ export function build(M) {
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
   const sp = w.clone(); sp.position.set(0, 1.255, .955); sp.rotation.z = PI / 2; sp.rotateY(0); sp.scale.setScalar(.95); sp.rotation.x = .045; K.root.add(sp);
   cyl(.03, .03, .05, M.iron, 0, 1.372, .955, 'y');
+  dust(K.root, M, {low: .38, high: 1.15});
   return {root: K.root, name: 'LAND ROVER SERIES I', sub: '80 inch · 1950', length: 3.4, height: 1.93, centre: .95};
 }

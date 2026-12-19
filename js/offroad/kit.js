@@ -238,3 +238,33 @@ export const wavy = m => { m.onBeforeCompile = sh => {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + ripple + '\nnormal = normalize(normal + (w - dot(w, normal) * normal) * .014);')
     .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(clearcoatNormal + (w - dot(w, clearcoatNormal) * clearcoatNormal) * .014);'); };
   m.customProgramCacheKey = () => 'wavy'; return m; };
+
+// dried mud and desert dust for the off-road vehicles: thickest low down, breaking up into splashes higher, and dulling the shine where it lies.
+// Each body part is set into the car's own coordinates first, so the shader can read its height straight from the geometry (also after the game merges the parts).
+// low: the height it is solid below; high: where the last specks end. Wheels (userData.wheel) turn, so they are left alone, as are glass and lamps.
+export function dust(root, M, {low, high, color = 0xa98a62}) {
+  const tint = new THREE.Color(color), made = new Map(), keep = new Set([M.glass, M.red, M.amber, M.lens]), list = [];
+  const walk = o => { if (o.userData.wheel) return; if (o.isMesh && !o.isInstancedMesh && !o.children.length && !Array.isArray(o.material) && !o.material.transparent && !keep.has(o.material)) list.push(o); o.children.forEach(walk); };
+  root.updateMatrixWorld(true); walk(root);
+  const geos = list.map(o => { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+    if (o.matrixWorld.determinant() < 0) { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } }
+    return g; });
+  list.forEach((o, i) => {
+    let m = made.get(o.material);
+    if (!m) { m = o.material.clone(); made.set(o.material, m); m.onBeforeCompile = sh => {
+      sh.uniforms.dustCol = {value: tint}; sh.uniforms.dustLo = {value: low}; sh.uniforms.dustHi = {value: high};
+      sh.vertexShader = 'varying vec3 vD;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvD = position;');
+      sh.fragmentShader = `varying vec3 vD; uniform vec3 dustCol; uniform float dustLo; uniform float dustHi;
+        float dh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float dn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(dh(i), dh(i + vec3(1,0,0)), f.x), mix(dh(i + vec3(0,1,0)), dh(i + vec3(1,1,0)), f.x), f.y), mix(mix(dh(i + vec3(0,0,1)), dh(i + vec3(1,0,1)), f.x), mix(dh(i + vec3(0,1,1)), dh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+        float dustAt(){ float n = dn(vD * 5.) * .6 + dn(vD * 17.) * .3 + dn(vD * 53.) * .1, h = clamp((vD.y - dustLo) / (dustHi - dustLo), 0., 1.);
+          return clamp(smoothstep(h - .3, h + .25, n * .95) * (1. - h * .55) * .72 + .16 * (1. - h) * (1. - h) + .08 * step(.72, dn(vD * 38.)) * (1. - h), 0., .82); }
+        ` + sh.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\nfloat mud = dustAt(); diffuseColor.rgb = mix(diffuseColor.rgb, dustCol * (.8 + .35 * dn(vD * 31.)), mud);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .96, mud);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - mud;')
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= 1. - mud;\n#endif'); };
+      m.customProgramCacheKey = () => 'dust' + low + '-' + high; }
+    o.geometry = geos[i]; o.material = m; root.add(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);   // out of its group, which must not move it again
+  });
+}

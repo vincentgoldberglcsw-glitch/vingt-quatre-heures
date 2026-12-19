@@ -1,11 +1,11 @@
 // Sherp amphibious off-roader: matte black riveted facets, enormous low-pressure paddle tyres, roof light bar, front winch.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd, dust} from './kit.js';
 
 const TR = .81, WX = .975, ZF = .875, ZR = -.875, RIBS = 30;
 
 function wheel(M, K, rubber) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); g.userData.wheel = 1;
   const T = tyreParts([[-.2, .37], [-.255, .42], [-.298, .52], [-.302, .6], [-.28, .675], [-.23, .722], [-.14, .744], [0, .752], [.14, .744], [.23, .722], [.28, .675], [.302, .6], [.298, .52], [.255, .42], [.2, .37]]);
   K.add(T.carcass, rubber, 0, 0, 0, g);
   const lugs = [], d = PI * 2 / RIBS;
@@ -169,6 +169,7 @@ export function build(M, {paint = '#34363a'} = {}) {
   const w = wheel(M, K, rubber);
   const wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(z * .07 + sd * .04); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  dust(K.root, M, {low: .55, high: 1.55});
   return {root: K.root, wheels, name: 'SHERP', sub: 'amphibious off-roader · matte black', length: 4.25, height: 2.76, centre: 1.35,
     cockpit: {eye: [.24, 2.15, .72], fov: 78}};
 }
