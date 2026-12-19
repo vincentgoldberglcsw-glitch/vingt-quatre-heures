@@ -40,6 +40,7 @@ export const OFFROAD = {
   p906: {build: p906, paint: o => o.mp || 'white34', lamp: [.6, .5, 1.9]},
   carabo: {build: carabo, paint: () => 'verde', lamp: [.5, .31, 2.04]},
   c9: {build: c9, paint: () => 'silver', lamp: [.68, .55, 2.0]},
+  p911s: {build: p911, paint: () => 'classic', lamp: [.55, .7, 1.95]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},

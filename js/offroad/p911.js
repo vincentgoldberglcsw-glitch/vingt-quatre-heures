@@ -84,13 +84,18 @@ function wheel(M, K, accent, half) {
   return g;
 }
 
+// the black-and-white houndstooth of the early seats
+const houndstooth = () => { const t = canvasTex(256, 256, (g, w) => { const s = w / 32; g.fillStyle = '#d9d6cd'; g.fillRect(0, 0, w, w); g.fillStyle = '#1b1b1d';
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const a = x % 8 < 4, b = y % 8 < 4; if (a && b || a !== b && (x + y) % 4 < 2) g.fillRect(x * s, y * s, s, s); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t; };
+
 export function build(M, {paint = 'blue'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
-  const ACC = {blue: [0x0b6fd6, '#0b6fd6'], red: [0xe23c14, '#e23c14'], black: [0x101112, '#121314'], slate: [0x2b2e33, '#c9cdd0'], bleu: [0x2b2e33, '#d8d4c8']};
+  const ACC = {blue: [0x0b6fd6, '#0b6fd6'], red: [0xe23c14, '#e23c14'], black: [0x101112, '#121314'], slate: [0x2b2e33, '#c9cdd0'], bleu: [0x2b2e33, '#d8d4c8'], classic: [0x8f9293, '#e8e6e0']};
   // slate and bleu are the film's plain cars (the storyboard's 911): no side band, no ducktail
-  const plain = paint === 'slate' || paint === 'bleu', tint = paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : 0xfbf9f1;
+  const old = paint === 'classic', plain = old || paint === 'slate' || paint === 'bleu', tint = old ? 0x8e1418 : paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : 0xfbf9f1;
   if (!ACC[paint]) paint = 'blue';
-  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.15, emissive: tint, emissiveIntensity: plain ? 0 : .075}),
+  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: old ? .7 : 1.15, emissive: tint, emissiveIntensity: old ? .16 : plain ? 0 : .075}),
     rubber = phys({color: 0x101112, roughness: .5, clearcoat: .4}), glass = M.glass, chr = M.chrome;
   const S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x38505a); glass.opacity = .46;
@@ -163,13 +168,14 @@ export function build(M, {paint = 'blue'} = {}) {
       path(); c.fillStyle = '#c8a24a'; c.fill(); c.save(); path(); c.clip(); c.fillStyle = '#7a1612'; for (let i = 0; i < 6; i += 2) { c.fillRect(0, h * (.06 + i * .15), w / 2, h * .15); c.fillRect(w / 2, h * (.51 + i * .15), w / 2, h * .15); } c.fillStyle = '#c8a24a'; c.fillRect(w * .34, h * .3, w * .32, h * .38); c.fillStyle = '#15120c'; c.font = `900 ${h * .26}px Arial`; c.textAlign = 'center'; c.fillText('♞', w / 2, h * .57); c.restore(); path(); c.lineWidth = w * .05; c.strokeStyle = '#e6c874'; c.stroke(); }, 0, 0, .002, {par: g, px: 256, metal: .6, rough: .3}); }
   // front bumper: painted, with a black rubber blade, and the deep spoiler under it
   const nose = (y, o, k = 1) => { const half = sd => [[sd * (W(1.64) - .02) * k, y, 1.64], [sd * (W(1.86) + .002) * k, y, 1.86], [sd * (W(2.0) - .004) * k, y, 2.015 + o], [sd * .6 * k, y, noseZ(.6, .4) + o], [sd * .4, y, noseZ(.4, .4) + o + .012], [sd * .16, y, noseZ(.16, .4) + o + .018]]; return [...half(-1), [0, y, noseZ(0, .4) + o + .02], ...half(1).reverse()]; };
-  tube(nose(.395, .012), .043, body, {bend: .09}); tube(nose(.405, .052), .0135, rubber, {bend: .09}); line(nose(.418, .06), .003, chr);
+  tube(nose(.395, .012), .043, body, {bend: .09}); tube(nose(.405, .052), old ? .016 : .0135, old ? chr : rubber, {bend: .09}); line(nose(old ? .388 : .418, .062), old ? .007 : .003, old ? rubber : chr);
+  if (old) for (const sd of [-1, 1]) { const x = sd * .36, z = noseZ(x, .4) + .085; box(.062, .215, .055, chr, x, .43, z, .024); box(.036, .19, .022, rubber, x, .43, z + .034, .01); }
   { const path = (y, o, k) => new THREE.CatmullRomCurve3(nose(y, o, k).map(p => new THREE.Vector3(...p)), false, 'centripetal').getPoints(90).map(v => [v.x, v.y, v.z]);
-    sheet([path(.38, .028, 1), path(.31, -.005, .975), path(.245, .008, .985), path(.205, .016, .99)], body); sheet([path(.205, .016, .99), path(.2, -.12, .93)], rubber); tube(path(.205, .016, .99), .012, body, {bend: .02}); }
+    if (old) sheet([path(.38, .028, 1), path(.3, -.04, .96)], body); else { sheet([path(.38, .028, 1), path(.31, -.005, .975), path(.245, .008, .985), path(.205, .016, .99)], body); sheet([path(.205, .016, .99), path(.2, -.12, .93)], rubber); tube(path(.205, .016, .99), .012, body, {bend: .02}); } }
   box(.52, .1, .02, body, 0, .285, noseZ(0, .4) + .022, .008);
   // rear bumper and valance
   const tail = (y, o) => { const half = sd => [[sd * (sideX(-1.5, y) - .004), y, -1.5], [sd * (sideX(-1.75, y) + .014), y, -1.75], [sd * (sideX(-1.94, y) + .016), y, -1.945], [sd * .6, y, tailZ(.6, y) - o], [sd * .35, y, tailZ(.35, y) - o]]; return [...half(-1), [0, y, tailZ(0, y) - o], ...half(1).reverse()]; };
-  tube(tail(.495, .028), .045, body, {bend: .1}); tube(tail(.5, .066).slice(0, 4), .0145, rubber, {bend: .08}); tube(tail(.5, .066).slice(-4), .0145, rubber, {bend: .08});
+  tube(tail(.495, .028), .045, body, {bend: .1}); tube(tail(.5, .066).slice(0, 4), .0145, old ? chr : rubber, {bend: .08}); tube(tail(.5, .066).slice(-4), .0145, old ? chr : rubber, {bend: .08});
   box(.62, .17, .03, body, 0, .49, tailZ(0, .49) - .035, .012);
   box(1.1, .07, .2, M.dark, 0, .32, -1.86, .025);
   // ducktail: a lip drawn up off the engine lid, with its own black edge underneath
@@ -190,7 +196,7 @@ export function build(M, {paint = 'blue'} = {}) {
     [...'PORSCHE'].forEach((ch, i) => { g.save(); g.translate(w * (.14 + i * .12), h * .54); g.scale(1.45, 1); g.fillText(ch, 0, 0); g.restore(); });
     g.globalCompositeOperation = 'destination-out'; g.fillRect(w * .08, h * .46, w * .84, h * .09); }, 90, 6);
   // engine lid grille slats and badge, lid shut line
-  for (let k = -8; k <= 8; k++) line(onTop(run(-1.285, -1.585, 10).map(z => [k * .039, z]), .005), .0075, rubber);
+  for (let k = -8; k <= 8; k++) line(onTop(run(-1.285, -1.585, 10).map(z => [k * .039, z]), .005), .0075, old ? M.alloy : rubber);
   line(onTop(run(-.34, .34, 16).map(x => [x, -1.435]), .012), .006, rubber);
   line(onTop([[-.35, -1.265], [.35, -1.265]], .005), .005, rubber); line(onTop([[-.35, -1.605], [.35, -1.605]], .005), .005, rubber);
   for (const sd of [-1, 1]) line(onTop(run(-1.23, -1.66, 16).map(z => [sd * .43, z])), .003);
@@ -198,17 +204,20 @@ export function build(M, {paint = 'blue'} = {}) {
   // exhaust, left side
   cyl(.042, .042, .2, chr, .5, .285, -1.96, 'z'); add(new THREE.CircleGeometry(.035, 24), M.dark, .5, .285, -2.062).rotation.y = PI; cyl(.1, .1, .75, M.iron, 0, .34, -1.74, 'x');
   const plate = t => (g, w, h) => { g.fillStyle = '#101112'; g.beginPath(); g.roundRect(0, 0, w, h, 12); g.fill(); g.strokeStyle = '#e8e8e2'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#eceae2'; g.font = '700 78px "Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 4, w * .86); };
-  label(.4, .09, plate(plain ? 'S – W 3795' : 'S · VQ 273'), 0, .49, tailZ(0, .49) - .054, {ry: PI});
+  if (!old) label(.4, .09, plate(plain ? 'S – W 3795' : 'S · VQ 273'), 0, .49, tailZ(0, .49) - .054, {ry: PI});
   // cabin: black dash with five dials, deep three-spoke wheel, bucket seats
-  const cloth = phys({color: 0x222325, roughness: .95, map: grain('#cfcfcf', ['rgba(255,255,255,.4)', 'rgba(40,40,40,.4)'], 6000, 1.6, {repeat: [3, 3]})});
+  const cloth = old ? phys({color: 0xffffff, roughness: .95, map: houndstooth()}) : phys({color: 0x222325, roughness: .95, map: grain('#cfcfcf', ['rgba(255,255,255,.4)', 'rgba(40,40,40,.4)'], 6000, 1.6, {repeat: [3, 3]})}), wood = phys({color: 0x6a3416, roughness: .28, clearcoat: 1, map: grain('#c9a080', ['rgba(60,25,8,.5)', 'rgba(255,220,180,.35)'], 900, 2.4, {repeat: [6, 1]})});
+  if (old) { box(1.24, .1, .02, wood, 0, .775, .375, .006); box(.3, .055, .025, M.dark, -.2, .775, .366, .006); for (const x of [-.31, -.09]) cyl(.016, .016, .03, chr, x, .775, .35, 'z', 16); }
   box(1.3, .04, 1.05, M.trim, 0, .37, .08); box(1.04, .04, .4, M.trim, 0, .37, -.55); box(1.04, .5, .05, M.trim, 0, .64, -.74);
   box(1.28, .15, .24, M.trim, 0, .79, .5, .06);
   for (const [x, r] of [[.33, .062], [.19, .05], [.47, .05], [.06, .042], [.58, .036]]) { add(new THREE.CircleGeometry(r, 28), M.dark, x, .815, .374).rotation.y = PI; torus(r + .002, .004, chr, x, .815, .373); }
-  { const w = new THREE.Group(); w.position.set(.33, .825, .22); w.rotation.x = .34; K.root.add(w); torus(.175, .018, rubber, 0, 0, 0, 'z', w, 72); for (const a of [0, PI, -PI / 2]) box(.17, .03, .012, rubber, Math.cos(a) * .09, Math.sin(a) * .09, .012, .004, w).rotation.z = a; cyl(.058, .064, .035, rubber, 0, 0, .01, 'z', 32, w); tube([[0, 0, .03], [0, 0, .17]], .022, M.black, {par: w}); }
+  { const w = new THREE.Group(); w.position.set(.33, .825, .22); w.rotation.x = .34; K.root.add(w); torus(old ? .195 : .175, old ? .015 : .018, old ? wood : rubber, 0, 0, 0, 'z', w, 72); for (const a of old ? [-.12, PI + .12, -PI / 2 - .5, -PI / 2 + .5] : [0, PI, -PI / 2]) box(.17, old ? .022 : .03, .012, old ? M.alloy : rubber, Math.cos(a) * .09, Math.sin(a) * .09, .012, .004, w).rotation.z = a; cyl(.058, .064, .035, rubber, 0, 0, .01, 'z', 32, w); tube([[0, 0, .03], [0, 0, .17]], .022, M.black, {par: w}); }
   box(.17, .13, .85, M.trim, 0, .45, -.05, .05); cyl(.009, .009, .17, M.black, 0, .57, .05); add(new THREE.SphereGeometry(.026, 18, 12), M.black, 0, .665, .05);
   for (const x of [-.33, .33]) { box(.46, .12, .46, cloth, x, .47, -.16, .06); const b = new THREE.Group(); b.position.set(x, .76, -.44); b.rotation.x = -.22; K.root.add(b); box(.36, .52, .09, cloth, 0, 0, 0, .045, b); for (const s of [-1, 1]) box(.085, .48, .14, M.trim, s * .2, -.01, .025, .042, b); box(.22, .15, .08, M.trim, 0, .33, -.02, .035, b); }
   cyl(.025, .025, 1.2, M.iron, 0, .3, ZF, 'x'); box(.5, .22, .6, M.iron, 0, .38, -1.35, .08);
-  const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, .11), wheels = [];
-  for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
-  return {root: K.root, wheels, cockpit: null, name: 'Porsche 911 Carrera RS 2.7', sub: '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: 4.35, height: 1.35, centre: .55, road: true};
+  const fit = old ? [.97, 1, .958] : [1, 1, 1];   // 1610 wide, 4163 long: the body is drawn in before the wheels go on
+  if (old) for (const c of K.root.children) { c.position.x *= fit[0]; c.position.z *= fit[2]; c.scale.x *= fit[0]; c.scale.z *= fit[2]; }
+  const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, old ? .094 : .11), wheels = [];
+  for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x * fit[0], TR, z * fit[2]); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
+  return {root: K.root, wheels, cockpit: old ? {eye: [.32, 1.08, -.2]} : null, name: old ? 'Porsche 911' : 'Porsche 911 Carrera RS 2.7', sub: old ? '1964 · 2.0 short wheelbase' : '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: old ? 4.16 : 4.35, height: 1.32, centre: .55, road: true};
 }
