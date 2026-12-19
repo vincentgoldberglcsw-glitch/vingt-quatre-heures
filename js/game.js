@@ -23,6 +23,7 @@ import {BOOT} from './boot.js';
 import {makeFilm} from './film/film.js';
 import {Terrain} from './world/terrain.js';
 import {applyWeathering} from './offroad/weathering.js';
+import {plantFoliage} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -495,6 +496,7 @@ if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.Doub
  let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[(i-1+NS)%NS]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20||i>LMBR-20&&i<LMS1)continue;cl(-Math.sign(kS[i]),i-25,i+55);}}
  [16,13.3,17.1,14.2,15.3,12.4].forEach((vs,k)=>k>2&&ribbon(15.5+k*1.5,15.5+k*1.5,.7+k*.6,2.75+k*.6,k%2?c:d,vs,GS0,GS1));}
 
+const LMPLAN={pine:[],young:[],hedge:[],berm:[]};   // Le Mans foliage kit (js/world/lemans-foliage.js): filled here and below, planted after the pits
 if(!DRIVE){ // the S-bends down the hill, dressed as in the owner's photos: white edge lines and yellow centre dashes, white kerbs inside the bends, long runs of boards over the Armco, a higher row of crowd on the banks, tall thin pines behind
  const rt=canvas(1024,2048,(g,w,h)=>{g.drawImage(roadTex.image,0,0);g.drawImage(roadTex.image,380,0,100,h,462,0,100,h);for(const x of[36,966]){g.fillStyle='#e6e2d4';g.fillRect(x,0,22,h);}g.fillStyle='#d9ae2c';for(let y=0;y<h;y+=512)g.fillRect(503,y,17,230);speck(g,w,h,5000,['rgba(84,84,86,.6)'],4);});
  rt.wrapS=rt.wrapT=THREE.RepeatWrapping;lmDownhillMat=std({map:rt,bumpMap:roadBump,bumpScale:1.2,roughness:.72});ribbon(-RW,RW,.02,.02,lmDownhillMat,28,LMBR+8,LMS1);
@@ -509,7 +511,7 @@ if(!DRIVE){ // the S-bends down the hill, dressed as in the owner's photos: whit
  at_.forEach(([x,z],k)=>{const y=lmLand(x,z),h=12+r()*7;m.compose(v.set(x,y+h/2,z),qq.identity(),w.set(1,h,1));tr.setMatrixAt(k,m);
   for(let j=0;j<3;j++){m.compose(v.set(x+r()*2-1,y+h-j*1.1+r()*.5,z+r()*2-1),qq.identity(),w.set(1.2+j*.45,.6+r()*.3,1.2+j*.45));cr.setMatrixAt(k*3+j,m);}
   for(let j=0;j<16;j++){e.set(-Math.PI/2+r()-.5,r()*6.3,r()-.5);qq.setFromEuler(e);const s=1.8+r()*1.6;m.compose(v.set(x+r()*5.6-2.8,y+h+.7-r()*3.6,z+r()*5.6-2.8),qq,w.set(s,s,s));lf.setMatrixAt(k*16+j,m);}});
- tr.castShadow=cr.castShadow=true;scene.add(tr,cr,lf);for(const im of[tr,cr,lf])splitInstanced(im);}
+ at_.forEach(([x,z],k)=>LMPLAN[k%4?'pine':'young'].push([x,lmLand(x,z),z,k*2.39,.88+(k*7%5)*.06]));}   // owner 2026-12-19: these pines are now the foliage kit's maritime pines (the old cards above are built, so the numbers run on, but not shown)
 
 await BOOT.step('TRACKSIDE STRUCTURES',.16);
 /* ================= STRUCTURES ================= */
@@ -1166,6 +1168,21 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
   {const cg=new THREE.ConeGeometry(.66,.26,10,1,true),sg=new THREE.CylinderGeometry(.015,.015,.8,5).translate(0,-.38,0),top=new THREE.InstancedMesh(cg,std({roughness:.6,side:THREE.DoubleSide,flatShading:true}),umb.length),rod=new THREE.InstancedMesh(sg,post,umb.length);
     umb.forEach((u,k)=>{Qt.setFromEuler(new THREE.Euler(qr(-.2,.2),qr(0,6),qr(-.2,.2)));M.compose(u.p,Qt,Sc.setScalar(qr(.85,1.1)));top.setMatrixAt(k,M);rod.setMatrixAt(k,M);top.setColorAt(k,col.setHex(u.c));});
     LMU.add(top,rod);scene.add(LMU);splitInstanced(top,120);splitInstanced(rod,120);LMU.visible=false;}
+}
+let LMGULF=null;   // the Gulf / JW transporter (its hinged nodes stay live for a later animation)
+if(!DRIVE){ // owner 2026-12-19: the Le Mans foliage kit (maritime and young pines, scrub hedges, grassy spectator banks) and the Gulf / JW transporter, parked behind the Gulf pits with its ramps down. Own seeded numbers.
+  let fq=91731;const fr=()=>{fq=fq*16807%2147483647;return fq/2147483647;},Z0=new THREE.Matrix4().makeScale(0,0,0);
+  // half the generic roadside trees become pines, as in the Sarthe woods (the old tree is shrunk to nothing where a pine stands)
+  treePos.forEach(([x,z],i)=>{const h=((Math.sin(x*.0713+z*.1931)*43758.5453)%1+1)%1;if(h>=.5)return;trunks.setMatrixAt(i,Z0);for(let b=0;b<3;b++)boughs.setMatrixAt(i*3+b,Z0);for(let b=0;b<2;b++)cores.setMatrixAt(i*2+b,Z0);for(let c=0;c<CARDS;c++)leaves.setMatrixAt(i*CARDS+c,Z0);
+    LMPLAN[h<.33?'pine':'young'].push([x,lmLand(x,z),z,h*40,.85+h*.5]);});
+  for(const im of[trunks,boughs,cores,leaves])im.instanceMatrix.needsUpdate=true;
+  // scrub along the verges, behind the spectators, in broken runs (not by the pits and grandstand, nor in the S-bends, which have their banks)
+  for(let i=0;i<NS;i+=3)for(const sd of[-1,1]){if(fr()<.5||i>GS0-12&&i<GS1+12||i>LMBR-24&&i<LMS1+12)continue;const o=sd*(17.2+fr()*3.6);off(i,o,0,V);if(!farFromRoad(V.x,V.z,15))continue;LMPLAN.hedge.push([V.x,lmLand(V.x,V.z),V.z,yaw(i)+Math.PI/2+(fr()-.5)*.6,.85+fr()*.35]);}
+  // grassy banks under the higher row of spectators in the S-bends (that crowd stands about a metre up, at 14.2 m out)
+  for(let i=LMBR+30;i<LMS1;i+=2)for(const sd of[-1,1]){off(i,sd*14.7,0,V);LMPLAN.berm.push([V.x,V.y-.06,V.z,yaw(i)+Math.PI/2+(fr()<.5?Math.PI:0)+(fr()-.5)*.12,.95+fr()*.15]);}
+  const fg=new THREE.Group();scene.add(fg);plantFoliage(fg,LMPLAN);   // in a group, so the tiler at the end leaves the near/far tiles alone
+  // the transporter: 23.5 m out on the pit side, behind the Gulf bays (20-22), nose in the race direction, ramps down towards the start
+  {const c=PIT0+45,d0=KITD.low;KITD.low=true;let t;try{t=gulfTransporter(kitMats());}finally{KITD.low=d0;}const g=t.root;off(c,-23.5,0,g.position);g.rotation.y=yaw(c);scene.add(g);bakeStatic([g],new Set(Object.values(t.nodes)));LMGULF=t;}
 }
 // Le Mans: silver double-rail Armco on posts, on the outside of the corners and along a few fast stretches (clear of the pit straight, the grandstand, the footbridge and the straw bales). One instanced mesh; a knock swaps the panels near it for bent copies (armcoHit)
 const ARM=DRIVE?null:(()=>{const OF=ARMS.OF,pr=[[0,0],[.065,.06],[.065,.11],[0,.155],[.065,.2],[.065,.25],[0,.31]],shp=y0=>{const s=new THREE.Shape();s.moveTo(pr[0][0],pr[0][1]+y0);for(let k=1;k<pr.length;k++)s.lineTo(pr[k][0],pr[k][1]+y0);for(let k=pr.length-1;k>=0;k--)s.lineTo(pr[k][0]+.012,pr[k][1]+y0);return s;},mkG=n=>new THREE.ExtrudeGeometry([shp(.33),shp(.66)],{depth:1,steps:n,bevelEnabled:false});
