@@ -42,7 +42,7 @@ import {build as m6gt} from './m6gt.js';
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip});   // the racers carry the whole colour scheme
 export const OFFROAD = {
-  t50:{build:t50,paint:()=>'yellow',lamp:[.64,.52,1.76]},
+  t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
   xkss:{build:xkss,paint:()=>'black',lamp:[.55,.58,1.78]},
   m6gt:{build:m6gt,paint:()=>'cream',lamp:[.65,.52,1.79]},
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : 'orange', lamp: [.62, .5, 1.95]},
@@ -212,7 +212,7 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','t50','xkss','m6gt'].includes(key) ? driverHands(steer, key, env) : null;
+  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','xkss','m6gt'].includes(key) ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();

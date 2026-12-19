@@ -3655,7 +3655,7 @@ const UTILITY_SPECS={
  fury:['Plymouth Fury Police Sedan','1971',5.471,52.78,4.5,2.65,1.02,'#1b3b2b','5 PCT forest green · model test']};
 for(const [k,[name,year,CL,top,acc,camY,w]] of Object.entries(UTILITY_SPECS))MODELS[k]={...MODELS.lr,name,year,desc:'Miscellaneous · solo circuit drive. Reference model; provisional road handling.',CL,top,acc:acc/13.5,grip:.8,camY,W:Array(11).fill(w),B:Array(11).fill(.85),hs:1,eye:0,soft:1};
 // Build 15: sports car development candidates. They are accessible only via the model-test page until owner approval.
-MODELS.t50={...MODELS.ac,name:'Gordon Murray T.50 · model test',year:'2020',desc:'Yellow three-seat V12, fan-assisted rear bodywork. Development candidate; provisional driving setup.',CL:4.352,top:94,grip:1.06,acc:1.1,camY:1.85,eye:0,plain:1,W:[.79,.88,.925,.90,.82,.79,.81,.91,.924,.85,.70],B:[.65,.72,.83,.80,.76,.71,.70,.72,.73,.55,.36]};
+MODELS.t50={...MODELS.ac,name:'Gordon Murray T.50',year:'2022',desc:'Gordon Murray’s three-seater: the driver in the middle, a 3.9-litre V12 that revs to 12,100 and a 400 mm fan in the tail that pulls the car down onto the road.',CL:4.352,top:94,grip:1.06,acc:1.1,camY:1.85,eye:0,plain:1,W:[.79,.88,.925,.90,.82,.79,.81,.91,.924,.85,.70],B:[.65,.72,.83,.80,.76,.71,.70,.72,.73,.55,.36]};
 MODELS.xkss={...MODELS.ac,name:'Jaguar XKSS · model test',year:'1957',desc:'Black open roadster with curved D-type-derived fenders. Development candidate; provisional driving setup.',CL:3.990,top:67,grip:.91,acc:.82,camY:1.83,eye:0,plain:1,W:[.51,.69,.83,.79,.71,.70,.75,.81,.83,.72,.56],B:[.55,.68,.865,.81,.70,.69,.74,.82,.87,.66,.51]};
 MODELS.m6gt={...MODELS.ac,name:'McLaren M6GT · model test',year:'1969',desc:'Cream-white road prototype with curved canopy and mid-engine bodywork. Development candidate; provisional driving setup.',CL:4.114,top:78,grip:1.02,acc:.95,camY:1.83,eye:0,plain:1,W:[.84,.88,.927,.90,.845,.805,.84,.905,.917,.84,.78],B:[.52,.62,.79,.73,.67,.64,.70,.75,.785,.56,.42]};
 buildTables();for(const k in MODELS)MODELS[k].dyn=makeDyn(k==='f512m'?'f512':k,MODELS[k]);   // tyre and engine tables, and each car's weights, gearing and aerodynamics (js/sim/vehicle.js)
@@ -4176,7 +4176,7 @@ LIVS.fleetwood=[{name:'JET BLACK',d:'Formal black with chrome and whitewalls.',b
 LIVS.bmwe9=[{name:'DEEP METALLIC BLUE',d:'Original E9 reference colors and tan interior.',base:'#142e54',num:'',helmet:'#e6e1d0'}];
 LIVS.osceola=[{name:'FOREST GREEN & BRASS',d:'Green carriage, black roof and brass fittings.',base:'#123e2d',num:'',helmet:'#e6e1d0'}];
 for(const [k,a] of Object.entries(UTILITY_SPECS))LIVS[k]=[{name:a[7],d:a[7],base:a[6],num:'',helmet:'#e6e1d0',...(k==='manx'?{mp:'tangerine'}:{})}];
-LIVS.t50=[{name:'YELLOW',d:'Original Four Realms yellow and black.',base:'#f9b91b',num:'',helmet:'#e6e1d0'}];
+LIVS.t50=[{name:'SILVER',d:'Silver with a blue cabin, carbon splitter, sills and diffuser.',base:'#bcc0c4',num:'',helmet:'#e6e1d0'}];
 LIVS.xkss=[{name:'BLACK',d:'Original Four Realms black.',base:'#111214',num:'',helmet:'#e6e1d0'}];
 LIVS.m6gt=[{name:'CREAM WHITE',d:'Original Four Realms cream white.',base:'#e9e1ce',num:'',helmet:'#e6e1d0'}];
 const LIV=()=>{const a=LIVS[G.model];return a[G.liv%a.length];};
