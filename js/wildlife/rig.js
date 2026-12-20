@@ -69,11 +69,41 @@ function build(p){
   }
  }
  const limbDefs=[];
+ // Legs (pass 2, 2026-12-20): one continuous lofted limb per leg with muscle at the top (shoulder or thigh), real joints
+ // (elbow and knee in front; stifle and backward hock behind), a slim cannon, a fetlock and a hoof for the hooved animals,
+ // or a short thick leg ending in a toed paw with claws for the others. Same three bones per leg, so the gait is unchanged.
+ const hooved=bov||['elk','wildebeest','gaur','pig','boar','warthog','babirusa','tapir','goat','zebu','longhorn','highland','holstein','beef','buffalo','ankole'].includes(style),
+   clawed=['grizzly','anteater','armadillo','raccoon','possum','skunk'].includes(style),horn=dark.clone().lerp(accent,.35);
+ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  for(const [f,z,attach] of [['front',front,chest],['hind',back,pelvis]])for(const side of [-1,1]){
-  const name=f+'_'+(side<0?'L':'R'),x=side*W*.32,hip=[x,cy-rad*.13,z],knee=[x,legsH*.49,z+(f==='front'?-.045:.075)*L],ankle=[x,legsH*.16,z+(f==='front'?.015:-.018)*L],foot=[x,legsH*.075,z+L*.045],upper=bone(name+'_upper',attach,hip),lower=bone(name+'_lower',upper,knee),paw=bone(name+'_paw',lower,ankle);limbDefs.push({upper,lower,paw,phase:(f==='front')===(side<0)?0:Math.PI});
-  const r=W*(style==='grizzly'?.22:mega?(style==='elk'||style==='wildebeest'?.105:.14):wide?.19:.15);if(mega)ell(x,cy-rad*.18,z,r*1.35,rad*.74,L*.11,upper,(...v)=>tint(...v));tube(hip,knee,r,r*.57,upper,(...v)=>tint(...v));tube(knee,ankle,r*.59,r*.39,lower,(...v)=>tint(...v));ell(...foot,r*.56,Math.max(.012,legsH*.11),r*.88,paw,(...v)=>tint(...v,'foot'));
-  if(wide||style==='tapir'||style==='elk'||style==='goat')for(const dx of [-1,1])ell(x+dx*r*.24,legsH*.06,foot[2]+r*.20,r*.27,legsH*.075,r*.49,paw,accent);
+  const fr=f==='front',name=f+'_'+(side<0?'L':'R'),x=side*W*.32,r=W*(style==='grizzly'?.22:mega?(style==='elk'||style==='wildebeest'?.105:.14):wide?.19:.15);
+  // joint heights and fore-aft offsets, as fractions of leg height and body length
+  const J=hooved?(fr?[[.70,-.035],[.36,.012],[.10,.02]]:[[.60,.07],[.31,-.055],[.10,-.01]]):(fr?[[.52,-.04],[.17,.015],[.06,.04]]:[[.52,.075],[.18,-.03],[.06,.035]]);
+  const hip=[x,cy-rad*.13,z],knee=[x,legsH*J[0][0],z+J[0][1]*L],ankle=[x,legsH*J[1][0],z+J[1][1]*L],fet=[x,legsH*J[2][0],z+J[2][1]*L];
+  const upper=bone(name+'_upper',attach,hip),lower=bone(name+'_lower',upper,knee),paw=bone(name+'_paw',lower,ankle);limbDefs.push({upper,lower,paw,phase:fr===(side<0)?0:Math.PI});
+  const wt=(px,y,pz)=>{const a=smooth((y-(knee[1]-r*.35))/(r*.7)),c=smooth((y-(ankle[1]-r*.3))/(r*.6));return a>0?[[upper,a],[lower,1-a]]:[[lower,c],[paw,1-c]];};
+  const ao=(px,y,pz)=>{const c=tint(px,y,pz);return c.multiplyScalar(.78+.22*clamp((cy-rad*.55-y)/(cy*.5),0,1)+(y<legsH*.4?.04:0));};
+  const P=(pt,dz,rx,rz)=>[pt[0],pt[1],pt[2]+dz*L,rx,rz];
+  // muscle mass rising into the body, then the joints; rx is across, rz fore-aft (the leg is deeper than it is wide)
+  const top=[x*.92,cy+rad*.12,z+(fr?.01:-.035)*L];
+  const rings=hooved?[P(top,0,r*1.05,r*1.7),P([x,cy-rad*.4,z],fr?.0:-.03,r*1.1,r*1.75),P([x,mix(cy-rad*.4,knee[1],.55),mix(z,knee[2],.6)],fr?-.005:-.015,r*.9,r*1.4),P(knee,0,r*.62,r*.85),
+     P([x,mix(knee[1],ankle[1],.45),mix(knee[2],ankle[2],.45)],0,r*.48,r*.62),P(ankle,0,r*.5,r*.62),P([x,mix(ankle[1],fet[1],.5),mix(ankle[2],fet[2],.5)],0,r*.33,r*.38),P(fet,0,r*.42,r*.45),P([x,legsH*.055,fet[2]+.012*L],0,r*.34,r*.36)]
+   :[P(top,0,r*1.1,r*1.55),P([x,cy-rad*.4,z],0,r*1.15,r*1.5),P([x,mix(cy-rad*.4,knee[1],.55),mix(z,knee[2],.6)],0,r*.95,r*1.2),P(knee,0,r*.72,r*.86),P([x,mix(knee[1],ankle[1],.5),mix(knee[2],ankle[2],.5)],0,r*.6,r*.68),P(ankle,0,r*.55,r*.6),P(fet,0,r*.5,r*.62)];
+  // a leg is not a straight pipe: resample the rings so the outline flows through the joints
+  const dense=[];for(let i=0;i<rings.length-1;i++)for(let j=0;j<3;j++){const t=j/3,a=rings[i],c=rings[i+1];dense.push(a.map((v,k)=>mix(v,c[k],t)));}dense.push(rings.at(-1));
+  loft(dense.map(q=>[q[0],q[1],q[2],q[3],q[4]]),wt,ao,18);
+  if(hooved){ // a hoof: a dark truncated cone with a cleft for the cloven-hooved, a dew claw behind the fetlock
+   const hz=fet[2]+.018*L,hy=legsH*.055,cleft=style!=='tapir';
+   for(const d of cleft?[-1,1]:[0]){const hx=x+d*r*.17;loft([[hx,hy+r*.06,hz,r*(cleft?.24:.38),r*.36],[hx,hy-r*.08,hz+r*.06,r*(cleft?.27:.42),r*.44],[hx,0.002,hz+r*.12,r*(cleft?.25:.4),r*.46],[hx,0,hz+r*.12,.001,.001]],paw,horn,14);}
+   ell(x,fet[1]-r*.05,fet[2]-r*.42,r*.11,r*.09,r*.12,paw,horn);
+  }else{ // a paw: a soft pad with four toes, and claws where the animal digs or climbs
+   const pz=fet[2]+r*.25,py=Math.max(.01,legsH*.035);ell(x,py+r*.1,pz,r*.62,Math.max(.012,r*.32),r*.85,paw,(...v)=>tint(...v,'foot'));
+   for(let t=0;t<4;t++){const tx=x+(t-1.5)*r*.3,tz=pz+r*.72-Math.abs(t-1.5)*r*.1;ell(tx,py+r*.05,tz,r*.15,r*.13,r*.2,paw,(...v)=>tint(...v,'foot'));
+    if(clawed){const cl=style==='grizzly'||style==='anteater'||style==='armadillo'?1.6:.9;loft([[tx,py+r*.07,tz+r*.12,r*.06,r*.05],[tx,py+r*.02,tz+r*.12+r*.2*cl,r*.035,r*.03],[tx,0.003,tz+r*.12+r*.34*cl,.001,.001]],paw,ivory.clone().lerp(dark,.55),8);}}
+  }
  }
+ // a mouth line and a darker muzzle edge, so the head reads at a distance
+ for(const sd of [-1,1])tube([sd*hw*.42,noseY-hh*.22,headZ+snout*.22],[sd*hw*(wide?.3:.1),noseY-hh*(wide?.3:.16),endZ-snout*.06],Math.max(.002,hh*.035),Math.max(.0015,hh*.025),head,dark,6);
  const tail=[];let parent=pelvis,A=[0,cy+rad*.10,-L*.47];const nt=5, bush=style==='skunk'||style==='anteater'||style==='raccoon';for(let i=0;i<nt;i++){
   const k=(i+1)/nt, bend=style==='skunk'?Math.sin(k*Math.PI*.82)*b.tailLength*.65:style==='warthog'?k*b.tailLength*.8:style==='anteater'?-.12*k*b.tailLength:-.16*Math.sin(k*Math.PI)*b.tailLength;
   const B=[0,cy+rad*.1+(bov?-k*b.tailLength*.90:bend),-L*.47-k*b.tailLength*(bov?.24:style==='warthog'?.46:1)],j=bone('tail_'+(i+1),parent,A);tail.push(j);const radius=bush?W*(style==='anteater'?.54:.40)*(Math.sin(Math.PI*(i+.7)/(nt+.6))*.65+.32):W*(style==='armadillo'?.22:.083)*(1-i/nt*.83);tube(A,B,radius,radius*(i===nt-1?.10:.84),j,(...v)=>tint(...v,'tail'),16);parent=j;A=B;
