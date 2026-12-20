@@ -39,11 +39,28 @@ export function shapeE24(M, { THREE, FL, lk917, WZ }) {
   M.x8 = z => L(X8, z); M.clip = { body: [[2, 1, DOOR[0]], [2, -1, DOOR[1]], [1, 1, .33], [1, -1, .912]], glass: [[2, 1, DOOR[0]], [2, -1, DOOR[1]]] }; M.dc = (x, z) => x < -(L(X8, z) - .014);   // frameless windows: the door is the panel below the sill line and the side glass, nothing of the pillars or the screen
 }
 
+// Load-time speed-up (2026-12-20): the details below are pressed onto the skin with a few thousand axis-aligned rays. A plain
+// Raycaster tests every triangle of the skin for every ray (about 11 s of a 70 s load). This gives the same nearest hit, through
+// the same THREE.Ray.intersectTriangle test, but only against the triangles whose footprint covers the ray: same geometry, faster.
+function skinCaster(skin, THREE) {
+  const p = skin.attributes.position.array, nt = p.length / 9, grids = [], C = .04, ray = new THREE.Ray(), A = new THREE.Vector3(), B = new THREE.Vector3(), Cc = new THREE.Vector3(), hit = new THREE.Vector3();
+  const grid = ax => { if (grids[ax]) return grids[ax]; const u = (ax + 1) % 3, v = (ax + 2) % 3, m = new Map();
+    for (let t = 0; t < nt; t++) { const o = t * 9; let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (let k = 0; k < 3; k++) { const a = p[o + k * 3 + u], b = p[o + k * 3 + v]; if (a < u0) u0 = a; if (a > u1) u1 = a; if (b < v0) v0 = b; if (b > v1) v1 = b; }
+      for (let i = Math.floor(u0 / C); i <= Math.floor(u1 / C); i++) for (let j = Math.floor(v0 / C); j <= Math.floor(v1 / C); j++) { const k = i * 100003 + j; let l = m.get(k); if (!l) m.set(k, l = []); l.push(t); } }
+    return grids[ax] = { u, v, m }; };
+  return (o, d) => { d.normalize(); const ax = Math.abs(d.x) > .999 ? 0 : Math.abs(d.y) > .999 ? 1 : Math.abs(d.z) > .999 ? 2 : -1;
+    const g = grid(ax < 0 ? 1 : ax), list = ax < 0 ? null : g.m.get(Math.floor(o.getComponent(g.u) / C) * 100003 + Math.floor(o.getComponent(g.v) / C));
+    ray.set(o, d); let best = null, bd = Infinity;
+    const test = t => { const q = t * 9; A.fromArray(p, q); B.fromArray(p, q + 3); Cc.fromArray(p, q + 6); if (ray.intersectTriangle(A, B, Cc, false, hit)) { const dd = o.distanceTo(hit); if (dd < bd) { bd = dd; best = hit.clone(); } } };
+    if (ax < 0) for (let t = 0; t < nt; t++) test(t); else if (list) for (const t of list) test(t);
+    return best; };
+}
+
 // Details, made once per car model: thin geometry that follows the skin. Whatever sits on the left-hand door is kept apart, so it swings out with the door.
 function prep(M, { THREE, FL }) {
   if (M.e24) return M.e24;
-  const mesh = new THREE.Mesh(M.skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), rc = new THREE.Raycaster(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const cast = (o, d) => { rc.set(o, d.normalize()); const h = rc.intersectObject(mesh, false)[0]; return h ? h.point : null; };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), cast = skinCaster(M.skin, THREE);   // nearest hit on the skin, as a double-sided Raycaster would give it
   const top = (x, z) => { const h = cast(V(x, 3, z), V(0, -1, 0)); return h ? h.y : .7; },
     front = (x, y) => { const h = cast(V(x, y, 4), V(0, 0, -1)); return h ? h.z : 2.1; },
     back = (x, y) => { const h = cast(V(x, y, -5), V(0, 0, 1)); return h ? h.z : -2.45; },

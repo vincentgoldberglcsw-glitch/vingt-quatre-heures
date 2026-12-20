@@ -24,3 +24,4 @@ export const BOOT = {
 };
 addEventListener('error', e => { if (root && root.isConnected) BOOT.fail(e.error || e.message); });
 addEventListener('unhandledrejection', e => { if (root && root.isConnected) BOOT.fail(e.reason); });
+window.__boot = BOOT;   // stage timings ([stage, ms]) for load profiling: read window.__boot.log in the console
