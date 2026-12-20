@@ -345,7 +345,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyV') toDesk();
   else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
-  else if (e.code === 'KeyC') { cam = [1, 3, 0, 4, 5, 6, 2][cam];   // same order as Alameda: close chase, far chase, driver, bonnet, bumper, orbit, cockpit say(CAMS[cam]); }
+  else if (e.code === 'KeyC') { cam = [1, 3, 0, 4, 5, 6, 2][cam]; /* same order as Alameda */ say(CAMS[cam]); }
   else if (e.code === 'KeyP') setPause(!paused);
   else if (e.code === 'KeyG') { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); }
   else if (e.code === 'KeyR') place(T.nearest(P.x, P.z));
