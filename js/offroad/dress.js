@@ -25,6 +25,10 @@ import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
 import {build as d130} from './d130.js';
 import {build as firetruck} from './firetruck.js';
+import {build as landrover} from './landrover.js';
+import {build as gulf} from './gulf-transporter.js';
+import {build as dumpTruck} from './dump-truck.js';
+import {build as gasTruck} from './gas-truck.js';
 import {fleetwood, osceola} from './cadillacs.js';
 import {build as greenTruck} from './green-truck.js';
 import {swing,cane,bmwe9,fury} from './new-reference.js';
@@ -65,6 +69,10 @@ export const OFFROAD = {
   conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
+  lr: {build: landrover, paint: o => o.mp || 'green', lamp: [.55, .72, 1.45]},
+  gulf: {build: gulf, paint: () => 'gulf', lamp: [.8, 1.0, 5.3]},
+  dump: {build: dumpTruck, paint: () => 'green', lamp: [.7, .8, 3.1]},
+  gas: {build: gasTruck, paint: () => 'white', lamp: [.8, .9, 4.2]},
   firetruck: {build: firetruck, paint: () => 'brigade', lamp: [.62,.88,1.5]},
   fleetwood: {build:fleetwood,paint:()=> 'jet-black',lamp:[.825,.71,2.86]},
   osceola: {build:osceola,paint:()=> 'forest-green',lamp:[.595,1.20,.39]},
@@ -214,7 +222,7 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury'].includes(key) ? driverHands(steer, key, env) : null;
+  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key) ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();

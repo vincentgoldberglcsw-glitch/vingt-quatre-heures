@@ -30,9 +30,10 @@ export function wheel(M, K, green) {
   return g;
 }
 
-export function build(M) {
+const PAINTS = {green: 0x35542f, red: 0x8a1c16, grey: 0xaeb2ae};   // bronze green (the 1950 original), poppy red, light grey
+export function build(M, {paint: pk = 'green'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, plate, prism, slab, window: win, rivets, lamp, label} = K;
-  const green = phys({color: 0x35542f, roughness: .32, metalness: .2, clearcoat: .9, clearcoatRoughness: .16}),
+  const green = phys({color: PAINTS[pk] || PAINTS.green, roughness: .32, metalness: .2, clearcoat: .9, clearcoatRoughness: .16}),
     inner = phys({color: 0x36543a, roughness: .6, metalness: .1}),
     weave = grain('#c0ab84', ['rgba(255,240,205,.14)', 'rgba(60,48,30,.14)', 'rgba(120,105,75,.2)'], 5200, 3.2, {repeat: [3, 3]}),
     canvasM = phys({color: 0xf2ead8, map: weave, bumpMap: weave, bumpScale: .6, roughness: .93, envMapIntensity: .55}),
@@ -156,13 +157,14 @@ export function build(M) {
   for (const x of [-.42, 0, .42]) { box(.36, .12, .36, seatM, x, .9, -.1, .05); box(.36, .34, .09, seatM, x, 1.13, -.3, .04).rotation.x = -.1; }
   box(1.36, .12, .07, inner, 0, 1.12, .39, .02);
   for (const x of [-.09, .07]) { add(new THREE.CircleGeometry(.055, 28), M.dark, x, 1.12, .352).rotation.y = PI; torus(.056, .006, M.chrome, x, 1.12, .351); }
-  { const w = new THREE.Group(); w.position.set(-.4, 1.235, .24); w.rotation.x = .4; K.root.add(w); torus(.205, .016, M.black, 0, 0, 0, 'z', w, 64); for (const a of [0, 1.571, 3.1416, 4.712]) box(.2, .016, .012, M.black, Math.cos(a) * .1, Math.sin(a) * .1, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, M.black, 0, 0, 0, 'z', 24, w); cyl(.016, .016, .4, M.black, 0, 0, .2, 'z', 12, w); }
+  const helm = new THREE.Group(); { const w = helm; w.position.set(-.4, 1.235, .24); w.rotation.x = .4; K.root.add(w); torus(.205, .016, M.black, 0, 0, 0, 'z', w, 64); for (const a of [0, 1.571, 3.1416, 4.712]) box(.2, .016, .012, M.black, Math.cos(a) * .1, Math.sin(a) * .1, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, M.black, 0, 0, 0, 'z', 24, w); cyl(.016, .016, .4, M.black, 0, 0, .2, 'z', 12, w); }
   for (const x of [-.12, .06]) { tube([[x, .72, .12], [x - .03, 1.05, .04]], .011, M.black); add(new THREE.SphereGeometry(.027, 16, 12), M.black, x - .03, 1.06, .04); }
   // wheels, and the spare lying on the bonnet in its clamp
-  const w = wheel(M, K, green);
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
+  const w = wheel(M, K, green), wheels = [];
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
   const sp = w.clone(); sp.position.set(0, 1.255, .955); sp.rotation.z = PI / 2; sp.rotateY(0); sp.scale.setScalar(.95); sp.rotation.x = .045; K.root.add(sp);
   cyl(.03, .03, .05, M.iron, 0, 1.372, .955, 'y');
   dust(K.root, M, {low: .38, high: 1.15});
-  return {root: K.root, name: 'LAND ROVER SERIES I', sub: '80 inch · 1950', length: 3.4, height: 1.93, centre: .95};
+  return {root: K.root, wheels, steer: helm, name: 'LAND ROVER SERIES I', sub: '80 inch · 1950', length: 3.4, height: 1.93, centre: .95,
+    cockpit: {eye: [-.4, 1.62, -.05], look: [-.4, 1.4, 3], fov: 74}};
 }
