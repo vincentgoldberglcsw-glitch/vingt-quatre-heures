@@ -925,7 +925,7 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
       for(let k=0;k<Math.round(len/11);k++){const t=(k+.5)/Math.round(len/11)-.5;for(const sd of[-1,1]){if(cr()<.22)continue;const d=t*len,x=s.x+ax*d+az*sd*9.5,z=s.z+az*d-ax*sd*9.5;
         const g=grp(x,z,ry+(sd<0?Math.PI/2:-Math.PI/2)+cR(-.05,.05));const stone=cr()<.45;house(g,{L:cR(7,11),D:cR(6,7.5),fl:cr()<.35?2:1,wall:stone?ST:(cr()<.5?PL1:PL2),roof:cr()<.5?SL:TL,shut:pick([SHB,SHG,SHW]),surr:stone?null:BR,ruin:cR(0,.12),chim:1+(cr()*2|0)});}}
       const end=s.x+ax*len*.5,endZ=s.z+az*len*.5,p=off(s.i,s.sd*(RW+9));track(end,endZ,p.x,p.z,4.2);   // the lane in from the circuit
-      globalThis.LMSPOTS=globalThis.LMSPOTS||{};LMSPOTS[name]=[s.x,s.z,p.x,p.z];const sg=grp(p.x+Math.cos(s.ry)*3.2,p.z-Math.sin(s.ry)*3.2,s.ry+Math.PI);mk(sg,BX,POST,-.9,1,0,.08,2,.08);mk(sg,BX,POST,.9,1,0,.08,2,.08);
+      const sg=grp(p.x+Math.cos(s.ry)*3.2,p.z-Math.sin(s.ry)*3.2,s.ry+Math.PI);mk(sg,BX,POST,-.9,1,0,.08,2,.08);mk(sg,BX,POST,.9,1,0,.08,2,.08);
       const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.72),std({map:signT(name),roughness:.6,side:THREE.DoubleSide}));pl.position.set(0,1.75,.05);sg.add(pl);
       const bs=grp(p.x-Math.cos(s.ry)*3.2,p.z+Math.sin(s.ry)*3.2,s.ry+Math.PI);mk(bs,BX,WH,0,.4,0,.42,.8,.2);mk(bs,BX,RED,0,.92,0,.42,.24,.2);}}
   // ---- hay: round stacks with a pointed top, haycocks in rows, stooks of sheaves
@@ -1196,7 +1196,7 @@ if(!DRIVE){ // owner 2026-12-19: the Le Mans foliage kit (maritime and young pin
   // the transporter: 23.5 m out on the pit side, behind the Gulf bays (20-22), nose in the race direction, ramps down towards the start
   {const c=PIT0+45,d0=KITD.low;KITD.low=true;let t;try{t=gulfTransporter(kitMats());}finally{KITD.low=d0;}const g=t.root;off(c,-23.5,0,g.position);g.rotation.y=yaw(c);scene.add(g);bakeStatic([g],new Set(Object.values(t.nodes)));LMGULF=t;}
   // owner 2026-12-20 (917K enhancement): Gulf No. 22 parked at the foot of the ramps with its rear clamshell up, engine and spaceframe on show
-  {const c=PIT0+45-7,d0=KITD.low;KITD.low=true;let k;try{k=k917Open(kitMats(),{paint:'gulf22open'});}finally{KITD.low=d0;}const g=k.root;off(c,-22.8,0,g.position);g.rotation.y=yaw(c)+.35;scene.add(g);globalThis.LMSPOTS=globalThis.LMSPOTS||{};LMSPOTS.open917=g.position.clone();bakeStatic([g],new Set());}
+  {const c=PIT0+45-7,d0=KITD.low;KITD.low=true;let k;try{k=k917Open(kitMats(),{paint:'gulf22open'});}finally{KITD.low=d0;}const g=k.root;off(c,-22.8,0,g.position);g.rotation.y=yaw(c)+.35;scene.add(g);bakeStatic([g],new Set());}
 }
 const LMKIT=DRIVE?null:placeTrackside({scene,ARMS,kS,NS,wrapI,off,yaw,Nn,lmLand,treePos,LMPLAN,GS0,GS1,PIT0,PIT1,LMBR,LMS0,LMS1,legacyOpen,RW,splitInstanced,bakeStatic});   // owner 2026-12-19, kit KIT_ENV_EuroTrack_002 batch 1: catch fence behind the Armco, SHELL Armco sections, camera towers (js/world/lemans-trackside.js)
 // Le Mans: silver double-rail Armco on posts, on the outside of the corners and along a few fast stretches (clear of the pit straight, the grandstand, the footbridge and the straw bales). One instanced mesh; a knock swaps the panels near it for bent copies (armcoHit)
