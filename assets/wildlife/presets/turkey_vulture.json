@@ -1,0 +1,83 @@
+{
+  "speciesId": "turkey_vulture",
+  "name": "Turkey vulture",
+  "bodyClass": "soaring scavenger",
+  "meshRigProfile": "avian_broad_glider",
+  "massKg": 1.8,
+  "benchmarkScaleVsTurkey": {
+    "massRatio": 0.25714,
+    "wingspanRatio": 1.25
+  },
+  "body": {
+    "length": 0.72,
+    "height": 0.65,
+    "width": 0.32,
+    "tailLength": 0.1872,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "372c28",
+    "light": "a39b8d",
+    "accent": "211c1b",
+    "style": "vulture",
+    "winged": true,
+    "wingspan": 1.75
+  },
+  "moveSpeed": {
+    "walk": 0.8,
+    "sprint": 3.4,
+    "takeoffRun": 3.4,
+    "cruiseFlight": 12
+  },
+  "spawn": {
+    "zones": [
+      "rural_edge",
+      "coastal_highway"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk"
+    ],
+    "groupSize": [
+      2,
+      4
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 17,
+    "reactionType": "heavy_flap_climb",
+    "reactionDelaySec": 0.85,
+    "headlightFreezeChance": 0.08
+  },
+  "impactPhysics": {
+    "breakImpulse": 5,
+    "upwardLiftFactor": 0.6,
+    "spineStiffness": 0.35,
+    "vehicleMassTransfer": 0.008,
+    "onHitEvent": "feather_burst",
+    "jointLimitDeg": 48,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "boneScale": {
+      "torsoM": 0.72,
+      "legM": 0.195,
+      "halfWingM": 0.875,
+      "neckM": 0.104
+    },
+    "capsuleRadiiM": {
+      "torso": 0.1472,
+      "head": 0.0768,
+      "wing": 0.032,
+      "leg": 0.0192
+    },
+    "jointLimitsDeg": {
+      "shoulder": 85,
+      "elbow": 100,
+      "wrist": 75,
+      "neck": 55,
+      "leg": 65,
+      "tail": 55
+    },
+    "referenceRow": 2
+  }
+}

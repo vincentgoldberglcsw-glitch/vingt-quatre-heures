@@ -1,0 +1,52 @@
+{
+  "speciesId": "capybara",
+  "name": "Capybara",
+  "bodyClass": "barrel rodent",
+  "meshRigProfile": "quadruped_barrel_rodent",
+  "massKg": 50,
+  "body": {
+    "length": 1.15,
+    "height": 0.6,
+    "width": 0.46,
+    "headReach": 0.24,
+    "legFraction": 0.31,
+    "tailLength": 0.025,
+    "coat": "92704b",
+    "light": "ad8c63",
+    "accent": "4c3c30",
+    "style": "capybara"
+  },
+  "moveSpeed": {
+    "walk": 1.2,
+    "sprint": 3.5
+  },
+  "spawn": {
+    "zones": [
+      "town",
+      "park_edge"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "cross",
+    "reactionDelaySec": 0.35,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 90.0,
+    "upwardLiftFactor": 0.12,
+    "spineStiffness": 0.4,
+    "jointLimitDeg": 52,
+    "onHitEvent": "none",
+    "tier": "medium"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "speciesId": "scottish_highland_cattle",
+  "name": "Scottish Highland cattle",
+  "bodyClass": "shaggy horned ox",
+  "meshRigProfile": "quadruped_megafauna_horned",
+  "massKg": 550,
+  "body": {
+    "length": 2.12,
+    "height": 1.3,
+    "width": 0.9,
+    "headReach": 0.25,
+    "legFraction": 0.4,
+    "tailLength": 0.67,
+    "coat": "b76e34",
+    "light": "d6a064",
+    "accent": "714222",
+    "style": "highland",
+    "megafauna": true,
+    "hornSpan": 1.55,
+    "hornRise": 0.4
+  },
+  "moveSpeed": {
+    "walk": 1.1,
+    "sprint": 5
+  },
+  "spawn": {
+    "zones": [
+      "rural_edge",
+      "pasture_road"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk"
+    ],
+    "groupSize": [
+      2,
+      4
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 20,
+    "reactionType": "hold_ground",
+    "reactionDelaySec": 0.3,
+    "headlightFreezeChance": 0.1
+  },
+  "impactPhysics": {
+    "breakImpulse": 137.5,
+    "upwardLiftFactor": 0.08,
+    "spineStiffness": 0.8,
+    "jointLimitDeg": 24,
+    "vehicleMassTransfer": 0.62,
+    "hornSnapMultiplier": 1.4,
+    "onHitEvent": "heavy_hood_dent",
+    "tier": "megafauna",
+    "hoodPivot": true
+  }
+}

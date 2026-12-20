@@ -1,0 +1,79 @@
+{
+  "speciesId": "SEA_R2_MinkeWhale_03",
+  "name": "Minke whale",
+  "realm": "SEA_R2",
+  "category": "SEA",
+  "bodyClass": "medium_whale_fluke_spline",
+  "meshRigProfile": "medium_whale_fluke_spline",
+  "massKg": 7500,
+  "body": {
+    "length": 6.6,
+    "height": 1.65,
+    "width": 1.8,
+    "tailLength": 1.7,
+    "headReach": 0.25,
+    "legFraction": 0.2,
+    "coat": "344654",
+    "light": "a6adb5",
+    "accent": "667982",
+    "style": "minke",
+    "marineRig": "medium_whale_fluke_spline"
+  },
+  "moveSpeed": {
+    "walk": 0.8,
+    "sprint": 6,
+    "swim": 6
+  },
+  "spawn": {
+    "zones": [
+      "r2_bay_channel",
+      "r2_tidal_causeway"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      1
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 26,
+    "reactionType": "hold_ground",
+    "reactionDelaySec": 0.4,
+    "headlightFreezeChance": 0.1
+  },
+  "impactPhysics": {
+    "breakImpulse": 190,
+    "upwardLiftFactor": 0.04,
+    "spineStiffness": 0.9,
+    "vehicleMassTransfer": 1,
+    "onHitEvent": "whale_rebound",
+    "jointLimitDeg": 25,
+    "tier": "megafauna"
+  },
+  "rigTuning": {
+    "referenceRow": 3,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 6.6,
+      "appendageM": 1.7
+    },
+    "capsuleRadiiM": {
+      "torso": 0.81,
+      "head": 0.54,
+      "appendage": 0.144
+    },
+    "jointLimitsDeg": {
+      "spine": 25,
+      "appendage": 25
+    }
+  }
+}

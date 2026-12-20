@@ -1,0 +1,52 @@
+{
+  "speciesId": "brown_rat",
+  "name": "Brown rat",
+  "bodyClass": "small rodent",
+  "meshRigProfile": "quadruped_small_rodent",
+  "massKg": 0.4,
+  "body": {
+    "length": 0.26,
+    "height": 0.12,
+    "width": 0.085,
+    "headReach": 0.22,
+    "legFraction": 0.37,
+    "tailLength": 0.24,
+    "coat": "786b5d",
+    "light": "ad9c87",
+    "accent": "c59a91",
+    "style": "rat"
+  },
+  "moveSpeed": {
+    "walk": 2.6,
+    "sprint": 6.5
+  },
+  "spawn": {
+    "zones": [
+      "town",
+      "park_edge"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      2,
+      3
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 17,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.35,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 3,
+    "upwardLiftFactor": 0.3,
+    "spineStiffness": 0.4,
+    "jointLimitDeg": 52,
+    "onHitEvent": "none",
+    "tier": "light"
+  }
+}

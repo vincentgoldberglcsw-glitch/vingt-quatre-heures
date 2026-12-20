@@ -1,0 +1,22 @@
+{
+  "js_files_checked": 101,
+  "js_syntax_errors": [],
+  "comparison_page_module_syntax": "pass",
+  "missing_baseline_files": [],
+  "changed_baseline_files": [],
+  "added_files": [
+    "BATCH1_GEOMETRY_TEST.txt",
+    "game/batch1-workshop.html",
+    "game/js/offroad/batch1-detail.js",
+    "game/js/offroad/batch1-preview.html",
+    "game/js/offroad/carabo-batch1.js",
+    "game/js/offroad/conceptc-batch1.js",
+    "game/js/offroad/cw311-batch1.js",
+    "game/js/offroad/p911-batch1.js",
+    "game/open-batch1-workshop.bat",
+    "game/tools/test-batch1-geometry.cjs"
+  ],
+  "unresolved_candidate_imports": [],
+  "geometry_test": "pass (CPU station and recess arithmetic, not full vehicle assembly)",
+  "webgl_runtime": "not tested; CDN DNS unavailable in execution environment"
+}

@@ -1,0 +1,53 @@
+{
+  "speciesId": "feral_pig",
+  "name": "Feral pig",
+  "bodyClass": "stocky suid",
+  "meshRigProfile": "quadruped_stocky_suid",
+  "massKg": 110,
+  "body": {
+    "length": 1.55,
+    "height": 0.8,
+    "width": 0.51,
+    "headReach": 0.27,
+    "legFraction": 0.36,
+    "tailLength": 0.24,
+    "coat": "b5a391",
+    "light": "c8b7a5",
+    "accent": "594c42",
+    "style": "pig"
+  },
+  "moveSpeed": {
+    "walk": 1.1,
+    "sprint": 5.5
+  },
+  "spawn": {
+    "zones": [
+      "town",
+      "park_edge",
+      "forest"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.35,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 198.0,
+    "upwardLiftFactor": 0.045,
+    "spineStiffness": 0.78,
+    "jointLimitDeg": 25,
+    "onHitEvent": "none",
+    "tier": "heavy"
+  }
+}

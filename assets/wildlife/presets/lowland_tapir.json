@@ -1,0 +1,53 @@
+{
+  "speciesId": "lowland_tapir",
+  "name": "Lowland tapir",
+  "bodyClass": "heavy ungulate",
+  "meshRigProfile": "quadruped_heavy_ungulate",
+  "massKg": 220,
+  "body": {
+    "length": 1.95,
+    "height": 1.03,
+    "width": 0.64,
+    "headReach": 0.24,
+    "legFraction": 0.36,
+    "tailLength": 0.13,
+    "coat": "6c5b50",
+    "light": "867364",
+    "accent": "473d36",
+    "style": "tapir"
+  },
+  "moveSpeed": {
+    "walk": 1.4,
+    "sprint": 4.5
+  },
+  "spawn": {
+    "zones": [
+      "town",
+      "park_edge",
+      "forest"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "cross",
+    "reactionDelaySec": 0.35,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 396.0,
+    "upwardLiftFactor": 0.045,
+    "spineStiffness": 0.78,
+    "jointLimitDeg": 25,
+    "onHitEvent": "none",
+    "tier": "heavy"
+  }
+}

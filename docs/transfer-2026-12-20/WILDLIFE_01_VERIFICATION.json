@@ -1,0 +1,41 @@
+{
+  "baseline": "Alameda_Polish_05",
+  "missing": [],
+  "modified": [
+    "game/js/alameda-game.js",
+    "game/serve.ps1",
+    "game/sw.js"
+  ],
+  "added": [
+    "WILDLIFE_01_NOTES.md",
+    "game/assets/wildlife/presets/babirusa.json",
+    "game/assets/wildlife/presets/brown_rat.json",
+    "game/assets/wildlife/presets/capybara.json",
+    "game/assets/wildlife/presets/feral_pig.json",
+    "game/assets/wildlife/presets/giant_anteater.json",
+    "game/assets/wildlife/presets/lowland_tapir.json",
+    "game/assets/wildlife/presets/nine_banded_armadillo.json",
+    "game/assets/wildlife/presets/raccoon.json",
+    "game/assets/wildlife/presets/striped_skunk.json",
+    "game/assets/wildlife/presets/virginia_opossum.json",
+    "game/assets/wildlife/presets/warthog.json",
+    "game/assets/wildlife/presets/wild_boar.json",
+    "game/assets/wildlife/reference-sheet.jpeg",
+    "game/js/wildlife/behavior.js",
+    "game/js/wildlife/ids.js",
+    "game/js/wildlife/population.js",
+    "game/js/wildlife/rig.js",
+    "game/js/wildlife/workshop.js",
+    "game/open-wildlife-workshop.bat",
+    "game/tests/wildlife-01.mjs",
+    "game/wildlife-workshop.html"
+  ],
+  "syntax_checked": 106,
+  "numerical_tests": [
+    "wildlife-01",
+    "polish04-road-and-bike",
+    "polish05-route-and-lake"
+  ],
+  "live_browser_verified": false,
+  "blocker": "Could not resolve cdn.jsdelivr.net"
+}

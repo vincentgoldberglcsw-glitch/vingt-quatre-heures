@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../js/alameda-game.js'),'utf8');
+const a=src.indexOf('const D2R='),b=src.indexOf('return {pts,mk};}',a)+'return {pts,mk};}'.length;
+const build=Function(src.slice(a,b)+';return buildRoute;')();
+const r=build(),old=build(-600),dist=(route,a,b)=>{let d=0;for(let i=route.mk[a]+1;i<=route.mk[b];i++)d+=Math.hypot(route.pts[i][0]-route.pts[i-1][0],route.pts[i][1]-route.pts[i-1][1]);return d;};
+for(const p of r.pts)assert(p.every(Number.isFinite));
+for(const k of ['b0','b1','gg0','gg1','sq','rb0','rb1','richmond'])assert.deepEqual(r.pts[r.mk[k]],old.pts[old.mk[k]]);
+assert(Math.abs(dist(r,'richmond','i80')-3194.0669)<1);assert(Math.abs(dist(r,'richmond','shane')-358.4353)<1);assert(Math.abs(dist(old,'richmond','i80')-dist(r,'richmond','i80')-250)<1);
+const wob=Function('return ('+src.match(/wob=a=>1\+\.25[^;]+/)[0].replace('wob=','')+')')();const radii=Array.from({length:720},(_,i)=>wob(i*Math.PI/360));assert(Math.min(...radii)>0);assert(Math.max(...radii)/Math.min(...radii)>1.5);
+const drum=Function('const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));'+src.slice(src.indexOf('function lakeDrumsTick'),src.indexOf('function lakeTop'))+'return lakeDrumsTick;')();
+const p={set(x,y,z){Object.assign(this,{x,y,z})}},L={top:{visible:true},floatDrums:[{x:3,z:0,a:0,o:{position:p,rotation:{}}}]};
+drum(L,{ph:0,tt:1,t1:0});assert.equal(p.x,3);assert(p.y<.51);drum(L,{ph:1,tt:1.425,t1:1});assert(p.x>3&&p.y>2);drum(L,{ph:1,tt:3,t1:1});assert(p.y<.51);
+console.log('PASS: route distances and preserved bridge positions, finite route, irregular lake outline, floating drum impact response.');
+console.log('Richmond to freeway: '+dist(r,'richmond','i80').toFixed(1)+' m; Richmond to Grandpa: '+dist(r,'richmond','shane').toFixed(1)+' m.');

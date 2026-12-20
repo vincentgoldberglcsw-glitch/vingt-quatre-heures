@@ -1,0 +1,79 @@
+{
+  "speciesId": "SEA_R2_GiantSquid_01",
+  "name": "Giant squid",
+  "realm": "SEA_R2",
+  "category": "SEA",
+  "bodyClass": "cephalopod_mantle_chain",
+  "meshRigProfile": "cephalopod_mantle_chain",
+  "massKg": 275,
+  "body": {
+    "length": 3.2,
+    "height": 1.1,
+    "width": 1.05,
+    "tailLength": 5.8,
+    "headReach": 0.25,
+    "legFraction": 0.2,
+    "coat": "aa6655",
+    "light": "dca18a",
+    "accent": "653a36",
+    "style": "squid",
+    "marineRig": "cephalopod_mantle_chain"
+  },
+  "moveSpeed": {
+    "walk": 0.7,
+    "sprint": 5,
+    "swim": 5
+  },
+  "spawn": {
+    "zones": [
+      "r2_surreal_reef",
+      "r2_bridge_deck"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      1
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 24,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.28,
+    "headlightFreezeChance": 0.03
+  },
+  "impactPhysics": {
+    "breakImpulse": 90,
+    "upwardLiftFactor": 0.3,
+    "spineStiffness": 0.32,
+    "vehicleMassTransfer": 0.25,
+    "onHitEvent": "tentacle_whip",
+    "jointLimitDeg": 55,
+    "tier": "heavy"
+  },
+  "rigTuning": {
+    "referenceRow": 1,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 3.2,
+      "appendageM": 5.8
+    },
+    "capsuleRadiiM": {
+      "torso": 0.473,
+      "head": 0.315,
+      "appendage": 0.084
+    },
+    "jointLimitsDeg": {
+      "spine": 55,
+      "appendage": 55
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "syntax_checks": 110,
+  "presets": 51,
+  "previous_presets_byte_identical": 44,
+  "missing_original_game_files": [],
+  "modified_original_game_files": [
+    "serve.ps1",
+    "wildlife-workshop.html",
+    "sw.js",
+    "tests/wildlife-03-regression.mjs",
+    "tests/wildlife-04.mjs",
+    "tools/update-wildlife-manifest.py",
+    "assets/wildlife/manifest.json",
+    "js/wildlife/behavior.js",
+    "js/wildlife/workshop.js",
+    "js/wildlife/rig.js",
+    "js/wildlife/ids.js"
+  ],
+  "behavior_tests": "passed",
+  "prior_regressions": "passed",
+  "cdn_resolution": "failed",
+  "live_render": "not tested"
+}

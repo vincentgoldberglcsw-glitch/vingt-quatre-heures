@@ -1,0 +1,91 @@
+{
+  "speciesId": "BIRD_R1_ScarletIbis_09",
+  "name": "Scarlet ibis",
+  "realm": "R1",
+  "category": "BIRD",
+  "bodyClass": "avian_wader",
+  "meshRigProfile": "avian_wader",
+  "massKg": 1.4,
+  "body": {
+    "length": 0.58,
+    "height": 0.61,
+    "width": 0.19,
+    "tailLength": 0.15,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "cc2b26",
+    "light": "f04b36",
+    "accent": "79221d",
+    "style": "ibis",
+    "winged": true,
+    "wingspan": 0.98
+  },
+  "moveSpeed": {
+    "walk": 0.85,
+    "sprint": 2.7,
+    "takeoffRun": 2.7,
+    "cruiseFlight": 10
+  },
+  "spawn": {
+    "zones": [
+      "r1_wetland",
+      "r1_mangrove",
+      "r1_shallow_crossing"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk"
+    ],
+    "groupSize": [
+      3,
+      8
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 14,
+    "reactionType": "flock_scatter",
+    "reactionDelaySec": 0.32,
+    "headlightFreezeChance": 0.05
+  },
+  "impactPhysics": {
+    "breakImpulse": 4,
+    "upwardLiftFactor": 0.45,
+    "spineStiffness": 0.4,
+    "vehicleMassTransfer": 0.002,
+    "onHitEvent": "feather_burst",
+    "jointLimitDeg": 48,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "referenceRow": 9,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 0.58,
+      "legM": 0.183,
+      "tailM": 0.15,
+      "halfWingM": 0.49
+    },
+    "capsuleRadiiM": {
+      "torso": 0.0874,
+      "head": 0.0437,
+      "leg": 0.0142,
+      "tail": 0.0171
+    },
+    "jointLimitsDeg": {
+      "spine": 48,
+      "neck": 48,
+      "leg": 48,
+      "tail": 48,
+      "shoulder": 85
+    }
+  },
+  "benchmarkScaleVsTurkey": {
+    "massRatio": 0.2,
+    "wingspanRatio": 0.7
+  }
+}

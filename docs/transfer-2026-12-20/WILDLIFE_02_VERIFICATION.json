@@ -1,0 +1,39 @@
+{
+  "baseline": "Wildlife 01",
+  "removed": [],
+  "modified": [
+    "game/js/alameda-game.js",
+    "game/js/wildlife/behavior.js",
+    "game/js/wildlife/ids.js",
+    "game/js/wildlife/population.js",
+    "game/js/wildlife/rig.js",
+    "game/js/wildlife/workshop.js",
+    "game/sw.js",
+    "game/tests/wildlife-01.mjs",
+    "game/wildlife-workshop.html"
+  ],
+  "added": [
+    "WILDLIFE_02_NOTES.md",
+    "game/assets/wildlife/megafauna-reference.jpeg",
+    "game/assets/wildlife/presets/ankole_watusi.json",
+    "game/assets/wildlife/presets/asian_water_buffalo.json",
+    "game/assets/wildlife/presets/blue_wildebeest.json",
+    "game/assets/wildlife/presets/domestic_beef_cow.json",
+    "game/assets/wildlife/presets/gaur.json",
+    "game/assets/wildlife/presets/grizzly_bear.json",
+    "game/assets/wildlife/presets/holstein_dairy_cow.json",
+    "game/assets/wildlife/presets/rocky_mountain_elk.json",
+    "game/assets/wildlife/presets/scottish_highland_cattle.json",
+    "game/assets/wildlife/presets/texas_longhorn.json",
+    "game/tests/wildlife-02.mjs"
+  ],
+  "syntax_js_passed": 106,
+  "numeric_tests_passed": [
+    "wildlife-01",
+    "wildlife-02",
+    "polish04-road-and-bike",
+    "polish05-route-and-lake"
+  ],
+  "live_render_verified": false,
+  "dependency_error": "Could not resolve host: cdn.jsdelivr.net"
+}

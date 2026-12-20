@@ -1,0 +1,91 @@
+{
+  "speciesId": "BIRD_R1_CorbeauxVulture_10",
+  "name": "Black vulture / corbeaux",
+  "realm": "R1",
+  "category": "BIRD",
+  "bodyClass": "avian_scavenger",
+  "meshRigProfile": "avian_scavenger",
+  "massKg": 1.6,
+  "body": {
+    "length": 0.65,
+    "height": 0.53,
+    "width": 0.27,
+    "tailLength": 0.16,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "26282b",
+    "light": "646469",
+    "accent": "171719",
+    "style": "black_vulture",
+    "winged": true,
+    "wingspan": 1.48
+  },
+  "moveSpeed": {
+    "walk": 0.8,
+    "sprint": 2.8,
+    "takeoffRun": 2.8,
+    "cruiseFlight": 11
+  },
+  "spawn": {
+    "zones": [
+      "r1_refuse",
+      "r1_thermal",
+      "r1_roadside_debris"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk"
+    ],
+    "groupSize": [
+      2,
+      5
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 14,
+    "reactionType": "heavy_flap_climb",
+    "reactionDelaySec": 0.64,
+    "headlightFreezeChance": 0.05
+  },
+  "impactPhysics": {
+    "breakImpulse": 5,
+    "upwardLiftFactor": 0.55,
+    "spineStiffness": 0.38,
+    "vehicleMassTransfer": 0.002,
+    "onHitEvent": "feather_burst",
+    "jointLimitDeg": 48,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "referenceRow": 10,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 0.65,
+      "legM": 0.159,
+      "tailM": 0.16,
+      "halfWingM": 0.74
+    },
+    "capsuleRadiiM": {
+      "torso": 0.1242,
+      "head": 0.0621,
+      "leg": 0.0203,
+      "tail": 0.0243
+    },
+    "jointLimitsDeg": {
+      "spine": 48,
+      "neck": 48,
+      "leg": 48,
+      "tail": 48,
+      "shoulder": 85
+    }
+  },
+  "benchmarkScaleVsTurkey": {
+    "massRatio": 0.22857,
+    "wingspanRatio": 1.05714
+  }
+}
