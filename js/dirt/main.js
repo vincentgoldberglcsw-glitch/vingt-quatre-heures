@@ -102,12 +102,21 @@ const VEHICLES = [
   {key:'firetruck',name:'LAND ROVER · CHESHIRE FIRE BRIGADE',top:27,acc:5.5,grip:8,turn:1.25,skid:false,spring:70,damp:8,pitch:1.15,low:.48,exh:[[.48,.42,-2.55]],paints:[['CHESHIRE FIRE BRIGADE RED',{base:'#c4130c'}]]},
   // JMD 728: provisional heavy commercial road-vehicle driving tune, not verified factory data.
   {key:'greentruck',name:'VINTAGE GREEN TRANSPORT · JMD 728',top:22,acc:3.4,grip:6.2,turn:.86,skid:false,spring:82,damp:12,pitch:.80,low:.52,travel:.60,exh:[[.73,.54,-1.02]],paints:[['GREEN / SILVER',{base:'#225b39'}]]},
-  // Reference-based driving tests. Truck engine tunes are provisional, not exact physics validation.
-  {key:'swing',name:'SWING-A-LING MOBILE RECORD SHACK · MODEL TEST',top:20,acc:2.1,grip:5.2,turn:1.30,skid:false,spring:55,damp:9,pitch:1.35,low:.72,travel:.45,exh:[[.47,.30,-1.64]],paints:[['ORIGINAL BLACK / YELLOW',{base:'#1e1f21'}]]},
   {key:'cane',name:'SUGARCANE HAULAGE TRUCK · MODEL TEST',top:19,acc:1.5,grip:5.1,turn:.65,skid:false,spring:88,damp:14,pitch:.65,low:.38,travel:.38,exh:[[.9,.75,1.8]],paints:[['FADED WHITE / RED',{base:'#8f2a21'}]]},
   {key:'fury',name:'1971 PLYMOUTH FURY POLICE · MODEL TEST',top:52.78,acc:4.5,grip:7.6,turn:.94,skid:false,spring:63,damp:9,pitch:1.2,low:.50,travel:.55,exh:[[.75,.31,-2.5],[-.75,.31,-2.5]],paints:[['5 PCT FOREST GREEN',{base:'#1b3b2b'}]]},
-  {key:'bmwe9',name:'1972 BMW 3.0 CS (E9) · MODEL TEST',top:59.17,acc:4.7,grip:8.2,turn:1.24,skid:false,spring:76,damp:8,pitch:.95,low:.62,travel:.55,exh:[[.55,.28,-2.12]],paints:[['DEEP METALLIC BLUE',{base:'#142e54'}]]}];
-const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+  // Hummer H1 wagon, lifted on mud tyres: heavy, wide and sure-footed (owner 2026-12-19)
+  {key: 'h1', name: 'HUMMER H1 WAGON', top: 49, acc: 15, grip: 18, turn: 1.4, skid: false, spring: 90, damp: 9, pitch: 1.1, low: .55, travel: 1.7, lift: .1, exh: [[-.45, .6, -2.5]],
+    paints: [['SAND-SILVER', {mp: 'sand'}], ['MILITARY GREEN', {mp: 'green'}], ['BLACK', {mp: 'black'}], ['WHITE', {mp: 'white'}], ['ORANGE', {mp: 'orange'}]]},
+  // Provisional driving tunes for the four added vehicles: they have not been measured (owner 2026-12-20).
+  {key: 'lr', name: 'LAND ROVER SERIES I · 80 INCH', top: 33, acc: 10, grip: 12, turn: 1.45, skid: false, spring: 62, damp: 6.5, pitch: 1.25, low: .5, travel: 1.5, exh: [[-.4, .4, -1.75]],
+    paints: [['BRONZE GREEN', {mp: 'green'}], ['POPPY RED', {mp: 'red'}], ['LIGHT GREY', {mp: 'grey'}]]},
+  {key: 'gulf', name: 'GULF · JW AUTOMOTIVE TRANSPORTER', top: 24, acc: 3.4, grip: 6, turn: .72, skid: false, spring: 90, damp: 13, pitch: .7, low: .42, travel: .5, exh: [[.9, .6, -4.6]],
+    paints: [['GULF BLUE / ORANGE', {base: '#7fb7d9'}]]},
+  {key: 'dump', name: 'GREEN TIPPER · DUMP TRUCK', top: 23, acc: 3.8, grip: 6.4, turn: .9, skid: false, spring: 80, damp: 11, pitch: .85, low: .5, travel: .6, exh: [[.8, .6, -2.2]],
+    paints: [['GREEN', {base: '#4a6b3a'}]]},
+  {key: 'gas', name: 'GAS CYLINDER DELIVERY TRUCK', top: 29, acc: 3.2, grip: 6, turn: .8, skid: false, spring: 85, damp: 12, pitch: .8, low: .48, travel: .55, exh: [[.9, .6, -3.5]],
+    paints: [['WHITE / GALVANISED', {base: '#e4e4de'}]]}];
+const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
@@ -116,7 +125,8 @@ function buildCar() {
   const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); const ws = V.ws || 1, at = w.at.clone(); at.y *= ws; at.x += Math.sign(at.x) * (V.ws ? .06 : 0); pivot.position.copy(at); if (V.ws) spin.scale.set(V.ww, ws, ws); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at, front: w.front, r: w.r * ws}; });
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
   D.seat(true); scene.add(root);
-  car = {V, D, root, body, wheels, inside: false};
+  root.updateMatrixWorld(true); const front = Math.max(1.15, new THREE.Box3().setFromObject(D.root).max.z);   // the nose, for the bonnet and bumper views
+  car = {V, D, root, body, wheels, inside: false, front};
   $('veh').textContent = V.name + ' · ' + pname;
 }
 
@@ -237,22 +247,39 @@ function pose(dt, t) {
 }
 
 // ---------- camera ----------
-let cam = 0, camH = 0; const look = new THREE.Vector3(), tmp = new THREE.Vector3();
+// The Alameda game's seven views, in the same order on C: close chase, far chase, cockpit, driver, bonnet, bumper, orbit.
+const CAMS = ['CLOSE CHASE', 'FAR CHASE', 'COCKPIT', 'DRIVER', 'BONNET', 'BUMPER', 'ORBIT'];
+let cam = 0, camH = 0, orbA = 0; const look = new THREE.Vector3(), tmp = new THREE.Vector3(), lerp = (a, b, t) => a + (b - a) * t;
+const toast = document.createElement('div');
+toast.style.cssText = 'position:fixed;left:0;right:0;top:64px;text-align:center;z-index:3;pointer-events:none;font:700 15px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;letter-spacing:.22em;color:#f6efdc;text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.6);opacity:0;transition:opacity .35s';
+document.body.appendChild(toast); let toastT = 0;
+function say(t) { toast.textContent = t; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toast.style.opacity = 0, 900); }
 function view(dt) {
-  const inside = cam === 2;
+  const inside = cam === 2 || cam === 3, driver = cam === 3;
   if (inside !== car.inside) { car.inside = inside; car.D.view(inside, 0); }
   car.D.view(inside, P.steer * 1.5);
   if (first) camH = P.h;
   const s = Math.hypot(P.vx, P.vz), aim = s > 5 && P.vx * Math.sin(P.h) + P.vz * Math.cos(P.h) > 0 ? Math.atan2(P.vx, P.vz) * .35 : null;
   const want = aim === null ? P.h : P.h + Math.atan2(Math.sin(Math.atan2(P.vx, P.vz) - P.h), Math.cos(Math.atan2(P.vx, P.vz) - P.h)) * .35;
   camH += Math.atan2(Math.sin(want - camH), Math.cos(want - camH)) * Math.min(1, dt * 5);
+  const fx = Math.sin(P.h), fz = Math.cos(P.h), ck = car.D.cockpit;
   if (inside) {
-    const eye = car.D.cockpit.eye; car.root.updateMatrixWorld(true);
-    camera.position.copy(car.body.localToWorld(tmp.set(eye[0], eye[1], eye[2])));
-    camera.fov = car.D.cockpit.fov; camera.up.set(0, 1, 0).applyQuaternion(car.root.quaternion);
-    if(['swing','cane','bmwe9','fury'].includes(car.V.key)){const a=car.D.cockpit.look;car.body.localToWorld(look.set(a[0]+P.steer*.30,a[1],a[2]));}else car.body.localToWorld(look.set(eye[0] + P.steer * 3, eye[1] - 3.2, 30));
+    const eye = ck.eye; car.root.updateMatrixWorld(true);
+    camera.position.copy(car.body.localToWorld(tmp.set(eye[0], eye[1] + (driver ? .035 : 0), eye[2] + (driver ? .19 : 0))));
+    camera.fov = driver ? Math.max(55, ck.fov - 10) : ck.fov; camera.up.set(0, 1, 0).applyQuaternion(car.root.quaternion);
+    if(['cane','fury','dump','gas','gulf'].includes(car.V.key)){const a=ck.look;car.body.localToWorld(look.set(a[0]+P.steer*.30,a[1],a[2]));}else car.body.localToWorld(look.set(eye[0] + P.steer * 3, eye[1] - 3.2, 30));
+  } else if (cam === 4 || cam === 5) {   // bonnet and bumper: sized to the actual vehicle
+    const hood = cam === 4, cab = ['cane', 'greentruck', 'firetruck', 'd130', 'sherp', 'h1', 'lr', 'gulf', 'dump', 'gas'].includes(car.V.key), hgt = hood ? Math.max(.58, ck.eye[1] * (cab ? .79 : .82)) : .34, fr = car.front;
+    car.root.updateMatrixWorld(true); camera.up.set(0, 1, 0);
+    camera.position.copy(car.body.localToWorld(tmp.set(0, hgt, hood ? fr * (cab ? .83 : .54) : fr + .14)));
+    camera.fov = lerp(hood ? 64 : 69, hood ? 74 : 83, clamp(s / 60, 0, 1));
+    car.body.localToWorld(look.set(-P.steer * .5, hgt - (hood ? .6 : .22), fr + 34));
+  } else if (cam === 6) {   // orbit: the camera sweeps slowly all the way round the vehicle, rising and falling
+    orbA += dt * .35; const r = Math.max(8.2, car.front * 4), a = P.h + Math.PI + orbA, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r;
+    camera.up.set(0, 1, 0); camera.position.set(x, Math.max(P.y + 2.6 + Math.sin(orbA * .5) * 1.3, ground(x, z) + 1.2), z);
+    camera.fov = lerp(camera.fov, 50, .1); look.set(P.x + fx * 1.5, P.y + .7, P.z + fz * 1.5);
   } else {
-    const truck=['greentruck','swing','cane'].includes(car.V.key),large=car.V.key==='cane',back = cam ? (large?27:20) : large?22:truck?15.5:10.5, up = cam ? 10 : large?8.0:truck?6.6:4.4, x = P.x - Math.sin(camH) * back, z = P.z - Math.cos(camH) * back, y = Math.max(P.y + up, ground(x, z) + 2);
+    const far = cam === 1, truck=['greentruck','cane','gulf','dump','gas'].includes(car.V.key),large=['cane','gulf'].includes(car.V.key),back = far ? (large?27:20) : large?22:truck?15.5:10.5, up = far ? 10 : large?8.0:truck?6.6:4.4, x = P.x - Math.sin(camH) * back, z = P.z - Math.cos(camH) * back, y = Math.max(P.y + up, ground(x, z) + 2);
     tmp.set(x, y, z); if (first) camera.position.copy(tmp); else camera.position.lerp(tmp, Math.min(1, dt * 9));
     camera.fov = 62 + Math.min(10, s * .18); camera.up.set(0, 1, 0);
     look.set(P.x + Math.sin(camH) * 5, P.y + (truck?2.5:1.6), P.z + Math.cos(camH) * 5);
@@ -274,6 +301,10 @@ function glare() {
 
 // ---------- sound ----------
 let AC = null, eng = null;
+let paused = false; const pauseEl = document.createElement('div');
+pauseEl.style.cssText = 'position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(10,6,3,.35);color:#f6efdc;font:700 44px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;letter-spacing:.3em;text-shadow:0 2px 12px #000;pointer-events:none';
+pauseEl.innerHTML = 'PAUSE<small style="font-size:14px;letter-spacing:.2em;opacity:.85">P TO RESUME</small>'; document.body.appendChild(pauseEl);
+function setPause(on) { if (mode !== 'drive') on = false; paused = on; pauseEl.style.display = on ? 'flex' : 'none'; if (AC) on ? AC.suspend() : AC.resume(); }
 function startSound() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
   try {
@@ -295,7 +326,7 @@ function thump(v) {
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + .25);
   g.gain.setValueAtTime(Math.min(.5, v * .4), t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .32);
 }
-document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : AC.resume(); });
+document.addEventListener('visibilitychange', () => { if (AC) (document.hidden || paused) ? AC.suspend() : AC.resume(); });
 
 // ---------- keys and the loop ----------
 addEventListener('keydown', e => {
@@ -303,13 +334,14 @@ addEventListener('keydown', e => {
   startSound(); keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') pick(sel - 1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') pick(sel + 1);
-    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3);
+    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3); else if (e.code === 'Digit5' || e.code === 'Numpad5') start(4);
     else if (e.code === 'Enter' || e.code === 'Space') start(sel); else if (e.code === 'Escape') location.href = './';
     return;
   }
   if (e.code === 'KeyV') toDesk();
   else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
-  else if (e.code === 'KeyC') cam = (cam + 1) % 3;
+  else if (e.code === 'KeyC') { cam = [1, 2, 3, 4, 5, 6, 0][cam]; say(CAMS[cam]); }
+  else if (e.code === 'KeyP') setPause(!paused);
   else if (e.code === 'KeyR') place(T.nearest(P.x, P.z));
   else if (e.code === 'Escape') location.href = './';
 });
@@ -327,7 +359,7 @@ function start(i) {
   if (mode !== 'desk') return; pick(i); vi = CHOICES[sel]; mode = 'drive'; menu.style.display = 'none'; $('chg').style.display = 'block'; window.VQH.state = 'race';
   buildCar(); car.root.visible = true; place(T.N - 30);
 }
-function toDesk() { mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; menu.style.display = 'flex'; $('chg').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; menu.style.display = 'flex'; $('chg').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); start(n); }); c.addEventListener('pointerenter', () => { if (mode === 'desk') pick(n); }); });
 $('chg').addEventListener('click', toDesk);
 
@@ -342,13 +374,14 @@ function advance(dt, t) {
   if (mode === 'desk') {
     desk.update(dt, t); pit.update(dt, t, 0); desk.cameraAt(camera, t); sun.target.position.set(desk.position.x, 0, desk.position.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
+  if (paused) return;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : 0);
   pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
 }
 function frame(now) {
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
-  advance(dt, now / 1000); sound(input().gas);
+  advance(dt, now / 1000); if (!paused) sound(input().gas);
   $('speed').firstChild.textContent = Math.round(Math.hypot(P.vx, P.vz) * 2.237);
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }

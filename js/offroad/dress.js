@@ -8,6 +8,7 @@ import {build as m1} from './m1.js';
 import {build as sherp} from './sherp.js';
 import {build as lm002} from './lm002.js';
 import {build as manx} from './manx.js';
+import {build as h1} from './h1.js';
 import {build as f400} from './f400.js';
 import {build as b507} from './b507.js';
 import {build as p911} from './p911.js';
@@ -24,6 +25,10 @@ import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
 import {build as d130} from './d130.js';
 import {build as firetruck} from './firetruck.js';
+import {build as landrover} from './landrover.js';
+import {build as gulf} from './gulf-transporter.js';
+import {build as dumpTruck} from './dump-truck.js';
+import {build as gasTruck} from './gas-truck.js';
 import {fleetwood, osceola} from './cadillacs.js';
 import {build as greenTruck} from './green-truck.js';
 import {swing,cane,bmwe9,fury} from './new-reference.js';
@@ -47,6 +52,7 @@ export const OFFROAD = {
   m6gt:{build:m6gt,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : o.base === '#9a9ea2' ? 'silver' : 'orange', lamp: [.62, .5, 1.95]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
+  h1: {build: h1, paint: o => o.mp || 'sand', lamp: [.7, 1.0, 2.2]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
@@ -63,6 +69,10 @@ export const OFFROAD = {
   conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
   bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
+  lr: {build: landrover, paint: o => o.mp || 'green', lamp: [.55, .72, 1.45]},
+  gulf: {build: gulf, paint: () => 'gulf', lamp: [.8, 1.0, 5.3]},
+  dump: {build: dumpTruck, paint: () => 'green', lamp: [.7, .8, 3.1]},
+  gas: {build: gasTruck, paint: () => 'white', lamp: [.8, .9, 4.2]},
   firetruck: {build: firetruck, paint: () => 'brigade', lamp: [.62,.88,1.5]},
   fleetwood: {build:fleetwood,paint:()=> 'jet-black',lamp:[.825,.71,2.86]},
   osceola: {build:osceola,paint:()=> 'forest-green',lamp:[.595,1.20,.39]},
@@ -212,7 +222,7 @@ export function dressOffroad(key, o, env) {
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury'].includes(key) ? driverHands(steer, key, env) : null;
+  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key) ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();

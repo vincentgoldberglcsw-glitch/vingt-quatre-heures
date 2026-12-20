@@ -41,9 +41,12 @@ function wheel(M, K) {
   return g;
 }
 
-export function build(M) {
+// game paints (Dylan's desk): the preview's sand-silver stays the default
+const PAINTS = {sand: [0xc9c8b4, .74], green: [0x3b4630, .5], black: [0x111214, .6], white: [0xe6e4dc, .5], orange: [0xc8561e, .55]};
+export function build(M, {paint: pk = 'sand'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, plate, prism, slab, window: win, rivets, lamp, label, inset} = K;
-  const paint = phys({color: 0xc9c8b4, metalness: .74, roughness: .32, clearcoat: 1, clearcoatRoughness: .07}),
+  const [pc, pm] = PAINTS[pk] || PAINTS.sand;
+  const paint = phys({color: pc, metalness: pm, roughness: .32, clearcoat: 1, clearcoatRoughness: .07}),
     roofM = phys({color: 0x62655f, metalness: .45, roughness: .45, clearcoat: .6}),
     seatM = phys({color: 0x2a2724, roughness: .6}),
     guard = phys({color: 0x0a0a0b, roughness: .36, metalness: .55, clearcoat: .5});
@@ -172,16 +175,17 @@ export function build(M) {
   box(.5, .42, 2.0, seatM, 0, 1.02, -.35, .08);
   for (const x of [-.65, .65]) for (const z of [-.02, -.93]) { box(.46, .15, .46, seatM, x, 1.2, z, .06); box(.46, .56, .13, seatM, x, 1.5, z - .27, .06).rotation.x = -.12; box(.22, .15, .09, seatM, x, 1.87, z - .32, .04); }
   box(1.9, .17, .22, M.trim, 0, 1.5, .62, .05);
-  { const w = new THREE.Group(); w.position.set(.62, 1.62, .42); w.rotation.x = .38; K.root.add(w); torus(.2, .022, M.trim, 0, 0, 0, 'z', w, 48); for (const a of [.5, 2.64, 4.71]) box(.2, .035, .015, M.trim, Math.cos(a) * .1, Math.sin(a) * .1, 0, .006, w).rotation.z = a; cyl(.065, .065, .04, M.trim, 0, 0, 0, 'z', 24, w); }
+  const helm = new THREE.Group(); { const w = helm; w.position.set(.62, 1.62, .42); w.rotation.x = .38; K.root.add(w); torus(.2, .022, M.trim, 0, 0, 0, 'z', w, 48); for (const a of [.5, 2.64, 4.71]) box(.2, .035, .015, M.trim, Math.cos(a) * .1, Math.sin(a) * .1, 0, .006, w).rotation.z = a; cyl(.065, .065, .04, M.trim, 0, 0, 0, 'z', 24, w); }
   // under the belly: engine sump, transfer case, differentials, shafts, exhaust
   box(.66, .34, .8, M.iron, 0, .84, 1.5, .08); box(.42, .3, .9, M.iron, 0, .74, .1, .09);
   for (const z of [ZF, ZR]) { add(new THREE.SphereGeometry(.17, 24, 16), M.iron, 0, .67, z); tube([[0, .67, z - Math.sign(z) * .12], [0, .7, .1]], .04, M.black); }
   tube([[-.28, .72, .8], [-.34, .6, -.4], [-.34, .62, -1.2], [-.75, .72, -2.1], [-.78, .68, -2.47]], .045, M.iron, {bend: .2});
 
-  const w = wheel(M, K);
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
+  const w = wheel(M, K), wheels = [];
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
   const sp = w.clone(); sp.position.set(-.42, 1.36, -2.62); sp.rotation.y = PI / 2; sp.scale.setScalar(.82); K.root.add(sp);
   bar([[.82, .86, -2.45], [.82, 1.36, -2.43], [-.42, 1.36, -2.43], [-.42, .86, -2.45]], .035);
   dust(K.root, M, {low: .5, high: 1.4});
-  return {root: K.root, name: 'HUMMER H1 WAGON', sub: 'lifted · sand-silver', length: 4.95, height: 2.4, centre: 1.13};
+  return {root: K.root, wheels, steer: helm, name: 'HUMMER H1 WAGON', sub: 'lifted · ' + pk, length: 4.95, height: 2.4, centre: 1.13,
+    cockpit: {eye: [.62, 1.98, -.2], look: [.62, 1.75, 3], fov: 74}};
 }
