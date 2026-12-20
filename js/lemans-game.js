@@ -23,7 +23,7 @@ import {BOOT} from './boot.js';
 import {makeFilm} from './film/film.js';
 import {Terrain} from './world/terrain.js';
 import {applyWeathering} from './offroad/weathering.js';
-import {plantFoliage} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
+import {plantFoliage} from './world/lemans-foliage.js';import {placeTrackside} from './world/lemans-trackside.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {build as k917Open} from './offroad/k917.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -916,6 +916,18 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
     ivy(g,0,2.2,-2.6,0,-1,1.8,6);ivy(g,4.2,2.4,0,1,0,1.4,4);ivy(g,-4.2,2,0,-1,0,1.6,4);rubble(g,5.5,-3.5,18,1.6);mk(g,BX,RK,6,.3,-2,1.6,.3,.8,0,.3,0);mk(g,BX,RK,6.1,.55,-2.1,1.4,.25,.7,0,.1,.05);
     track(s.x,s.z,off(s.i,s.sd*48).x,off(s.i,s.sd*48).z,2.4);};
   {const s=spot(110,240,100,16);if(s)chapel(s);}{const s=spot(240,460,200,16);if(s)chapel(s);}
+  // ---- villages (owner 2026-12-20): three small hamlets out in the fields, each a gravel street with plain plaster and stone houses
+  //      along both sides, a lane running in from the circuit, and at the lane's mouth a white road sign with the village's name and a red-capped kilometre stone
+  {const RED=M({color:0xb8241c,roughness:.6}),WH=M({color:0xeee8da,roughness:.8}),POST=M({color:0x55524c,roughness:.8});
+    const signT=n=>canvas(512,160,(g,W,Hh)=>{g.fillStyle='#f4f1e8';g.fillRect(0,0,W,Hh);g.strokeStyle='#b8241c';g.lineWidth=14;g.strokeRect(10,10,W-20,Hh-20);g.fillStyle='#141414';g.textAlign='center';g.textBaseline='middle';fitFont(g,n,74,W-60,'700 ','Arial');g.fillText(n,W/2,Hh/2+4,W-60);});
+    for(const name of['MULSANNE','ARNAGE','RUAUDIN']){const s=spot(150,320,130,62);if(!s)continue;
+      const len=cR(70,95),ry=s.ry+cR(-.5,.5),ax=Math.sin(ry),az=Math.cos(ry);slab(GRV,s.x,s.z,ry,5.5,len);   // the street
+      for(let k=0;k<Math.round(len/11);k++){const t=(k+.5)/Math.round(len/11)-.5;for(const sd of[-1,1]){if(cr()<.22)continue;const d=t*len,x=s.x+ax*d+az*sd*9.5,z=s.z+az*d-ax*sd*9.5;
+        const g=grp(x,z,ry+(sd<0?Math.PI/2:-Math.PI/2)+cR(-.05,.05));const stone=cr()<.45;house(g,{L:cR(7,11),D:cR(6,7.5),fl:cr()<.35?2:1,wall:stone?ST:(cr()<.5?PL1:PL2),roof:cr()<.5?SL:TL,shut:pick([SHB,SHG,SHW]),surr:stone?null:BR,ruin:cR(0,.12),chim:1+(cr()*2|0)});}}
+      const end=s.x+ax*len*.5,endZ=s.z+az*len*.5,p=off(s.i,s.sd*(RW+9));track(end,endZ,p.x,p.z,4.2);   // the lane in from the circuit
+      const sg=grp(p.x+Math.cos(s.ry)*3.2,p.z-Math.sin(s.ry)*3.2,s.ry+Math.PI);mk(sg,BX,POST,-.9,1,0,.08,2,.08);mk(sg,BX,POST,.9,1,0,.08,2,.08);
+      const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.72),std({map:signT(name),roughness:.6,side:THREE.DoubleSide}));pl.position.set(0,1.75,.05);sg.add(pl);
+      const bs=grp(p.x-Math.cos(s.ry)*3.2,p.z+Math.sin(s.ry)*3.2,s.ry+Math.PI);mk(bs,BX,WH,0,.4,0,.42,.8,.2);mk(bs,BX,RED,0,.92,0,.42,.24,.2);}}
   // ---- hay: round stacks with a pointed top, haycocks in rows, stooks of sheaves
   const stack=(par,x,z,r,h)=>{mk(par,CY,HAY,x,h/2,z,r,h,r,cR(-.03,.03),0,cR(-.03,.03));mk(par,CN,HAY,x,h+r*.42,z,r*1.08,r*.9,r*1.08);mk(par,SP,HAY,x,h*.04,z,r*1.12,r*.35,r*1.12);};
   const cock=(par,x,z,s)=>mk(par,SP,HAY,x,0,z,s,s*.8,s*1.1,0,cR(0,3),0);
@@ -1183,7 +1195,10 @@ if(!DRIVE){ // owner 2026-12-19: the Le Mans foliage kit (maritime and young pin
   const fg=new THREE.Group();scene.add(fg);plantFoliage(fg,LMPLAN);   // in a group, so the tiler at the end leaves the near/far tiles alone
   // the transporter: 23.5 m out on the pit side, behind the Gulf bays (20-22), nose in the race direction, ramps down towards the start
   {const c=PIT0+45,d0=KITD.low;KITD.low=true;let t;try{t=gulfTransporter(kitMats());}finally{KITD.low=d0;}const g=t.root;off(c,-23.5,0,g.position);g.rotation.y=yaw(c);scene.add(g);bakeStatic([g],new Set(Object.values(t.nodes)));LMGULF=t;}
+  // owner 2026-12-20 (917K enhancement): Gulf No. 22 parked at the foot of the ramps with its rear clamshell up, engine and spaceframe on show
+  {const c=PIT0+45-7,d0=KITD.low;KITD.low=true;let k;try{k=k917Open(kitMats(),{paint:'gulf22open'});}finally{KITD.low=d0;}const g=k.root;off(c,-22.8,0,g.position);g.rotation.y=yaw(c)+.35;scene.add(g);bakeStatic([g],new Set());}
 }
+const LMKIT=DRIVE?null:placeTrackside({scene,ARMS,kS,NS,wrapI,off,yaw,Nn,lmLand,treePos,LMPLAN,GS0,GS1,PIT0,PIT1,LMBR,LMS0,LMS1,legacyOpen,RW,splitInstanced,bakeStatic});   // owner 2026-12-19, kit KIT_ENV_EuroTrack_002 batch 1: catch fence behind the Armco, SHELL Armco sections, camera towers (js/world/lemans-trackside.js)
 // Le Mans: silver double-rail Armco on posts, on the outside of the corners and along a few fast stretches (clear of the pit straight, the grandstand, the footbridge and the straw bales). One instanced mesh; a knock swaps the panels near it for bent copies (armcoHit)
 const ARM=DRIVE?null:(()=>{const OF=ARMS.OF,pr=[[0,0],[.065,.06],[.065,.11],[0,.155],[.065,.2],[.065,.25],[0,.31]],shp=y0=>{const s=new THREE.Shape();s.moveTo(pr[0][0],pr[0][1]+y0);for(let k=1;k<pr.length;k++)s.lineTo(pr[k][0],pr[k][1]+y0);for(let k=pr.length-1;k>=0;k--)s.lineTo(pr[k][0]+.012,pr[k][1]+y0);return s;},mkG=n=>new THREE.ExtrudeGeometry([shp(.33),shp(.66)],{depth:1,steps:n,bevelEnabled:false});
   const{sec,map}=ARMS;
@@ -4158,7 +4173,7 @@ function bodyPaint(src,o){const m=src.clone();m.vertexColors=false;m.map=null;m.
 const GULF={name:'BLEU CIEL ET ORANGE',d:'Pale blue with the orange stripe.',base:'#a9cbdd',stripe:'#e0612a',pin:'#1c2f55',helmet:'#1d3a6a'};
 const GULF20={...GULF,name:'GULF',d:'Gulf light blue, orange stripe down the middle, Gulf badges. No. 20.',base:'#94c6e4',num:'20',logos:'gulf',rim:'black'},SALZ23={name:'SALZBURG',d:'Bright red with white nose lobes, rakes and sill band, Shell and PORSCHE. No. 23.',base:'#f03a26',swoop:'#f3efe2',num:'23',helmet:'#e6e1d0',logos:'shell',rim:'black'};   // the two famous 917 schemes
 const LIVS={   // each car has its own set of colours
-  k:[GULF20,SALZ23,{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'}],
+  k:[GULF20,SALZ23,{...SALZ23,name:'SALZBURG 25',d:'The Salzburg red and white, No. 25.',num:'25'},{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'}],
   o:[{name:'BLANC USINE',d:'Works white with a red nose and sills. No. 12.',base:'#ece8dc',nose:'#b3241c',edge:'#b3241c',num:'12',helmet:'#b3241c'},{name:'BLEU NUIT',d:'Midnight blue with a yellow stripe. No. 14.',base:'#1f3358',stripe:'#e3c94a',pin:'#0e1830',num:'14',helmet:'#e3c94a'},{name:'VERT ANGLAIS',d:'Dark green with a white nose. No. 15.',base:'#23492f',nose:'#ece8dc',edge:'#ece8dc',num:'15',helmet:'#ece8dc'},SALZ23,GULF20],
   lhs:[GULF20,SALZ23],
   lh:[{name:'PSYCHÉDÉLIQUE',d:'Purple with green swirls. No. 3.',base:'#4a2f7a',swirl:'#7fc46a',num:'3',helmet:'#e6e1d0'},{name:'ARGENT RAYÉ',d:'Silver with blue and red stripes. No. 21.',base:'#c9cbc8',twin:'#1f3358',stripe:'#b3241c',pin:'#7a1512',num:'21',helmet:'#1f3358'},{...GULF,d:GULF.d+' No. 18.',num:'18'},SALZ23,GULF20],
@@ -4252,8 +4267,8 @@ function heroMake(model,liv){
   // he drives with a cigarette in his right hand; the smoke hangs in the cabin
   const cig=new THREE.Mesh(cyl(.005,.005,.075,10),std({color:0xf4f0e6}));cig.rotation.z=.6;cig.position.set(-.17,.088,-.012);cigEnds(cig,.005,.075,'y');
   const ctip=new THREE.Mesh(new THREE.SphereGeometry(.007,6,4),new THREE.MeshBasicMaterial({color:0xff6a20}));ctip.position.set(-.192,.119,-.012);ctip.visible=false;
-  interior.smoke=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdcdad4,transparent:true,depthWrite:false,opacity:0}));s.userData={t:i/28*5,L:5,sx:R(-1,1),sz:R(-1,1)};interior.add(s);interior.smoke.push(s);}
-  const tilt=new THREE.Group();tilt.position.set(-.24,.62,.5);tilt.rotation.x=-.42;const spin=new THREE.Group();tilt.add(spin);interior.add(tilt);interior.spin=spin;spin.add(cig,ctip);
+  interior.smoke=[];for(let i=0;i<44;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdcdad4,transparent:true,depthWrite:false,opacity:0}));s.userData={t:i/44*4,L:4,sx:R(-1,1),sz:R(-1,1)};interior.add(s);interior.smoke.push(s);}
+  const tilt=new THREE.Group();tilt.position.set(-.24,.62,.5);tilt.rotation.x=-.42;const spin=new THREE.Group();tilt.add(spin);interior.add(tilt);interior.spin=spin;interior.ctip=ctip;spin.add(cig,ctip);
   if(E24){const c=cockpitE24(interior,{THREE,std,canvas,dial,spin,suit});interior.needle=c.needle;Object.assign(interior.d,c.d);interior.add(interior.lamp);interior.lamp.position.set(-.236,.726,.64);}
   else{spin.add(periodWheel(model,.165));}
   spin.add(gripHands(E24?.157:.165,{key:model,rim:E24?.0175:rimOf(model),env:{shine:()=>{}},casual:!!DRIVE}));
@@ -12542,7 +12557,7 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
 let INTRO=null;
 function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startIntro(true)))return;   // every race: the opening film from the storyboard (Space skips), then on to the grid
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();resetStarter();hero.visible=true;
-  const order=['vclock','eyes','car','tricolor','clock','eyes','noses','vclock','wheel','eyes','tricolor','clock','noses','eyes','vclock','tach','eyes','noses','clock','tricolor','eyes','vclock','noses','eyes','clock','car','eyes','vclock','noses','eyes','clock','tricolor','eyes','noses','eyes','clock'],seen_={};
+  const order=['vclock','eyes','car','tricolor','ign','clock','noses','exh','wheel','eyes','tach','crowd','noses','clock','ign','eyes','vclock','tricolor','exh','noses','eyes','clock','tach','crowd','eyes','vclock','noses','ign','clock','car','eyes','noses','tricolor','clock','eyes','clock']/* owner 2026-12-20: tighter cuts - the gloved hand at the switches, the exhausts, the rev counter, the bank of spectators */,seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
   if(FILM)FILM.studio.prepare();G.smkA=null;const shots=[{type:'sweep',t0:0,d:5.5,v:0}];let t=5.5,n=0;while(t<15.8){const d=Math.max(.36,1.10*Math.pow(.94,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.6,v:0});t+=3.6;shots.push({type:'clock',t0:t,d:1.65,v:99});t+=1.65;const quietAt=t-1.65;   /* owner 2026-12-14: tighter cuts, and the engines fire right on the last click */
@@ -12568,6 +12583,7 @@ function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set
     case'car2':at(S0+16,2.2+u*.4,.55,camera.position);at(S0-34,RW-2.2,.5,look);camera.fov=11;break;
     case'wheel':{const c=ents.find(e=>e.car.M===MODELS.k)?.car||hero;c.localToWorld(camera.position.set(2.3,.3,1.5-u*.25));c.localToWorld(look.set(.9,.33,1.25));camera.fov=25;break;}
     case'exh':L(-1.1,.32,-4.3,camera.position);L(0,.35,-2,look);camera.fov=26;if(Math.random()<.4){L(R(-.25,.25),.26,hero.M.zR-.3,V);puff(V,R(-.4,.4),R(.3,1),R(-.4,.4),.3,1.6,R(.8,1.5),.35,0xb9bcc4);}break;
+    case'ign':cock=true;L(-.02,.8,.32,camera.position);L(-.14,.6,.66,look);camera.fov=19;break;   // tight on the switch panel and the gloved hand on the wheel rim
     case'tach':cock=true;L(-.2,.86,-.02,camera.position);L(-.2,.66,.64,look);camera.fov=30;interior.needle.rotation.z=-Math.PI*.75+(.28+Math.abs(Math.sin(G.t*11))*.5)*Math.PI*1.5;break;
     case'flag':off(GS0+26,9.5,11,camera.position);off(GS0+26,14.2,12.9,look);camera.fov=13;break;
     case'crowd':at(S0-30+u*6,4,2.4,camera.position);off(START_I-2,17.5,3.2,look);camera.fov=15;break;
@@ -12749,8 +12765,11 @@ function frame(manual){
   else if(G.cam===1||G.cam===5){const driver=G.cam===5,ey=hero.M.eye||0,ck=hero.gm&&hero.gm.cockpit,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;V.set(ex,eh+(driver?.035:0),(ck?ck.eye[2]:.12)+(driver?.19:0));hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=driver?Math.max(55,(ck?ck.fov:74)-10):(ck?ck.fov:74);if(ck?.look&&(['fleetwood','osceola','bmwe9'].includes(G.model)||(MKEYS===MISC||MKEYS===TEST_SPORTS)))look.set(ck.look[0]-PL.steer*.3,ck.look[1],ck.look[2]);else look.set(ex-PL.steer*3,(ck?eh-2.8:.68+ey)-1.7,30);hero.localToWorld(look);
     interior.spin.rotation.z=PL.steer*1.5;const sw=(n,k)=>{n.rotation.z=-Math.PI*.75+clamp(k,0,1)*Math.PI*1.5;},D=interior.d,rv=PL.rpm/8400;
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
-    for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.02+k*.2;
-      s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.07;}}
+    {const tp=interior.ctipL||(interior.ctipL=new THREE.Vector3());interior.ctip.getWorldPosition(tp);interior.worldToLocal(tp);   // owner 2026-12-20: a thin blue-grey thread rising from the tip, curling and spreading as it climbs, then thinning into the cabin
+    for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L||!u.o){u.t=u.o?0:u.t;u.L=R(3,5);u.sx=R(-1,1);u.sz=R(-1,1);u.o=tp.clone();}const k=u.t/u.L,curl=Math.sin(tm*1.3+u.sz*5+k*9)*.03*k*k,sc=.006+k*k*.16;
+      s.position.set(u.o.x+curl+u.sx*k*k*.12,u.o.y+k*.34,u.o.z+Math.cos(tm*1.1+u.sx*4+k*7)*.025*k*k-k*.08);s.scale.set(sc*(k<.25?.45:1),sc*(1+(1-k)*1.6),1);s.material.rotation=u.sz+k*2;
+      s.material.opacity=(k<.08?k/.08:1)*(1-k)**1.6*.16;s.material.color.setHex(k<.3?0xb8c2d6:0xd8d8d4);}}}
+
   else { // bonnet and bumper: dimensions adapt to the actual car rather than a side-mounted camera.
     const hood=G.cam===2,ck=hero.gm?.cockpit,M=hero.M;
     const front=hero.userData.front16??(hero.userData.front16=hero.gm?Math.max(1.15,M.CL*.5):ZF);

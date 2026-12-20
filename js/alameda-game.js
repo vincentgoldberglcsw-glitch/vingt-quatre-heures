@@ -4158,7 +4158,7 @@ function bodyPaint(src,o){const m=src.clone();m.vertexColors=false;m.map=null;m.
 const GULF={name:'BLEU CIEL ET ORANGE',d:'Pale blue with the orange stripe.',base:'#a9cbdd',stripe:'#e0612a',pin:'#1c2f55',helmet:'#1d3a6a'};
 const GULF20={...GULF,name:'GULF',d:'Gulf light blue, orange stripe down the middle, Gulf badges. No. 20.',base:'#94c6e4',num:'20',logos:'gulf',rim:'black'},SALZ23={name:'SALZBURG',d:'Bright red with white nose lobes, rakes and sill band, Shell and PORSCHE. No. 23.',base:'#f03a26',swoop:'#f3efe2',num:'23',helmet:'#e6e1d0',logos:'shell',rim:'black'};   // the two famous 917 schemes
 const LIVS={   // each car has its own set of colours
-  k:[GULF20,SALZ23,{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'}],
+  k:[GULF20,SALZ23,{...SALZ23,name:'SALZBURG 25',d:'The Salzburg red and white, No. 25.',num:'25'},{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'}],
   o:[{name:'BLANC USINE',d:'Works white with a red nose and sills. No. 12.',base:'#ece8dc',nose:'#b3241c',edge:'#b3241c',num:'12',helmet:'#b3241c'},{name:'BLEU NUIT',d:'Midnight blue with a yellow stripe. No. 14.',base:'#1f3358',stripe:'#e3c94a',pin:'#0e1830',num:'14',helmet:'#e3c94a'},{name:'VERT ANGLAIS',d:'Dark green with a white nose. No. 15.',base:'#23492f',nose:'#ece8dc',edge:'#ece8dc',num:'15',helmet:'#ece8dc'},SALZ23,GULF20],
   lhs:[GULF20,SALZ23],
   lh:[{name:'PSYCHÉDÉLIQUE',d:'Purple with green swirls. No. 3.',base:'#4a2f7a',swirl:'#7fc46a',num:'3',helmet:'#e6e1d0'},{name:'ARGENT RAYÉ',d:'Silver with blue and red stripes. No. 21.',base:'#c9cbc8',twin:'#1f3358',stripe:'#b3241c',pin:'#7a1512',num:'21',helmet:'#1f3358'},{...GULF,d:GULF.d+' No. 18.',num:'18'},SALZ23,GULF20],
@@ -4252,8 +4252,8 @@ function heroMake(model,liv){
   // he drives with a cigarette in his right hand; the smoke hangs in the cabin
   const cig=new THREE.Mesh(cyl(.005,.005,.075,10),std({color:0xf4f0e6}));cig.rotation.z=.6;cig.position.set(-.17,.088,-.012);cigEnds(cig,.005,.075,'y');
   const ctip=new THREE.Mesh(new THREE.SphereGeometry(.007,6,4),new THREE.MeshBasicMaterial({color:0xff6a20}));ctip.position.set(-.192,.119,-.012);ctip.visible=false;
-  interior.smoke=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdcdad4,transparent:true,depthWrite:false,opacity:0}));s.userData={t:i/28*5,L:5,sx:R(-1,1),sz:R(-1,1)};interior.add(s);interior.smoke.push(s);}
-  const tilt=new THREE.Group();tilt.position.set(-.24,.62,.5);tilt.rotation.x=-.42;const spin=new THREE.Group();tilt.add(spin);interior.add(tilt);interior.spin=spin;spin.add(cig,ctip);
+  interior.smoke=[];for(let i=0;i<44;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0xdcdad4,transparent:true,depthWrite:false,opacity:0}));s.userData={t:i/44*4,L:4,sx:R(-1,1),sz:R(-1,1)};interior.add(s);interior.smoke.push(s);}
+  const tilt=new THREE.Group();tilt.position.set(-.24,.62,.5);tilt.rotation.x=-.42;const spin=new THREE.Group();tilt.add(spin);interior.add(tilt);interior.spin=spin;interior.ctip=ctip;spin.add(cig,ctip);
   if(E24){const c=cockpitE24(interior,{THREE,std,canvas,dial,spin,suit});interior.needle=c.needle;Object.assign(interior.d,c.d);interior.add(interior.lamp);interior.lamp.position.set(-.236,.726,.64);}
   else{spin.add(periodWheel(model,.165));}
   spin.add(gripHands(E24?.157:.165,{key:model,rim:E24?.0175:rimOf(model),env:{shine:()=>{}},casual:!!DRIVE}));
@@ -12749,8 +12749,11 @@ function frame(manual){
   else if(G.cam===1||G.cam===5){const driver=G.cam===5,ey=hero.M.eye||0,ck=hero.gm&&hero.gm.cockpit,ex=ck?ck.eye[0]:-.24,eh=ck?ck.eye[1]:.86+ey;V.set(ex,eh+(driver?.035:0),(ck?ck.eye[2]:.12)+(driver?.19:0));hero.localToWorld(V);camera.position.copy(V);camera.position.y+=jy+Math.sin(tm*37)*.004*f/60;camera.fov=driver?Math.max(55,(ck?ck.fov:74)-10):(ck?ck.fov:74);if(ck?.look&&(['fleetwood','osceola','bmwe9'].includes(G.model)||(MKEYS===MISC||MKEYS===TEST_SPORTS)))look.set(ck.look[0]-PL.steer*.3,ck.look[1],ck.look[2]);else look.set(ex-PL.steer*3,(ck?eh-2.8:.68+ey)-1.7,30);hero.localToWorld(look);
     interior.spin.rotation.z=PL.steer*1.5;const sw=(n,k)=>{n.rotation.z=-Math.PI*.75+clamp(k,0,1)*Math.PI*1.5;},D=interior.d,rv=PL.rpm/8400;
     sw(interior.needle,rv);sw(D.spd,Math.abs(f)*3.6/400);sw(D.temp,.42+rv*.3);sw(D.press,.25+rv*.55);sw(D.fuel,1-G.raceT/G.RACE*.9);sw(D.amp,.55+Math.sin(tm*3)*.01);interior.lamp.material.color.setHex(PL.warn?0xff2a12:0x330000);
-    for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L){u.t=0;u.L=R(4,6.5);u.sx=R(-1,1);u.sz=R(-1,1);}const k=u.t/u.L,sc=.02+k*.2;
-      s.position.set(-.4+u.sx*k*.36+Math.sin(tm*.7+u.sz*6)*.04*k,.72+k*.2+Math.sin(k*3)*.03,.48-k*.42+u.sz*k*.1);s.scale.set(sc,sc,1);s.material.opacity=Math.sin(Math.min(1,k*1.2)*Math.PI)*.07;}}
+    {const tp=interior.ctipL||(interior.ctipL=new THREE.Vector3());interior.ctip.getWorldPosition(tp);interior.worldToLocal(tp);   // owner 2026-12-20: a thin blue-grey thread rising from the tip, curling and spreading as it climbs, then thinning into the cabin
+    for(const s of interior.smoke){const u=s.userData;u.t+=rdt;if(u.t>u.L||!u.o){u.t=u.o?0:u.t;u.L=R(3,5);u.sx=R(-1,1);u.sz=R(-1,1);u.o=tp.clone();}const k=u.t/u.L,curl=Math.sin(tm*1.3+u.sz*5+k*9)*.03*k*k,sc=.006+k*k*.16;
+      s.position.set(u.o.x+curl+u.sx*k*k*.12,u.o.y+k*.34,u.o.z+Math.cos(tm*1.1+u.sx*4+k*7)*.025*k*k-k*.08);s.scale.set(sc*(k<.25?.45:1),sc*(1+(1-k)*1.6),1);s.material.rotation=u.sz+k*2;
+      s.material.opacity=(k<.08?k/.08:1)*(1-k)**1.6*.16;s.material.color.setHex(k<.3?0xb8c2d6:0xd8d8d4);}}}
+
   else { // bonnet and bumper: dimensions adapt to the actual car rather than a side-mounted camera.
     const hood=G.cam===2,ck=hero.gm?.cockpit,M=hero.M;
     const front=hero.userData.front16??(hero.userData.front16=hero.gm?Math.max(1.15,M.CL*.5):ZF);

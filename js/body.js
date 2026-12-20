@@ -103,11 +103,11 @@ export function elbow(S, H, l1, l2, pole, out = new THREE.Vector3()) {
 // Wrist at the origin, fingers running along +z and bending towards -y, the back of the hand +y, the thumb on the -x side (mirror: +x).
 // bend: the angle of each finger's three bones from the line of the hand; glove: seams, knuckle holes and a wrist strap
 const HANDS = {};
-export function handGeo({bend = [.25, .55, .75], thumb = [[-.047, -.014, .052], [-.058, -.022, .082]], mirror = false, glove = true} = {}) {
-  const id = JSON.stringify([bend, thumb, mirror, glove]); if (HANDS[id]) return HANDS[id];
+export function handGeo({bend = [.25, .55, .75], thumb = [[-.047, -.014, .052], [-.058, -.022, .082]], mirror = false, glove = true, gap = 0} = {}) {   // gap > 0: slimmer fingers with a crease between each (a gripping fist)
+  const id = JSON.stringify([bend, thumb, mirror, glove, gap]); if (HANDS[id]) return HANDS[id];
   const X = [-.0275, -.0092, .0094, .0272], LEN = [[.036, .025, .022], [.040, .028, .023], [.038, .027, .022], [.030, .021, .020]], R = [[.0105, .0098, .0088, .0078], [.0108, .0100, .0090, .0080], [.0105, .0097, .0088, .0078], [.0094, .0087, .0079, .0071]];
   const joints = [], fingers = X.map((x, f) => { let p = [x, 0, .083 - Math.abs(f - 1.3) * .004]; const parts = [];
-    LEN[f].forEach((l, i) => { const a = bend[i] * (1 + f * .04), q = [p[0] + x * .04, p[1] - Math.sin(a) * l, p[2] + Math.cos(a) * l]; parts.push(cone(p, q, R[f][i], R[f][i + 1])); joints.push([p, R[f][i]]); p = q; });
+    LEN[f].forEach((l, i) => { const a = bend[i] * (1 + f * .04), q = [p[0] + x * .04, p[1] - Math.sin(a) * l, p[2] + Math.cos(a) * l]; parts.push(cone(p, q, R[f][i] * (1 - gap), R[f][i + 1] * (1 - gap))); joints.push([p, R[f][i]]); p = q; });
     return blend(parts, .0035); });
   const palm = blend([...X.map((x, f) => cone([x * .55, 0, .006], [x, .001, .083 - Math.abs(f - 1.3) * .004], .0165, .0112)), ellipsoid([0, -.005, .038], [.037, .0155, .042]), ellipsoid([-.020, -.008, .030], [.020, .015, .028])], .012);
   const A = [-.024, -.008, .022], th = blend([cone(A, thumb[0], .0175, .0118), cone(thumb[0], thumb[1], .0112, .0086)], .004);
@@ -115,6 +115,7 @@ export function handGeo({bend = [.25, .55, .75], thumb = [[-.047, -.014, .052], 
   const shape = (x, y, z) => { if (mirror) x = -x; let d = smin(palm(x, y, z), wrist(x, y, z), .014); let f = 1e9; for (const g of fingers) f = Math.min(f, g(x, y, z)); return smin(smin(d, f, .006), th(x, y, z), .009); };
   const colour = (x, y, z, C, gx, gy) => { if (mirror) x = -x;
     let k = 1 + .05 * Math.sin(x * 900 + z * 500) * Math.sin(y * 700 - z * 300);   // grain
+    if (gap) { let a = 1e9, b = 1e9; for (const g of fingers) { const v = g(x, y, z); if (v < a) { b = a; a = v; } else if (v < b) b = v; } if (b - a < .0024 && a < .005) k *= .58 + 170 * (b - a); }   // the dark crease where two fingers press together
     for (const [p, r] of joints) { const d = Math.hypot(x - p[0], z - p[2]); if (d < r * 1.5 && Math.abs(y - p[1]) < r * 2 && Math.abs(z - p[2]) < .0022) k *= .72; }   // the creases at the joints
     if (glove) {
       if (gy > .2 && z > .066 && z < .1) for (const fx of X) if (Math.hypot(x - fx, z - .079) < .0058) k *= .34;   // knuckle holes

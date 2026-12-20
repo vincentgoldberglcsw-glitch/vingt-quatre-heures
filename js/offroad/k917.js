@@ -85,6 +85,8 @@ function wheel(M, K, rim, spoke, r, wide) {
 
 const PRESET = {gulf: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: '20', logos: 'gulf', rim: 'black', helmet: '#1d3a6a'},
   salzburg: {base: '#f03a26', swoop: '#f3efe2', num: '23', logos: 'shell', rim: 'black', helmet: '#e6e1d0'},
+  salz25: {base: '#f03a26', swoop: '#f3efe2', num: '25', logos: 'shell', rim: 'black', helmet: '#e6e1d0'},
+  gulf22open: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: '22', logos: 'gulf', rim: 'black', helmet: '#1d3a6a', open: 1},
   blanc: {base: '#eae6d8', stripe: '#1f3358', pin: '#b3241c', num: '21', helmet: '#b3241c'}, martini: {base: '#ecebe4', martini: 1, num: '22', helmet: '#14244f'}};
 
 export function build(M, {paint = 'gulf'} = {}) {
@@ -288,6 +290,45 @@ export function build(M, {paint = 'gulf'} = {}) {
       for (const sd of [-1, 1]) sheet((u, v) => { const z = Z0 + .06 + (end + .06 - Z0) * u, lo = .17 + .25 * u * u, hi = yOf(.66, Z0 + (z - Z0) / T.k) + .02; return [sd * (.955 - .04 * u - .035 * (1 - v) ** 2), lo + (hi - lo) * v, z]; }, [30, 8], skirt, 2).castShadow = true; }
     if (L.tail === 'lh') box(1.8, .022, .26, body, 0, top + .1, end + .2, .008);
     if (L.tail === 'lhs') box(1.84, .022, .34, body, 0, top + .13, end + .2, .008);   // the blade across the two fins
+  }
+
+  // ---- owner 2026-12-20 (917K enhancement): the Gulf No. 22 in the paddock with its rear clamshell lifted on the hinge at the tail,
+  // showing the flat-12 under the fan, its exhaust headers and the aluminium spaceframe round it
+  if (L.open) {
+    const HZ = -.42, hinge = new THREE.Group(); hinge.position.set(0, .83, TAIL + .05); K.root.add(hinge);
+    const split = (geo, keep) => { const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = p.count / 3, A = [], B = [];
+      const names = Object.keys(g.attributes), take = (dst, t) => names.forEach(k => { const a = g.attributes[k], s = a.itemSize; (dst[k] ||= []).push(...Array.from(a.array.slice(t * 3 * s, t * 3 * s + 3 * s))); });
+      const a = {}, b = {}; for (let t = 0; t < n; t++) { const z = (p.getZ(3 * t) + p.getZ(3 * t + 1) + p.getZ(3 * t + 2)) / 3, y = (p.getY(3 * t) + p.getY(3 * t + 1) + p.getY(3 * t + 2)) / 3; take(keep(z, y) ? b : a, t); }
+      const mk = o => { const r = new THREE.BufferGeometry(); for (const k of names) r.setAttribute(k, new THREE.Float32BufferAttribute(o[k] || [], g.attributes[k].itemSize)); return r; }; return [mk(a), mk(b)]; };
+    const tailPart = (z, y) => z < HZ && y > .42;
+    const box3 = new THREE.Box3(), c = new THREE.Vector3();
+    for (const o of [...K.root.children]) { if (!o.isMesh || o === hinge) continue;
+      if (o.geometry === S.geo.paint || o.geometry === S.geo.cap || o.geometry === S.geo.stripe || o.geometry === S.geo.sideF) {
+        const [stay, go] = split(o.geometry, tailPart); o.geometry = stay; stay.computeVertexNormals(); const outer = o.material.clone(); outer.side = THREE.BackSide; const m = new THREE.Mesh(go, outer); go.computeVertexNormals(); m.castShadow = true; m.receiveShadow = true; m.renderOrder = o.renderOrder; K.root.add(m); hinge.attach(m);
+        if (o.geometry === stay && o.material === body) { const inner = new THREE.Mesh(go, phys({color: 0x6b6a62, roughness: .85, metalness: 0, side: THREE.FrontSide})); K.root.add(inner); hinge.attach(inner); }   // the bare glass-fibre inside of the clamshell
+        continue; }
+      box3.setFromObject(o); box3.getCenter(c); if (c.z < HZ && (c.y > .79 || (o.renderOrder >= 3 && c.y > .42))) hinge.attach(o);
+      else if (Math.abs(c.y - .66) < .02 && Math.abs(c.z + .86) < .02) o.visible = false;   // the dark plate under the deck glass
+    }
+    hinge.rotation.x = -.78;
+    const frame = phys({color: 0x8a8e92, metalness: .9, roughness: .32}), heat = phys({color: 0x5c4a3e, metalness: .9, roughness: .38, clearcoat: .2}), fin = phys({color: 0xa9adae, metalness: .75, roughness: .45});
+    box(.42, .2, .8, alu, 0, .43, -.93, .04);   // crankcase
+    for (const sd of [-1, 1]) {
+      box(.07, .13, .72, fin, sd * .45, .46, -.9, .02);   // cylinder heads with the cam boxes
+      for (let k = 0; k < 6; k++) { const z = -.6 - k * .115; cyl(.052, .052, .2, fin, sd * .32, .46, z, 'x', 18);
+        for (let j = 0; j < 6; j++) cyl(.066, .066, .006, fin, sd * (.24 + j * .03), .46, z, 'x', 18);   // the cooling fins
+        tube([[sd * .47, .4, z], [sd * .5, .3, z - .02], [sd * .42, .22, z - .06], [sd * .26, .21, -1.4]], .017, heat, {bend: .05}); }
+      tube([[sd * .26, .21, -1.4], [sd * .2, .3, -1.5], [sd * .14, .36, -1.55]], .036, heat, {bend: .06});   // into the collector and the existing pipe
+      // the upper spaceframe rails and their triangulation round the engine
+      tube([[sd * .6, .64, -.42], [sd * .6, .62, -1.1], [sd * .62, .58, -1.6], [sd * .66, .52, TAIL + .03]], .015, frame, {bend: .02});
+      tube([[sd * .6, .64, -.42], [sd * .62, .18, -.5]], .014, frame); tube([[sd * .6, .62, -1.1], [sd * .62, .17, -.62]], .013, frame);
+      tube([[sd * .6, .62, -1.1], [sd * .58, .17, -1.5]], .013, frame); tube([[sd * .62, .58, -1.6], [sd * .5, .2, -1.3]], .013, frame);
+      tube([[sd * .6, .64, -.42], [-sd * .6, .64, -.42]].map(([x, y, z]) => [x, y, z]), .015, frame);
+      // the rear coil-over: damper body inside its spring
+      { const x = sd * .56, z = ZR + .05; cyl(.022, .022, .34, alu, x, .4, z, 'y', 12);
+        tube(Array.from({length: 97}, (_, i) => { const a = i / 96 * PI * 2 * 8; return [x + .045 * Math.cos(a), .26 + i / 96 * .28, z + .045 * Math.sin(a)]; }), .006, phys({color: 0xb8322a, metalness: .4, roughness: .4}), {bend: .002, cap: false}); }
+    }
+    tube([[-.6, .62, -1.1], [.6, .62, -1.1]], .014, frame); tube([[-.62, .58, -1.6], [.62, .58, -1.6]], .014, frame);
   }
 
   const black = L.rim === 'black', rim = black ? phys({color: 0x17181a, metalness: .7, roughness: .35, clearcoat: .6}) : phys({color: 0xc9cbca, metalness: .9, roughness: .26}),
