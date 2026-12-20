@@ -23,7 +23,7 @@ import {BOOT} from './boot.js';
 import {makeFilm} from './film/film.js';
 import {Terrain} from './world/terrain.js';
 import {applyWeathering} from './offroad/weathering.js';
-import {plantFoliage} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
+import {plantFoliage} from './world/lemans-foliage.js';import {placeTrackside} from './world/lemans-trackside.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -1184,6 +1184,7 @@ if(!DRIVE){ // owner 2026-12-19: the Le Mans foliage kit (maritime and young pin
   // the transporter: 23.5 m out on the pit side, behind the Gulf bays (20-22), nose in the race direction, ramps down towards the start
   {const c=PIT0+45,d0=KITD.low;KITD.low=true;let t;try{t=gulfTransporter(kitMats());}finally{KITD.low=d0;}const g=t.root;off(c,-23.5,0,g.position);g.rotation.y=yaw(c);scene.add(g);bakeStatic([g],new Set(Object.values(t.nodes)));LMGULF=t;}
 }
+const LMKIT=DRIVE?null:placeTrackside({scene,ARMS,kS,NS,wrapI,off,yaw,Nn,lmLand,treePos,LMPLAN,GS0,GS1,PIT0,PIT1,LMBR,LMS0,LMS1,legacyOpen,RW,splitInstanced,bakeStatic});   // owner 2026-12-19, kit KIT_ENV_EuroTrack_002 batch 1: catch fence behind the Armco, SHELL Armco sections, camera towers (js/world/lemans-trackside.js)
 // Le Mans: silver double-rail Armco on posts, on the outside of the corners and along a few fast stretches (clear of the pit straight, the grandstand, the footbridge and the straw bales). One instanced mesh; a knock swaps the panels near it for bent copies (armcoHit)
 const ARM=DRIVE?null:(()=>{const OF=ARMS.OF,pr=[[0,0],[.065,.06],[.065,.11],[0,.155],[.065,.2],[.065,.25],[0,.31]],shp=y0=>{const s=new THREE.Shape();s.moveTo(pr[0][0],pr[0][1]+y0);for(let k=1;k<pr.length;k++)s.lineTo(pr[k][0],pr[k][1]+y0);for(let k=pr.length-1;k>=0;k--)s.lineTo(pr[k][0]+.012,pr[k][1]+y0);return s;},mkG=n=>new THREE.ExtrudeGeometry([shp(.33),shp(.66)],{depth:1,steps:n,bevelEnabled:false});
   const{sec,map}=ARMS;
