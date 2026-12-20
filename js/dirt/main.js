@@ -84,7 +84,7 @@ function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u =
 
 // ---------- scenery ----------
 const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, onHit: (o, v) => bump(v)});
-const toxicFauna=makeToxicFauna(scene,T);
+const toxicFauna=makeToxicFauna(scene,T,scenery);
 
 // ---------- vehicles ----------
 // top in m/s (the owner's figures: Sherp 120 mph, Defender 150 mph); acc and grip in m/s2; lift lets the body ride over its wheels
@@ -386,7 +386,7 @@ function frame(now) {
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); }};
 // hitting something solid: a dull thud, a short jolt of the body and a puff of dust, nothing springs back
 function bump(v) {

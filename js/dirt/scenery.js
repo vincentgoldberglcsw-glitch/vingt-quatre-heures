@@ -470,7 +470,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) { for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; loose.splice(n, 1); }
     }
   }
-  return {collide, update, scorpions: scorpion.spots};
+  // free(x, z, r): true when no rock, tyre wall or other solid lies within r metres (used to place the toxic runoff pools on open ground)
+  function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
+    return true; }
+  return {collide, update, free, scorpions: scorpion.spots};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
