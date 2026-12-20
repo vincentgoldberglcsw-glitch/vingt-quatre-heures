@@ -104,8 +104,11 @@ const VEHICLES = [
   {key:'swing',name:'SWING-A-LING MOBILE RECORD SHACK · MODEL TEST',top:20,acc:2.1,grip:5.2,turn:1.30,skid:false,spring:55,damp:9,pitch:1.35,low:.72,travel:.45,exh:[[.47,.30,-1.64]],paints:[['ORIGINAL BLACK / YELLOW',{base:'#1e1f21'}]]},
   {key:'cane',name:'SUGARCANE HAULAGE TRUCK · MODEL TEST',top:19,acc:1.5,grip:5.1,turn:.65,skid:false,spring:88,damp:14,pitch:.65,low:.38,travel:.38,exh:[[.9,.75,1.8]],paints:[['FADED WHITE / RED',{base:'#8f2a21'}]]},
   {key:'fury',name:'1971 PLYMOUTH FURY POLICE · MODEL TEST',top:52.78,acc:4.5,grip:7.6,turn:.94,skid:false,spring:63,damp:9,pitch:1.2,low:.50,travel:.55,exh:[[.75,.31,-2.5],[-.75,.31,-2.5]],paints:[['5 PCT FOREST GREEN',{base:'#1b3b2b'}]]},
-  {key:'bmwe9',name:'1972 BMW 3.0 CS (E9) · MODEL TEST',top:59.17,acc:4.7,grip:8.2,turn:1.24,skid:false,spring:76,damp:8,pitch:.95,low:.62,travel:.55,exh:[[.55,.28,-2.12]],paints:[['DEEP METALLIC BLUE',{base:'#142e54'}]]}];
-const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+  {key:'bmwe9',name:'1972 BMW 3.0 CS (E9) · MODEL TEST',top:59.17,acc:4.7,grip:8.2,turn:1.24,skid:false,spring:76,damp:8,pitch:.95,low:.62,travel:.55,exh:[[.55,.28,-2.12]],paints:[['DEEP METALLIC BLUE',{base:'#142e54'}]]},
+  // Hummer H1 wagon, lifted on mud tyres: heavy, wide and sure-footed (owner 2026-12-19)
+  {key: 'h1', name: 'HUMMER H1 WAGON', top: 49, acc: 15, grip: 18, turn: 1.4, skid: false, spring: 90, damp: 9, pitch: 1.1, low: .55, travel: 1.7, lift: .1, exh: [[-.45, .6, -2.5]],
+    paints: [['SAND-SILVER', {mp: 'sand'}], ['MILITARY GREEN', {mp: 'green'}], ['BLACK', {mp: 'black'}], ['WHITE', {mp: 'white'}], ['ORANGE', {mp: 'orange'}]]}];
+const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
@@ -301,7 +304,7 @@ addEventListener('keydown', e => {
   startSound(); keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') pick(sel - 1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') pick(sel + 1);
-    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3);
+    else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3); else if (e.code === 'Digit5' || e.code === 'Numpad5') start(4);
     else if (e.code === 'Enter' || e.code === 'Space') start(sel); else if (e.code === 'Escape') location.href = './';
     return;
   }
