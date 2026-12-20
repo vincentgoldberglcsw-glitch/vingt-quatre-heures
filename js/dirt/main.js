@@ -354,18 +354,23 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
-function pick(i) { sel = clamp(i, 0, CHOICES.length - 1); cards.forEach((c, n) => c.classList.toggle('on', n === sel)); }
+cards.forEach((c, n) => { const im = document.createElement('img'); im.src = 'assets/inventory/menu/' + VEHICLES[CHOICES[n]].key + '.jpg'; im.alt = ''; im.loading = 'lazy'; c.prepend(im); });
+function pick(i) {
+  sel = clamp(i, 0, CHOICES.length - 1); cards.forEach((c, n) => c.classList.toggle('on', n === sel));
+  const c = cards[sel]; $('info').textContent = c.querySelector('b').textContent + ' — ' + c.querySelector('span').textContent;
+  c.scrollIntoView({block: 'nearest', inline: 'nearest'});
+}
 function start(i) {
-  if (mode !== 'desk') return; pick(i); vi = CHOICES[sel]; mode = 'drive'; menu.style.display = 'none'; $('chg').style.display = 'block'; window.VQH.state = 'race';
+  if (mode !== 'desk') return; pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; window.VQH.state = 'race';
   buildCar(); car.root.visible = true; place(T.N - 30);
 }
-function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; menu.style.display = 'flex'; $('chg').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); start(n); }); c.addEventListener('pointerenter', () => { if (mode === 'desk') pick(n); }); });
 $('chg').addEventListener('click', toDesk);
 
 const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(requested>=0)vi=requested;
-buildCar(); place(T.N - 30); car.root.visible = false; pick(0);
+buildCar(); place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(0);
 if (q.get('go')) start(requested>=0?CHOICES.indexOf(requested):+q.get('go') - 1);
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
