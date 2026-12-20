@@ -1,0 +1,2 @@
+Build 07C — Opening titles
+50-second title-screen loop: seven stills from the existing teaser collection, then eight seconds of existing race footage. Arrival and crowd currently share the same fallback image. Slow pan/zoom, cross-dissolve, original title and direct enter-to-paddock. Reduced-motion support. No new film frames or soundtrack; existing video remains muted. Replace seven JPEGs under assets/title-montage with approved stills. No gameplay, physics or car changes. Browser playtest pending.

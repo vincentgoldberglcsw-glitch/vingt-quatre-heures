@@ -1,0 +1,7 @@
+BUILD 11 — DEVELOPMENT CANDIDATE (from 10I)
+Not a visually approved release. Keep your prior build.
+PLAY-BUILD-11.bat: main game. PLAY-VEHICLE-TESTS-11.bat: inspection and driving test menu.
+VIEW-SWING-A-LING-11.bat / VIEW-SOUND-STACK-11.bat: speaker test, click the bass-test button for a synthesized tone and moving cones.
+Changes: dedicated BMW E9, Plymouth Fury and cane truck cross-section profiles; E9/Fury arch trim; Swing-A-Ling album-display glazing and speaker cone inspection. Starter sequence stages selected car contact with flagman, uses original cigarette gag, and returns car to grid before normal racing. Intro car/wheel shots favor GT40/917 where available. Revised flag material, grip and nearby photographer/policeman geometry. Crash close-up reuses wider 3D studio helmet/face; wider cockpit perspective; original black cut and helicopter sequence retained. Original flat close-up is fallback. Cache revision changed.
+Preserved original 917K, GT40, 10I Carabo, Cadillacs, core simulation and other vehicle source files.
+Outstanding: full 917-quality visual inspection and refinement for all new cars; T.50, XKSS, M6GT reconstruction; Cadillac sculpting; additional Carabo finishing; complete character/crowd work; exact supplied helmet variants; in-world sound-system playback and animation; actual FOUR REALMS transfers. No new vehicles certified or promoted to finished status. The source-derived geometry tests are not visual quality evidence. Browser/WebGL and Windows launcher not tested here.

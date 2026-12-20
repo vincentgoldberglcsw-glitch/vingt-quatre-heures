@@ -1,0 +1,4 @@
+BUILD 17B — CW311 workshop exterior candidate
+Actual runtime changes: sculpted recessed rocker duct, separate quarter glass, tapered lower fascia and tail, turbine rims, yellow hollow ducts, reflector pockets, revised trim. Reference comparison informed by original CW311 period photographs, dimensions of baseline retained. Other vehicles and active garage unchanged.
+79 JavaScript syntax checks passed; 109328 body shell triangles validated against GLB. Offline exterior renders use baked shell and extracted fixture geometry with simplified wheel/material representation; no texture maps, cockpit or live gameplay verification. This is not a finished model. Live Three.js test still outstanding.
+Open OPEN-WORKSHOP-17B.bat after extracting.

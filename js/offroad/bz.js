@@ -34,9 +34,9 @@ function section(z) {
     p6 = [Math.min(X6(z), xw - .025), Math.max(Y6(z), yw + .012)],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SBS && z > RB;
-  return [arc2('low', 8, sill, [w - .004, bo + (yc - bo) * .4], c), arc2('up', 10, c, mid(c, sh, .016), sh), arc2('sh', 7, sh, [w - .016, yw + .006], top),
-    arc2('led', 5, top, mid(top, p6, 0, .008), p6), arc2('side', 18, p6, mid(p6, p7, cab ? .045 : .03, cab ? .004 : .016), p7),
-    arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .2, cab ? Math.max(p7[1], p8[1]) + .03 : p7[1] * .45 + p8[1] * .55], p8), arc2('roofc', 16, p8, mid(p8, p9, 0, .005), p9)];
+  return [arc2('low', 8, sill, [w - .004, bo + (yc - bo) * .4], c), arc2('up', 10, c, mid(c, sh, .016), sh), arc2('sh', 9, sh, [w - .016, yw + .006], top),
+    arc2('led', 5, top, mid(top, p6, 0, .008), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .045 : .03, cab ? .004 : .016), p7),
+    arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .2, cab ? Math.max(p7[1], p8[1]) + .03 : p7[1] * .45 + p8[1] * .55], p8), arc2('roofc', 20, p8, mid(p8, p9, 0, .005), p9)];
 }
 
 const WIN = [[.01, .80], [-.31, 1.042], [-.45, 1.058], [-.72, 1.055], [-.83, 1.0], [-.85, .80]];
@@ -45,7 +45,7 @@ const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .7) ** 2, inRe
 function skin() {
   const zs = [NOSE, TAIL];
   for (const b of [SBC, SBS, ST, RB, RW]) zs.push(b - .001, b + .001);
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - (AR + .012) * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .03, rear: .02, wellX: .52, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
@@ -97,7 +97,7 @@ export function build(M, {paint = 'notte'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'notte';
   const [hex, metal, rough] = COL[paint], old = paint === 'patina';
-  const body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: old ? .1 : 1, clearcoatRoughness: old ? .6 : .05, envMapIntensity: old ? .6 : 1.2, map: old ? patina() : null});
+  const body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: old ? .1 : 1, clearcoatRoughness: old ? .6 : .075, envMapIntensity: old ? .6 : 1.43, map: old ? patina() : null});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   if (old) for (const g of [S.geo.paint, S.geo.cap]) { const p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getZ(i) / 4.4 + .5; uv[i * 2 + 1] = p.getY(i) * .55 + p.getX(i) * .31 + .3; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); body.map.wrapS = body.map.wrapT = THREE.RepeatWrapping; }
   glass.color.set(0x56666c); glass.opacity = .38;
@@ -248,5 +248,8 @@ export function build(M, {paint = 'notte'} = {}) {
   const rim = phys({color: 0xc6c9c8, metalness: .75, roughness: .32, clearcoat: .5});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  // Subtle bright seat belt hardware, independent of existing barn-find body finish.
+  for(const x of [-.37,.37]){box(.055,.018,.085,M.alloy,x*.5,.37,-.5,.005);box(.035,.019,.028,M.dark,x*.5,.38,-.5,.004);}
+
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [.37, .975, -.6], look: [.37, .76, 2], fov: 72}, name: 'Bizzarrini 5300 Strada', sub: '1965 · from your photos · ' + paint, length: 4.37, height: 1.12, centre: .48, road: true};
 }

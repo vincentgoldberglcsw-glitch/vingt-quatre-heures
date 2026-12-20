@@ -102,19 +102,19 @@ export function dressE24(M, o, { THREE, FL, car, add, body, can, paint, chrome, 
   const tube = (pts, r, m, seg = 0) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), seg || pts.length * 8, r, 8), m, 0, 0, 0, true);
   const box = (w, h, d, m, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z);
   body.userData.sh = can.userData.sh = 1;
-  const bright = new THREE.MeshPhysicalMaterial({ color: 0xe6e8e6, metalness: 1, roughness: .12, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide }),
-    glass = new THREE.MeshPhysicalMaterial({ color: 0x25363a, metalness: .4, roughness: .02, clearcoat: 1, clearcoatRoughness: .02, transparent: true, opacity: .42, depthWrite: false, envMap: env, envMapIntensity: .85, side: THREE.DoubleSide }),
+  const bright = new THREE.MeshPhysicalMaterial({ color: 0xe6e8e6, metalness: 1, roughness: .15, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide }),
+    glass = new THREE.MeshPhysicalMaterial({ color: 0x25363a, metalness: .4, roughness: .02, clearcoat: 1, clearcoatRoughness: .05, transparent: true, opacity: .42, depthWrite: false, envMap: env, envMapIntensity: .85, side: THREE.DoubleSide }),
     skinned = o => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, polygonOffset: true, ...o }),
     line = skinned({ color: 0x030303, roughness: .8, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     rubber = skinned({ color: 0x0d0e0f, roughness: .55, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    strip = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e0, metalness: 1, roughness: .16, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+    strip = new THREE.MeshPhysicalMaterial({ color: 0xdfe2e0, metalness: 1, roughness: .19, envMap: env, envMapIntensity: .55, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     black = std({ color: 0x08090a, roughness: .6, side: THREE.DoubleSide }),
     blade = std({ color: 0x141517, roughness: .5, metalness: .15 }),
     lens = new THREE.MeshPhysicalMaterial({ color: 0xd9dcd8, emissive: 0xffe6b0, emissiveIntensity: .22, roughness: .04, metalness: .7, clearcoat: 1, envMap: env, envMapIntensity: .8 }),
     amber = new THREE.MeshPhysicalMaterial({ color: 0xc87a10, emissive: 0xc86a06, emissiveIntensity: .22, roughness: .12, clearcoat: 1, envMap: env, envMapIntensity: .4, side: THREE.DoubleSide }),
     white = new THREE.MeshPhysicalMaterial({ color: 0xcfd2d2, roughness: .12, metalness: .4, clearcoat: 1, envMap: env, envMapIntensity: .5 }),
     red = new THREE.MeshPhysicalMaterial({ color: 0x5c0504, emissive: 0x6e0402, emissiveIntensity: .45, roughness: .12, clearcoat: 1, envMap: env, envMapIntensity: .3, side: THREE.DoubleSide });
-  for (const m of [bright, glass, strip, lens, amber, white]) REFL.add(m);
+  for (const m of [bright, glass, strip, lens, amber, white]) { m.userData.k = m === glass ? 1.25 : m === bright || m === strip ? 1.45 : 1.1; REFL.add(m); }
   can.material = glass; can.castShadow = false; can.renderOrder = 2;
   mesh(T.beads[0], bright); door(mesh(T.beads[1], bright)); mesh(T.seams, line);
   mesh(T.rubber[0], rubber); door(mesh(T.rubber[1], rubber)); mesh(T.trim[0], strip); door(mesh(T.trim[1], strip));

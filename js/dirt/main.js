@@ -96,11 +96,20 @@ const VEHICLES = [
   // Meyers Manx: ~1,350 lb, 95-105 mph, tail-happy and nimble (owner's spec sheet, 2026-12-15)
   {key: 'manx', name: 'MEYERS MANX', top: 45.5, acc: 20, grip: 15, turn: 2.0, skid: false, spring: 70, damp: 5.5, pitch: 1.55, low: .5, travel: 1.4, exh: [[.6, .42, -1.9]],
     paints: [['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]},
+  // Existing photo-based model, new driving rig. Handling is provisional, not a measured specification.
+  {key:'firetruck',name:'LAND ROVER · CHESHIRE FIRE BRIGADE',top:27,acc:5.5,grip:8,turn:1.25,skid:false,spring:70,damp:8,pitch:1.15,low:.48,exh:[[.48,.42,-2.55]],paints:[['CHESHIRE FIRE BRIGADE RED',{base:'#c4130c'}]]},
+  // JMD 728: provisional heavy commercial road-vehicle driving tune, not verified factory data.
+  {key:'greentruck',name:'VINTAGE GREEN TRANSPORT · JMD 728',top:22,acc:3.4,grip:6.2,turn:.86,skid:false,spring:82,damp:12,pitch:.80,low:.52,travel:.60,exh:[[.73,.54,-1.02]],paints:[['GREEN / SILVER',{base:'#225b39'}]]},
+  // Reference-based driving tests. Truck engine tunes are provisional, not exact physics validation.
+  {key:'swing',name:'SWING-A-LING MOBILE RECORD SHACK · MODEL TEST',top:20,acc:2.1,grip:5.2,turn:1.30,skid:false,spring:55,damp:9,pitch:1.35,low:.72,travel:.45,exh:[[.47,.30,-1.64]],paints:[['ORIGINAL BLACK / YELLOW',{base:'#1e1f21'}]]},
+  {key:'cane',name:'SUGARCANE HAULAGE TRUCK · MODEL TEST',top:19,acc:1.5,grip:5.1,turn:.65,skid:false,spring:88,damp:14,pitch:.65,low:.38,travel:.38,exh:[[.9,.75,1.8]],paints:[['FADED WHITE / RED',{base:'#8f2a21'}]]},
+  {key:'fury',name:'1971 PLYMOUTH FURY POLICE · MODEL TEST',top:52.78,acc:4.5,grip:7.6,turn:.94,skid:false,spring:63,damp:9,pitch:1.2,low:.50,travel:.55,exh:[[.75,.31,-2.5],[-.75,.31,-2.5]],paints:[['5 PCT FOREST GREEN',{base:'#1b3b2b'}]]},
+  {key:'bmwe9',name:'1972 BMW 3.0 CS (E9) · MODEL TEST',top:59.17,acc:4.7,grip:8.2,turn:1.24,skid:false,spring:76,damp:8,pitch:.95,low:.62,travel:.55,exh:[[.55,.28,-2.12]],paints:[['DEEP METALLIC BLUE',{base:'#142e54'}]]},
   // Hummer H1 wagon, lifted on mud tyres: heavy, wide and sure-footed (owner 2026-12-19)
   {key: 'h1', name: 'HUMMER H1 WAGON', top: 49, acc: 15, grip: 18, turn: 1.4, skid: false, spring: 90, damp: 9, pitch: 1.1, low: .55, travel: 1.7, lift: .1, exh: [[-.45, .6, -2.5]],
     paints: [['SAND-SILVER', {mp: 'sand'}], ['MILITARY GREEN', {mp: 'green'}], ['BLACK', {mp: 'black'}], ['WHITE', {mp: 'white'}], ['ORANGE', {mp: 'orange'}]]}];
-const CHOICES = [0, 2, 1, 3, 4];                   // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover, Manx, Hummer
-let vi = 0, pi = [1, 0, 0, 0, 0], car = null;
+const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
   if (car) scene.remove(car.root);
@@ -199,10 +208,10 @@ function pose(dt, t) {
   const V = car.V, fx = Math.sin(P.h), fz = Math.cos(P.h), speed = P.vx * fx + P.vz * fz;
   // the ground under each wheel, in the vehicle's frame
   const at = car.wheels.map(w => ground(P.x + fx * w.at.z + fz * w.at.x, P.z + fz * w.at.z - fx * w.at.x));
-  let zf = 0, zb = 0, f = 0, b = 0, lf = 0, rt = 0, zz = 0, xx = 0;
-  car.wheels.forEach((w, i) => { if (w.at.z > 0) { f += at[i]; zf += w.at.z; } else { b += at[i]; zb += w.at.z; } if (w.at.x > 0) lf += at[i]; else rt += at[i]; zz += Math.abs(w.at.z); xx += Math.abs(w.at.x); });
-  const n = car.wheels.length / 2, wb = (zf - zb) / n, tw = 2 * xx / car.wheels.length;
-  let tp = -Math.atan((f - b) / n / wb), tr = Math.atan((lf - rt) / n / tw);
+  let zf = 0, zb = 0, f = 0, b = 0, lf = 0, rt = 0, zz = 0, xx = 0, nf=0, nb=0;
+  car.wheels.forEach((w, i) => { if (w.at.z > 0) { f += at[i]; zf += w.at.z; nf++; } else { b += at[i]; zb += w.at.z; nb++; } if (w.at.x > 0) lf += at[i]; else rt += at[i]; zz += Math.abs(w.at.z); xx += Math.abs(w.at.x); });
+  const n = car.wheels.length / 2, wb = zf / nf - zb / nb, tw = 2 * xx / car.wheels.length;
+  let tp = -Math.atan((f / nf - b / nb) / wb), tr = Math.atan((lf - rt) / n / tw);
   if (P.air > .12) { tp = clamp(-Math.atan2(P.vy, Math.max(8, Math.abs(speed))) * .5, -.3, .3); tr = 0; }
   if (first) { P.pitch = tp; P.roll = tr; }
   const soft = P.air > .12 ? 3 : 14;
@@ -242,12 +251,12 @@ function view(dt) {
     const eye = car.D.cockpit.eye; car.root.updateMatrixWorld(true);
     camera.position.copy(car.body.localToWorld(tmp.set(eye[0], eye[1], eye[2])));
     camera.fov = car.D.cockpit.fov; camera.up.set(0, 1, 0).applyQuaternion(car.root.quaternion);
-    car.body.localToWorld(look.set(eye[0] + P.steer * 3, eye[1] - 3.2, 30));
+    if(['swing','cane','bmwe9','fury'].includes(car.V.key)){const a=car.D.cockpit.look;car.body.localToWorld(look.set(a[0]+P.steer*.30,a[1],a[2]));}else car.body.localToWorld(look.set(eye[0] + P.steer * 3, eye[1] - 3.2, 30));
   } else {
-    const back = cam ? 20 : 10.5, up = cam ? 10 : 4.4, x = P.x - Math.sin(camH) * back, z = P.z - Math.cos(camH) * back, y = Math.max(P.y + up, ground(x, z) + 2);
+    const truck=['greentruck','swing','cane'].includes(car.V.key),large=car.V.key==='cane',back = cam ? (large?27:20) : large?22:truck?15.5:10.5, up = cam ? 10 : large?8.0:truck?6.6:4.4, x = P.x - Math.sin(camH) * back, z = P.z - Math.cos(camH) * back, y = Math.max(P.y + up, ground(x, z) + 2);
     tmp.set(x, y, z); if (first) camera.position.copy(tmp); else camera.position.lerp(tmp, Math.min(1, dt * 9));
     camera.fov = 62 + Math.min(10, s * .18); camera.up.set(0, 1, 0);
-    look.set(P.x + Math.sin(camH) * 5, P.y + 1.6, P.z + Math.cos(camH) * 5);
+    look.set(P.x + Math.sin(camH) * 5, P.y + (truck?2.5:1.6), P.z + Math.cos(camH) * 5);
   }
   camera.lookAt(look); camera.updateProjectionMatrix();
   sun.target.position.set(P.x, P.y, P.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120);
@@ -324,9 +333,9 @@ cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); star
 $('chg').addEventListener('click', toDesk);
 
 const q = new URLSearchParams(location.search);
-if (q.get('veh') === 'd130') vi = 1;
+const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(requested>=0)vi=requested;
 buildCar(); place(T.N - 30); car.root.visible = false; pick(0);
-if (q.get('go')) start(+q.get('go') - 1);
+if (q.get('go')) start(requested>=0?CHOICES.indexOf(requested):+q.get('go') - 1);
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {

@@ -1,0 +1,1 @@
+Build 04: category selector, provisional Ferrari 512 M and Alfa Romeo Carabo, existing Concept Coupe enabled as fictional, field texture and daylight adjustments. New cars use donor physics and shared cockpit; not validated against historical specs. No personalized driver changes yet. Existing physics module unchanged. Browser playtest required.

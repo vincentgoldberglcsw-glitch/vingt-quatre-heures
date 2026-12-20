@@ -31,9 +31,9 @@ function section(z) {
     p6 = [Math.min(X6(z), xw - .03), Math.min(yw - .005, Y6(z) + Math.max(0, yw - YW(z)))],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SB && z > RB;
-  return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .02), sh), arc2('sh', 9, sh, [w - .035, yw + .004], top),
-    arc2('led', 5, top, mid(top, p6, 0, .008), p6), arc2('side', 18, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
-    arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .15, Math.max(p7[1], p8[1]) + (cab ? .035 : .006)], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .006), p9)];
+  return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .02), sh), arc2('sh', 11, sh, [w - .035, yw + .004], top),
+    arc2('led', 5, top, mid(top, p6, 0, .008), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
+    arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .15, Math.max(p7[1], p8[1]) + (cab ? .035 : .006)], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .006), p9)];
 }
 
 // the door glass with its quarter light behind
@@ -43,7 +43,7 @@ const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW, COVER_Z 
 function skin() {
   const zs = [NOSE, TAIL];
   for (const b of [SB, ST, RB, RW, COVER_Z]) zs.push(b - .001, b + .001);
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .07, rear: .08, wellX: .5, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
@@ -101,7 +101,7 @@ const COL = {white34: [0xfaf8f0, .02, .22, 0xe2b81a, '34', .15, true], white14: 
 export function build(M, {paint = 'white34'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'white34';
-  const [hex, metal, rough, rimHex, num, rimMetal, dressed] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .9});
+  const [hex, metal, rough, rimHex, num, rimMetal, dressed] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 1.06, clearcoat: 1, clearcoatRoughness: 0.09, envMapIntensity: 1.14});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x4a5a60); glass.opacity = .38;
   // the amber perspex engine cover, yellowed with age, the flat-six showing under it
@@ -197,6 +197,9 @@ export function build(M, {paint = 'white34'} = {}) {
     box(.78, .02, .86, tub, 0, .5, -1.16, .005);
     box(.5, .16, .5, phys({color: 0x2a2b2c, metalness: .6, roughness: .45}), 0, .58, -1.18, .03);
     for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const z = -1.0 - k * .15, x = sd * .17; cyl(.034, .04, .1, chr, x, .73, z, 'y', 16); cyl(.026, .026, .012, M.dark, x, .785, z, 'y', 14); }
+    // Visible ignition leads and a ribbed central engine casing below the glazing.
+    for(const sd of [-1,1])for(let k=0;k<3;k++)tube([[sd*.06,.68,-1.34],[sd*.12,.68,-1.0-k*.15],[sd*.21,.64,-1.0-k*.15]],.005,M.black,{bend:.025,cap:false});
+    for(let k=0;k<5;k++)box(.43,.014,.018,M.alloy,0,.66,-1.43+k*.065,.002);
     box(.12, .08, .3, M.alloy, 0, .66, -1.3, .02);
     for (let k = 0; k < 8; k++) { const z = -.82 - k * .1; for (const sd of [-1, 1]) line(onTop(run(.04, .44, 6).map(x => [sd * x, z]), .005), .0042, phys({color: 0x6a5a30, roughness: .4})); } }
   // twin megaphone tail pipes, the exposed rear: a black valance, the transaxle casing and the rear links under the tail
@@ -220,10 +223,15 @@ export function build(M, {paint = 'white34'} = {}) {
   { const x = .3, hz = .53; box(.4, .04, .17, crinkle, x, .775, hz + .055, .02); box(.4, .15, .03, crinkle, x, .7, hz + .1, .01);
     for (const [dx, r, k] of [[-.12, .046, 1], [0, .056, 0], [.12, .046, 1]]) { const g = new THREE.Group(); g.position.set(x + dx, .705, hz + .075); g.rotation.y = PI; g.rotation.x = .12; K.root.add(g);
       add(new THREE.CircleGeometry(r, 36), new THREE.MeshStandardMaterial({map: dialFace(k), roughness: .4}), 0, 0, 0, g); torus(r + .003, .005, chr, 0, 0, .002, 'z', g, 36);
+      add(new THREE.CircleGeometry(r,36),phys({color:0xffffff,transparent:true,opacity:.10,roughness:.03,depthWrite:false}),0,0,.006,g);
       box(.004, r * .8, .002, phys({color: 0xf2efe4, roughness: .5}), 0, r * .35, .003, .001, g).rotation.z = .9 - k * 1.7; } }
   for (let i = 0; i < 5; i++) cyl(.009, .009, .025, chr, -.02 - i * .07, .61, .55, 'z', 10);
   for (const [x, w] of [[.2, .05], [.31, .06], [.42, .08]]) { box(w, .07, .012, M.alloy, x, .27, .82, .004).rotation.x = -.5; cyl(.008, .008, .2, M.iron, x, .34, .86, 'y', 6).rotation.x = .5; }
   cyl(.008, .009, .23, chr, 0, .4, .02, 'y', 10).rotation.x = -.15; add(new THREE.SphereGeometry(.022, 16, 10), M.black, 0, .515, .0);
+  // Textured pedal faces and a compact period switch panel.
+  for(const [x,w] of [[.2,.05],[.31,.06],[.42,.08]])for(let i=0;i<3;i++)box(w*.76,.004,.004,M.dark,x,.265+i*.014,.809-i*.006,.001).rotation.x=-.5;
+  for(let i=0;i<3;i++)cyl(.005,.005,.007,M.amber,-.07-i*.055,.65,.549,'z',10);
+
   const helm = new THREE.Group(); { const w = helm; w.position.set(.3, .52, .33); w.rotation.x = .28; K.root.add(w);
     torus(.18, .014, M.black, 0, 0, 0, 'z', w, 72);
     for (const a of [PI * 1.5, -.08, PI + .08]) { const s = new THREE.Group(); s.rotation.z = a; s.position.z = .012; w.add(s); box(.16, .03, .005, M.alloy, .095, 0, 0, .004, s); for (const d of [.06, .1, .14]) add(new THREE.CircleGeometry(.006, 10), M.dark, d, 0, -.003, s).rotation.y = PI; }

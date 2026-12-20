@@ -270,11 +270,12 @@ function buildEyes(renderer, env) {
   const camera = new THREE.PerspectiveCamera(17, 16 / 9, 2, 80);
   let cur = -1;
   // v picks the driver and framing; u runs 0..1 over the shot; t is the film's clock
-  function frame(v, u, t, aspect) {
+  function frame(v, u, t, aspect, crash = false) {
     const k = v % 4, d = DRIVERS[k];
     if (k !== cur) { cur = k; irisU.value = irises[k]; skin.color.set(d.skin); paint.color.set(d.helm); trim.color.set(d.trim); hood.color.set(d.hood); browMat.color.set(d.brow); }
     const blink = at => Math.max(0, 1 - Math.abs(t - at) / .09), ph = (t + k * 1.7) % 3.9;
     let o = .73 - .1 * sm(u, .45, .9) + .025 * Math.sin(t * 2.1); o *= 1 - Math.max(0, 1 - Math.abs(ph - 2.2) / .1) * .98;
+    if(crash)o=lerp(.66,1.0,sm(u,.15,.8));
     shapeLids(clamp(o, .02, 1));
     // the eyes hunt, settle, then snap to the lens
     const step = Math.floor(t * 1.45 + k * 3), hs = n => (Math.sin(n * 91.7) * 4375.85) % 1, e = sm((t * 1.45 + k * 3) % 1, 0, .09), settle = 1 - sm(u, .55, .62);
@@ -283,11 +284,11 @@ function buildEyes(renderer, env) {
     U.pupil_.value = 1.1 - .34 * sm(u, .15, .8) + .02 * Math.sin(t * 9);
     glint.scale.setScalar(1.15 + .35 * Math.sin(t * 5.3) * Math.sin(t * 3.1)); glint.position.x = .28 + .5 * Math.sin(t * .9 + k * 2);
     camera.aspect = aspect;
-    const wide = [13.6, 11.4, 9, 14][k] * (1 - .09 * u), tan = Math.tan(camera.fov * Math.PI / 360), dist = wide / (2 * tan * Math.max(aspect, 1.2)) ;
+    const wide = (crash ? 21.2 : [13.6, 11.4, 9, 14][k]) * (1 - (crash?.035:.09) * u), tan = Math.tan(camera.fov * Math.PI / 360), dist = crash ? Math.max(wide / (2*tan*aspect), 11.4/(2*tan)) : wide / (2 * tan * Math.max(aspect, 1.2));
     const side = [0, -.35, .55, 0][k], cx = [.1 - .5 * u, -1.1 + .5 * u, 1.9 - .4 * u, 0][k];
     const sx = Math.sin(t * 1.9) * .025 + Math.sin(t * 17) * .006, sy = Math.sin(t * 1.3) * .03 + Math.sin(t * 23) * .005;
-    camera.position.set(cx + side * 3.2 + sx, .15 + sy - .35, 1.7 + dist); camera.lookAt(cx + sx * .5, .2 + sy * .5, 1.6); camera.updateProjectionMatrix();
-    return { scene, camera, focus: camera.position.distanceTo(V3(cx, .1, 1.68)), aperture: .075, exposure: 1.0 };
+    camera.position.set(crash?sx:cx + side * 3.2 + sx, crash?-.35+sy:.15 + sy - .35, 1.7 + dist); camera.lookAt(crash?0:cx + sx * .5, crash?-.65:.2 + sy * .5, 1.6); camera.updateProjectionMatrix();
+    return { scene, camera, focus: camera.position.distanceTo(V3(cx, .1, 1.68)), aperture: crash?.035:.075, exposure: 1.0 };
   }
   return { frame };
 }
@@ -420,6 +421,7 @@ export function makeStudio(renderer, swFace, makeCars) {
     // for the other sets: the studio's reflections, and its lens
     env() { ready(); return env; }, shoot,
     eyes(grade, v, u, t, push) { shoot(E().frame(v, u, t, asp()), grade, push); },
+    crashEyes(grade,u,t) { shoot(E().frame(0,u,t,asp(),true),grade,.80*sm(u,.12,1)); },
     watch(grade, v, u, sec, t, press, push) { shoot(W().frame(v, u, sec, t, asp(), press), grade, push); },
     clock(grade, v, u, mins, t, push) { shoot(K().frame(v, u, mins, t, asp()), grade, push); },
     flag(grade, v, u, t, push) { shoot(F().frame(v, u, t, asp()), grade, push); },

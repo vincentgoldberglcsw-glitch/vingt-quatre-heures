@@ -31,9 +31,9 @@ function section(z) {
     p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw - .04) + Math.max(0, yw - YW(z))],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SB && z > RB;
-  return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .025), sh), arc2('sh', 9, sh, [w - .04, yw + .004], top),
-    arc2('led', 5, top, mid(top, p6, 0, .01), p6), arc2('side', 18, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
-    arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .15, Math.max(p7[1], p8[1]) + (cab ? .04 : .006)], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .006), p9)];
+  return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .025), sh), arc2('sh', 11, sh, [w - .04, yw + .004], top),
+    arc2('led', 5, top, mid(top, p6, 0, .01), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
+    arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .15, Math.max(p7[1], p8[1]) + (cab ? .04 : .006)], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .006), p9)];
 }
 
 // the door glass, the slot behind the door, and the teardrop lamp covers seen from the side
@@ -45,7 +45,7 @@ const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW;
 function skin() {
   const zs = [NOSE, TAIL];
   for (const b of [SB, ST, RB, RW]) zs.push(b - .001, b + .001);
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .07, rear: .09, wellX: .5, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
@@ -98,7 +98,7 @@ const COL = {silver33: [0xc6cacd, .55, .26, 0xeeede6, '33'], red35: [0xd0190f, .
 export function build(M, {paint = 'olive63'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'olive63';
-  const [hex, metal, rough, rimHex, num, striped, olive] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.3});
+  const [hex, metal, rough, rimHex, num, striped, olive] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 1.07, clearcoat: 1, clearcoatRoughness: 0.085, envMapIntensity: 1.38});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x5d6d72); glass.opacity = .32;
   const cover = phys({color: 0x2a3438, metalness: .3, roughness: .04, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false, envMapIntensity: 1.6});
@@ -218,6 +218,10 @@ export function build(M, {paint = 'olive63'} = {}) {
   for (const [x, w] of [[.2, .05], [.31, .06], [.42, .08]]) { box(w, .07, .012, M.alloy, x, .27, .82, .004).rotation.x = -.5; cyl(.008, .008, .2, M.iron, x, .34, .86, 'y', 6).rotation.x = .5; }
   cyl(.008, .009, .23, chr, 0, .4, .02, 'y', 10).rotation.x = -.15; add(new THREE.SphereGeometry(.022, 16, 10), M.black, 0, .515, .0);
   // the wheel: wood rim, three drilled alloy spokes, black boss with the crest
+  // Textured pedal faces and a compact period switch panel.
+  for(const [x,w] of [[.2,.05],[.31,.06],[.42,.08]])for(let i=0;i<3;i++)box(w*.76,.004,.004,M.dark,x,.265+i*.014,.809-i*.006,.001).rotation.x=-.5;
+  for(let i=0;i<3;i++)cyl(.005,.005,.007,M.amber,-.07-i*.055,.65,.549,'z',10);
+
   const helm = new THREE.Group(); { const w = helm; w.position.set(.3, .52, .33); w.rotation.x = .28; K.root.add(w);
     torus(.19, .013, wood, 0, 0, 0, 'z', w, 72);
     for (const a of [PI * 1.5, -.08, PI + .08]) { const s = new THREE.Group(); s.rotation.z = a; s.position.z = .012; w.add(s); box(.17, .03, .005, M.alloy, .1, 0, 0, .004, s); for (const d of [.07, .11, .15]) add(new THREE.CircleGeometry(.006, 10), M.dark, d, 0, -.003, s).rotation.y = PI; }

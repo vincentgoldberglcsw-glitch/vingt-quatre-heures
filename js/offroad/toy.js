@@ -46,8 +46,8 @@ export function build(M, {paint = 'cast'} = {}) {
   const K = makeKit(M), {add, box, cyl, tube} = K;
   const red = paint === 'red';
   const pit = grain('#9a9a96', ['rgba(255,255,255,.16)', 'rgba(0,0,0,.34)', 'rgba(150,120,80,.1)'], 7000, 1.6, {repeat: [3, 3]});
-  const iron = phys({color: red ? 0x9a1b14 : 0x5a5d62, roughness: red ? .38 : .5, metalness: red ? .15 : .5, map: pit, clearcoat: red ? 1 : .15, clearcoatRoughness: .3, envMapIntensity: 1.2}),
-    wheelIron = phys({color: 0x4a4d51, roughness: .5, metalness: .5, map: pit, envMapIntensity: 1.2}),
+  const iron = phys({color: red ? 0x9a1b14 : 0x5a5d62, roughness: red ? .38 : .56, metalness: red ? .15 : .62, map: pit, bumpMap: pit, bumpScale: .003, clearcoat: red ? 1 : .15, clearcoatRoughness: .3, envMapIntensity: 1.2}),
+    wheelIron = phys({color: 0x4a4d51, roughness: .56, metalness: .62, map: pit, bumpMap: pit, bumpScale: .002, envMapIntensity: 1.2}),
     brass = phys({color: 0xa88a48, roughness: .4, metalness: .75, map: pit}),
     cream = phys({color: 0xcdbf8c, roughness: .55, metalness: .25, map: pit}),
     floor = phys({color: 0x15161a, roughness: .8, metalness: .5});

@@ -23,6 +23,8 @@ const R=[
 const SKIN=0xc4906c,LIP=0xa5655a,GREY=0x8d8781,BROW=0x3a2a20,WHITE=0xd9d2c6,CLAY=0xe6e2da,TEETH=0xf2ecdc;
 const PEOPLE={
  driver:{label:'DRIVER',tall:.93,soft:1,locks:1,brow:0x7d6252,lip:0xb87a64,seam:0x94604c,hair:0x33251c,shirt:0xf1ede2,jaw:1,width:1,nose:1,neck:1,glasses:'clear'},
+ gendarme:{label:'GENDARME',hair:0x302720,brow:0x413126,lip:0xa76958,jaw:1.08,width:1.02,nose:1.10,neck:1.07,soft:.9,locks:1},
+ photographer:{label:'PRESS',hair:0x6d4c32,brow:0x624630,lip:0xad7460,jaw:.90,width:.96,nose:.84,neck:.96,soft:.95,locks:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
  dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
@@ -100,7 +102,7 @@ function build(id){who=id;P=PEOPLE[who];const painted=true,bare=true;
       bar(F[3],[s*7.9,.4,4],.16,0x3a2012);bar([s*7.9,.4,4],[s*8.5,.6,-1.4],.16,0x3a2012);
       if(s>0)bar([-1.1,.9,11],[1.1,.9,11],.17,0x3a2012);}
   }
-  if(painted&&!P.glasses)for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.48,10),std(0x3b2618,.3));iris.position.set(s*3.3,0,8.75);iris.rotation.y=s*.12;g.add(iris);}
+  if(painted&&!P.glasses)for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.48,10),std(0x3b2618,.3));iris.position.set(s*3.3,0,P.locks?faceZ(pos,s*3.3,0)+.06:8.75);iris.rotation.y=s*.12;g.add(iris);}
   return g;
 }
 
@@ -128,7 +130,7 @@ function groom(pos,col){
   for(let k=0;k<pos.length;k+=9){const a=id(k),b=id(k+3),c=id(k+6);if(a!==b&&b!==c&&c!==a)F.push([a,b,c,C.setRGB(col[k],col[k+1],col[k+2]).getHex()]);}
   [F,V]=soften(F,V);[F,V]=soften(F,V);
   // the scalp: coloured along a smooth hairline and given some depth
-  const hairHex=PEOPLE.driver.hair,isEar=p=>Math.abs(p.x)>6.3&&p.y<1.1&&around(p)>78&&around(p)<120,mid=new THREE.Vector3(),base=new THREE.Color(0x3a3029),grey=new THREE.Color(0x6e6862);
+  const hairHex=P.hair,isEar=p=>Math.abs(p.x)>6.3&&p.y<1.1&&around(p)>78&&around(p)<120,mid=new THREE.Vector3(),base=new THREE.Color(who==='driver'?0x3a3029:P.hair),grey=new THREE.Color(0x6e6862);
   for(const f of F){mid.copy(V[f[0]]).add(V[f[1]]).add(V[f[2]]).divideScalar(3);if(above(mid)>0&&!isEar(mid)&&mid.y>-6)f[3]=C.copy(base).lerp(grey,silver(mid)).getHex();else if(f[3]===hairHex||f[3]===GREY)f[3]=SKIN;}
   const N=V.map(()=>new THREE.Vector3()),u=new THREE.Vector3(),v=new THREE.Vector3();
   for(const[a,b,c]of F){u.subVectors(V[b],V[a]);v.subVectors(V[c],V[a]);u.cross(v);N[a].add(u);N[b].add(u);N[c].add(u);}

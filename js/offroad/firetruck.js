@@ -140,13 +140,14 @@ export function build(M) {
   for (const x of [-.42, 0, .42]) { box(.36, .12, .38, seatM, x, .9, -.28, .05); box(.36, .38, .09, seatM, x, 1.15, -.52, .04).rotation.x = -.1; }
   box(1.36, .13, .07, inner, 0, 1.12, .39, .02);
   for (const x of [-.09, .07]) { add(new THREE.CircleGeometry(.055, 28), M.dark, x, 1.12, .352).rotation.y = PI; torus(.056, .006, M.chrome, x, 1.12, .351); }
-  { const w = new THREE.Group(); w.position.set(-.4, 1.25, .17); w.rotation.x = .4; K.root.add(w); torus(.205, .016, M.black, 0, 0, 0, 'z', w, 64); for (const a of [0, 1.571, 3.1416, 4.712]) box(.2, .016, .012, M.black, Math.cos(a) * .1, Math.sin(a) * .1, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, M.black, 0, 0, 0, 'z', 24, w); cyl(.016, .016, .4, M.black, 0, 0, .2, 'z', 12, w); }
+  const steer = new THREE.Group(); { const w = steer; w.position.set(-.4, 1.25, .17); w.rotation.x = .4; K.root.add(w); torus(.205, .016, M.black, 0, 0, 0, 'z', w, 64); for (const a of [0, 1.571, 3.1416, 4.712]) box(.2, .016, .012, M.black, Math.cos(a) * .1, Math.sin(a) * .1, 0, .004, w).rotation.z = a; cyl(.045, .045, .03, M.black, 0, 0, 0, 'z', 24, w); cyl(.016, .016, .4, M.black, 0, 0, .2, 'z', 12, w); }
   for (const x of [-.12, .06]) { tube([[x, .72, .08], [x - .03, 1.05, 0]], .011, M.black); add(new THREE.SphereGeometry(.027, 16, 12), M.black, x - .03, 1.06, 0); }
   // red wheels, and the spare lying on the bonnet
   const w = wheel(M, K, red);
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); }
+  const wheels = [];
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; K.root.add(c); wheels.push({node:c,of:w,front:z===ZF,r:TR}); }
   const sp = w.clone(); sp.position.set(0, 1.255, .955); sp.rotation.set(.045, 0, PI / 2); sp.scale.setScalar(.95); K.root.add(sp);
   cyl(.03, .03, .05, M.iron, 0, 1.372, .955, 'y');
-  K.root.position.z = .2;
-  return {root: K.root, name: 'LAND ROVER SERIES I · FIRE BRIGADE', sub: 'long wheelbase pickup · from your photo', length: 4.9, height: 2.05, centre: .98};
+  // Local body and wheel pivots must share the same origin when baked into the driving rig.
+  return {root: K.root, wheels, steer, cockpit:{eye:[-.40,1.55,-.27],look:[-.40,1.32,2],fov:70}, name: 'LAND ROVER SERIES I · FIRE BRIGADE', sub: 'long wheelbase pickup · from your photo', length: 4.9, height: 2.05, centre: .98};
 }

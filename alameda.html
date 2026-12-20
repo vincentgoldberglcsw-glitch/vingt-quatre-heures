@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="24 Heures">
+<script src="js/touch.js"></script>
+<style>#teaserBtn{display:none;margin-top:10px;font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.18em;color:#efe9d6;background:rgba(8,10,12,.55);border:1px solid rgba(239,233,214,.45);padding:8px 12px;cursor:pointer;pointer-events:auto}#teaserBtn:hover{border-color:#e9a13a;color:#e9a13a}#title.lm:not(.home) #teaserBtn{display:inline-block}</style>
+<title>Alameda — Around the Bay</title>
+<meta name="description" content="Alameda: a 34 km drive from Alameda round San Francisco Bay, from the makers of Vingt-Quatre Heures.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#efe9d6;user-select:none}
+  canvas{display:block}
+  .bar{position:fixed;left:0;right:0;height:8vh;background:#000;z-index:2}
+  .bar.t{top:0}.bar.b{bottom:0}
+  .hud{position:fixed;z-index:3;text-shadow:0 1px 2px rgba(0,0,0,.7);letter-spacing:.08em}
+  #tl{left:3vw;top:10vh;font-size:13px;line-height:1.55}
+  #tl b{font-size:30px;font-weight:700;letter-spacing:.02em}
+  #tl i{font-style:normal;color:#e9a13a}
+  #tr{right:3vw;top:10vh;text-align:right;font-size:12px;line-height:1.6}
+  #br{right:3vw;bottom:10vh;text-align:right;font-size:12px}
+  #br b{display:block;font-size:46px;font-weight:700;letter-spacing:0;line-height:1;font-variant-numeric:tabular-nums}
+  #rev{width:180px;height:5px;background:rgba(255,255,255,.18);margin:6px 0 0 auto}#rev div{height:100%;background:#e9a13a;width:0}
+  #lf{left:3vw;top:36vh;font-size:12px}
+  #lf b{display:block;font-size:50px;font-weight:700;letter-spacing:0;line-height:1;font-variant-numeric:tabular-nums}
+  #lf #rpmN,#lf #mph{font-size:28px;margin-top:12px}#lf #rev{margin:8px 0 0 0;width:150px}
+  #steer{width:180px;height:3px;background:rgba(255,255,255,.18);margin:9px 0 0 auto;position:relative}#steer div{position:absolute;top:-4px;width:4px;height:11px;margin-left:-2px;background:#efe9d6;left:50%}
+  #peds{display:flex;gap:4px;justify-content:flex-end;margin-top:8px}#peds span{width:8px;height:34px;background:rgba(255,255,255,.18);position:relative;display:block}
+  #peds i{position:absolute;left:0;right:0;bottom:0;height:0;background:#7fc47a}#peds #pedB{background:#ff5a3a}
+  #warn{left:0;right:0;bottom:18vh;text-align:center;font-size:20px;font-weight:800;letter-spacing:.3em;color:#ff5a3a;pointer-events:none}
+  #map{left:3vw;bottom:10vh;opacity:.9}
+  #bl{left:3vw;bottom:2.4vh;font-size:11px;color:#8d8877;z-index:4}
+  #msg{left:0;right:0;top:12vh;text-align:center;font-size:20px;font-weight:700;letter-spacing:.14em;pointer-events:none;opacity:.88}
+  #msg small{display:block;font-size:10px;font-weight:400;letter-spacing:.24em;margin-top:3px;color:#e9c98a}
+  #tl{font-size:10px!important;line-height:1.45!important;opacity:.85}#tl b{font-size:17px!important}#tr{font-size:10px!important;opacity:.85}
+  #lf,#steer,#peds,#gear{display:none!important}#br{top:9vh!important;bottom:auto!important;right:2vw!important}#gau{display:block;width:min(250px,44vw);height:auto}#tr{top:calc(9vh + min(250px,44vw)*.56 + 4px)!important;right:2vw!important}
+  #clk{display:none}#dash,#plate{display:none!important}#br{top:auto!important;bottom:9vh!important}#gau{width:min(420px,60vw)!important}body.touch #br{top:9vh!important;bottom:auto!important}body.touch #gau{width:min(280px,56vw)!important}#tr{top:10vh!important}#dash{display:inline-flex;align-items:center;gap:6px;padding:4px 5px;background:linear-gradient(#2c2c2e,#0c0c0d);border:1px solid #77777a;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 6px rgba(0,0,0,.6);text-shadow:none;vertical-align:top}
+  #clkC{display:block;width:76px;height:28px;background:#140707;border-radius:2px;box-shadow:inset 0 0 5px #000}
+  #odo{display:flex;gap:1px;padding:2px;background:#000;border-radius:2px}#odo span{display:block;width:11px;height:18px;overflow:hidden;position:relative;background:#121212}#odo span:last-child{background:#ece6d2;margin-left:1px}
+  #odo i{display:block;font:600 14px/18px ui-monospace,Consolas,monospace;color:#f2f0ea;text-align:center;font-style:normal;will-change:transform}#odo span:last-child i{color:#111}
+  #odo span::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.7),transparent 32%,transparent 68%,rgba(0,0,0,.7))}
+  @media (max-width:760px){#dash{zoom:.8}#tl{max-width:calc(100vw - min(250px,44vw) - 7vw)}}
+  /* owner 2026-12-11: the keys clearly marked in the black band along the bottom, each on a little cream keycap, and left there */
+  #bl{left:0;right:0;bottom:0;height:8vh;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:.3em 1.5em;padding:0 2vw;box-sizing:border-box;font:600 clamp(9px,1.05vw,13px)/1 "Helvetica Neue",Arial,sans-serif;color:#cfc8b2;letter-spacing:.1em;text-shadow:none}
+  #bl span{white-space:nowrap}#bl kbd{display:inline-block;min-width:1.5em;padding:.22em .32em;margin-right:.18em;box-sizing:border-box;border-radius:.25em;background:#e9e1c8;color:#141210;font:700 1em/1 "Helvetica Neue",Arial,sans-serif;text-align:center;box-shadow:inset 0 -.14em 0 #a59c82,0 0 0 1px #000}#bl kbd.w{padding:.22em .6em}body.touch #bl{display:none!important}
+  #warn{font-size:13px!important;bottom:20vh!important}#map{transform:scale(.75);transform-origin:left bottom}
+  /* owner 2026-12-04: the speed dial big in the upper right with the rev counter beside it, the gear gate bottom right, and the track map twice the size */
+  #gau{position:fixed;right:1.2vw;top:8.4vh;width:min(432px,38vw)!important}#shf{display:block;width:min(150px,16vw);height:auto;margin-left:auto}#tr{top:calc(8.4vh + min(432px,38vw)*.71 + 4px)!important}#map{width:225px!important;height:225px;transform:none!important}
+  body.touch #br{top:auto!important;bottom:auto!important}body.touch #gau{width:min(300px,52vw)!important}body.touch #shf{display:none}body.touch #tr{top:calc(8.4vh + min(300px,52vw)*.71 + 4px)!important}body.touch #map{width:150px!important;height:150px}
+  @media (max-height:560px){#gau{width:min(300px,34vw)!important}#tr{top:calc(8.4vh + min(300px,34vw)*.71 + 4px)!important}#map{width:150px!important;height:150px}}
+  /* owner 2026-12-04: the figures in a red 1970s flip-clock case, miles per hour large */
+  #lf{left:50%!important;top:auto!important;bottom:8.8vh;transform:translateX(-50%);padding:9px 14px 12px 9px;background:linear-gradient(#e9463a,#c4221a 55%,#8e140f);border-radius:9px 9px 13px 13px;box-shadow:0 10px 22px rgba(0,0,0,.55),inset 0 2px 1px rgba(255,255,255,.45),inset 0 -3px 5px rgba(0,0,0,.35);text-shadow:none;letter-spacing:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+  #lf .lens{display:flex;align-items:center;gap:11px;padding:8px 12px 10px;background:linear-gradient(168deg,#2b2b2d 0,#101011 34%,#060607 100%);border:1.5px solid rgba(235,240,244,.7);border-radius:6px;position:relative;color:#eeece6}
+  #lf .mk{font-size:8px;font-weight:700;letter-spacing:.08em;align-self:center}#lf .leaves{display:flex;align-items:flex-end;gap:2px}
+  #lf #mph{display:flex!important;gap:2px;margin:0!important;font-size:38px!important}#lf #mph i{display:block;width:28px;height:48px;line-height:48px;text-align:center;font-style:normal;font-weight:500;background:linear-gradient(#222224 0,#161617 48%,#000 49%,#000 52%,#1c1c1e 53%,#0e0e0f 100%);border-radius:3px;position:relative;box-shadow:inset 0 0 5px #000}
+  #lf #mph i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1.5px;background:#000;box-shadow:0 1px 0 rgba(255,255,255,.1)}
+  #lf em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;margin-left:3px}
+  #lf .side{display:flex;flex-direction:column;gap:3px;font-size:9px;color:#b9b6ac;min-width:54px;border-left:1px solid #3a3a3c;padding-left:8px;text-align:right}#lf .side b{display:inline!important;font-size:12px!important;margin:0!important;font-weight:500;color:#eeece6}
+  #lf #rev{position:absolute;left:12px;right:12px;bottom:3px;width:auto!important;height:2px;margin:0!important;background:rgba(255,255,255,.14)}#lf #rev div{background:#e9463a}
+  body.touch #lf{bottom:auto!important;top:8.8vh!important;left:34%!important;transform:translateX(-50%) scale(.7);transform-origin:top center}
+  @media (max-width:760px){#lf{transform:translateX(-50%) scale(.72)!important;transform-origin:bottom center}}
+  #flash{position:fixed;inset:0;background:#fff3d0;opacity:0;z-index:5;pointer-events:none}
+  #fade{position:fixed;inset:0;opacity:0;z-index:5;pointer-events:none;background:#000}
+  #flare{position:fixed;inset:0;opacity:0;z-index:4;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 50% 30%,rgba(255,246,220,1) 0,rgba(255,220,150,.7) 7%,rgba(255,190,110,.28) 24%,transparent 56%),linear-gradient(transparent 27.5%,rgba(255,225,170,.45) 30%,transparent 32.5%),radial-gradient(circle at 60% 58%,rgba(255,200,140,.22) 0 3.5%,transparent 4%),radial-gradient(circle at 68% 76%,rgba(160,220,255,.18) 0 6%,transparent 6.5%),radial-gradient(circle at 41% 12%,rgba(255,170,120,.2) 0 2.5%,transparent 3%)}
+  #title,#res{position:fixed;z-index:6;left:3vw;top:11vh;max-width:400px;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+  #title{background:linear-gradient(90deg,rgba(8,10,12,.78),rgba(8,10,12,.55) 70%,rgba(8,10,12,0));padding:18px 60px 18px 22px}
+  #title h1{margin:0;font-size:52px;line-height:.95;letter-spacing:.02em;font-weight:800}
+  #title h2{margin:8px 0 22px;font-size:13px;font-weight:400;letter-spacing:.32em;color:#e9c98a}
+  #title h1{font-size:40px}#title .opt b{font-size:19px}
+  #trk{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}#trkL{flex:0 0 100%;font-size:11px;letter-spacing:.28em;color:#e9c98a}
+  #trk button{flex:1;text-align:left;font:inherit;color:#efe9d6;background:rgba(8,10,12,.55);border:2px solid rgba(239,233,214,.35);padding:9px 10px;cursor:pointer;position:relative}
+  #trk button b{display:block;font-size:20px;letter-spacing:.06em;padding-right:22px}#trk button span{display:block;font-size:10px;letter-spacing:.08em;opacity:.8;margin-top:2px}
+  #trk button em{display:block;font-style:normal;font-size:13px;letter-spacing:.05em;margin-top:3px;color:#e9c98a}#trk button.on em{color:#3a2a10}#title.home #trk button em{font-size:17px}
+  #trk button i{position:absolute;right:8px;top:6px;font-style:normal;font-size:11px;opacity:.7;border:1px solid currentColor;padding:0 5px}
+  #homeH{display:none;font-size:40px;line-height:.95;font-weight:800;letter-spacing:.02em;margin-bottom:18px}#trkH{display:none;flex:0 0 100%;font-size:10px;letter-spacing:.14em;opacity:.8}
+  #title.home h1,#title.home h2,#title.home .opt,#title.home .go,#title.home .keys{display:none}#title.home #homeH,#title.home #trkH{display:block}#title.home #trk button{padding:16px 12px}#title.home #trk button b{font-size:26px}
+  #title:not(.home) #trkL{display:none}#title:not(.home) #trk{margin-top:0}
+  #trk button.on{background:#e9a13a;color:#14110c;border-color:#e9a13a}#trk button:hover{border-color:#e9a13a}
+  #jmp{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10px;letter-spacing:.14em}#jmp>span{opacity:.8;margin-right:4px}
+  #title #trk #jmp button{flex:0 1 auto;padding:6px 26px 6px 9px;font-size:12px;letter-spacing:.06em}#title #trk #jmp button i{top:5px;font-size:10px}
+  /* Le Mans title: the chosen car's entry, printed like a 1970 race programme (filled by refreshTitle; hidden in the free drive) */
+  #card{display:none;position:fixed;right:3vw;bottom:5vh;width:330px;max-width:calc(100vw - 32px);box-sizing:border-box;background:#efe6cc;color:#1d1a15;text-shadow:none;padding:12px 16px 12px;border:1px solid #1d1a15;box-shadow:0 0 0 4px #efe6cc,0 0 0 5px #1d1a15,0 10px 30px rgba(0,0,0,.55);font-family:Georgia,'Times New Roman',serif}
+  #title.lm #card{display:block}#title.lm .carOpt,#title.home #card{display:none}
+  #card .ch{display:flex;justify-content:space-between;font:700 10px/1 Arial,Helvetica,sans-serif;letter-spacing:.22em;border-bottom:3px double #1d1a15;padding-bottom:6px}
+  #card .cp{font:italic 11px Georgia,serif;letter-spacing:.08em;color:#b3241c;margin:5px 0 8px}
+  #card .cn{display:flex;align-items:center;gap:8px;border-bottom:1px solid #1d1a15;padding-bottom:8px}#card .cn>div{flex:1}
+  #card .cn button{font:14px Arial,sans-serif;background:none;border:1px solid #1d1a15;color:#1d1a15;width:30px;height:30px;cursor:pointer;padding:0}#card .cn button:hover{background:#1d1a15;color:#efe6cc}
+  #card em{display:block;font:700 11px Arial,sans-serif;letter-spacing:.2em;color:#b3241c;font-style:normal}
+  #card h3{margin:2px 0 0;white-space:nowrap;font-size:19px;line-height:1.05;font-weight:700;letter-spacing:.01em}#card i{font-size:13px}
+  #card dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 6px;font-size:13px}#card dt{font:700 9px/16px Arial,sans-serif;letter-spacing:.2em}#card dd{margin:0}
+  #card p{margin:0 0 8px;font-size:12.5px;line-height:1.35;min-height:6.75em;font-style:italic}
+  #card .cl{font:700 9px Arial,sans-serif;letter-spacing:.2em;border-top:1px solid #1d1a15;padding-top:7px}#card .cl span{font:italic 12px Georgia,serif;letter-spacing:.04em}
+  #cSw{display:flex;gap:6px;margin:6px 0 6px}#cSw button{width:34px;height:22px;border:1px solid #1d1a15;cursor:pointer;padding:0}#cSw button.on{outline:2px solid #b3241c;outline-offset:2px}
+  #card .ck{font:9px Arial,sans-serif;letter-spacing:.14em;color:#5a5244}
+  @media (max-width:760px){#card{right:16px;bottom:12px;width:auto;left:16px}#title.lm{max-width:none;right:16px;padding-right:22px}#title.lm .keys{display:none}}
+  .opt{margin:8px 0;font-size:12px;letter-spacing:.2em;color:#b9b29c}
+  .opt b{display:block;font-size:24px;color:#efe9d6;letter-spacing:.04em;margin-top:2px}
+  .opt span{font-size:12px;color:#d8d0b8;letter-spacing:.04em;display:block;margin-top:2px}
+  .go{margin-top:22px;font-size:14px;letter-spacing:.3em;color:#e9a13a}
+  .keys{margin-top:14px;font-size:11px;letter-spacing:.12em;color:#9a947f;line-height:1.7}
+  #res{display:none;background:rgba(20,34,26,.86);padding:18px 24px;min-width:300px}
+  #res h1{margin:0 0 10px;font-size:22px;letter-spacing:.2em}
+  #res div{font-size:15px;line-height:1.7;font-variant-numeric:tabular-nums}#res .me{color:#e9a13a;font-weight:700}
+  .hide{display:none!important}
+  /* home screen: a slideshow of scenes from both drives, and the bonus Alameda drive with four of its sights */
+  #show{display:none;position:fixed;inset:0;z-index:15;overflow:hidden;background:#050506;cursor:pointer;transition:opacity .8s}#show.on{display:block}#show.out{opacity:0;pointer-events:none}
+  #show img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s;transform-origin:50% 55%}#show img.on{opacity:1;animation:kb 5.5s linear both}
+  @keyframes kb{from{transform:scale(1.02) translate(1.5%,.5%)}to{transform:scale(1.16) translate(-1.5%,-1%)}}
+  #show::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.6)),linear-gradient(transparent 60%,rgba(0,0,0,.75))}
+  #show h1{position:absolute;z-index:1;left:4vw;top:7vh;margin:0;font-size:min(9vw,76px);line-height:.95;font-weight:800;letter-spacing:.02em;text-shadow:0 3px 12px rgba(0,0,0,.8)}
+  #show p{position:absolute;z-index:1;left:4vw;bottom:13vh;margin:0;font-size:min(4vw,22px);font-weight:800;letter-spacing:.2em;text-shadow:0 2px 8px rgba(0,0,0,.9)}#show p em{display:block;font-style:normal;font-weight:400;font-size:.6em;color:#e9c98a;margin-top:6px}
+  #show p b{color:#14110c;background:#e9a13a;padding:1px 8px;margin-right:8px}
+  #show u{position:absolute;z-index:1;left:0;right:0;bottom:5vh;text-align:center;text-decoration:none;font-size:13px;letter-spacing:.32em;color:#e9a13a;animation:blink 1.6s ease-in-out infinite}@keyframes blink{50%{opacity:.35}}
+  #bonus{display:none;flex:0 0 100%;margin-top:6px;border-top:1px solid rgba(233,161,58,.5);padding-top:10px;font-size:11px;letter-spacing:.08em;line-height:1.5}
+  #title.home #bonus{display:block}#bonus b{color:#14110c;background:#e9a13a;padding:1px 7px;margin-right:7px;letter-spacing:.2em}
+  #bonus div{display:flex;gap:5px;margin-top:7px}#title #trk #bonus button{flex:1;padding:0;border:1px solid rgba(239,233,214,.35);background:none;cursor:pointer;position:relative;aspect-ratio:16/10;overflow:hidden}
+  #bonus button:hover{border-color:#e9a13a}#bonus img{width:100%;height:100%;object-fit:cover;display:block}
+  #bonus button span{position:absolute;left:0;right:0;bottom:0;font-size:8px;letter-spacing:.1em;color:#efe9d6;background:rgba(8,10,12,.7);padding:2px 0;text-align:center}
+  /* ---- loading screen: drawn by the browser before any of the game has arrived. Its moving parts are transforms and
+     opacity only, which keep running smoothly while the world is being built. */
+  #load{position:fixed;inset:0;z-index:20;background:#050506;overflow:hidden;transition:opacity 1s ease .1s;opacity:1}
+  #load.out{opacity:0;pointer-events:none}
+  #ldSky{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 58%,#3a2616 0,#1b1410 34%,#08080a 62%,#050506 100%)}
+  #ldSun{position:absolute;left:50%;top:57.5%;width:46vmin;height:46vmin;margin:-23vmin 0 0 -23vmin;border-radius:50%;background:radial-gradient(circle,rgba(255,196,120,.55) 0,rgba(233,161,58,.22) 28%,rgba(233,161,58,0) 62%);animation:ldBreathe 5s ease-in-out infinite}
+  #ldHills{position:absolute;left:-5%;right:-5%;top:58%;height:17vh;margin-top:-17vh;opacity:.9}
+  #ldRoad{position:absolute;left:0;right:0;top:58%;bottom:0;perspective:38vh;perspective-origin:50% 0;overflow:hidden;background:linear-gradient(#17130f 0,#0b0a0a 26%,#050506 80%)}
+  #ldPlane{position:absolute;left:50%;top:0;width:260vh;height:400vh;margin-left:-130vh;transform-origin:50% 0;transform:rotateX(74deg)}
+  #ldDash{position:absolute;left:50%;top:-40vh;width:1.4vh;margin-left:-.7vh;height:480vh;background:repeating-linear-gradient(#e9dcb4 0 9vh,transparent 9vh 24vh);opacity:.8;animation:ldRun .5s linear infinite}
+  .ldEdge{position:absolute;top:0;width:1vh;height:400vh;background:#c9a332;opacity:.55}
+  #ldVig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,transparent 38%,rgba(0,0,0,.82) 100%)}
+  #ldBox{position:absolute;left:3vw;top:11vh;max-width:560px;letter-spacing:.08em;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+  #ldBox h1{margin:0;font-size:clamp(34px,6.4vmin,62px);line-height:.95;font-weight:800;letter-spacing:.02em}
+  #ldSub{margin:10px 0 0;font-size:13px;letter-spacing:.32em;color:#e9c98a}
+  #ldFoot{position:absolute;left:3vw;right:3vw;bottom:11vh;text-shadow:0 1px 3px #000}
+  #ldRow{display:flex;align-items:baseline;gap:16px}
+  #ldPct{font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0;min-width:1.25em}
+  #ldPct::after{content:"%";font-size:18px;margin-left:3px;color:#e9a13a}
+  #ldStage{font-size:12px;letter-spacing:.3em;color:#e9c98a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ldTrack{height:3px;background:rgba(255,255,255,.14);margin-top:12px;overflow:hidden}
+  #ldBar{height:100%;background:#e9a13a;transform-origin:0 50%;transform:scaleX(0);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+  #ldTips{position:relative;height:1.6em;margin-top:14px;font-size:12px;letter-spacing:.12em;color:#9a947f}
+  #ldTips span{position:absolute;left:0;top:0;opacity:0;animation:ldTip 20s linear infinite}
+  #ldTips span:nth-child(2){animation-delay:5s}#ldTips span:nth-child(3){animation-delay:10s}#ldTips span:nth-child(4){animation-delay:15s}
+  @keyframes ldRun{to{transform:translateY(24vh)}}
+  @keyframes ldBreathe{50%{transform:scale(1.08);opacity:.8}}
+  @keyframes ldTip{0%{opacity:0}3%,22%{opacity:1}25%,100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){#ldDash,#ldSun{animation:none}}
+  /* phones held sideways: a short screen, so the menus shrink, drop the long hints and scroll if they still do not fit */
+  @media (max-height:520px){
+    #title,#res{top:max(9vh,env(safe-area-inset-top));left:max(3vw,env(safe-area-inset-left));max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 40px 10px 14px;box-sizing:border-box}
+    #homeH{font-size:26px;margin-bottom:8px}#title h1{font-size:28px}#title h2{margin:4px 0 10px;font-size:10px}
+    #title.home #trk button{padding:8px 10px}#title.home #trk button b{font-size:17px}#title.home #trk button em{font-size:12px}#trk button span{display:none}
+    #bonus,#trkH{display:none!important}#title #trk #jmp button{padding:8px 24px 8px 9px}
+    .opt{margin:4px 0}#title .opt b{font-size:16px}.opt span{display:none}.go{margin-top:10px}.keys{margin-top:8px}
+    #card{bottom:3vh;left:auto;right:max(3vw,env(safe-area-inset-right));width:280px;padding:8px 12px}#card p,#card dl{display:none}#card h3{font-size:19px}
+    #title.lm{right:auto;max-width:calc(100vw - 280px - 9vw)}#title.lm h2{display:none}
+  }
+
+/* the track is chosen once, on the first screen: after it, Le Mans shows only the cars; Alameda the cars and where to start */
+#title:not(.home) #trk1,#title:not(.home) #trk2{display:none}#trk1{display:none!important}
+#title.lm:not(.home) #trk{display:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="load" role="status" aria-live="polite">
+  <div id="ldSky"></div><div id="ldSun"></div>
+  <svg id="ldHills" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100V62C40 58 70 44 110 40s70 12 110 10 60-26 100-30 60 16 90 22 50-6 80-4 50 22 90 24 70-30 110-34 60 14 90 20 60-8 90-6 70 26 130 22V100Z" fill="#191613"/><path d="M0 100V82c60-6 90-14 150-12s80 14 140 12 90-20 150-18 70 16 130 14 90-14 150-12 90 18 150 16 70-8 130-6V100Z" fill="#0f0d0c"/></svg>
+  <div id="ldRoad"><div id="ldPlane"><div class="ldEdge" style="left:calc(50% - 26vh)"></div><div class="ldEdge" style="left:calc(50% + 25vh)"></div><div id="ldDash"></div></div></div>
+  <div id="ldVig"></div>
+  <div id="ldBox"><h1>VINGT-QUATRE<br>HEURES</h1><div id="ldSub">ALAMEDA · AROUND THE BAY</div></div>
+  <div id="ldFoot">
+    <div id="ldRow"><div id="ldPct">00</div><div id="ldStage">STARTING THE ENGINE</div></div>
+    <div id="ldTrack"><div id="ldBar"></div></div>
+    <div id="ldTips"><span>BRAKE IN A STRAIGHT LINE, THEN TURN. THE TYRES CANNOT DO BOTH AT FULL STRENGTH.</span><span>EASE ON THE THROTTLE OUT OF A CORNER: SIX HUNDRED HORSEPOWER GOES THROUGH TWO REAR TYRES.</span><span>H SWITCHES THE DRIVER AIDS OFF: NO ABS, NO TRACTION CONTROL, AS IN 1970.</span><span>THE HILLS YOU SEE ARE THE REAL ONES, BUILT FROM A SURVEY OF THE BAY.</span></div>
+  </div>
+</div>
+<script>addEventListener('error',function(e){var s=document.getElementById('ldStage');if(s&&document.getElementById('load')){s.textContent='COULD NOT START: '+(e.message||'error');s.style.color='#ff5a3a';}});
+if(new URLSearchParams(location.search).get('mode')==='drive')document.getElementById('ldSub').textContent='ALAMEDA · AROUND THE BAY';</script>
+<div class="bar t"></div><div class="bar b"></div>
+<div class="hud hide" id="tl"><div id="dash"><canvas id="clkC"></canvas><div id="odo"></div></div><br><b id="pos">P6</b><span id="of"> / 8</span><br>S. McQUEEN <span id="hnumW">&nbsp;·&nbsp; No. <span id="hnum">20</span></span> &nbsp;·&nbsp; <span id="mdl">917K</span><br><i id="clk">16:00</i> &nbsp;<span id="hr">HOUR 1 OF 24</span><br><span id="wxl">COUVERT</span></div>
+<div class="hud hide" id="tr">LAP <span id="lap">1</span><br>LAST <span id="last">–</span><br>BEST <span id="best">–</span></div>
+<div class="hud hide" id="lf"><div class="lens"><span class="mk">GOLDBERG</span><div class="leaves"><b id="mph"></b><em>MPH</em></div><div class="side"><span><b id="spd">0</b> km/h</span><span><b id="rpmN">0</b> rpm</span></div><div id="rev"><div></div></div></div></div>
+<div class="hud hide" id="br"><canvas id="gau"></canvas><canvas id="shf"></canvas><b id="gear">1</b><div id="steer"><div></div></div><div id="peds"><span><i id="pedB"></i></span><span><i id="pedT"></i></span></div></div>
+<div class="hud" id="warn"></div>
+<canvas class="hud hide" id="map" width="150" height="150"></canvas>
+<div class="hud hide" id="bl"><span><kbd>&#8593;</kbd><kbd>&#8595;</kbd><kbd>&#8592;</kbd><kbd>&#8594;</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE</span><span><kbd class="w">SPACE</kbd> BRAKE</span><span><kbd>X</kbd> REVERSE</span><span><kbd>C</kbd> CAMERA</span><span><kbd>T</kbd> WEATHER</span><span><kbd>M</kbd> MUSIC</span><span><kbd>N</kbd> ANNOUNCER</span><span><kbd>H</kbd> AIDS</span><span><kbd>[</kbd><kbd>]</kbd> STEERING</span><span><kbd>P</kbd> PAUSE</span><span><kbd>R</kbd> RESET</span><span><kbd class="w">ESC</kbd> TITLE</span></div>
+<div class="hud" id="msg"></div>
+<div id="flash"></div><div id="flare"></div><div id="fade"></div>
+<div id="title">
+  <h1>VINGT-QUATRE<br>HEURES</h1><h2>AN ENDURANCE FILM YOU CAN DRIVE · 1970</h2>
+  <div id="homeH">VINGT-QUATRE<br>HEURES</div><div id="trk"><div id="trkL">CHOOSE YOUR TRACK</div><button id="trk1"><i>1</i><b>LES 24 HEURES DU MANS</b><em>The 24 Hours of Le Mans</em><span>2-lap race · 24 hours of light</span></button><button id="trk2"><i>2</i><b>ALAMEDA</b><em>Around the Bay and Back</em><span>Free drive · tube · Bay Bridge</span></button><div id="jmp"><span>ALAMEDA DRIVE · START AT</span><button data-j=""><i>H</i>THE HOUSE</button><button data-j="bb"><i>3</i>BAY BRIDGE</button><button data-j="sf"><i>4</i>SAN FRANCISCO</button><button data-j="gg"><i>5</i>GOLDEN GATE</button><button data-j="i80"><i>6</i>I-80</button><button data-j="i880"><i>7</i>I-880 FREEWAY</button><button data-j="marin"><i>8</i>MARIN</button><button data-j="richmond"><i>9</i>RICHMOND</button><button data-dirt="1"><i>0</i>DYLAN’S OFF ROAD TRACK</button></div><div id="bonus"><b>BONUS</b>A whole second world: drive round the Bay from an Alameda house and back. Free, no laps, no clock. Click a scene to start there.<div><button data-j=""><img src="assets/shot-tube.jpg" alt=""><span>POSEY TUBE</span></button><button data-j="bb"><img src="assets/shot-bb.jpg" alt=""><span>BAY BRIDGE</span></button><button data-j="sf"><img src="assets/shot-sf.jpg" alt=""><span>SAN FRANCISCO</span></button><button data-j="gg"><img src="assets/shot-gg.jpg" alt=""><span>GOLDEN GATE</span></button></div></div><div id="trkH">◄ ► OR 1 / 2 TO CHOOSE &nbsp;·&nbsp; 3–8 OR H: WHERE THE DRIVE STARTS &nbsp;·&nbsp; ENTER TO CONFIRM &nbsp;·&nbsp; OR CLICK</div></div>
+  <div id="card"><div class="ch"><span>24 HEURES DU MANS</span><span>13–14 JUIN 1970</span></div><div class="cp">PROGRAMME OFFICIEL · LES CONCURRENTS</div>
+    <div class="cn"><button id="cPrev" aria-label="Previous car">◄</button><div><em id="cNum"></em><h3 id="cName"></h3><i id="cYear"></i></div><button id="cNext" aria-label="Next car">►</button></div>
+    <dl><dt>ENGINE</dt><dd id="cEng"></dd><dt>TOP SPEED</dt><dd id="cTop"></dd></dl><p id="cDesc"></p>
+    <div class="cl">LIVERY · <span id="cLiv"></span></div><div id="cSw"></div><div class="ck">◄ ► WALK THE GRID · A D COLOURS · OR CLICK A CAR</div></div>
+  <div class="opt carOpt">◄ ► &nbsp;CAR<b id="oModel"></b><span id="oDesc"></span></div>
+  <div class="opt">V &nbsp;CAR CLASS<b id="oCls"></b><span>V switches between the racing cars and the classic cars.</span></div>
+  <div class="opt carOpt">A D &nbsp;COLOURS<b id="oLiv"></b><span id="oLivD"></span></div>
+  <div class="opt">▲ ▼ &nbsp;WEATHER<b id="oWx"></b><span id="oWxD"></span></div>
+  <div class="opt">[ ] &nbsp;STEERING SENSITIVITY &nbsp;<span id="oSens" style="display:inline;color:#efe9d6;font-size:14px">50%</span></div>
+  <div class="go">PRESS ENTER TO START</div>
+  
+  <div class="keys">ESC — BACK TO THE TITLE<br>DRIVER: S. McQUEEN<br>Two laps through 24 hours of light. First across the line wins.</div>
+</div>
+<div id="show"><h1>VINGT-QUATRE<br>HEURES</h1><p id="showC"></p><u>PRESS ANY KEY · OR CLICK</u></div>
+<script>{// the opening: full-screen moments from both drives, before the track choice. Any key or a click goes on to the choices.
+  const S=[['lm1','LES 24 HEURES DU MANS','Two laps through 24 hours of light'],['lm2','LES 24 HEURES DU MANS','Evening falls on the circuit'],['bb','ALAMEDA · THE BAY BRIDGE','Around the Bay and back',1],['lm3','LES 24 HEURES DU MANS','Rain in the night'],['tube','ALAMEDA · THE POSEY TUBE','Under the estuary',1],['gg','ALAMEDA · THE GOLDEN GATE','A free drive round the Bay',1],['sf','ALAMEDA · SAN FRANCISCO','Downtown, then up Hyde St',1]],box=document.getElementById('show'),cap=document.getElementById('showC');
+  for(let j=S.length-1;j>=0;j--)if(!/^ALAMEDA/.test(S[j][1]))S.splice(j,1);   /* split 2026-12-19: Alameda moments only */
+  const q=new URLSearchParams(location.search);if(!q.has('go')&&!q.has('auto')&&!q.has('render')){box.classList.add('on');
+  const im=S.map(s=>{const i=document.createElement('img');i.src='assets/shot-'+s[0]+'.jpg';i.alt='';box.insertBefore(i,box.firstChild);return i;});let k=0;
+  const go=()=>{im.forEach((i,j)=>i.classList.toggle('on',j===k));const s=S[k];cap.innerHTML=(s[3]?'<b>BONUS</b>':'')+s[1]+'<em>'+s[2]+'</em>';k=(k+1)%S.length;};go();const iv=setInterval(go,4500);
+  const end=e=>{if(box.classList.contains('out'))return;if(e){e.preventDefault();e.stopImmediatePropagation();}box.classList.add('out');clearInterval(iv);removeEventListener('keydown',end,true);setTimeout(()=>box.remove(),900);};
+  addEventListener('keydown',end,true);box.addEventListener('click',end);}}</script>
+<div id="res"><h1>CLASSEMENT</h1><div id="resList"></div><div class="go">ENTER — RACE AGAIN</div></div>
+<script>/* owner 2026-12-15: Dylan's Off Road Track is one of the start choices (a separate page, offroad.html); caught before the game's own button handlers */
+addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-dirt]");if(t){e.stopPropagation();e.preventDefault();location.href="offroad.html";}},true);
+addEventListener("keydown",e=>{const j=document.getElementById("jmp");if((e.code==="Digit0"||e.code==="Numpad0")&&j&&j.offsetParent){e.stopImmediatePropagation();location.href="offroad.html";}},true);</script>
+<script>window.VQH_ALAMEDA_PAGE=1;</script>
+<script type="module" src="js/alameda-game.js"></script>
+<script src="js/startbtn.js"></script>
+</body>
+</html>

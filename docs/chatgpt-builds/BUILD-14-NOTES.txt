@@ -1,0 +1,8 @@
+BUILD 14 — commercial and police vehicle refinement candidate
+Baseline: Build 13; changes restricted to Swing-A-Ling, sugarcane truck and Plymouth Fury.
+Swing-A-Ling: curved grille bars and bonnet seams, cutout expanded-metal speaker rack with separate plywood cabinets and recessed cones, timber service-hatch details and secured wiring. Existing signage/artwork remains an approximation and service hatch/rear doors are not animated.
+Sugarcane: curved split windshield and side glazing, painted cowl/visor, door seams and step, lower cab oxidation/dust texture, irregular curved cane-load core, varied individual stalk directions and visible cut ends.
+Plymouth Fury: dedicated width and height stations, more rounded fuselage shoulders, curved glazing, formal rear pillar, curved front grille surround and recessed quad horizontal lamps.
+All three remain in the main Le Mans Miscellaneous garage. Build 13 BMW, Fleetwood and Carabo, original 917/GT40, driving physics and cinematic sequence unchanged.
+Launch PLAY-BUILD-14.bat, PLAY-VEHICLE-TESTS-14.bat, VIEW-SWING-A-LING-14.bat, VIEW-SUGARCANE-14.bat, VIEW-PLYMOUTH-FURY-14.bat or VIEW-917K-14.bat. Port 8785 is isolated from previous builds.
+No full runtime visual verification: pinned Three.js CDN DNS fails here. Geometry tests use stand-ins, not a visual benchmark. No historical/reference photographs were newly recovered for this pass; supplied text specifications are the basis. No new sports-car models or Four Realms changes.

@@ -20,9 +20,9 @@ export function makeFilm(c) {
   const pass = new ShaderPass(filmShader()); pass.enabled = false; composer.addPass(pass);
   const studioGrade = new THREE.ShaderMaterial({ ...filmShader(), depthTest: false, depthWrite: false });
   const studio = makeStudio(renderer, c.swFace, () => [
-    c.mk({ base: '#eeeae0', nose: '#eeeae0', edge: '#c4281c', stripe: '#c4281c', num: '25', soot: .2, empty: 1, helmet: '#b3241c', model: 'lh' }),
+    c.mk({ ...c.GULF20, model: 'k', empty: 1 }),   // owner 2026-12-19: the noses are the 917K and the Ferrari (was the 917LH No. 25 in front)
     c.mk({ base: '#b3201a', band: '#b3201a', num: '6', soot: .25, empty: 1, helmet: '#d8d2c0', rim: 'gold', model: 'f512' }),
-    c.mk({ ...c.GULF20, model: 'k', empty: 1 })]);   // its own three cars for the close shot of the noses
+    c.mk({ base: '#b3241c', nose: '#f3efe2', edge: '#f3efe2', num: '8', soot: .25, empty: 1, helmet: '#1a1a1a', model: 'f512' })]);   // its own three cars for the close shot of the noses
   let run = null;
 
   // ---------------------------------------------------------------- the cast
