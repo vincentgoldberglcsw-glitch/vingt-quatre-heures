@@ -272,6 +272,42 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       for (const e of [-1, 1]) { const ex = p.x + Math.sin(p.ry) * e * 3.2, ez = p.z + Math.cos(p.ry) * e * 3.2; wall(ex, ez, 2.9, 3); }
     });
     scorpion.spots = spots;
+    // live scorpions, dog-sized, scuttling across the dirt (owner 2026-12-20): the same model, instanced. They dart away from a
+    // vehicle that comes close, stop dead in the middle now and then, and get flipped into the air if you hit one.
+    const NC = 16, CS = .2, W = HALF + 7, live = [];
+    const cm = forms.map(f => { const m = new THREE.InstancedMesh(f.geo, f.mat, NC); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+    const okK = k => { k = ((k % T.N) + T.N) % T.N; return Math.min(k, T.N - k) > 75 && Math.abs(k - (T.N + TENT_K) % T.N) > 25; };
+    const newK = avoid => { for (let n = 0; n < 50; n++) { const k = rnd() * T.N | 0; if (!okK(k)) continue; if (avoid) { const q = at(k); if (Math.hypot(q.x - avoid.x, q.z - avoid.z) < 110) continue; } return k; } return T.N >> 1; };
+    for (let i = 0; i < NC; i++) live.push({k: newK(), o: R(-W, W), dir: pick([-1, 1]), v: R(2.6, 4.2), wait: R(0, 4), mid: false, run: 0});
+    scorpion.tick = (dt, P, t) => {
+      live.forEach((c, i) => {
+        let x, y, z, ry, rx = 0, rz = 0;
+        if (c.fly) {
+          const f = c.fly; f.t += dt;
+          if (!f.down) { f.vy -= 18 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rx += f.wx * dt; f.rz += f.wz * dt;
+            const g = yAt(f.x, f.z); if (f.y < g) { f.y = g; f.down = f.t; f.rx = Math.PI; f.rz = 0; } }
+          else if (f.t - f.down > 2.5) { c.fly = null; c.k = newK(P); c.o = pick([-1, 1]) * W; c.dir = -Math.sign(c.o); c.wait = R(1, 4); }
+          x = f.x; y = f.y + (f.down ? .25 : 0); z = f.z; ry = f.ry; rx = f.rx; rz = f.rz + (f.down ? Math.sin(f.t * 30) * .15 : 0);   // on its back, legs going
+        } else {
+          let q = side(c.k, c.o); const d = Math.hypot(q.x - P.x, q.z - P.z), sp = Math.hypot(P.vx, P.vz);
+          if (d < 2.6 && sp > 3) { c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
+          if (d < 12) { c.run = 1.2; c.wait = 0; }                                    // something big is coming: run
+          if (c.wait > 0) c.wait -= dt;
+          else {
+            const v = c.run > 0 ? 9 : c.v; c.run -= dt; c.o += c.dir * v * dt;
+            if (!c.mid && Math.abs(c.o) < 1.5 && c.run <= 0 && rnd() < .5) { c.mid = true; c.wait = R(.6, 1.8); }
+            if (Math.abs(c.o) > W) { c.o = Math.sign(c.o) * W; c.dir = -c.dir; c.mid = false; c.wait = R(1.2, 5); c.v = R(2.6, 4.2);
+              if (d > 140) c.k = newK(P); else c.k += R(-6, 6) | 0; }
+          }
+          q = side(c.k, c.o); const moving = c.wait <= 0;
+          x = q.x; z = q.z; y = yAt(x, z) + (moving ? Math.abs(Math.sin(t * 28 + i)) * .03 : 0);
+          ry = q.ry + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + (moving ? Math.sin(t * 24 + i * 2) * .1 : Math.sin(t * 2 + i) * .05);
+        }
+        const mx = matrixOf({x, y, z, ry, rx, rz, s: CS}); cm.forEach(m => m.setMatrixAt(i, mx));
+      });
+      cm.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+    };
+    scorpion.live = live;
   }
   rocks.forEach((list, v) => scatter(rockGeo(v), rockMat, list, {cast: true, cell: 110}));
 
@@ -455,6 +491,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
     }
   }
   function update(dt, P, t) {
+    if (scorpion.tick && P) scorpion.tick(Math.min(dt, .05), P, t);
     for (let n = loose.length - 1; n >= 0; n--) {
       const o = loose[n]; o.age += dt;
       for (const p of o.parts) {
@@ -474,7 +511,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, scorpions: scorpion.spots};
+  return {collide, update, free, scorpions: scorpion.spots, crawlers: scorpion.live};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));

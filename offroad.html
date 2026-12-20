@@ -30,6 +30,8 @@
   body.atdesk #keys,body.atdesk #speed{display:none}
   @media (max-height:520px){#desk button{width:104px}#desk h2 small,#desk .hint{display:none}}
   #chg{display:none;position:fixed;right:16px;top:12px;z-index:3;padding:6px 10px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(10,6,3,.55);color:#f6efdc;font:12px inherit;letter-spacing:.12em;cursor:pointer}
+  #gear{display:none;position:fixed;right:16px;top:46px;z-index:3;padding:6px 10px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(10,6,3,.55);color:#f6efdc;font:12px inherit;letter-spacing:.12em;cursor:pointer}
+  #gear.on{border-color:#e9a13a;background:rgba(150,70,12,.85)}
   body.touch #speed{top:52px;bottom:auto;font-size:34px}
 </style>
 <script src="js/touch.js"></script>
@@ -42,7 +44,7 @@
 <div class="hud" id="name">DYLAN'S OFF ROAD TRACK</div>
 <div class="hud" id="veh"></div>
 <div class="hud" id="speed"><span>0</span><small>MPH</small></div>
-<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
+<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>G</b>HIGH GEAR<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
 <div id="desk"><h2>“WHICH VEHICLE DO YOU WANT?”<small>DYLAN, AGED 8, AT THE ENTRY DESK</small></h2>
 <div class="row"><button data-i="0"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
 <button data-i="1"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button>
@@ -60,6 +62,7 @@
 <div id="info"></div>
 <div class="hint">← → CHOOSE · ENTER OR TAP TO DRIVE · ESC TITLE</div></div>
 <button id="chg">V · CHANGE VEHICLE</button>
+<button id="gear">G · HIGH GEAR</button>
 <script>addEventListener('error',function(e){var l=document.getElementById('load');if(l)l.textContent='COULD NOT START: '+(e.message||'error');});</script>
 <script type="module" src="js/dirt/main.js"></script>
 </body>

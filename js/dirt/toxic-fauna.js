@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {loadPresets,makeState,advance,impact} from '../wildlife/behavior.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
+import {HALF} from './track.js';
 // Optional additions to the existing track; the original sand pit, height grid and cars stay intact.
 export function makeToxicFauna(scene,T,scenery){const root=new THREE.Group();scene.add(root);const entries=[];let time=0;
  // Runoff water: a level, slightly glossy sheet with a sickly green cast, and a darker wet-mud rim around it.
@@ -10,7 +11,7 @@ export function makeToxicFauna(scene,T,scenery){const root=new THREE.Group();sce
  const R0=4.7,ring=(cx,cz,r,a)=>r*(1+.12*Math.sin(a*3)+.08*Math.cos(a*7)),awayFromTrack=(x,z,m)=>{for(let k=0;k<T.N;k+=3){const q=T.S[k];if(Math.hypot(q.x-x,q.z-z)<m)return false;}return true;};
  const pick=(f,side0)=>{const k0=Math.floor(T.N*f);
   for(let dk=0;dk<=60;dk+=4)for(const sgn of[1,-1])for(const side of[side0,-side0])for(let o=18;o<=34;o+=2){const s=T.S[(k0+sgn*dk+T.N)%T.N],x=s.x+s.tz*o*side,z=s.z-s.tx*o*side;
-   if(!awayFromTrack(x,z,9+R0+3))continue;if(scenery&&scenery.free&&!scenery.free(x,z,R0+3))continue;
+   if(!awayFromTrack(x,z,HALF+R0+3))continue;if(scenery&&scenery.free&&!scenery.free(x,z,R0+3))continue;
    let lo=Infinity,hi=-Infinity;for(let i=0;i<16;i++){const a=i/16*Math.PI*2,y=T.ground(x+Math.cos(a)*(R0+1),z+Math.sin(a)*(R0+1));lo=Math.min(lo,y);hi=Math.max(hi,y);}
    if(hi-lo<.5)return{x,z,y:T.ground(x,z),lo,hi,s,side};}
   const s=T.S[k0],x=s.x+s.tz*22*side0,z=s.z-s.tx*22*side0,y=T.ground(x,z);return{x,z,y,lo:y,hi:y,s,side:side0};};

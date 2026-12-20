@@ -2,7 +2,7 @@
 // jump, whoops and banked turns. The whole ground is one height grid, used both for the mesh and for the wheels.
 import * as THREE from 'three';
 
-export const HALF = 9;                       // half the width of the dirt
+export const HALF = 13;                      // half the width of the dirt
 export const PIT = {x: 14, z: 6, R: 17, mouth: 3.6, floor: -9};   // the sand pit in the middle of the course
 export const TENT_K = -12;                    // the entry tent stands beside the start straight at this point along the track
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
@@ -33,10 +33,10 @@ export function makeTrack() {
   // jumps: a ramp that ends sharply; whoops: a run of humps
   const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
   S.forEach((s, i) => {
-    for (const [f, h] of [[.515, 1.3], [.93, 1.5]]) { const d = along(i, f); if (d > -16 && d <= 0) s.y += h * Math.pow(1 + d / 16, 1.6); else if (d > 0 && d < 5) s.y += h * (1 - smooth(0, 5, d)); }
+    for (const [f, h] of [[.515, 2.8], [.93, 3.2]]) { const d = along(i, f); if (d > -22 && d <= 0) s.y += h * Math.pow(1 + d / 22, 1.9); else if (d > 0 && d < 6) s.y += h * (1 - smooth(0, 6, d)); }   // two kickers (raised 2026-12-20)
     // the big climb: a long, steepening ramp, then the ground falls away
-    { const d = along(i, RAMP_F); if (d > -34 && d <= 0) s.y += 9.5 * Math.pow(1 + d / 34, 1.9); else if (d > 0 && d < 6) s.y += 9.5 * (1 - smooth(0, 6, d)); }
-    const w = along(i, .8); if (w > -28 && w < 28) s.y += .55 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
+    { const d = along(i, RAMP_F); if (d > -40 && d <= 0) s.y += 13 * Math.pow(1 + d / 40, 2.1); else if (d > 0 && d < 7) s.y += 13 * (1 - smooth(0, 7, d)); }
+    const w = along(i, .8); if (w > -28 && w < 28) s.y += .8 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
   });
 
   const H = new Float32Array(NX * NZ), D = new Float32Array(NX * NZ), I = new Int16Array(NX * NZ);

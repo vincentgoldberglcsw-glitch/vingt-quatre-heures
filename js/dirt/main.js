@@ -117,6 +117,8 @@ const VEHICLES = [
   {key: 'gas', name: 'GAS CYLINDER DELIVERY TRUCK', top: 29, acc: 3.2, grip: 6, turn: .8, skid: false, spring: 85, damp: 12, pitch: .8, low: .48, travel: .55, exh: [[.9, .6, -3.5]],
     paints: [['WHITE / GALVANISED', {base: '#e4e4de'}]]}];
 const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+let hiGear = false;
+function setGear(on) { hiGear = on; const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function buildCar() {
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
@@ -172,7 +174,9 @@ function step(dt) {
   if (!P.air) {
     const slope = (ground(P.x + fx * 1.5, P.z + fz * 1.5) - ground(P.x - fx * 1.5, P.z - fz * 1.5)) / 3;
     let a = 0;
-    if (I.gas) a += V.acc * (1 - clamp(f / (V.top * (off ? .6 : 1)), 0, 1) ** 2);
+    // trucks get a bit more pull (owner 2026-12-20); HIGH GEAR (G) doubles the top speed of any vehicle and adds power to get there
+    const pull = V.acc * (V.acc < 6 ? 1.45 : 1) * (hiGear ? 1.6 : 1), top = V.top * (hiGear ? 2 : 1);
+    if (I.gas) a += pull * (1 - clamp(f / (top * (off ? .6 : 1)), 0, 1) ** 2);
     if (I.brk) { if (f > .5) a -= 17; else a -= f > -9 ? V.acc * .6 : 0; }        // brake, then back up
     if (I.rev && f > -9) a -= V.acc * .7;
     a -= 14 * clamp(slope, -.7, .7) * .27;                                       // strong enough to climb the big incline without bogging down
@@ -286,6 +290,7 @@ function view(dt) {
   }
   camera.lookAt(look); camera.updateProjectionMatrix();
   sun.target.position.set(P.x, P.y, P.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120);
+  if (window.__cam) { camera.position.set(...window.__cam.p); camera.lookAt(...window.__cam.t); }   // test hook: fixed camera
 }
 
 // the hot sun dazzles when you drive towards it
@@ -340,8 +345,9 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyV') toDesk();
   else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
-  else if (e.code === 'KeyC') { cam = [1, 2, 3, 4, 5, 6, 0][cam]; say(CAMS[cam]); }
+  else if (e.code === 'KeyC') { cam = [1, 3, 0, 4, 5, 6, 2][cam];   // same order as Alameda: close chase, far chase, driver, bonnet, bumper, orbit, cockpit say(CAMS[cam]); }
   else if (e.code === 'KeyP') setPause(!paused);
+  else if (e.code === 'KeyG') { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); }
   else if (e.code === 'KeyR') place(T.nearest(P.x, P.z));
   else if (e.code === 'Escape') location.href = './';
 });
@@ -361,12 +367,13 @@ function pick(i) {
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
-  if (mode !== 'desk') return; pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; window.VQH.state = 'race';
+  if (mode !== 'desk') return; pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
   buildCar(); car.root.visible = true; place(T.N - 30);
 }
-function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); start(n); }); c.addEventListener('pointerenter', () => { if (mode === 'desk') pick(n); }); });
 $('chg').addEventListener('click', toDesk);
+$('gear').addEventListener('click', () => { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); });
 
 const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(requested>=0)vi=requested;
