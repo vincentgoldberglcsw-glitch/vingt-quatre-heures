@@ -40,3 +40,7 @@ The same eight places, with the same car and the same camera, in `main` and in t
 - The transfer's own outstanding list stands (`docs/transfer-2026-12-20/TRANSFER_STATUS.md`): the freeway shortening and factory perimeter, the cinematic underwater pass, Dylan's wider industrial course, and creature rebuilds at turkey quality.
 - Batch 1 vehicle refinements stay in `batch1-workshop.html` awaiting the owner's approval; nothing in play was substituted.
 - The title camera passes through the picket fence on both builds (existing in `main`).
+
+## Pass 2 (same day, live)
+- **Mammals** (`js/wildlife/rig.js`, about 30 species share it): anatomical lofted legs with shoulder and thigh muscle, elbow, stifle and a backward hock, a cannon and fetlock, cloven or single hooves with dew claws, padded toed paws with claws for the bear, anteater, armadillo, raccoon, possum and skunk, and a mouth line on every head. Same bones, so the gait is unchanged. See `wildlife-mammals-pass2.jpg`. Birds are unchanged and still below the turkey benchmark.
+- **Underwater route**: moving sunlight caustics on the sand, road and rocks, ripple bands in the sand, and slanting light shafts from the surface, all fading with depth zone by zone. Driving is untouched. See `underwater-pass2-*.jpg`.
