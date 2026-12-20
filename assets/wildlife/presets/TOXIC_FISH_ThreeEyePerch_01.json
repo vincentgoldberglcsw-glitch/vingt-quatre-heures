@@ -1,0 +1,85 @@
+{
+  "speciesId": "TOXIC_FISH_ThreeEyePerch_01",
+  "name": "Three-eyed orange runoff perch",
+  "realm": "TOXIC",
+  "category": "TOXIC_FISH",
+  "bodyClass": "toxic fish",
+  "meshRigProfile": "fish_lateral_flop_spline",
+  "materialProfile": "wet_scale_emissive_toxic",
+  "massKg": 1.6,
+  "body": {
+    "length": 0.42,
+    "height": 0.24,
+    "width": 0.13,
+    "tailLength": 0.16,
+    "headReach": 0.28,
+    "legFraction": 0.2,
+    "coat": "cc8a35",
+    "light": "f1ba57",
+    "accent": "8f5626",
+    "style": "perch",
+    "emissiveEnergy": 1.2,
+    "customRig": "toxic"
+  },
+  "moveSpeed": {
+    "walk": 0.9,
+    "sprint": 2.8,
+    "swim": 2.6
+  },
+  "spawn": {
+    "zones": [
+      "toxic_lake",
+      "dylan_toxic_pool",
+      "industrial_outflow",
+      "flooded_culvert"
+    ],
+    "timeOfDay": [
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      2,
+      5
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 12.0,
+    "reactionType": "jump_vertical",
+    "reactionDelaySec": 0.22,
+    "headlightFreezeChance": 0.3
+  },
+  "impactPhysics": {
+    "breakImpulse": 4.2,
+    "upwardLiftFactor": 0.58,
+    "spineStiffness": 0.28,
+    "vehicleMassTransfer": 0.0,
+    "onHitEvent": "toxic_slime_glow_burst",
+    "jointLimitDeg": 32,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "referenceRow": 1,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 0.42,
+      "tailM": 0.16,
+      "legM": 0.101
+    },
+    "capsuleRadiiM": {
+      "torso": 0.06,
+      "head": 0.029,
+      "leg": 0.013,
+      "tail": 0.01
+    },
+    "jointLimitsDeg": {
+      "spine": 32,
+      "neck": 32,
+      "leg": 60,
+      "tail": 32
+    }
+  }
+}

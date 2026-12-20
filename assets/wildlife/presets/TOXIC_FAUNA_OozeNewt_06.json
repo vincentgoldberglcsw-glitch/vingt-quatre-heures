@@ -1,0 +1,85 @@
+{
+  "speciesId": "TOXIC_FAUNA_OozeNewt_06",
+  "name": "Six-eyed canal newt",
+  "realm": "TOXIC",
+  "category": "TOXIC_FAUNA",
+  "bodyClass": "mutant amphibian",
+  "meshRigProfile": "sprawl_newt",
+  "materialProfile": "wet_skin_emissive_toxic",
+  "massKg": 0.9,
+  "body": {
+    "length": 0.34,
+    "height": 0.13,
+    "width": 0.12,
+    "tailLength": 0.19,
+    "headReach": 0.22,
+    "legFraction": 0.42,
+    "coat": "5c7c75",
+    "light": "a6d59d",
+    "accent": "405449",
+    "style": "newt",
+    "emissiveEnergy": 1.6,
+    "customRig": "toxic"
+  },
+  "moveSpeed": {
+    "walk": 0.6,
+    "sprint": 2.1,
+    "swim": 1.6800000000000002
+  },
+  "spawn": {
+    "zones": [
+      "toxic_lake",
+      "dylan_toxic_pool",
+      "canal_road",
+      "storm_drain"
+    ],
+    "timeOfDay": [
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      4
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 9.0,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.16,
+    "headlightFreezeChance": 0.18
+  },
+  "impactPhysics": {
+    "breakImpulse": 2.1,
+    "upwardLiftFactor": 0.49,
+    "spineStiffness": 0.33,
+    "vehicleMassTransfer": 0.0,
+    "onHitEvent": "neon_splash",
+    "jointLimitDeg": 40,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "referenceRow": 6,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 0.34,
+      "tailM": 0.19,
+      "legM": 0.055
+    },
+    "capsuleRadiiM": {
+      "torso": 0.055,
+      "head": 0.026,
+      "leg": 0.012,
+      "tail": 0.01
+    },
+    "jointLimitsDeg": {
+      "spine": 40,
+      "neck": 40,
+      "leg": 65,
+      "tail": 40
+    }
+  }
+}

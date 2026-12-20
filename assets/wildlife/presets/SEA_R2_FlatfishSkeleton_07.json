@@ -1,0 +1,79 @@
+{
+  "speciesId": "SEA_R2_FlatfishSkeleton_07",
+  "name": "Broad reef fish skeleton",
+  "realm": "SEA_R2",
+  "category": "SEA",
+  "bodyClass": "articulated_flat_rib_breakable",
+  "meshRigProfile": "articulated_flat_rib_breakable",
+  "massKg": 4,
+  "body": {
+    "length": 1.15,
+    "height": 0.65,
+    "width": 0.19,
+    "tailLength": 0.35,
+    "headReach": 0.25,
+    "legFraction": 0.2,
+    "coat": "c5b89a",
+    "light": "e6d9bb",
+    "accent": "8e8065",
+    "style": "flatfish_bones",
+    "marineRig": "articulated_flat_rib_breakable"
+  },
+  "moveSpeed": {
+    "walk": 0,
+    "sprint": 0
+  },
+  "spawn": {
+    "zones": [
+      "r2_tide_line",
+      "r2_surreal_reef"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 0,
+    "reactionType": "hold_ground",
+    "reactionDelaySec": 0,
+    "headlightFreezeChance": 1
+  },
+  "impactPhysics": {
+    "breakImpulse": 4,
+    "upwardLiftFactor": 0.22,
+    "spineStiffness": 0.2,
+    "vehicleMassTransfer": 0.015,
+    "onHitEvent": "bone_skitter",
+    "jointLimitDeg": 45,
+    "tier": "light",
+    "breakApart": true
+  },
+  "rigTuning": {
+    "referenceRow": 7,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 1.15,
+      "appendageM": 0.35
+    },
+    "capsuleRadiiM": {
+      "torso": 0.086,
+      "head": 0.057,
+      "appendage": 0.015
+    },
+    "jointLimitsDeg": {
+      "spine": 45,
+      "appendage": 45
+    }
+  }
+}

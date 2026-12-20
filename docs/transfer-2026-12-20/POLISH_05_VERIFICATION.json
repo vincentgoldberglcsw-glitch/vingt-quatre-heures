@@ -1,0 +1,19 @@
+{
+  "baseline": "Alameda_Polish_04",
+  "modified_existing_files": [
+    "game/js/alameda-game.js",
+    "game/js/beasts-alameda.js",
+    "game/sw.js"
+  ],
+  "added_files": [
+    "game/tests/polish05-route-and-lake.cjs",
+    "POLISH_05_NOTES.md",
+    "POLISH_05_VERIFICATION.json"
+  ],
+  "missing_original_files": [],
+  "unchanged_original_file_count": 313,
+  "javascript_syntax_passed": 101,
+  "road_bike_regression": "pass",
+  "route_lake_regression": "pass",
+  "browser_runtime": "not verified; CDN DNS unavailable"
+}

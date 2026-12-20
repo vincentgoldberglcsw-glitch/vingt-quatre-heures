@@ -1,0 +1,83 @@
+{
+  "speciesId": "red_tailed_hawk",
+  "name": "Red-tailed hawk",
+  "bodyClass": "soaring hawk",
+  "meshRigProfile": "avian_broad_glider",
+  "massKg": 1.1,
+  "benchmarkScaleVsTurkey": {
+    "massRatio": 0.15714,
+    "wingspanRatio": 0.89286
+  },
+  "body": {
+    "length": 0.52,
+    "height": 0.48,
+    "width": 0.23,
+    "tailLength": 0.13520000000000001,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "785b42",
+    "light": "e6d6b7",
+    "accent": "9a432a",
+    "style": "hawk",
+    "winged": true,
+    "wingspan": 1.25
+  },
+  "moveSpeed": {
+    "walk": 0.85,
+    "sprint": 3.5,
+    "takeoffRun": 3.5,
+    "cruiseFlight": 13
+  },
+  "spawn": {
+    "zones": [
+      "forest",
+      "rural_edge"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.25,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 3.2,
+    "upwardLiftFactor": 0.45,
+    "spineStiffness": 0.4,
+    "vehicleMassTransfer": 0,
+    "onHitEvent": "feather_burst",
+    "jointLimitDeg": 48,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "boneScale": {
+      "torsoM": 0.52,
+      "legM": 0.144,
+      "halfWingM": 0.625,
+      "neckM": 0.0768
+    },
+    "capsuleRadiiM": {
+      "torso": 0.1058,
+      "head": 0.0552,
+      "wing": 0.023,
+      "leg": 0.0138
+    },
+    "jointLimitsDeg": {
+      "shoulder": 85,
+      "elbow": 100,
+      "wrist": 75,
+      "neck": 55,
+      "leg": 65,
+      "tail": 55
+    },
+    "referenceRow": 5
+  }
+}

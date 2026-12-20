@@ -1,0 +1,79 @@
+{
+  "speciesId": "TOXIC_FAUNA_CoolingCrab_08",
+  "name": "Three-clawed cooling-tower crab",
+  "realm": "TOXIC",
+  "category": "TOXIC",
+  "bodyClass": "armored_decapod",
+  "meshRigProfile": "armored_decapod",
+  "materialProfile": "wet_skin_emissive_toxic",
+  "massKg": 12,
+  "body": {
+    "length": 0.64,
+    "height": 0.32,
+    "width": 0.49,
+    "tailLength": 0.02,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "586f45",
+    "light": "a0c468",
+    "accent": "365338",
+    "style": "mutantcrab",
+    "customRig": "toxic",
+    "emissiveEnergy": 1.4
+  },
+  "moveSpeed": {
+    "walk": 0.5,
+    "sprint": 1.8
+  },
+  "spawn": {
+    "zones": [
+      "dylan_toxic_pool"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      3
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 12,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.22,
+    "headlightFreezeChance": 0.1
+  },
+  "impactPhysics": {
+    "breakImpulse": 8,
+    "upwardLiftFactor": 0.25,
+    "spineStiffness": 0.75,
+    "vehicleMassTransfer": 0.01,
+    "onHitEvent": "slime_splash",
+    "jointLimitDeg": 45,
+    "tier": "medium"
+  },
+  "rigTuning": {
+    "referenceRow": 0,
+    "referenceViews": [],
+    "boneScale": {
+      "torsoM": 0.64,
+      "tailM": 0.02,
+      "legM": 0.1344
+    },
+    "capsuleRadiiM": {
+      "torso": 0.22540000000000002,
+      "head": 0.10779999999999999,
+      "leg": 0.049,
+      "tail": 0.0392
+    },
+    "jointLimitsDeg": {
+      "spine": 45,
+      "neck": 40,
+      "leg": 65,
+      "tail": 50
+    }
+  }
+}

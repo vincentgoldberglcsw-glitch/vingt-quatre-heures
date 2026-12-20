@@ -1,0 +1,41 @@
+{
+  "profiles": 44,
+  "realm1_profiles": 12,
+  "prior_presets_byte_identical": 32,
+  "prior_files_missing": [],
+  "prior_files_modified": [
+    "game/assets/wildlife/manifest.json",
+    "game/js/wildlife/avian.js",
+    "game/js/wildlife/behavior.js",
+    "game/js/wildlife/ids.js",
+    "game/js/wildlife/population.js",
+    "game/js/wildlife/rig.js",
+    "game/js/wildlife/workshop.js",
+    "game/serve.ps1",
+    "game/sw.js",
+    "game/tools/update-wildlife-manifest.py",
+    "game/wildlife-workshop.html"
+  ],
+  "new_files": [
+    "game/assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json",
+    "game/assets/wildlife/presets/BIRD_R1_ScarletIbis_09.json",
+    "game/assets/wildlife/presets/BIRD_R1_TropicalPelican_11.json",
+    "game/assets/wildlife/presets/BIRD_R1_TropicalVariety_12.json",
+    "game/assets/wildlife/presets/FAUNA_R1_CaribbeanGoat_08.json",
+    "game/assets/wildlife/presets/FAUNA_R1_CaribbeanLivestock_07.json",
+    "game/assets/wildlife/presets/FAUNA_R1_CoconutCrab_01.json",
+    "game/assets/wildlife/presets/FAUNA_R1_GiantCentipede_05.json",
+    "game/assets/wildlife/presets/FAUNA_R1_GiantIguana_02.json",
+    "game/assets/wildlife/presets/FAUNA_R1_GiantMillipede_04.json",
+    "game/assets/wildlife/presets/FAUNA_R1_RoadsideIguana_03.json",
+    "game/assets/wildlife/presets/VFX_R1_FliesSwarm_06.json",
+    "game/assets/wildlife/realm1-reference.jpeg",
+    "game/js/wildlife/tropical.js",
+    "game/tests/wildlife-03-regression.mjs",
+    "game/tests/wildlife-04.mjs"
+  ],
+  "js_syntax_count": 108,
+  "numeric_tests": "pass",
+  "browser_rendering": "not tested; CDN DNS resolution failed",
+  "four_realms_map_integration": "not implemented"
+}

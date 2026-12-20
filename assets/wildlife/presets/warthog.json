@@ -1,0 +1,53 @@
+{
+  "speciesId": "warthog",
+  "name": "Warthog",
+  "bodyClass": "stocky suid",
+  "meshRigProfile": "quadruped_stocky_suid",
+  "massKg": 80,
+  "body": {
+    "length": 1.42,
+    "height": 0.75,
+    "width": 0.4,
+    "headReach": 0.34,
+    "legFraction": 0.46,
+    "tailLength": 0.32,
+    "coat": "807366",
+    "light": "a1937e",
+    "accent": "403229",
+    "style": "warthog"
+  },
+  "moveSpeed": {
+    "walk": 1.5,
+    "sprint": 7.5
+  },
+  "spawn": {
+    "zones": [
+      "town",
+      "park_edge",
+      "forest"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "cross",
+    "reactionDelaySec": 0.35,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 144.0,
+    "upwardLiftFactor": 0.045,
+    "spineStiffness": 0.78,
+    "jointLimitDeg": 25,
+    "onHitEvent": "none",
+    "tier": "heavy"
+  }
+}

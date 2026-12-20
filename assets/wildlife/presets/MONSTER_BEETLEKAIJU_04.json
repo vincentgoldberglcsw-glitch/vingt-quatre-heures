@@ -1,0 +1,83 @@
+{
+  "speciesId": "MONSTER_BEETLEKAIJU_04",
+  "name": "Charcoal horned beetle kaiju",
+  "realm": "MONSTER",
+  "category": "MONSTER",
+  "bodyClass": "biped_kaiju_mandible",
+  "meshRigProfile": "biped_kaiju_mandible",
+  "materialProfile": "vinyl_plastic_semigloss",
+  "massKg": 260,
+  "body": {
+    "length": 1.12,
+    "height": 2.6,
+    "width": 1.22,
+    "tailLength": 0.03,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "343b41",
+    "light": "d7ab35",
+    "accent": "167b80",
+    "style": "beetlekaiju",
+    "customRig": "monster"
+  },
+  "moveSpeed": {
+    "walk": 1.8,
+    "sprint": 6.4
+  },
+  "spawn": {
+    "zones": [
+      "surreal_town_strip",
+      "night_overpass"
+    ],
+    "timeOfDay": [
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      1
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "charge",
+    "reactionDelaySec": 0.28,
+    "headlightFreezeChance": 0.05
+  },
+  "impactPhysics": {
+    "breakImpulse": 88,
+    "upwardLiftFactor": 0.24,
+    "spineStiffness": 0.82,
+    "vehicleMassTransfer": 0.28,
+    "onHitEvent": "hollow_vinyl_clack_glow",
+    "jointLimitDeg": 45,
+    "tier": "heavy",
+    "hornSnapMultiplier": 1.45
+  },
+  "rigTuning": {
+    "referenceRow": 4,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 1.12,
+      "tailM": 0.03,
+      "legM": 1.092
+    },
+    "capsuleRadiiM": {
+      "torso": 0.5612,
+      "head": 0.26839999999999997,
+      "leg": 0.122,
+      "tail": 0.0976
+    },
+    "jointLimitsDeg": {
+      "spine": 45,
+      "neck": 40,
+      "leg": 65,
+      "tail": 50
+    }
+  },
+  "renderMode": "toy_plastic_faithful"
+}

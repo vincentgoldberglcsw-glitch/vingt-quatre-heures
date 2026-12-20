@@ -1,0 +1,81 @@
+{
+  "speciesId": "TOXIC_FISH_AccordionEel_07",
+  "name": "Accordion-rib sewer eel",
+  "realm": "TOXIC",
+  "category": "TOXIC",
+  "bodyClass": "fish_lateral_flop_spline",
+  "meshRigProfile": "fish_lateral_flop_spline",
+  "materialProfile": "wet_scale_emissive_toxic",
+  "massKg": 4.5,
+  "body": {
+    "length": 1.3,
+    "height": 0.12,
+    "width": 0.14,
+    "tailLength": 0.32,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "759b48",
+    "light": "a4df6c",
+    "accent": "35592c",
+    "style": "eel",
+    "customRig": "toxic",
+    "emissiveEnergy": 1.4
+  },
+  "moveSpeed": {
+    "walk": 0.65,
+    "sprint": 2.4,
+    "swim": 2.4
+  },
+  "spawn": {
+    "zones": [
+      "dylan_toxic_pool",
+      "toxic_lake"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      3
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 12,
+    "reactionType": "flee",
+    "reactionDelaySec": 0.2,
+    "headlightFreezeChance": 0.1
+  },
+  "impactPhysics": {
+    "breakImpulse": 5,
+    "upwardLiftFactor": 0.35,
+    "spineStiffness": 0.22,
+    "vehicleMassTransfer": 0,
+    "onHitEvent": "neon_splash",
+    "jointLimitDeg": 45,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "referenceRow": 0,
+    "referenceViews": [],
+    "boneScale": {
+      "torsoM": 1.3,
+      "tailM": 0.32,
+      "legM": 0.05039999999999999
+    },
+    "capsuleRadiiM": {
+      "torso": 0.06440000000000001,
+      "head": 0.030800000000000004,
+      "leg": 0.014000000000000002,
+      "tail": 0.011200000000000002
+    },
+    "jointLimitsDeg": {
+      "spine": 45,
+      "neck": 40,
+      "leg": 65,
+      "tail": 50
+    }
+  }
+}

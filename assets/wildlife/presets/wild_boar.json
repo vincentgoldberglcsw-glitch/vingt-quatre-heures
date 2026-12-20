@@ -1,0 +1,53 @@
+{
+  "speciesId": "wild_boar",
+  "name": "Wild boar",
+  "bodyClass": "stocky suid",
+  "meshRigProfile": "quadruped_stocky_suid",
+  "massKg": 90,
+  "body": {
+    "length": 1.55,
+    "height": 0.84,
+    "width": 0.48,
+    "headReach": 0.32,
+    "legFraction": 0.39,
+    "tailLength": 0.25,
+    "coat": "493d32",
+    "light": "766657",
+    "accent": "32271f",
+    "style": "boar"
+  },
+  "moveSpeed": {
+    "walk": 1.4,
+    "sprint": 6.5
+  },
+  "spawn": {
+    "zones": [
+      "town",
+      "park_edge",
+      "forest"
+    ],
+    "timeOfDay": [
+      "day",
+      "dusk",
+      "night"
+    ],
+    "groupSize": [
+      1,
+      2
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 22,
+    "reactionType": "charge",
+    "reactionDelaySec": 0.35,
+    "headlightFreezeChance": 0.04
+  },
+  "impactPhysics": {
+    "breakImpulse": 162.0,
+    "upwardLiftFactor": 0.045,
+    "spineStiffness": 0.78,
+    "jointLimitDeg": 25,
+    "onHitEvent": "none",
+    "tier": "heavy"
+  }
+}

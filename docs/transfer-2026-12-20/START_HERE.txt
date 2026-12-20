@@ -1,0 +1,15 @@
+ALAMEDA — COMPLETE SOURCE TRANSFER CANDIDATE
+
+1. Extract this ZIP to one folder, e.g. C:\Games\Alameda.
+2. To play, open game and double-click play-alameda.bat.
+3. For Claude Code: open the extracted folder as the project directory.
+   Tell Claude to read CLAUDE.md and TRANSFER_STATUS.md before changing anything.
+   The folder includes source, existing assets, notes, reference sheets and tests.
+4. To run on macOS/Linux or with Python instead of the Windows launcher:
+   open a terminal in game and run python -m http.server 8780
+   (use python3 if necessary). Open http://localhost:8780/alameda.html.
+5. To deploy online, publish the game folder as a static website.
+
+Internet is required for the pinned Three.js CDN on first launch.
+This is a transfer candidate, not a verified production release.
+See TRANSFER_STATUS.md for incomplete work and tests actually run.

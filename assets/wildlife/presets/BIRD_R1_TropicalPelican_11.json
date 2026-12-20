@@ -1,0 +1,91 @@
+{
+  "speciesId": "BIRD_R1_TropicalPelican_11",
+  "name": "Brown pelican (tropical)",
+  "realm": "R1",
+  "category": "BIRD",
+  "bodyClass": "avian_broad_glider",
+  "meshRigProfile": "avian_broad_glider",
+  "massKg": 3.5,
+  "body": {
+    "length": 0.94,
+    "height": 0.79,
+    "width": 0.33,
+    "tailLength": 0.2444,
+    "headReach": 0.25,
+    "legFraction": 0.3,
+    "coat": "77716a",
+    "light": "d9d0ab",
+    "accent": "473b36",
+    "style": "pelican",
+    "winged": true,
+    "wingspan": 2.1
+  },
+  "moveSpeed": {
+    "walk": 1.1,
+    "sprint": 4.2,
+    "takeoffRun": 4.2,
+    "cruiseFlight": 13.5
+  },
+  "spawn": {
+    "zones": [
+      "r1_coastal_verge",
+      "r1_pier",
+      "r1_bay_flyover"
+    ],
+    "timeOfDay": [
+      "dawn",
+      "day",
+      "dusk"
+    ],
+    "groupSize": [
+      3,
+      8
+    ]
+  },
+  "roadAI": {
+    "detectCarMeters": 18,
+    "reactionType": "heavy_flap_climb",
+    "reactionDelaySec": 0.55,
+    "headlightFreezeChance": 0.05
+  },
+  "impactPhysics": {
+    "breakImpulse": 9.5,
+    "upwardLiftFactor": 0.65,
+    "spineStiffness": 0.35,
+    "vehicleMassTransfer": 0.01,
+    "onHitEvent": "feather_burst_coastal",
+    "jointLimitDeg": 48,
+    "tier": "light"
+  },
+  "rigTuning": {
+    "referenceRow": 11,
+    "referenceViews": [
+      "side",
+      "front_three_quarter",
+      "dorsal"
+    ],
+    "boneScale": {
+      "torsoM": 0.94,
+      "legM": 0.237,
+      "tailM": 0.2444,
+      "halfWingM": 1.05
+    },
+    "capsuleRadiiM": {
+      "torso": 0.1518,
+      "head": 0.0759,
+      "leg": 0.0248,
+      "tail": 0.0297
+    },
+    "jointLimitsDeg": {
+      "spine": 48,
+      "neck": 48,
+      "leg": 48,
+      "tail": 48,
+      "shoulder": 85
+    }
+  },
+  "benchmarkScaleVsTurkey": {
+    "massRatio": 0.5,
+    "wingspanRatio": 1.5
+  }
+}
