@@ -236,7 +236,7 @@ export const wavy = m => { m.onBeforeCompile = sh => {
   const ripple = 'vec3 q = vFg * 7.0; vec3 w = vec3(sin(q.y * 1.7 + q.z * 2.3) + sin(q.z * 3.1 - q.x * 1.3), sin(q.z * 1.9 + q.x * 2.7) + sin(q.x * 2.9 + q.y * 1.1), sin(q.x * 2.1 + q.y * 3.3) + sin(q.y * 2.5 - q.z * 1.7)); w = (normalMatrix * w);';
   sh.fragmentShader = 'varying vec3 vFg;\nuniform mat3 normalMatrix;\n' + sh.fragmentShader
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + ripple + '\nnormal = normalize(normal + (w - dot(w, normal) * normal) * .014);')
-    .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal = normalize(clearcoatNormal + (w - dot(w, clearcoatNormal) * clearcoatNormal) * .014);'); };
+    .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(clearcoatNormal + (w - dot(w, clearcoatNormal) * clearcoatNormal) * .014);\n#endif'); };
   m.customProgramCacheKey = () => 'wavy'; return m; };
 
 // dried mud and desert dust for the off-road vehicles: thickest low down, breaking up into splashes higher, and dulling the shine where it lies.
