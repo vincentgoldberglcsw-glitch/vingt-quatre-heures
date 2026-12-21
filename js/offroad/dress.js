@@ -220,6 +220,13 @@ export function dressOffroad(key, o, env) {
   const copy = g => { const c = g.clone(true); c.traverse(m => { if (m.material === P.M.glass) m.material = glass; else if (m.material === P.M.red) m.material = tail; }); return c; };
   root.add(copy(P.body));
   let load=null, motion=null;if(P.cargo){load=new THREE.Group();const c=copy(P.cargo);c.scale.set(.90,1,.95);c.position.set(0,-2.18,1.52*.95);load.add(c);load.position.set(0,2.18,-1.52);root.add(load);motion=createCaneMotion();}
+  // the sugarcane load can shed stalks (and the ring nodes tied to them): shed(n) takes up to n off and says where each one was, in the world
+  const stalks=[];if(load){const kids=load.children[0].children;for(let i=0;i<kids.length-1;i++){const m=kids[i],nd=kids[i+1];if(m.isInstancedMesh&&nd.isInstancedMesh&&m.geometry.parameters?.height===1&&nd.count===m.count*2)stalks.push({m,nd,alive:Array.from({length:m.count},(_,k)=>k)});}}
+  const shed=n=>{const out=[];if(!stalks.length)return out;root.updateMatrixWorld(true);const Z=new THREE.Matrix4().makeScale(0,0,0),im=new THREE.Matrix4();
+    for(let k=0;k<n;k++){const pool=stalks.filter(s=>s.alive.length);if(!pool.length)break;const s=pool[Math.random()*pool.length|0],i=s.alive.splice(Math.random()*s.alive.length|0,1)[0];
+      s.m.getMatrixAt(i,im);out.push({geo:s.m.geometry,mat:s.m.material,matrix:new THREE.Matrix4().multiplyMatrices(s.m.matrixWorld,im)});
+      s.m.setMatrixAt(i,Z);s.nd.setMatrixAt(i*2,Z);s.nd.setMatrixAt(i*2+1,Z);s.m.instanceMatrix.needsUpdate=s.nd.instanceMatrix.needsUpdate=true;}
+    return out;};
   const resetLoad=()=>{if(!load)return;motion=createCaneMotion();root.position.y=0;load.position.set(0,2.18,-1.52);load.rotation.set(0,0,0);};
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
@@ -228,7 +235,7 @@ export function dressOffroad(key, o, env) {
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();
-  return {root, wheels, tail, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
+  return {root, wheels, tail, shed: stalks.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
     // each frame: clear glass from the driver's seat, and the steering wheel turns
     view(cock, turn) { if (cock !== inside) { inside = cock; showDriver(); glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};

@@ -79,6 +79,7 @@ const PUFFS = [];
   for (let i = 0; i < 320; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
 let puffAt = 0;
+const LOOSE = [], UP = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), tv = new THREE.Vector3();   // pieces that come off a vehicle (below)
 function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
 
@@ -116,11 +117,16 @@ const VEHICLES = [
     paints: [['GREEN', {base: '#4a6b3a'}]]},
   {key: 'gas', name: 'GAS CYLINDER DELIVERY TRUCK', top: 29, acc: 3.2, grip: 6, turn: .8, skid: false, spring: 85, damp: 12, pitch: .8, low: .48, travel: .55, exh: [[.9, .6, -3.5]],
     paints: [['WHITE / GALVANISED', {base: '#e4e4de'}]]}];
+// The trucks (owner 2026-12-20): plenty of engine for the hills and the jumps, loose and wobbly on soft springs, thick black smoke,
+// and the sugarcane load spills on a hard landing. Everything here is a provisional tune, not a measured figure.
+const TRUCK = {greentruck: {top: 34}, cane: {top: 30}, gulf: {top: 31}, dump: {top: 36}, gas: {top: 33}};
+for (const v of VEHICLES) if (TRUCK[v.key]) Object.assign(v, {truck: 1, acc: 11, grip: 9.5, turn: 1.1, spring: 26, damp: 2.4, pitch: 2.6, wob: 2.4, sqmax: .42, travel: 1.5, smoke: 1}, TRUCK[v.key]);
 const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
 let hiGear = false;
 function setGear(on) { hiGear = on; const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function buildCar() {
+  clearLoose();
   const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}});
   if (car) scene.remove(car.root);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
@@ -179,7 +185,7 @@ function step(dt) {
     if (I.gas) a += pull * (1 - clamp(f / (top * (off ? .6 : 1)), 0, 1) ** 2);
     if (I.brk) { if (f > .5) a -= 17; else a -= f > -9 ? V.acc * .6 : 0; }        // brake, then back up
     if (I.rev && f > -9) a -= V.acc * .7;
-    a -= 14 * clamp(slope, -.7, .7) * .27;                                       // strong enough to climb the big incline without bogging down
+    a -= 14 * clamp(slope, -.7, .7) * .27 * (V.truck ? .12 : 1);                                       // strong enough to climb the big incline without bogging down
     f += a * dt;
     f -= (.35 + f * f * .0009 + (off ? .8 : 0)) * Math.sign(f) * dt;
     if (!I.gas && !I.brk && !I.rev && Math.abs(f) < .5 && Math.abs(slope) < .12) f = 0;
@@ -209,7 +215,7 @@ function step(dt) {
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22; thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); if (car.D.shed && hit > 2.5) fling(car.D.shed(Math.round(hit * 2.4)), P.vx, P.vz, .5 + hit / 14); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
@@ -230,9 +236,9 @@ function pose(dt, t) {
   const soft = P.air > .12 ? 3 : 14;
   P.pitch += (tp - P.pitch) * Math.min(1, dt * soft); P.roll += (tr - P.roll) * Math.min(1, dt * soft);
   // the body bobs, squats and leans on its springs over the wheels
-  P.vsq += (-P.sq * V.spring - P.vsq * V.damp + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .55 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -.22, .22);
+  P.vsq += (-P.sq * V.spring - P.vsq * V.damp + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .55 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -(V.sqmax || .22), V.sqmax || .22);
   car.root.position.set(P.x, P.y, P.z); car.root.rotation.set(P.pitch, P.h, P.roll, 'YXZ');
-  car.body.position.y = P.sq + (V.lift || 0); car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch);
+  car.body.position.y = P.sq + (V.lift || 0); car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch + (V.wob ? Math.sin(t * 2.7) * .03 * V.wob * clamp(Math.abs(speed) / 14, 0, 1) : 0));
   const c = Math.cos(P.pitch), mean = at.reduce((a, v) => a + v, 0) / at.length;
   car.wheels.forEach((w, i) => {
     // each wheel drops into holes and rides up over humps
@@ -247,7 +253,8 @@ function pose(dt, t) {
   if (!P.air && s > 3) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(55, s * 2.4)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .1 + R(-1, 1), P.vz * .1 + R(-1, 1), R(1.1, 2.3), R(1.2, 2.5), clamp(s / 45, .16, .46)); }
   // exhaust: a little light grey-blue smoke from the pipe, more under throttle
   { const ex = car.V.exh || [[.5, .5, -2.3]], gas = keys.ArrowUp || keys.KeyW || auto.on ? 1 : 0;
-    if (Math.random() < dt * (7 + gas * 14)) for (const [ex_, ey, ez] of ex) { const x = P.x + fx * ez + fz * ex_, z = P.z + fz * ez - fx * ex_; puff(x, P.y + ey, z, -fx * (1 + gas * 2) + R(-.3, .3), -fz * (1 + gas * 2) + R(-.3, .3), R(.35, .6) * (1 + gas * .6), R(.7, 1.3), .1 + gas * .13, 0xaab3bd); } }
+    const sm = V.smoke || 0;   // the trucks burn thick black diesel smoke
+    if (Math.random() < dt * (7 + gas * 14) * (1 + sm * 3)) for (const [ex_, ey, ez] of ex) { const x = P.x + fx * ez + fz * ex_, z = P.z + fz * ez - fx * ex_; puff(x, P.y + ey, z, -fx * (1 + gas * 2) + R(-.3, .3), -fz * (1 + gas * 2) + R(-.3, .3), R(.35, .6) * (1 + gas * .6) * (1 + sm * .9), R(.7, 1.3) * (1 + sm * .5), Math.min(.6, (.1 + gas * .13) * (1 + sm * 1.8)), sm ? 0x2b2d30 : 0xaab3bd); } }
 }
 
 // ---------- camera ----------
@@ -389,7 +396,7 @@ function advance(dt, t) {
   if (paused) return;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : 0);
-  pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
+  looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
 }
 function frame(now) {
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
@@ -398,8 +405,35 @@ function frame(now) {
   renderer.render(scene, camera); requestAnimationFrame(frame);
 }
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
-  run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); }};
+window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+  run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
+  sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
+// ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
+// A piece is flung with the vehicle's own speed plus a random kick, tumbles, bounces on the ground and then lies still, flat.
+function dropLoose(L) { scene.remove(L.m); }
+function clearLoose() { LOOSE.forEach(dropLoose); LOOSE.length = 0; }
+function fling(list, vx, vz, power) {
+  for (const {geo, mat, matrix} of list) {
+    const m = new THREE.Mesh(geo, mat); matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; scene.add(m);
+    LOOSE.push({m, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
+  }
+  while (LOOSE.length > 260) dropLoose(LOOSE.shift());
+}
+function looseStep(dt) {
+  for (const L of LOOSE) {
+    if (L.rest) continue; const m = L.m;
+    L.vy -= GRAV * dt; m.position.x += L.vx * dt; m.position.y += L.vy * dt; m.position.z += L.vz * dt;
+    tq.setFromAxisAngle(tv.set(L.wx, L.wy, L.wz).normalize(), Math.hypot(L.wx, L.wy, L.wz) * dt); m.quaternion.premultiply(tq);
+    const gy = ground(m.position.x, m.position.z) + .03;
+    if (m.position.y <= gy) {
+      m.position.y = gy; L.bounces++;
+      if (L.bounces > 3 || Math.abs(L.vy) < 2.2) {   // settled: lie flat, the way it fell
+        L.rest = 1; tv.set(0, 1, 0).applyQuaternion(m.quaternion); tv.y = 0; if (tv.lengthSq() < 1e-4) tv.set(1, 0, 0); tv.normalize();
+        m.quaternion.setFromUnitVectors(UP, tv); m.rotateOnAxis(UP, 0);
+      } else { L.vy *= -.35; L.vx *= .6; L.vz *= .6; L.wx *= .5; L.wy *= .5; L.wz *= .5; }
+    }
+  }
+}
 // hitting something solid: a dull thud, a short jolt of the body and a puff of dust, nothing springs back
 function bump(v) {
   thump(Math.min(.9, v * 1.2)); P.vsq -= clamp(v * 3, 0, 3.5);
