@@ -110,7 +110,7 @@ await BOOT.step('SURVEYING THE ROAD',.04);
 /* ================= TRACK ================= */
 // pit straight (grandstand), fast right-hander, back straight, esses, hairpin loop
 // Free drive (mode=drive) is a second world on the same engine: a town street, a tube, a freeway, a long bridge, a city, and a shore road home.
-const DRIVE=false,RW=DRIVE?6.6:10.45,LAPS=2;   // RW: half-width of the tarmac (the circuit is wider than the public road)
+const DRIVE=false,RW=DRIVE?6.6:11.9,LAPS=2;   // RW: half-width of the tarmac (the circuit is wider than the public road)
 const PIT0=72,PIT1=168,LMCL=[],LMU=new THREE.Group(),LMCR=[],LMFIG=[];   /* Le Mans: the pit block faces the grandstand (PIT0..PIT1, on the right); LMCL: where the fence crowd bunches, for the figures in the round; LMU: umbrellas, out only in rain or hail */
 // Free drive route: a turtle drives the loop and leaves named marks. Axes: x is east, z is south; a heading th points along (sin th, cos th), so a right turn lowers th.
 // From 1611 San Antonio: west straight into Central Ave, right up Wilma Chan Way, the Posey Tube, I-880 past the port, the Bay Bridge,
@@ -163,7 +163,7 @@ const BK=new Float32Array(NS+1),bkY=(i,o)=>{const b=BK[i];if(!b)return 0;const s
 const P=[],T=[],Nn=[];
 for(let i=0;i<=NS;i++){const u=(i%NS)/NS;const p=curve.getPointAt(u),t=curve.getTangentAt(u);P.push(p);T.push(t);Nn.push(new THREE.Vector3(t.z,0,-t.x));}
 // Le Mans: the road climbs the pit straight to the tyre footbridge (LMBR) on the crest of a 17 m hill and drops away fast after it. The straight runs along +x there, so a point at x lies beside road index x/SEG; the land is level with the road out to 55 m and runs down to the fields by 200 m
-const LMBR=345,LMH=17,LMS0=350,LMS1=625,lmH=i=>LMH*sst(i,185,LMBR)*(1-sst(i,LMBR+7,548)),   // LMS0..LMS1: the fast banked S-bends running down the hill after the bridge
+const LMBR=345,LMH=23,LMS0=350,LMS1=625,lmH=i=>LMH*sst(i,185,LMBR)*(1-sst(i,LMBR+7,548)),   // LMS0..LMS1: the fast banked S-bends running down the hill after the bridge
  lmLand=(x,z)=>{if(x<340||x>1180||Math.abs(z)>240)return 0;const g=Math.round(x/SEG);let b=g,bd=1e18;for(let k=Math.max(0,g-15);k<g+30;k++){const d=(P[k].x-x)**2+(P[k].z-z)**2;if(d<bd){bd=d;b=k;}}
    const dx=x-P[b].x,dz=z-P[b].z;return lmH(b+clamp((dx*T[b].x+dz*T[b].z)/SEG,-6,6))*(1-sst(Math.abs(dx*Nn[b].x+dz*Nn[b].z),55,200));};
 if(!DRIVE)for(let i=0;i<=NS;i++)P[i].y=lmH(i%NS);
@@ -239,9 +239,9 @@ for(const v of limV(.86,16))vc.push(v);const vcp=limV(.95,15);
 // Le Mans: the two fastest real corners (by the lowest target speed through each) are banked, a little more than gently (.13), faded in and out at the ends. The outside verge rises with the road and runs down a grass bank to the fields (bkY), so everything placed beside it stays on the ground
 let LMBANK=[];
 if(!DRIVE){const cs=[];let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[wrapI(i-1)]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;let b=i,a=i,v=1e9,pk=0;while(b<i+400&&Math.abs(kS[wrapI(b)])>=.002)b++;while(a>i-60&&Math.abs(kS[wrapI(a-1)])>=.002)a--;for(let j=a;j<=b;j++){v=Math.min(v,vc[wrapI(j)]);pk=Math.max(pk,Math.abs(kS[wrapI(j)]));}cs.push({a,b,v,pk});}}
-  cs.sort((p,q)=>q.v-p.v||q.pk-p.pk);LMBANK=cs.filter(c=>{const p=P[wrapI(c.a+10)];return !(p.x>650&&p.x<1300&&Math.abs(p.z)<60);}).slice(0,2);
-  for(let i=LMS0;i<LMS1;i++){let cc=0;for(let q=-8;q<8;q++){const u=wrapI(i+q),v=wrapI(u+1);cc+=(T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z;}BK[i]=clamp(-cc/(16*SEG)*45,-.13,.13)*sst(i,LMS0+6,LMS0+34)*(1-sst(i,LMS1-30,LMS1-4));}   // the S down the hill, banked into each bend
-  for(const c of LMBANK){const a=c.a-12,b=c.b+12,fd=14;for(let i=a;i<=b;i++){let cc=0;for(let q=-8;q<8;q++){const u=wrapI(i+q),v=wrapI(u+1);cc+=(T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z;}BK[wrapI(i)]=clamp(-cc/(16*SEG)*45,-.13,.13)*sst(i,a,a+fd)*(1-sst(i,b-fd,b));}}
+  cs.sort((p,q)=>q.v-p.v||q.pk-p.pk);LMBANK=cs.filter(c=>{const p=P[wrapI(c.a+10)];return !(p.x>650&&p.x<1300&&Math.abs(p.z)<60);}).slice(0,3);
+  for(let i=LMS0;i<LMS1;i++){let cc=0;for(let q=-8;q<8;q++){const u=wrapI(i+q),v=wrapI(u+1);cc+=(T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z;}BK[i]=clamp(-cc/(16*SEG)*65,-.2,.2)*sst(i,LMS0+6,LMS0+34)*(1-sst(i,LMS1-30,LMS1-4));}   // the S down the hill, banked into each bend
+  for(const c of LMBANK){const a=c.a-12,b=c.b+12,fd=14;for(let i=a;i<=b;i++){let cc=0;for(let q=-8;q<8;q++){const u=wrapI(i+q),v=wrapI(u+1);cc+=(T[v].x-T[u].x)*Nn[u].x+(T[v].z-T[u].z)*Nn[u].z;}BK[wrapI(i)]=clamp(-cc/(16*SEG)*60,-.18,.18)*sst(i,a,a+fd)*(1-sst(i,b-fd,b));}}
   BK[NS]=BK[0];}
 // where the solid edge of the road is (guardrail, kerb, tunnel wall) and where the tarmac ends, per point of the track
 const wallAt=new Float32Array(NS).fill(DRIVE?8.75:RW-.75),edgeAt=new Float32Array(NS).fill(RW+.1),wallR=new Float32Array(NS),KB=new Uint8Array(NS),zoneArr=new Uint8Array(NS),ZN=['race','town','tunnel','freeway','bridge','city','return','forest','hills'],zoneOf=i=>ZN[zoneArr[wrapI(i)]],landIdx=[];   // wallR: a wider right-hand edge where an exit lane opens
