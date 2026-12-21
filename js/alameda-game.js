@@ -2711,8 +2711,29 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
           if(k%3===1)B(w*.3,2.4,len*.3,capM,V_.x,y1+1.9,V_.z,ry);}
         i+=m(len+rn(1.5,5));}}}
   { // overhead signs on the freeways
+    // Interstate shields and two-line destinations read as a single panel at speed.
+    const interstate=(number,direction,destination)=>canvas(1024,296,c=>{
+      c.fillStyle='#00654e';c.fillRect(0,0,1024,296);
+      c.strokeStyle='#f4f4df';c.lineWidth=8;c.strokeRect(10,10,1004,276);
+      c.beginPath();c.moveTo(55,61);c.quadraticCurveTo(115,75,159,46);
+      c.quadraticCurveTo(205,75,263,61);c.bezierCurveTo(294,186,225,224,159,251);
+      c.bezierCurveTo(88,224,25,186,55,61);c.closePath();
+      c.fillStyle='#123e77';c.fill();c.save();c.clip();c.fillStyle='#ad362d';c.fillRect(20,30,270,78);c.restore();c.stroke();
+      c.textAlign='center';c.fillStyle='#fffef2';c.font='bold 24px Arial';c.fillText('INTERSTATE',159,98);
+      c.font='bold 78px Arial';c.fillText(number,159,189,172);
+      c.font='bold 60px Arial';c.fillText(direction,637,103);
+      c.font='bold 91px Arial';c.fillText(destination,637,218,672);
+    });
     const gant=(i,txt,sub,bg='#1f5a3a',fg='#f4f1e8',off2=-2.5)=>{const g=new THREE.Group(),w=10+XW[i]*2;for(const x of[-(9.4+XW[i]),9.4+XW[i]])B(.35,8,.35,steelM,x,4,0,0,g);B(2*(9.4+XW[i]),.5,.5,steelM,0,8,0,0,g);
-      const s=new THREE.Mesh(new THREE.BoxGeometry(11,3.2,.12),std({roughness:.6,map:sign(1024,296,txt,bg,fg,'900 96px Arial',sub),emissive:0xffffff,emissiveIntensity:.15}));s.position.set(off2,6.5,-.3);g.add(s);g.traverse(o=>{o.castShadow=true;});g.position.copy(P[i]);g.rotation.y=yaw(i);scene.add(g);};
+      const s=new THREE.Mesh(new THREE.BoxGeometry(11,3.2,.12),std({roughness:.6,map:txt==='I-880 NORTH'?interstate('880','NORTH','Oakland • Port'):txt==='I-80 WEST'?interstate('80','WEST','Berkeley • Oakland'):sign(1024,296,txt,bg,fg,'900 96px Arial',sub),emissive:0xffffff,emissiveIntensity:.15}));s.position.set(off2,6.5,-.3);g.add(s);g.traverse(o=>{o.castShadow=true;});g.position.copy(P[i]);g.rotation.y=yaw(i);scene.add(g);};
+    // Follow the actual banked pavement. Stop ahead of the detour and quake deck.
+    const dashMap=canvas(16,128,c=>{c.clearRect(0,0,16,128);c.fillStyle='#f0eee2';c.fillRect(0,0,16,34);});
+    dashMap.wrapT=THREE.RepeatWrapping;
+    const enamel=std({map:dashMap,alphaTest:.45,roughness:.82,side:D2,polygonOffset:true,polygonOffsetFactor:-2});
+    for(const side of [-1,1]){
+      const stripe=i=>side*(RW+XW[i])*.5;
+      ribbon(i=>stripe(i)-.075,i=>stripe(i)+.075,.042,.042,enamel,12,Z.tu1+m(115),Z.detour-m(55));
+    }
     gant(Z.tu1+m(500),'I-880 NORTH','OAKLAND · PORT');gant(Z.tu1+m(1500),'BAY BRIDGE','SAN FRANCISCO  ↑','#f4f6f8','#14418f');gant(Z.detour-m(140),'BAY BRIDGE','SAN FRANCISCO  ↑','#f4f6f8','#14418f',3);
     gant(Z.i80+m(400),'I-80 WEST','BERKELEY · OAKLAND');gant(Z.berkeley-m(200),'UNIVERSITY AVE','UC BERKELEY  ←');gant(Z.emeryville-m(900),'POWELL ST','EMERYVILLE');
     { // the Emeryville interchange: I-80 West peels off to the right, back over the Bay Bridge to San Francisco (scenery only - the barrier stays closed), keep left for Oakland
@@ -2912,6 +2933,17 @@ let seed=4177;const hq=()=>(seed=seed*16807%2147483647)/2147483647,hr=(p,q)=>p+h
           flat([...arch(w3+.05,h3+.05),...arch(w2,h2).reverse()],1.2,con2,1,g);flat([...arch(w2+.05,h2+.05),...arch(w1,TOP).reverse()],1.2,con,2.2,g);
           B(40.8,.55,1.9,conB,0,15.5,.4,0,g);for(const sd of[-1,1]){B(.5,15.4,.5,conB,sd*(13.9+x),7.2,-.25,0,g);B(4.6,8.6,2.4,conB,sd*(17.9+x),3.3,-.6,0,g);B(3,4.4,3.6,conB,sd*(18.8+x),1.2,-1,0,g);B(4.8,.4,2.6,conB,sd*(17.9+x),7.7,-.6,0,g);}
           if(front){const d=(x_,y,mm)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(2.1,2.1),mm);o.position.set(x_,y,.65);o.rotation.y=Math.PI;g.add(o);};
+            // Island approach: the small pale board above the coping, formwork joints and amber edge markers.
+            const board=new THREE.Mesh(new THREE.PlaneGeometry(9.8,1.55),
+              std({map:sign(768,122,'OWNYBI.COM','#e3e0d9','#50595b','54px Arial'),roughness:.8}));
+            board.position.set(0,17.35,-.3);board.rotation.y=Math.PI;g.add(board);
+            const seam=std({color:0x786e63,roughness:1});
+            const reflector=std({color:0xf5ae35,emissive:0x724110});
+            for(const side of [-1,1]){
+              B(.095,1.4,.1,steelM,side*3.6,16.25,-.23,0,g);
+              for(const n of [3,6,9,12])B(.042,3.1,.035,seam,side*n,13.78,-.12,0,g);
+              for(let j=0;j<4;j++)B(.2,.32,.12,reflector,side*(w1+.24),.65+j*.52,.8,0,g);
+            }
             const xr=-(w1+.9);   // the driver's right is the portal's own -x
             d(-xr,3.9,clr);d(xr,3.9,clr);d(xr*.93,6.2,mrg);}
           g.position.copy(P[i]);g.rotation.y=yaw(i)+turn;scene.add(g);}}
