@@ -12360,6 +12360,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
   if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!(window.TEASER&&TEASER.first(startRace)))startRace();}
   if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
+  if(c==='KeyU'){DSH.style=DSH.style==='cluster'?'classic':'cluster';try{localStorage.setItem('vqhGauges',DSH.style)}catch(e){}say(DSH.style==='cluster'?'GAUGES · HUD CLUSTER':'GAUGES · GOLDBERG','',.9);}
   if(c==='KeyC'){G.cam=[4,5,3,6,1,2,0][G.cam]||0;G.panT=7.6;say(['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER','ORBIT'][G.cam],'',.9);} // six forward-facing driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
@@ -12404,7 +12405,7 @@ const GAU=$('gau'),GX=GAU.getContext('2d'),SHF=$('shf'),SHX=SHF.getContext('2d')
   c.strokeStyle='#efe6c8';c.lineWidth=2.2;c.beginPath();c.moveTo(cx-ca*9,cy-sa*9);c.lineTo(cx+ca*(r-6),cy+sa*(r-6));c.stroke();   // long cream needle
   c.fillStyle='#0a0a0a';c.beginPath();c.arc(cx,cy,5,0,7);c.fill();c.strokeStyle='#555';c.lineWidth=.8;c.stroke();}
 /* owner 2026-12-04: the dashboard: a speed dial and a rev counter in stopwatch cases, and a gated gear change with a black ball knob (white "VQ" monogram) that moves through the gate as the gears change */
-const DSH={bg:null,d:0,x:0,y:0,t:0,g:null};
+const DSH={bg:null,d:0,x:0,y:0,t:0,g:null,style:(()=>{try{return localStorage.getItem('vqhGauges')||'classic'}catch(e){return 'classic'}})()};   // style: 'classic' (Goldberg dials) or 'cluster' (owner 2026-12-21: the compact HUD cluster box, speed and RPM only)
 /* owner 2026-12-04: a more lifelike silver case: polished steel catching the sky above and the road below, brushed rings, a bevel and sharp glints */
 function dshSteel(g,a,stops){if(!g.createConicGradient)return swMetal(g,-90,-90,90,90);const q=g.createConicGradient(a,0,0);for(let k=0;k<stops.length;k++)q.addColorStop(k/(stops.length-1),stops[k]);return q;}
 /* owner 2026-12-04: the rims of the stopwatches and the gear plate are black enamel, fifty years in use: flaked at the edges, crowns and pushers down to a tarnished silver, finely scratched.
@@ -12469,11 +12470,40 @@ function dshPlate(g,w,h){g.fillStyle=swMetal(g,0,0,w*.9,h*1.2);g.beginPath();g.r
   g.fillStyle='#17181a';g.font='700 11px "Arial Narrow",Arial';g.textAlign='center';g.textBaseline='middle';for(const[k,t]of[[-1,'R'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']]){const p=DSH_P[k];g.fillText(t,p[0]*X,p[1]*(Y+15));}}
 /* owner 2026-12-04: the figures as on a 1970s flip clock: white numerals on black leaves split across the middle; a leaf drops when its figure changes */
 function flipNum(v){const e=$('mph'),s=String(v).padStart(3,' ');if(flipNum.s===s)return;if(e.children.length!==3){e.innerHTML='<i></i><i></i><i></i>';flipNum.s='   ';}const o=flipNum.s||'   ';for(let k=0;k<3;k++)if(o[k]!==s[k]){const t=e.children[k];t.textContent=s[k]===' '?'':s[k];const now=performance.now();if(t.animate&&now-(t._f||0)>170){t._f=now;t.animate([{transform:'perspective(120px) rotateX(-80deg)',filter:'brightness(1.8)'},{transform:'perspective(120px) rotateX(0)',filter:'brightness(1)'}],{duration:130,easing:'ease-in'});}}flipNum.s=s;}
+/* owner 2026-12-21: the alternative gauges, after the owner's "Compact HUD cluster box" sheet: a dark carbon box with a
+   brushed steel rim, a big speed dial on the right and a smaller rev counter on the left (speed and RPM only), the
+   gear and a digital speed in amber between them. U switches between this and the Goldberg dials. */
+const CLU={spd:[272,182,108],rpm:[92,172,66]};
+function cluDial(g,R,mx,step,minor,red,label,unit){const D=R*.9,A=v=>-Math.PI*.75+v/mx*Math.PI*1.5;
+  g.save();g.shadowColor='rgba(0,0,0,.7)';g.shadowBlur=R*.18;g.shadowOffsetY=R*.05;swRing(g,R,'#0a0a0b');g.restore();
+  swRing(g,R,dshSteel(g,-.6,['#f2f3f5','#5e6168','#d9dbe0','#2c2e33','#eef0f3','#55585e','#f2f3f5']));swRing(g,R*.94,'#101012');
+  const q=g.createRadialGradient(0,-D*.3,D*.05,0,0,D);q.addColorStop(0,'#2a2b2e');q.addColorStop(.7,'#121214');q.addColorStop(1,'#060607');swRing(g,D,q);
+  if(red!=null){g.strokeStyle='#d4301c';g.lineWidth=D*.1;g.beginPath();g.arc(0,0,D*.9,A(red)-Math.PI/2,A(mx)-Math.PI/2);g.stroke();}
+  const n=Math.round(mx/step*minor);for(let k=0;k<=n;k++){const v=k*step/minor,a=A(v),mj=k%minor===0,r=D*(mj?.78:.87);g.strokeStyle=red!=null&&v>red?'#ff6a50':'#f2f0ea';g.lineWidth=D*(mj?.035:.014);g.beginPath();g.moveTo(Math.sin(a)*D*.96,-Math.cos(a)*D*.96);g.lineTo(Math.sin(a)*r,-Math.cos(a)*r);g.stroke();}
+  g.textAlign='center';g.textBaseline='middle';const big=mx<=12;g.font='700 '+(D*(big?.2:.13)).toFixed(1)+'px "Helvetica Neue",Arial';for(let v=0;v<=mx;v+=step){const a=A(v),k=big?.6:.64;g.fillStyle=red!=null&&v>red?'#ff7a5c':'#f4f2ec';g.fillText(v,Math.sin(a)*D*k,-Math.cos(a)*D*k);}
+  g.fillStyle='#c8c6bf';g.font='700 '+(D*.1).toFixed(1)+'px "Helvetica Neue",Arial';g.fillText(label,0,D*.42);g.fillStyle='#8f8d87';g.font='600 '+(D*.07).toFixed(1)+'px "Helvetica Neue",Arial';g.fillText(unit,0,D*.56);}
+function cluBox(g,W,H){const x=6,y=64,w=W-12,h=H-70,r=16;
+  g.save();g.shadowColor='rgba(0,0,0,.65)';g.shadowBlur=18;g.shadowOffsetY=6;g.fillStyle='#0d0e10';g.beginPath();g.roundRect(x,y,w,h,r);g.fill();g.restore();
+  const rim=g.createLinearGradient(0,y,0,y+h);rim.addColorStop(0,'#e9ebee');rim.addColorStop(.12,'#7c8087');rim.addColorStop(.5,'#3a3d42');rim.addColorStop(.88,'#8a8e95');rim.addColorStop(1,'#d8dade');g.fillStyle=rim;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();
+  const f=g.createLinearGradient(0,y,0,y+h);f.addColorStop(0,'#26282c');f.addColorStop(1,'#141517');g.fillStyle=f;g.beginPath();g.roundRect(x+4,y+4,w-8,h-8,r-4);g.fill();
+  g.save();g.beginPath();g.roundRect(x+4,y+4,w-8,h-8,r-4);g.clip();for(let i=-h;i<w;i+=6){g.strokeStyle=(i/6|0)%2?'rgba(255,255,255,.025)':'rgba(0,0,0,.08)';g.lineWidth=3;g.beginPath();g.moveTo(x+i,y);g.lineTo(x+i+h,y+h);g.stroke();}   // carbon weave
+  const gl=g.createLinearGradient(0,y,0,y+h*.45);gl.addColorStop(0,'rgba(255,255,255,.08)');gl.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gl;g.fillRect(x,y,w,h*.45);g.restore();
+  g.strokeStyle='rgba(200,200,200,.22)';g.lineWidth=1;g.beginPath();g.moveTo(x+18,y+20);g.lineTo(x+110,y+20);g.lineTo(x+120,y+28);g.stroke();g.beginPath();g.moveTo(x+w-18,y+20);g.lineTo(x+w-110,y+20);g.lineTo(x+w-120,y+28);g.stroke();
+  g.fillStyle='rgba(205,205,200,.55)';g.font='600 8.5px "Helvetica Neue",Arial';g.textAlign='left';g.textBaseline='middle';g.fillText('HUD TELEMETRY',x+18,y+13);g.textAlign='right';g.fillText('GOLDBERG WATCHWORKS',x+w-18,y+13);
+  // the amber readout well under the rev counter
+  g.fillStyle='#070708';g.beginPath();g.roundRect(28,y+h-44,128,30,6);g.fill();g.strokeStyle='rgba(160,160,160,.25)';g.stroke();}
+function drawClu(c,W,H,mph,rpm,gear){const d=DSH.d;
+  if(!DSH.cb||DSH.cbd!==d){DSH.cbd=d;const e=DSH.cb=document.createElement('canvas');e.width=W*d;e.height=H*d;const g=e.getContext('2d');g.setTransform(d,0,0,d,0,0);cluBox(g,W,H);
+    g.save();g.translate(CLU.rpm[0],CLU.rpm[1]);cluDial(g,CLU.rpm[2],10,1,2,8,'RPM','x 1000');g.restore();g.save();g.translate(CLU.spd[0],CLU.spd[1]);cluDial(g,CLU.spd[2],240,20,4,null,'MPH','SPEED');g.restore();}
+  c.drawImage(DSH.cb,0,0);c.setTransform(d,0,0,d,0,0);
+  for(const[[x,y,R_],v,mx]of[[CLU.spd,mph,240],[CLU.rpm,rpm/1000,10]]){const D=R_*.9;c.save();c.translate(x,y);swHand(c,-Math.PI*.75+clamp(v/mx,0,1)*Math.PI*1.5,D*.9,D*.055,D*.2,'#ff3a1e');swRing(c,D*.1,'#1a1a1c');swRing(c,D*.06,dshSteel(c,-1,['#fff','#6a6e75','#e8eaee','#3c3f45','#fff']));swGlass(c,R_*.94);c.restore();}
+  c.save();c.textBaseline='middle';c.shadowColor='#ff9a1a';c.shadowBlur=8;c.fillStyle='#ffae3a';c.font='700 18px "Courier New",monospace';c.textAlign='left';c.fillText(gear<0?'R':gear===0?'N':String(gear),40,H-29);c.textAlign='right';c.fillText(String(Math.round(mph)).padStart(3,' '),128,H-29);c.font='700 9px "Helvetica Neue",Arial';c.textAlign='left';c.fillText('MPH',133,H-28);c.restore();}
 function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=432,H=304;if(GAU.width!==W*d){GAU.width=W*d;GAU.height=H*d;SHF.width=150*d;SHF.height=170*d;}
   if(!DSH.bg||DSH.d!==d){DSH.d=d;const e=DSH.bg=document.createElement('canvas');e.width=W*d;e.height=H*d;const g=e.getContext('2d');g.setTransform(d,0,0,d,0,0);g.save();g.translate(308,180);dshDial(g,118,240,20,'MPH','SPEED',175);g.restore();g.save();g.translate(86,180);dshDial(g,79,10,1,'RPM','x 1000',8);g.restore();
     const p=DSH.pl=document.createElement('canvas');p.width=150*d;p.height=170*d;const h=p.getContext('2d');h.setTransform(d,0,0,d,0,0);h.translate(75,88);dshPlate(h,136,148);}
-  const c=GX;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W*d,H*d);c.drawImage(DSH.bg,0,0);c.setTransform(d,0,0,d,0,0);
-  for(const[x,v,mx,R_]of[[308,mph,240,118],[86,rpm/1000,10,79]]){const D=R_*.855;c.save();c.translate(x,180);swHand(c,-Math.PI*.75+clamp(v/mx,0,1)*Math.PI*1.5,D*.88,D*.07,D*.22,'#e0452a');swRing(c,D*.085,dshSteel(c,-1,['#fff','#6a6e75','#e8eaee','#3c3f45','#fff']));swRing(c,D*.025,'#141414');swGlass(c,R_);c.restore();}
+  const c=GX;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W*d,H*d);
+  if(DSH.style==='cluster')drawClu(c,W,H,mph,rpm,gear);else{c.drawImage(DSH.bg,0,0);c.setTransform(d,0,0,d,0,0);
+  for(const[x,v,mx,R_]of[[308,mph,240,118],[86,rpm/1000,10,79]]){const D=R_*.855;c.save();c.translate(x,180);swHand(c,-Math.PI*.75+clamp(v/mx,0,1)*Math.PI*1.5,D*.88,D*.07,D*.22,'#e0452a');swRing(c,D*.085,dshSteel(c,-1,['#fff','#6a6e75','#e8eaee','#3c3f45','#fff']));swRing(c,D*.025,'#141414');swGlass(c,R_);c.restore();}}
   /* the lever: it goes back to the middle rail, across, and into the new gear */
   const now=performance.now(),dt=Math.min(.1,(now-DSH.t)/1000);DSH.t=now;const tg=DSH_P[gear]||DSH_P[0];let step=dt*9;
   while(step>1e-4){const ax=Math.abs(tg[0]-DSH.x),ay=Math.abs(tg[1]-DSH.y);if(ax>.001){if(Math.abs(DSH.y)>.001){const s=Math.min(step,Math.abs(DSH.y));DSH.y-=Math.sign(DSH.y)*s;step-=s;}else{const s=Math.min(step,ax);DSH.x+=Math.sign(tg[0]-DSH.x)*s;step-=s;}}else if(ay>.001){const s=Math.min(step,ay);DSH.y+=Math.sign(tg[1]-DSH.y)*s;step-=s;}else break;}
