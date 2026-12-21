@@ -1,5 +1,5 @@
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
-import {resolution} from './resolution.js';
+import {resolution, sizeInstrument} from './resolution.js';
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -12514,7 +12514,8 @@ function drawClu(c,W,H,mph,rpm,gear){const d=DSH.d;
   c.drawImage(DSH.cb,0,0);c.setTransform(d,0,0,d,0,0);
   for(const[[x,y,R_],v,mx]of[[CLU.spd,mph,240],[CLU.rpm,rpm/1000,10]]){const D=R_*.9;c.save();c.translate(x,y);swHand(c,-Math.PI*.75+clamp(v/mx,0,1)*Math.PI*1.5,D*.9,D*.055,D*.2,'#ff3a1e');swRing(c,D*.1,'#1a1a1c');swRing(c,D*.06,dshSteel(c,-1,['#fff','#6a6e75','#e8eaee','#3c3f45','#fff']));swGlass(c,R_*.94);c.restore();}
   c.save();c.textBaseline='middle';c.shadowColor='#ff9a1a';c.shadowBlur=8;c.fillStyle='#ffae3a';c.font='700 18px "Courier New",monospace';c.textAlign='left';c.fillText(gear<0?'R':gear===0?'N':String(gear),40,H-29);c.textAlign='right';c.fillText(String(Math.round(mph)).padStart(3,' '),128,H-29);c.font='700 9px "Helvetica Neue",Arial';c.textAlign='left';c.fillText('MPH',133,H-28);c.restore();}
-function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=432,H=304;if(GAU.width!==W*d){GAU.width=W*d;GAU.height=H*d;SHF.width=150*d;SHF.height=170*d;}
+function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=432,H=304;
+  sizeInstrument(GAU,W,H,d);sizeInstrument(SHF,150,170,d);
   if(!DSH.bg||DSH.d!==d){DSH.d=d;const e=DSH.bg=document.createElement('canvas');e.width=W*d;e.height=H*d;const g=e.getContext('2d');g.setTransform(d,0,0,d,0,0);g.save();g.translate(308,180);dshDial(g,118,240,20,'MPH','SPEED',175);g.restore();g.save();g.translate(86,180);dshDial(g,79,10,1,'RPM','x 1000',8);g.restore();
     const p=DSH.pl=document.createElement('canvas');p.width=150*d;p.height=170*d;const h=p.getContext('2d');h.setTransform(d,0,0,d,0,0);h.translate(75,88);dshPlate(h,136,148);}
   const c=GX;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W*d,H*d);
@@ -12530,7 +12531,7 @@ function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=432,H=3
   c.strokeStyle='#f4f2ea';c.lineWidth=1.3;c.beginPath();c.arc(0,0,11.5,0,7);c.stroke();c.fillStyle='#f4f2ea';c.font='italic 700 12px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('VQ',0,.5);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.ellipse(-8,-12,6,3,-.7,0,7);c.fill();c.restore();}}
 /* 1970s LED clock (seven segments, red glow) and a rolling drum odometer, top left */
 const CK=$('clkC'),CKX=CK.getContext('2d'),SEG7=[0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f];let ckS='';
-function drawClk(s,col){const key=s+col;if(key===ckS)return;ckS=key;const d=Math.min(2,devicePixelRatio||1),W=76,H=28;if(CK.width!==W*d){CK.width=W*d;CK.height=H*d;}const c=CKX;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);c.lineCap='round';c.lineWidth=2.4;
+function drawClk(s,col){const key=s+col;if(key===ckS)return;ckS=key;const d=Math.min(2,devicePixelRatio||1),W=76,H=28;sizeInstrument(CK,W,H,d);const c=CKX;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);c.lineCap='round';c.lineWidth=2.4;
   const dig=(x,n,lit)=>{const w=11,h=20,y=4,L=x,R=x+w,T=y,M=y+h/2,B=y+h,sk=(yy)=>(M-yy)*.12,S=[[L+1.6,T,R-1.6,T],[R,T+1.6,R,M-1.6],[R,M+1.6,R,B-1.6],[L+1.6,B,R-1.6,B],[L,M+1.6,L,B-1.6],[L,T+1.6,L,M-1.6],[L+1.6,M,R-1.6,M]];
     for(let i=0;i<7;i++){if(!!(SEG7[n]>>i&1)!==lit)continue;const q=S[i];c.beginPath();c.moveTo(q[0]+sk(q[1]),q[1]);c.lineTo(q[2]+sk(q[3]),q[3]);c.stroke();}};
   const ds=[s[0],s[1],s[3],s[4]].map(Number),xs=[6,20,44,58];c.shadowBlur=0;c.strokeStyle='rgba(255,50,30,.09)';for(let i=0;i<4;i++)dig(xs[i],ds[i],false);
@@ -12573,7 +12574,7 @@ function swClock8(g,R,hour){swCase(g,R,false);const D=R*.855,q=g.createRadialGra
   const m=(hour%1)*60;swHand(g,(hour%12)/12*6.2832,D*.52,D*.1,D*.14,'#f1e6c6');swHand(g,m/60*6.2832,D*.84,D*.075,D*.16,'#f1e6c6');swRing(g,D*.08,swMetal(g,-D*.08,-D*.08,D*.08,D*.08));swGlass(g,R);}
 // Le Mans only: the two on a small chrome plate, top left, in place of the LED digits (the odometer stays below)
 function drawPlate(hour,lap){let P_=drawPlate.p;if(!P_){const el=document.createElement('canvas');el.id='plate';el.style.cssText='display:block;width:176px;height:96px;margin-bottom:4px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))';$('tl').insertBefore(el,$('dash'));CK.style.display='none';P_=drawPlate.p={el,key:''};}
-  const key=Math.floor(hour*60)+'|'+Math.floor(lap*5);if(key===P_.key)return;P_.key=key;const d=Math.min(2,devicePixelRatio||1),W=176,Hh=96,c=P_.el;if(c.width!==W*d){c.width=W*d;c.height=Hh*d;}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,Hh);
+  const key=Math.floor(hour*60)+'|'+Math.floor(lap*5);if(key===P_.key)return;P_.key=key;const d=Math.min(2,devicePixelRatio||1),W=176,Hh=96,c=P_.el;sizeInstrument(c,W,Hh,d);const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,Hh);
   g.fillStyle=swMetal(g,0,0,W*.7,Hh*1.3);g.beginPath();g.roundRect(.5,.5,W-1,Hh-1,11);g.fill();g.save();g.clip();for(let y=1;y<Hh;y+=1.5){g.fillStyle=(y*7|0)%3?'rgba(255,255,255,.13)':'rgba(40,40,45,.12)';g.fillRect(0,y,W,.6);}g.restore();g.strokeStyle='rgba(30,30,34,.7)';g.lineWidth=1;g.beginPath();g.roundRect(.5,.5,W-1,Hh-1,11);g.stroke();
   for(const[x,y]of[[8,8],[W-8,8],[8,Hh-8],[W-8,Hh-8]]){g.save();g.translate(x,y);swRing(g,3.4,'#55585d');swRing(g,2.7,swMetal(g,-3,-3,3,3));g.strokeStyle='#33353a';g.lineWidth=.9;g.beginPath();g.moveTo(-2,-1.4);g.lineTo(2,1.4);g.stroke();g.restore();}
   g.fillStyle='#232529';g.font='700 7px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('H E U R E',47,88);g.fillText('T O U R',129,88);

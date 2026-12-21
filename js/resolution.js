@@ -24,3 +24,11 @@ export function resolution(defaultLimit) {
   return Math.min(defaultLimit, devicePixelRatio || 1, limit,
     Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
 }
+
+// Canvas attributes truncate fractional pixels. Assigning even the same size
+// clears the bitmap and resets the drawing context, so compare integers first.
+export function sizeInstrument(canvas, width, height, scale) {
+  const w = Math.floor(width * scale), h = Math.floor(height * scale);
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+}

@@ -1,10 +1,11 @@
 import {dirt, development} from '../vehicle-access.js';
-import {resolution} from '../resolution.js';
+import {resolution, sizeInstrument} from '../resolution.js';
 // Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
 // The scenery round the loop is in scenery.js.
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {dressOffroad} from '../offroad/dress.js';
+import {dressVehicle} from '../offroad/dress-core.js';
+import {DIRT_MODELS} from '../offroad/dirt-models.js';
 import {makeTrack, noise, HALF, PIT} from './track.js';
 import {makeScenery} from './scenery.js';
 import {makeDesk} from './desk.js';
@@ -17,11 +18,21 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.r
 const T = makeTrack(), ground = T.ground;
 
 const renderer = new THREE.WebGLRenderer({antialias: true});
-renderer.setPixelRatio(resolution(1.5)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .1, 3000);
-addEventListener('resize', () => { renderer.setPixelRatio(resolution(1.5)); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .1, 3000);
+function resizeTrack() {
+  const w = innerWidth, h = innerHeight;
+  if (!w || !h) return;
+  // Apply the new scale and viewport together so rotation never allocates an intermediate buffer.
+  renderer.setDrawingBufferSize(w, h, resolution(1.5));
+  renderer.domElement.style.width = w + 'px';
+  renderer.domElement.style.height = h + 'px';
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+resizeTrack();
+addEventListener('resize', resizeTrack);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
 scene.environmentIntensity = .45;
 // Alameda's clear daylight preset, with the sun facing the dirt course.
@@ -163,7 +174,7 @@ function setGear(on) { hiGear = on;
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function buildCar() {
   clearLoose();
-  const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressOffroad(V.key, opt, {shine() {}, casual: true});
+  const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true});
   if (car) scene.remove(car.root);
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
   const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); const ws = V.ws || 1, at = w.at.clone(); at.y *= ws; at.x += Math.sign(at.x) * (V.ws ? .06 : 0); pivot.position.copy(at); if (V.ws) spin.scale.set(V.ww, ws, ws); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at, front: w.front, r: w.r * ws}; });
@@ -548,7 +559,8 @@ function dshPlate(g,w,h){g.fillStyle=swMetal(g,0,0,w*.9,h*1.2);g.beginPath();g.r
   for(const x of[-X,0,X])sl(x,-Y,x,Y);sl(-X,0,X,0);g.strokeStyle='#050506';g.lineWidth=10.5;for(const x of[-X,0,X]){g.beginPath();g.moveTo(x,-Y);g.lineTo(x,Y);g.stroke();}
   g.fillStyle='#17181a';g.font='700 11px "Arial Narrow",Arial';g.textAlign='center';g.textBaseline='middle';for(const[k,t]of[[-1,'R'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']]){const p=DSH_P[k];g.fillText(t,p[0]*X,p[1]*(Y+15));}}
 /* owner 2026-12-04: the figures as on a 1970s flip clock: white numerals on black leaves split across the middle; a leaf drops when its figure changes */
-function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=432,H=304;if(GAU.width!==W*d){GAU.width=W*d;GAU.height=H*d;SHF.width=150*d;SHF.height=170*d;}
+function drawGau(mph,rpm,gear){const d=Math.min(2,devicePixelRatio||1),W=432,H=304;
+  sizeInstrument(GAU,W,H,d);sizeInstrument(SHF,150,170,d);
   if(!DSH.bg||DSH.d!==d){DSH.d=d;const e=DSH.bg=document.createElement('canvas');e.width=W*d;e.height=H*d;const g=e.getContext('2d');g.setTransform(d,0,0,d,0,0);g.save();g.translate(308,180);dshDial(g,118,240,20,'MPH','SPEED',175);g.restore();g.save();g.translate(86,180);dshDial(g,79,10,1,'RPM','x 1000',8);g.restore();
     const p=DSH.pl=document.createElement('canvas');p.width=150*d;p.height=170*d;const h=p.getContext('2d');h.setTransform(d,0,0,d,0,0);h.translate(75,88);dshPlate(h,136,148);}
   const c=GX;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W*d,H*d);c.drawImage(DSH.bg,0,0);c.setTransform(d,0,0,d,0,0);

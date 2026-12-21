@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {road,dirt,classic,racing,sports} from '../js/vehicle-access.js';
+import {DIRT_MODELS} from '../js/offroad/dirt-models.js';
+import {OFFROAD} from '../js/offroad/dress.js';
 import {head} from '../js/people.js';
 const html=readFileSync('inventory.html','utf8');
 const entries=[...html.matchAll(/^ \['([^']+)',/gm)].map(m=>m[1]);
@@ -8,6 +10,11 @@ assert.equal(new Set(entries).size,entries.length);
 assert.equal(road.length,24);
 assert.equal(new Set(road).size,24);
 assert.equal(dirt.length,7);
+assert.deepEqual(Object.keys(DIRT_MODELS).sort(), [...dirt].sort());
+for (const key of dirt) {
+  assert.equal(typeof DIRT_MODELS[key].build, 'function', key);
+  assert.equal(OFFROAD[key], DIRT_MODELS[key], key);
+}
 for(const key of [...road,...dirt]) assert(entries.includes(key),key);
 for(const key of dirt) assert(existsSync('assets/inventory/menu/'+key+'.jpg'),key);
 for(const key of ['genesis','p911s','manx','d130','lm002','greentruck','gas','p911','ac']){
