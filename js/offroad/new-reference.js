@@ -248,7 +248,9 @@ export function cane(M){const K=makeKit(M),chalk=paint(0xd8d2c4,.70,.05),red=pai
  const leafTex=canvasTex(64,256,(g,w,h)=>{g.fillStyle='#a99a63';g.fillRect(0,0,w,h);for(let j=0;j<19;j++){g.strokeStyle=j===9?'#d1be82':j%2?'#837343':'#96834e';g.lineWidth=j===9?2:1;g.beginPath();g.moveTo(j*w/19,0);g.lineTo(j*w/19+2,h);g.stroke();}const fade=g.createLinearGradient(0,0,0,h);fade.addColorStop(0,'rgba(95,78,39,.60)');fade.addColorStop(.35,'rgba(95,78,39,0)');fade.addColorStop(1,'rgba(75,64,37,.55)');g.fillStyle=fade;g.fillRect(0,0,w,h);});
  K.add(leafGeo,phys({map:leafTex,color:0xd0bd86,side:THREE.DoubleSide,roughness:.96,metalness:0}),0,0,0,cargo);
  // Soot-blackened exhaust stack behind the cab, open tip and worn clamps.
+const _c1=K.mark();
  const soot=paint(0x40382f,.91,.30);K.tube([[1.03,.83,2.05],[1.03,1.31,2.05],[1.03,3.16,2.05],[1.03,3.24,2.13]],.065,soot,{bend:.06,cap:false});K.torus(.055,.009,M.iron,1.03,3.24,2.13,'y');K.cyl(.049,.049,.008,M.dark,1.03,3.231,2.13,'y',20);for(const y of [1.45,2.40]){K.torus(.068,.012,rust,1.03,y,2.05,'y');K.box(.17,.04,.09,M.iron,1.03,y,2.13,.005);}
+K.detach(_c1,'exhaust stack');
  // Faded cream upper coachwork, peeling rust freckles, timber stains and cracks.
  chalk.map=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#e2d8bd';g.fillRect(0,0,w,h);let n=7719;const r=()=>((n=n*16807%2147483647)/2147483647);for(let i=0;i<1900;i++){const x=r()*w,y=r()*h;g.fillStyle=['rgba(93,64,39,.30)','rgba(127,80,43,.23)','rgba(45,39,28,.15)','rgba(255,250,223,.19)'][i%4];g.fillRect(x,y,1+r()*5,1+r()*13);}for(let i=0;i<75;i++){const x=r()*w,y=r()*h;g.fillStyle='rgba(95,64,43,.29)';g.fillRect(x,y,.8+r()*2,12+r()*75);}});
  const scar=paint(0x60402e,.94,.10);for(const side of [-1,1])for(let j=0;j<17;j++){const z=2.65+random()*2.13,y=.90+random()*.67;const x=side*(S.sideX(z,y)+.006);if(Number.isFinite(x)&&Math.abs(z-ZF)>.52){K.box(.006,.008+random()*.027,.02+random()*.06,scar,x,y,z,.002);}}

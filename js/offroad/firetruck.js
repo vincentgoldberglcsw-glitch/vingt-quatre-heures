@@ -88,7 +88,9 @@ export function build(M) {
   box(1.66, .095, .065, M.black, 0, .535, 1.68, .012);
   for (const x of [-.435, -.17, .17, .435]) cyl(.012, .012, .012, M.iron, x, .535, 1.718, 'z', 8);
   // a bell on the bumper, the brigade's warning
+  const _f1 = K.mark();
   { const g = new THREE.LatheGeometry([[.001, .1], [.03, .095], [.055, .07], [.062, .02], [.082, -.02]].map(p => new THREE.Vector2(...p)), 36); add(g, M.chrome, .54, .8, 1.64); cyl(.012, .012, .09, M.black, .54, .9, 1.64); tube([[.54, .93, 1.64], [.54, .93, 1.52]], .012, M.black); }
+  K.detach(_f1, 'bell');
   // windscreen
   for (const sd of [-1, 1]) { win([[0, 1.225, .495], [sd * .705, 1.225, .495], [sd * .705, 1.7, .455], [0, 1.7, .455]], {frame: grey, w: .034, t: .028, r: .025, inside: [0, 1.4, 0]});
     cyl(.016, .016, .035, M.black, sd * .36, 1.655, .49, 'z', 12); tube([[sd * .36, 1.655, .505], [sd * .22, 1.46, .525]], .006, M.black); tube([[sd * .275, 1.545, .525], [sd * .12, 1.37, .535]], .007, M.dark); }
@@ -108,7 +110,9 @@ export function build(M) {
   slab([[-.745, .66], [.745, .66], [.745, 1.7], ...arch.slice(1).map(([x, y]) => [-x, y]), ...arch.slice(1, -1).reverse(), [-.745, 1.7]], CAB, CAB + .03, red, {holes: [[[-.45, 1.33], [.45, 1.33], [.45, 1.62], [-.45, 1.62]]], r: .015, hr: .06, bev: .004});
   slab([[-.45, 1.33], [.45, 1.33], [.45, 1.62], [-.45, 1.62]], CAB + .012, CAB + .016, M.glass, {bev: 0, r: .06});
   // blue beacon on the roof
+  const _f2 = K.mark();
   cyl(.075, .085, .035, M.chrome, .43, 1.9, .27); { const blue = phys({color: 0x1450d8, roughness: .08, clearcoat: 1, transparent: true, opacity: .88, emissive: 0x0a2c9a, emissiveIntensity: .7}); cyl(.058, .062, .08, blue, .43, 1.955, .27); add(new THREE.SphereGeometry(.058, 24, 12, 0, PI * 2, 0, PI / 2), blue, .43, 1.995, .27); torus(.062, .005, M.chrome, .43, 1.918, .27, 'y'); }
+  K.detach(_f2, 'beacon');
   // the olive canvas tilt over the load bed, closed at the back, laced down along the sides
   const tilt = skin(range(CAB - .02, TAIL + .02, 40), 1.205, 1.965, canvasM, 1);
   for (const z of [CAB - .02, TAIL + .02]) tube(tilt.getSpacedPoints(60).map(p => [p.x * 1.004, p.y + .002, z]), .011, canvasM, {bend: .02});
@@ -146,8 +150,10 @@ export function build(M) {
   const w = wheel(M, K, red);
   const wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * WX, TR, z); if (sd < 0) c.rotation.y = PI; K.root.add(c); wheels.push({node:c,of:w,front:z===ZF,r:TR}); }
+  const _f3 = K.mark();
   const sp = w.clone(); sp.position.set(0, 1.255, .955); sp.rotation.set(.045, 0, PI / 2); sp.scale.setScalar(.95); K.root.add(sp);
   cyl(.03, .03, .05, M.iron, 0, 1.372, .955, 'y');
+  K.detach(_f3, 'spare wheel');
   // Local body and wheel pivots must share the same origin when baked into the driving rig.
   return {root: K.root, wheels, steer, cockpit:{eye:[-.40,1.55,-.27],look:[-.40,1.32,2],fov:70}, name: 'LAND ROVER SERIES I · FIRE BRIGADE', sub: 'long wheelbase pickup · from your photo', length: 4.9, height: 2.05, centre: .98};
 }

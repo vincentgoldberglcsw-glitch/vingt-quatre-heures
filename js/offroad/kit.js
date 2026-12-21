@@ -144,7 +144,10 @@ export function makeKit(M) {
     const tex = canvasTex(px, Math.round(px * h / w), draw), m = new THREE.MeshStandardMaterial({map: tex, transparent: true, roughness: rough, metalness: metal, polygonOffset: true, polygonOffsetFactor: -2});
     const e = add(new THREE.PlaneGeometry(w, h), m, x, y, z, par); e.rotation.set(rx, ry, 0, 'YXZ'); e.castShadow = false; return e;
   };
-  return {root, add, box, cyl, torus, tube, plate, prism, slab, inset, offset, window: window_, rivets, lamp, label, frameOf};
+  // a run of parts that can come off: mark() before them, detach(mark, name) after; everything added to the root in between moves into one named group
+  const mark = () => root.children.length;
+  const detach = (n0, name) => { const g = new THREE.Group(); g.name = 'detach:' + name; const kids = root.children.slice(n0); root.add(g); for (const k of kids) g.add(k); return g; };
+  return {root, add, box, cyl, torus, tube, plate, prism, slab, inset, offset, window: window_, rivets, lamp, label, frameOf, mark, detach};
 }
 
 // ---------- tyres ----------

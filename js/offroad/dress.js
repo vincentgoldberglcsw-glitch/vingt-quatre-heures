@@ -198,10 +198,12 @@ function prototype(key, paint, env) {
   let steer = null;
   if (v.steer) { v.root.remove(v.steer); steer = bake(v.steer); steer.position.copy(v.steer.position); steer.rotation.copy(v.steer.rotation); }
   const cargo = v.cargo ? (v.root.remove(v.cargo),bake(v.cargo)) : null;
+  const parts = [];   // runs of parts that can come off (K.detach in the models), each baked on its own, in the car's own coordinates
+  for (const c of v.root.children.slice()) if (c.name && c.name.startsWith('detach:')) { v.root.remove(c); parts.push({name: c.name.slice(7), group: bake(c)}); }
   const body = bake(v.root);
   const seen = new Set();
-  for (const g of [body, steer, cargo, ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
-  return CACHE[id] = {body, steer, cargo, wheels, M, cockpit: v.cockpit};
+  for (const g of [body, steer, cargo, ...parts.map(p => p.group), ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
+  return CACHE[id] = {body, steer, cargo, parts, wheels, M, cockpit: v.cockpit};
 }
 
 // the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty; 2026-12-14: real hands, not sticks: js/body.js)
@@ -222,10 +224,23 @@ export function dressOffroad(key, o, env) {
   let load=null, motion=null;if(P.cargo){load=new THREE.Group();const c=copy(P.cargo);c.scale.set(.90,1,.95);c.position.set(0,-2.18,1.52*.95);load.add(c);load.position.set(0,2.18,-1.52);root.add(load);motion=createCaneMotion();}
   // the sugarcane load can shed stalks (and the ring nodes tied to them): shed(n) takes up to n off and says where each one was, in the world
   const stalks=[];if(load){const kids=load.children[0].children;for(let i=0;i<kids.length-1;i++){const m=kids[i],nd=kids[i+1];if(m.isInstancedMesh&&nd.isInstancedMesh&&m.geometry.parameters?.height===1&&nd.count===m.count*2)stalks.push({m,nd,alive:Array.from({length:m.count},(_,k)=>k)});}}
-  const shed=n=>{const out=[];if(!stalks.length)return out;root.updateMatrixWorld(true);const Z=new THREE.Matrix4().makeScale(0,0,0),im=new THREE.Matrix4();
+  const shedStalks=n=>{const out=[];if(!stalks.length)return out;root.updateMatrixWorld(true);const Z=new THREE.Matrix4().makeScale(0,0,0),im=new THREE.Matrix4();
     for(let k=0;k<n;k++){const pool=stalks.filter(s=>s.alive.length);if(!pool.length)break;const s=pool[Math.random()*pool.length|0],i=s.alive.splice(Math.random()*s.alive.length|0,1)[0];
       s.m.getMatrixAt(i,im);out.push({geo:s.m.geometry,mat:s.m.material,matrix:new THREE.Matrix4().multiplyMatrices(s.m.matrixWorld,im)});
       s.m.setMatrixAt(i,Z);s.nd.setMatrixAt(i*2,Z);s.nd.setMatrixAt(i*2+1,Z);s.m.instanceMatrix.needsUpdate=s.nd.instanceMatrix.needsUpdate=true;}
+    return out;};
+  // parts that can come off: put on the car as separate pieces; a hard landing takes some off (shed), each flung as one piece with its own tumble
+  const hang=[],dews=[];for(const p of P.parts||[]){const g=p.group.clone(true);root.add(g);let ins=null;g.traverse(o=>{if(o.isInstancedMesh)(ins||(ins=[])).push(o);});if(ins)dews.push({g,ins,alive:Array.from({length:ins[0].count},(_,k)=>k)});else hang.push({g,gone:0});}
+  const piece=(g)=>{root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),n=g.clone(true),pv=new THREE.Group();pv.position.copy(c);
+    new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(g.matrixWorld).decompose(n.position,n.quaternion,n.scale);pv.add(n);n.traverse(o=>{o.castShadow=true;});g.visible=false;return{obj:pv,r:Math.max(.08,size.y*.5),flat:false};};
+  const dewar=(d)=>{root.updateMatrixWorld(true);const i=d.alive.splice(Math.random()*d.alive.length|0,1)[0],im=new THREE.Matrix4(),W=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),pv=new THREE.Group(),box=new THREE.Box3();let first=true;
+    for(const m of d.ins){m.getMatrixAt(i,im);W.multiplyMatrices(m.matrixWorld,im);if(first){first=false;W.decompose(pv.position,pv.quaternion,pv.scale);}
+      const e=new THREE.Mesh(m.geometry,m.material);e.castShadow=true;pv.add(e);m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox);m.setMatrixAt(i,Z);m.instanceMatrix.needsUpdate=true;}
+    const c=box.getCenter(new THREE.Vector3());for(const e of pv.children)e.position.sub(c);pv.position.add(c.clone().multiply(pv.scale).applyQuaternion(pv.quaternion));return{obj:pv,r:Math.max(.12,box.getSize(new THREE.Vector3()).x*.5),flat:true};};
+  // n stalks of the load, some of the gas cylinders, and (on a hard landing) a part or two, as pieces for the game to fling
+  const shed=(n,hit=9)=>{const out=stalks.length?shedStalks(n):[];
+    const dw=dews.filter(d=>d.alive.length);if(dw.length){const d=dw[Math.random()*dw.length|0];for(let k=0,m=1+Math.round(hit/4);k<m&&d.alive.length;k++)out.push(dewar(d));}
+    const pool=hang.filter(h=>!h.gone);for(let k=0,m=hit>7?2:1;k<m&&pool.length&&Math.random()<.85;k++){const h=pool.splice(Math.random()*pool.length|0,1)[0];h.gone=1;out.push(piece(h.g));}
     return out;};
   const resetLoad=()=>{if(!load)return;motion=createCaneMotion();root.position.y=0;load.position.set(0,2.18,-1.52);load.rotation.set(0,0,0);};
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
@@ -235,7 +250,7 @@ export function dressOffroad(key, o, env) {
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
   showDriver();
-  return {root, wheels, tail, shed: stalks.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
+  return {root, wheels, tail, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
     // each frame: clear glass from the driver's seat, and the steering wheel turns
     view(cock, turn) { if (cock !== inside) { inside = cock; showDriver(); glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};

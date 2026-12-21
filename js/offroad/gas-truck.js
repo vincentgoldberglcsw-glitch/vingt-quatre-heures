@@ -135,9 +135,11 @@ export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,plate}=
  // underbed utility locker between the axles (right side, as on the sheet's side elevation)
  box(.62,.50,1.30,galv,-.86,.92,-.55,.03);box(.004,.40,.56,M.iron,-1.17,.94,-.22,.002);box(.004,.40,.56,M.iron,-1.17,.94,-.88,.002);for(const z of [-.22,-.88])box(.03,.05,.10,chrome,-1.18,1.06,z,.01);
  // 32 dewars in four rows (plan view): a group of three behind the headboard, a gap, then five
+ const _g1=K.mark();
  const D=dewarParts(),list=[];for(const x of [-.88,-.40,.40,.88]){for(const z of [.18,-.32,-.82])list.push([x,z]);for(let i=0;i<5;i++)list.push([x,-1.70-i*.56]);}
  const im=(g,m)=>{const e=new THREE.InstancedMesh(g,m,list.length),q=new THREE.Matrix4();list.forEach(([x,z],i)=>e.setMatrixAt(i,q.makeRotationY(i*1.7).setPosition(x,FY,z)));e.castShadow=true;e.receiveShadow=true;K.root.add(e);};
  im(D.body,dewarM);for(const g of D.fit)im(g,chrome);
+ K.detach(_g1,'gas cylinders');
  // restraint bars across the dewars
  for(const s of [-1,1])for(const y of [FY+.55,FY+1.15])tube([[s*.64,y,.40],[s*.64,y,-4.40]],.018,galv,{cap:true});
  // class 2 flammable-gas placards, as a hazardous-materials transporter carries them (sheet: "hazardous materials flatbed transporter")

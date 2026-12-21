@@ -119,7 +119,7 @@ const VEHICLES = [
     paints: [['WHITE / GALVANISED', {base: '#e4e4de'}]]}];
 // The trucks (owner 2026-12-20): plenty of engine for the hills and the jumps, loose and wobbly on soft springs, thick black smoke,
 // and the sugarcane load spills on a hard landing. Everything here is a provisional tune, not a measured figure.
-const TRUCK = {greentruck: {top: 34}, cane: {top: 30}, gulf: {top: 31}, dump: {top: 36}, gas: {top: 33}};
+const TRUCK = {greentruck: {top: 34}, cane: {top: 30}, gulf: {top: 31}, dump: {top: 36}, gas: {top: 33}, firetruck: {top: 32}};
 for (const v of VEHICLES) if (TRUCK[v.key]) Object.assign(v, {truck: 1, acc: 11, grip: 9.5, turn: 1.1, spring: 26, damp: 2.4, pitch: 2.6, wob: 2.4, sqmax: .42, travel: 1.5, smoke: 1}, TRUCK[v.key]);
 const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
 let hiGear = false;
@@ -215,7 +215,7 @@ function step(dt) {
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); if (car.D.shed && hit > 2.5) fling(car.D.shed(Math.round(hit * 2.4)), P.vx, P.vz, .5 + hit / 14); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); if (car.D.shed && hit > 2.5) fling(car.D.shed(Math.round(hit * 2.4), hit), P.vx, P.vz, .5 + hit / 14); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
@@ -413,9 +413,10 @@ window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, 
 function dropLoose(L) { scene.remove(L.m); }
 function clearLoose() { LOOSE.forEach(dropLoose); LOOSE.length = 0; }
 function fling(list, vx, vz, power) {
-  for (const {geo, mat, matrix} of list) {
-    const m = new THREE.Mesh(geo, mat); matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; scene.add(m);
-    LOOSE.push({m, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
+  for (const e of list) {   // a stalk (geometry, material, matrix) or a whole piece of the vehicle (obj, its radius, whether it lies along its length)
+    let m; if (e.obj) { m = e.obj; } else { m = new THREE.Mesh(e.geo, e.mat); e.matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; }
+    scene.add(m);
+    LOOSE.push({m, rad: e.obj ? e.r : 0, flat: e.obj ? e.flat : true, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
   }
   while (LOOSE.length > 260) dropLoose(LOOSE.shift());
 }
@@ -424,11 +425,11 @@ function looseStep(dt) {
     if (L.rest) continue; const m = L.m;
     L.vy -= GRAV * dt; m.position.x += L.vx * dt; m.position.y += L.vy * dt; m.position.z += L.vz * dt;
     tq.setFromAxisAngle(tv.set(L.wx, L.wy, L.wz).normalize(), Math.hypot(L.wx, L.wy, L.wz) * dt); m.quaternion.premultiply(tq);
-    const gy = ground(m.position.x, m.position.z) + .03;
+    const gy = ground(m.position.x, m.position.z) + .03 + (L.rad || 0);
     if (m.position.y <= gy) {
       m.position.y = gy; L.bounces++;
       if (L.bounces > 3 || Math.abs(L.vy) < 2.2) {   // settled: lie flat, the way it fell
-        L.rest = 1; tv.set(0, 1, 0).applyQuaternion(m.quaternion); tv.y = 0; if (tv.lengthSq() < 1e-4) tv.set(1, 0, 0); tv.normalize();
+        L.rest = 1; if (!L.flat) continue; tv.set(0, 1, 0).applyQuaternion(m.quaternion); tv.y = 0; if (tv.lengthSq() < 1e-4) tv.set(1, 0, 0); tv.normalize();
         m.quaternion.setFromUnitVectors(UP, tv); m.rotateOnAxis(UP, 0);
       } else { L.vy *= -.35; L.vx *= .6; L.vz *= .6; L.wx *= .5; L.wy *= .5; L.wz *= .5; }
     }
