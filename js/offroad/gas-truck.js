@@ -139,6 +139,8 @@ export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,plate}=
  const D=dewarParts(),list=[];for(const x of [-.88,-.40,.40,.88]){for(const z of [.18,-.32,-.82])list.push([x,z]);for(let i=0;i<5;i++)list.push([x,-1.70-i*.56]);}
  const im=(g,m)=>{const e=new THREE.InstancedMesh(g,m,list.length),q=new THREE.Matrix4();list.forEach(([x,z],i)=>e.setMatrixAt(i,q.makeRotationY(i*1.7).setPosition(x,FY,z)));e.castShadow=true;e.receiveShadow=true;K.root.add(e);};
  im(D.body,dewarM);for(const g of D.fit)im(g,chrome);
+ // Distinct valve fittings and brushed-metal finish, preserving the approved silver cargo.
+ dewarM.roughness=.38; dewarM.metalness=.78;
  K.detach(_g1,'gas cylinders');
  // restraint bars across the dewars
  for(const s of [-1,1])for(const y of [FY+.55,FY+1.15])tube([[s*.64,y,.40],[s*.64,y,-4.40]],.018,galv,{cap:true});
