@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Homa monument</title><style>body{margin:0;background:#666}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script></head><body>
+<script type="module">
+// studio view of js/world/homa-monument.js: ?view=hero|side|front|back
+import * as THREE from 'three';import {homaMonument} from '../js/world/homa-monument.js';
+const W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.toneMapping=THREE.ACESFilmicToneMapping;document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(0x9aa3aa);s.fog=new THREE.Fog(0x9aa3aa,120,600);
+s.add(new THREE.HemisphereLight(0xc8d0d8,0x5a5248,1.2));const sun=new THREE.DirectionalLight(0xfff2e0,2.2);sun.position.set(-60,90,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-40,right:40,top:60,bottom:-10,far:300});s.add(sun);
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(800,800),new THREE.MeshStandardMaterial({color:0x5d5a55,roughness:.9}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;s.add(gr);
+const m=homaMonument(48);s.add(m);
+const v=new URLSearchParams(location.search).get('view')||'hero',P={hero:[[38,14,62],[0,24,0]],side:[[95,24,0],[0,24,0]],front:[[0,24,95],[0,24,0]],back:[[-50,30,-70],[0,24,0]],head:[[16,44,26],[0,42,5]]}[v];
+const c=new THREE.PerspectiveCamera(40,W/H,.5,2000);c.position.set(...P[0]);c.lookAt(...P[1]);r.render(s,c);window.__done=1;
+</script></body></html>
