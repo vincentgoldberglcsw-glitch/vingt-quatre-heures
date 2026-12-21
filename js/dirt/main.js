@@ -275,7 +275,7 @@ function step(dt) {
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); if (car.D.shed && hit > 2.5) fling(car.D.shed(Math.round(hit * 2.4), hit), P.vx, P.vz, .5 + hit / 14); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); if (car.D.shed && hit > 1.5) { car.damage = (car.damage || 0) + hit; if (car.damage >= 4) { fling(car.D.shed(Math.min(8, Math.ceil(car.damage / 3)), Math.min(9, car.damage)), P.vx, P.vz, .5 + hit / 14); car.damage = Math.max(0, car.damage - 4); } } thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
