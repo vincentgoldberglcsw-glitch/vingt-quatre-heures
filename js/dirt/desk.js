@@ -15,28 +15,20 @@ export function makeDesk(scene, T, ground) {
   root.position.set(cx, gy + .05, cz); root.rotation.y = ry;
   const add = (geo, mat, x, y, z, par = root) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; par.add(m); return m; };
 
-  // fabric: cream and olive stripes, like an old army-surplus marquee
-  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 8; { const x = cv.getContext('2d'); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#d9cba4' : '#6b6a3c'; x.fillRect(i * 16, 0, 16, 8); } }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 1);
-  const cloth = std({map: tex, side: THREE.DoubleSide, roughness: 1}), wood = std({color: 0x7a5530}), dark = std({color: 0x2c2118});
-  const W = 2.9, D0 = -2.5, D1 = 2.3, EAVE = 2.15, RIDGE = 3.2;
-  // roof and walls
-  const quad = (a, b, c, d) => { const g = new THREE.BufferGeometry(), p = [...a, ...b, ...c, ...a, ...c, ...d], uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]; g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g; };
-  for (const sx of [-1, 1]) {
-    add(quad([sx * W, EAVE, D0], [0, RIDGE, D0], [0, RIDGE, D1 + .5], [sx * W, EAVE, D1 + .5]), cloth, 0, 0, 0);                    // roof, overhanging the front
-    add(quad([sx * W, 0, D1], [sx * W, 0, D0], [sx * W, EAVE, D0], [sx * W, EAVE, D1]), cloth, 0, 0, 0);                              // side walls
+  // Open-air entry paddock: low timber rails, gravel apron and a freestanding entry sign.
+  const wood=std({color:0x7a5530}), gravel=std({color:0x967b60}), rail=std({color:0xb4a58a});
+  add(new THREE.BoxGeometry(7.6,1.2,6.4),gravel,0,-.59,0);
+  for(const x of [-3.5,3.5]) {
+    for(const z of [-2.8,0,2.8]) add(new THREE.BoxGeometry(.13,.85,.13),wood,x,.425,z);
+    for(const y of [.32,.68]) add(new THREE.BoxGeometry(.09,.12,5.6),rail,x,y,0);
   }
-  add(quad([-W, 0, D0], [W, 0, D0], [W, EAVE, D0], [-W, EAVE, D0]), cloth, 0, 0, 0);                                                  // back wall
-  add(new THREE.BufferGeometry().setFromPoints([new V3(-W, EAVE, D0), new V3(W, EAVE, D0), new V3(0, RIDGE, D0)]).setIndex([0, 1, 2]), cloth, 0, 0, 0).geometry.computeVertexNormals();
-  add(quad([-W, EAVE - .35, D1 + .5], [W, EAVE - .35, D1 + .5], [W, EAVE, D1 + .5], [-W, EAVE, D1 + .5]), cloth, 0, 0, 0);          // the front valance
-  for (const [x, z] of [[-W, D1], [W, D1], [-W, D0], [W, D0]]) add(new THREE.CylinderGeometry(.045, .045, EAVE + .1, 8), wood, x, EAVE / 2, z);
-  add(new THREE.CylinderGeometry(.05, .05, RIDGE, 8), wood, 0, RIDGE / 2, D0);
-  add(new THREE.CylinderGeometry(.04, .04, W * 2, 8).rotateZ(Math.PI / 2), wood, 0, RIDGE - .02, 0).scale.z = 1;
-  // guy ropes to pegs
-  for (const [x, z] of [[-W, D1 + .5], [W, D1 + .5], [-W, D0 - .4], [W, D0 - .4]]) { const sx = Math.sign(x), a = new V3(x, EAVE, z > 0 ? D1 : D0), b = new V3(x + sx * 1.6, .05, z + Math.sign(z - (D0 + D1) / 2) * 1.4), d = b.clone().sub(a); const r = add(new THREE.CylinderGeometry(.012, .012, d.length(), 4), dark, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); r.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); r.castShadow = false; }
-  // floor: a plinth of beaten earth under a worn red rug
-  add(new THREE.BoxGeometry(W * 2 + .4, 1.2, D1 - D0 + 1), std({color: 0xa97c55, roughness: 1}), 0, -.55, (D0 + D1) / 2 + .2);
-  add(new THREE.BoxGeometry(W * 1.6, .02, 3.4), std({color: 0x7a2a22, roughness: 1}), 0, .07, -.15);
+  for(const x of [-3.5,0,3.5]) add(new THREE.BoxGeometry(.13,.85,.13),wood,x,.425,-2.8);
+  for(const y of [.32,.68]) add(new THREE.BoxGeometry(7,.12,.09),rail,0,y,-2.8);
+  const sign=document.createElement('canvas'); sign.width=1024;sign.height=256;
+  const sx=sign.getContext('2d');sx.fillStyle='#e8d9b5';sx.fillRect(0,0,1024,256);sx.strokeStyle='#7a2a1e';sx.lineWidth=12;sx.strokeRect(12,12,1000,232);sx.fillStyle='#7a2a1e';sx.textAlign='center';sx.font='bold 76px Arial';sx.fillText('DYLAN’S OFF ROAD TRACK',512,110);sx.font='bold 44px Arial';sx.fillText('PADDOCK  •  ENTRIES',512,195);
+  const st=new THREE.CanvasTexture(sign);st.colorSpace=THREE.SRGBColorSpace;
+  for(const x of [-1.7,1.7])add(new THREE.BoxGeometry(.12,2.5,.12),wood,x,1.25,-2.6);
+  add(new THREE.BoxGeometry(3.8,.95,.08),std({map:st}),0,2.05,-2.5);
 
   // the desk: a trestle table with a front board lettered for the entry
   const board = document.createElement('canvas'); board.width = 512; board.height = 128; { const x = board.getContext('2d'); x.fillStyle = '#efe3c0'; x.fillRect(0, 0, 512, 128); x.strokeStyle = '#7a2a1e'; x.lineWidth = 6; x.strokeRect(8, 8, 496, 112); x.fillStyle = '#7a2a1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 50px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText('ENTRIES', 256, 46); x.font = '700 26px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText('DYLAN’S OFF ROAD TRACK', 256, 92); }
@@ -69,12 +61,12 @@ export function makeDesk(scene, T, ground) {
   const hd = head('dylan'); hd.position.set(0, 1.655, .005); boy.add(hd);
 
   // from the front of the desk, a little to one side and at the height of a standing adult's chest
-  const eyeAt = new V3(.75, 1.38, 2.7), lookAt = new V3(0, .93, -.72);
+  const eyeAt = new V3(.85, 1.55, 3.8), lookAt = new V3(0, .93, -.72);
   function cameraAt(camera, t) {
     root.updateMatrixWorld(true);
     // Keep Dylan above the vehicle strip on landscape phones.
     lookAt.y = innerHeight < 500 ? .46 : .93;
-    camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 40; camera.updateProjectionMatrix();
+    camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 49; camera.updateProjectionMatrix();
   }
   const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
   return {cameraAt, update: busy, position: {x: cx, z: cz}};
