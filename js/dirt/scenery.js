@@ -6,7 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
 import {HALF, PIT, TENT_K, noise} from './track.js';
 
-export function makeScenery(scene, T, {sunDir, haze, onHit}) {
+export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a), pick = a => a[rnd() * a.length | 0];
   const at = k => T.S[((k % T.N) + T.N) % T.N];
@@ -91,8 +91,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       for (let j = 0; j <= n; j++) {
         const a = j / n * Math.PI * 2, crest = j % 2 === 0, q = rr * (crest ? 1 : .8);
         p.copy(o).addScaledVector(fr.normals[i], Math.cos(a) * q).addScaledVector(fr.binormals[i], Math.sin(a) * q); P.push(p.x, p.y, p.z);
-        const flecked = crest && hash(i * 7 + j, ribs + r * 90) > .62;
-        c.set(crest ? (flecked ? 0x99945f : tint) : 0x33471f);
+        const flecked = crest && hash(i * 7 + j, ribs + r * 90) > .92;
+        c.set(crest ? (flecked ? 0xa2ac69 : tint) : 0x304825).multiplyScalar(.78 + .43 * u);
         if (p.y < 1.3 && hash(j, Math.floor(p.y * 3)) > p.y * .7) c.set(0x6d563a);       // corky old skin at the foot
         C.push(c.r, c.g, c.b);
         if (i < segs && j < n) { const q0 = i * (n + 1) + j; idx.push(q0, q0 + 1, q0 + n + 1, q0 + 1, q0 + n + 2, q0 + n + 1); }
@@ -103,22 +103,46 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
   function saguaro(v, fine) {
     let s = 101 + v * 977; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const H = 6 + r() * 5, rad = .43 + r() * .14, ribs = fine ? 14 : 8, tint = [0x5c7436, 0x526b34, 0x66793a, 0x4c6638, 0x647434][v % 5];
-    const list = [column([new V3(0, -.3, 0), new V3(.05, H * .35, 0), new V3(-.04, H * .7, .03), new V3(0, H, 0)], rad, ribs, fine ? 16 : 6, tint)];
+    const list = [column([new V3(0, -.3, 0), new V3(.05, H * .35, 0), new V3(-.04, H * .7, .03), new V3(0, H, 0)], rad, ribs, fine ? 28 : 9, tint)];
     const arms = v === 4 ? 0 : 1 + (r() * 3.6 | 0); let a = r() * 6;
     for (let k = 0; k < arms; k++) {
       a += 2.2 + r(); const h = H * (.32 + r() * .3), out = .9 + r() * .7, up = Math.min(H - h - .3, 1.4 + r() * 2.8), dx = Math.cos(a), dz = Math.sin(a), ar = rad * (.62 + r() * .14);
       const q = (d, y) => new V3(dx * d, y, dz * d);
-      list.push(column([q(0, h), q(out * .75, h + .12), q(out, h + .65), q(out * 1.06, h + up * .62 + .4), q(out * 1.02, h + up + .4)], ar, fine ? 11 : 7, fine ? 14 : 6, tint));
+      list.push(column([q(0, h), q(out * .75, h + .12), q(out, h + .65), q(out * 1.06, h + up * .62 + .4), q(out * 1.02, h + up + .4)], ar, fine ? 11 : 7, fine ? 20 : 8, tint));
+    }
+    // Pale areoles with tapered ochre spines on the sunlit rib edges.
+    if (fine) {
+      const spikes = [], colors = [], faces = [];
+      for (const part of list) {
+        const pos = part.attributes.position, norm = part.attributes.normal;
+        for (let i = 0; i < pos.count; i += 2) {
+          if (pos.getY(i) < .65 || hash(i, v) < .58) continue;
+          const a = new V3().fromBufferAttribute(pos, i), n = new V3().fromBufferAttribute(norm, i);
+          const u = new V3(n.z, 0, -n.x).normalize().multiplyScalar(.024);
+          const b = spikes.length / 3;
+          for (const pt of [a.clone().add(u), a.clone().sub(u), a.clone().setY(a.y + .048), a.clone().addScaledVector(n, .094).setY(a.y + .057)]) {
+            spikes.push(...pt.toArray()); colors.push(.82, .63, .28);
+          }
+          faces.push(b,b+1,b+3, b+1,b+2,b+3, b+2,b,b+3);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(spikes, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      g.setIndex(faces); g.computeVertexNormals(); list.push(g);
     }
     return mergeGeometries(list);
   }
   {
-    const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .8, flatShading: true, envMapIntensity: .3});
+    const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .84, flatShading: false, envMapIntensity: .3});
     const near = [0, 1, 2, 3, 4].map(() => []), far = [0, 1, 2, 3, 4].map(() => []), taken = [];
     const plant = (x, z, s) => {
       if (taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 20)) return false;
       const v = rnd() * 5 | 0, p = {x, z, y: yAt(x, z) - .1, ry: R(0, 6.3), s, rz: R(-.03, .03)}; taken.push(p);
-      const close = T.dist(x, z) < HALF + 26; (close ? near : far)[v].push(p); if (close) wall(x, z, .5 * s, 9);
+      const close = T.dist(x, z) < HALF + 26; (close ? near : far)[v].push(p); if (Math.hypot(x / 228, z / 178) < 1.04) {
+        const height = (6 + ((101 + v * 977) * 16807 % 2147483647) / 2147483647 * 5) * s;
+        knock(x, z, .52 * s, height, [p], .985).plantHeight = height;
+      }
       return true;
     };
     // a few big ones close to the dirt, the forest round the outside, a scattering in the infield
@@ -138,7 +162,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       const close = k % 2, q = close ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 3.6, HALF + 11)) : {x: R(-200, 200), z: R(-150, 150)};
       if (!clear(q.x, q.z, 3.4)) continue; n++;
       const p = {x: q.x, z: q.z, y: ground(q.x, q.z) - .03, ry: R(0, 6), s: R(.6, 1.35)}; barrels.push(p);
-      if (close) knock(q.x, q.z, .42 * p.s, 1, [p], .97);
+      knock(q.x, q.z, .46 * p.s, p.s, [p], .997).plantHeight = .9 * p.s;
     }
     scatter(ball, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .75, flatShading: true}), barrels, {cast: true, cell: 90});
 
@@ -196,19 +220,31 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
   };
   const rockMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .95, flatShading: true, envMapIntensity: .3});
   const rocks = [[], [], []];
-  const rock = (x, z, s, up = .25, hard = true, o = {}) => { rocks[rnd() * 3 | 0].push({x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o}); if (hard && s > .7) wall(x, z, s * .82, s * 1.1); };
+  const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
+    list.push(p);
+    p.radius = s * p.sy * .68;
+    const entry = knock(x, z, s * .84, s * (up + p.sy), [p], hard ? .976 : .994);
+    entry.boulder = true;
+    return entry;
+  };
   {
     for (let n = 0, k = 0; n < 150 && k < 3000; k++) { const q = n < 60 ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 6, HALF + 22)) : {x: R(-230, 230), z: R(-180, 180)}, s = R(.8, rnd() < .1 ? 3.6 : 2); if (clear(q.x, q.z, s + 3.5)) { rock(q.x, q.z, s); n++; } }
     // walls of rock either side of the big crest and the drop beyond it
     const crest = T.nearest(-88, -124);
     for (let k = crest - 40; k <= crest + 55; k += 3) for (const o of [-1, 1]) {
       const q = side(k, o * (HALF + 6.2 + R(-.4, .8))), s = R(1.7, 2.7); if (T.dist(q.x, q.z) < HALF + 4) continue;
-      rock(q.x, q.z, s); const b = side(k + 1, o * (HALF + 8.4)); if (T.dist(b.x, b.z) > HALF + 4) { rock(b.x, b.z, s * R(.9, 1.3), .7, false); rock(q.x, q.z, s * .6, 1.25, false); }
+      const lower = rock(q.x, q.z, s); const b = side(k + 1, o * (HALF + 8.4)); if (T.dist(b.x, b.z) > HALF + 4) { rock(b.x, b.z, s * R(.9, 1.3), .7, false); lower.upper = rock(q.x, q.z, s * .6, 1.25, false); }
     }
   }
 
+  for (const p of looseStones) {
+    const o = knock(p.x,p.z,p.radius,p.radius+.12,[p],.998);
+    o.boulder = true; o.gravel = true;
+  }
+
   // ---------- the scorpion ----------
-  const scorpion = {tail: null, claws: []};
+  let bodyHalf = 2.5, bodyWidth = 1.25;
+  const scorpion = {claws: []};
   {
     const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
     const joint = std({color: 0x24160f, roughness: .45}), red = new THREE.MeshPhysicalMaterial({color: 0xb3120a, roughness: .22, clearcoat: 1, emissive: 0x2a0000});
@@ -241,21 +277,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       limb(g, [[s * 1.35, .46, 4.15], [s * 1.28, .46, 4.95], [s * .88, .42, 5.5], [s * .5, .4, 5.65]], [.28, .2, .11, .015]);
       limb(g, [[s * .72, .42, 4.2], [s * .3, .42, 4.8], [s * .28, .4, 5.3], [s * .42, .4, 5.62]], [.2, .14, .09, .015]);
     }
-    const tail = new THREE.Group(); tail.position.set(0, 1.55, -2.3); root.add(tail); scorpion.tail = tail;
-    const path = [[0, 0, 0], [0, .35, -1.15], [0, 1.3, -1.95], [0, 2.6, -2.05], [0, 3.6, -1.35], [0, 4.05, -.2]];
-    for (let i = 0; i < 5; i++) {
-      const a = new V3(...path[i]), b = new V3(...path[i + 1]), d = b.clone().sub(a), m = a.clone().add(b).multiplyScalar(.5), r = .5 - i * .035;
-      const seg = oval(tail, shell, m.x, m.y, m.z, r, d.length() * .6, r * .92); seg.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize());
-      for (const s of [-1, 1]) limb(tail, [[s * r * .6, a.y, a.z], [s * r * .72, m.y, m.z], [s * r * .5, b.y, b.z]], [.07, .1, .06]);
-    }
-    oval(tail, shell, 0, 4.02, .28, .46, .42, .62, .3);
-    limb(tail, [[0, 3.95, .75], [0, 3.62, 1.2], [0, 3.12, 1.36], [0, 2.7, 1.22]], [.24, .17, .09, .008], red);
-    oval(tail, red, 0, 3.95, .72, .27, .26, .34, .5);
     // built once, merged by material, and set down several times along the edge of the dirt, each on a low slab of rock
     root.updateMatrixWorld(true);
-    const sets = new Map(); root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (o.matrixWorld.determinant() < 0) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } } g.deleteAttribute('uv'); if (!sets.has(o.material)) sets.set(o.material, []); sets.get(o.material).push(g.index ? g.toNonIndexed() : g); });
+    const sets = new Map(); root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (o.matrixWorld.determinant() < 0) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t; } } g.deleteAttribute('uv'); if (!sets.has(o.material)) sets.set(o.material, []); const part = g.index ? g.toNonIndexed() : g;
+      sets.get(o.material).push(part);
+    });
     const forms = [...sets].map(([mat, list]) => ({geo: mergeGeometries(list), mat}));
-    const SC = 1.45, spots = [];
+    const SC = 1.72, spots = [];
     const sk = T.S.map(s => Math.abs(s.k)), signKs = [-96, -64, -30, 34, 66, TENT_K].map(k => (k + T.N) % T.N);
     const busy = k => signKs.some(b => { const d = Math.abs(k - b); return Math.min(d, T.N - d) < 14; }) || [.17, .3, .43, .57, .7, .84].some(f => Math.abs(k - Math.round(f * T.N)) < 12) || Math.min(k, T.N - k) < 36;
     // only where the dirt is straight for 30 m either side (so no overshoot or drift ends against one), and well clear of the ramp, the pit and the start
@@ -272,14 +300,67 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       for (const e of [-1, 1]) { const ex = p.x + Math.sin(p.ry) * e * 3.2, ez = p.z + Math.cos(p.ry) * e * 3.2; wall(ex, ez, 2.9, 3); }
     });
     scorpion.spots = spots;
-    // live scorpions, dog-sized, scuttling across the dirt (owner 2026-12-20): the same model, instanced. They dart away from a
-    // vehicle that comes close, stop dead in the middle now and then, and get flipped into the air if you hit one.
-    const NC = 16, CS = .2, W = HALF + 7, live = [];
-    const cm = forms.map(f => { const m = new THREE.InstancedMesh(f.geo, f.mat, NC); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; });
+    // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
+    const NC = 16, CS = .43, W = HALF + 7, live = [];
+    function instances(geometry, material, count) {
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
+      mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+      return mesh;
+    }
+    const cm = forms.map(f => instances(f.geo, f.mat, NC)), count = NC + spots.length;
+    const links = instances(new THREE.SphereGeometry(1, 12, 8), shell, count * 6);
+    const bulbs = instances(orb, red, count);
+    const barbs = instances(new THREE.ConeGeometry(1, 1, 10), red, count);
+    const axis = new V3(0,1,0), delta = new V3(), bone = new THREE.Object3D();
+    function segment(mesh, index, a, b, radius) {
+      delta.subVectors(b, a);
+      bone.position.lerpVectors(a, b, .5);
+      bone.scale.set(radius, delta.length() * (mesh === barbs ? 1 : .64), radius);
+      bone.quaternion.setFromUnitVectors(axis, delta.normalize());
+      bone.updateMatrix(); mesh.setMatrixAt(index, bone.matrix);
+    }
+    function sting(c, i, mx, P, dt, scale = 1) {
+      const local = (y,z) => new V3(0,y,z).applyMatrix4(mx);
+      const fx = Math.sin(P.h), fz = Math.cos(P.h);
+      const x = mx.elements[12] - P.x, z = mx.elements[14] - P.z;
+      const dx = x*fz-z*fx, dz = x*fx+z*fz;
+      // Aim just outside the nearest face of the rotating vehicle footprint.
+      const clamp = (v, r) => Math.max(-r, Math.min(v,r));
+      const tx = clamp(dx,bodyWidth), tz = clamp(dz,bodyHalf);
+      const gap = Math.hypot(dx-tx,dz-tz), clearance = .32;
+      const k = clearance / Math.max(.001, gap);
+      const sx = tx+(dx-tx)*k, sz = tz+(dz-tz)*k;
+      const target = new V3(P.x+sx*fz+sz*fx, P.y+1.08, P.z-sx*fx+sz*fz);
+      const base = local(1.55,-2.3), tip = local(4.25,-1.08);
+      const high = local(5.6,-2.5), back = local(2.85,-4.3);
+      const reach = base.distanceTo(target);
+      if (!c.fly && gap > clearance && reach < 4.25*scale) {
+        c.attackTime = ((c.attackTime || 0) + dt) % 1.35;
+        const snap = Math.min(1,(4.25-reach/scale)/1.05) * clamp01((.38-c.attackTime)/.22);
+        c.strike = Math.max(snap,(c.strike||0)-dt*7);
+        tip.lerp(target,c.strike);
+        high.lerp(base.clone().lerp(target,.75).addScaledVector(axis,1.16*scale),c.strike);
+        back.lerp(base.clone().lerp(target,.23).addScaledVector(axis,1.65*scale),c.strike);
+      } else { c.strike = 0; c.attackTime = 0; }
+      const bulb = tip.clone().lerp(high,.24);
+      bulb.y += .23*scale;
+      const curve = new THREE.CubicBezierCurve3(base,back,high,bulb);
+      let a = base;
+      for(let j=0;j<6;j++){
+        const b = curve.getPoint((j+1)/6);
+        segment(links,i*6+j,a,b,(.212-j*.014)*scale); a=b;
+      }
+      segment(bulbs,i,bulb,bulb.clone().lerp(tip,.58),.175*scale);
+      segment(barbs,i,bulb,tip,.115*scale);
+    }
     const okK = k => { k = ((k % T.N) + T.N) % T.N; return Math.min(k, T.N - k) > 75 && Math.abs(k - (T.N + TENT_K) % T.N) > 25; };
     const newK = avoid => { for (let n = 0; n < 50; n++) { const k = rnd() * T.N | 0; if (!okK(k)) continue; if (avoid) { const q = at(k); if (Math.hypot(q.x - avoid.x, q.z - avoid.z) < 110) continue; } return k; } return T.N >> 1; };
     for (let i = 0; i < NC; i++) live.push({k: newK(), o: R(-W, W), dir: pick([-1, 1]), v: R(2.6, 4.2), wait: R(0, 4), mid: false, run: 0});
     scorpion.tick = (dt, P, t) => {
+      spots.forEach((p,i)=>{
+        const mx = matrixOf({x:p.x,y:ground(p.x,p.z)+.75,z:p.z,ry:p.ry,s:SC});
+        sting(p,NC+i,mx,P,dt,SC/CS);
+      });
       live.forEach((c, i) => {
         let x, y, z, ry, rx = 0, rz = 0;
         if (c.fly) {
@@ -291,7 +372,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
         } else {
           let q = side(c.k, c.o); const d = Math.hypot(q.x - P.x, q.z - P.z), sp = Math.hypot(P.vx, P.vz);
           if (d < 2.6 && sp > 3) { c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
-          if (d < 12) { c.run = 1.2; c.wait = 0; }                                    // something big is coming: run
+          if (d < 6 && !c.fly) { c.wait = .15; c.run = 0; }                                    // something big is coming: run
           if (c.wait > 0) c.wait -= dt;
           else {
             const v = c.run > 0 ? 9 : c.v; c.run -= dt; c.o += c.dir * v * dt;
@@ -303,9 +384,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
           x = q.x; z = q.z; y = yAt(x, z) + (moving ? Math.abs(Math.sin(t * 28 + i)) * .03 : 0);
           ry = q.ry + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + (moving ? Math.sin(t * 24 + i * 2) * .1 : Math.sin(t * 2 + i) * .05);
         }
-        const mx = matrixOf({x, y, z, ry, rx, rz, s: CS}); cm.forEach(m => m.setMatrixAt(i, mx));
+        if (!c.fly && Math.hypot(P.x-x,P.z-z) < 10) ry = Math.atan2(P.x-x,P.z-z);
+        const mx = matrixOf({x, y, z, ry, rx, rz, s: CS});
+        sting(c,i,mx,P,dt); cm.forEach(m => m.setMatrixAt(i, mx));
       });
-      cm.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+      [...cm,links,bulbs,barbs].forEach(m => { m.instanceMatrix.needsUpdate = true; });
     };
     scorpion.live = live;
   }
@@ -462,26 +545,68 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
 
   // ---------- bumping and knocking ----------
   const place = part => { if (part.obj) { part.obj.position.set(part.x, part.y, part.z); part.obj.rotation.set(part.rx, part.ry, part.rz); } else { part.mesh.setMatrixAt(part.i, matrixOf(part)); part.mesh.instanceMatrix.needsUpdate = true; } };
+  // Share cut stems and pale cross-sections. Only broken plants need individual meshes.
+  const stem = new THREE.CylinderGeometry(.87, 1, 1, 16);
+  const stemMats = [std({color:0x56783b}), std({color:0xd9d58d}), std({color:0xc5bc76})];
+  function fracture(o) {
+    const plant = o.parts[0], h = o.plantHeight, tall = h > 2;
+    o.original = plant;
+    plant.mesh.setMatrixAt(plant.i, new THREE.Matrix4().makeScale(0, 0, 0));
+    plant.mesh.instanceMatrix.needsUpdate = true;
+    const count = tall ? 5 : 4;
+    o.parts = Array.from({length: count}, (_, i) => {
+      const a = i * 2.4, radius = plant.s * (tall ? (i < 3 ? .44 : .29) : .21);
+      const arm = tall && i >= 3;
+      const y = plant.y + (tall ? (arm ? .57 : (i + .5)/3) : .48) * h;
+      const obj = new THREE.Mesh(stem, stemMats);
+      obj.scale.set(radius, tall ? h * (arm ? .24 : .33) : h * .72, radius);
+      obj.castShadow = true; scene.add(obj);
+      const offset = tall ? (arm ? plant.s : 0) : radius;
+      const part = {obj, x: plant.x + Math.sin(a)*offset, z: plant.z + Math.cos(a)*offset, y, radius, rx:0, ry:a, rz:0};
+      place(part); return part;
+    });
+  }
   function hit(o, vx, vz) {
+    if (o.hit) return;
+    if (o.upper) hit(o.upper, vx, vz);
+    if (o.plantHeight) fracture(o);
     o.hit = 1; loose.push(o); o.age = 0;
     const sp = Math.hypot(vx, vz);
     o.parts.forEach((p, n) => {
       p.home ||= [p.x, p.y, p.z, p.rx || 0, p.ry || 0, p.rz || 0];
       p.vx = vx * R(.5, 1.1) + R(-2, 2); p.vz = vz * R(.5, 1.1) + R(-2, 2); p.vy = p.flat ? 1.5 : R(1.5, 3.5) + sp * .1 * (n + 1) * .5;
+      if (o.boulder || o.plantHeight) {
+        const kick = Math.min(16, 4 + sp * .56) / Math.max(.001, sp);
+        p.vx = vx * kick + R(-1.6, 1.6); p.vz = vz * kick + R(-1.6, 1.6);
+        if(o.boulder) p.y = Math.max(p.y,yAt(p.x,p.z)+p.radius);
+        p.vy = R(3, 5) + Math.min(4, sp * .14);
+        if (p.mesh) {
+          if (!p.mesh.boundingSphere) p.mesh.computeBoundingSphere();
+          p.mesh.boundingSphere.radius = Math.max(p.mesh.boundingSphere.radius, 116);
+        }
+      }
       p.wx = R(-5, 5); p.wz = R(-5, 5); p.live = true;
     });
   }
   // the vehicle is two circles, nose and tail
   function collide(P, car) {
     const w = car.wheels[0].at, half = Math.abs(w.z), r = Math.abs(w.x) + .3, fx = Math.sin(P.h), fz = Math.cos(P.h);
-    for (const end of [half, -half]) {
+    bodyHalf = half + .94; bodyWidth = r + .1;
+    for (const end of [half, 0, -half]) {
       const cx = P.x + fx * end, cz = P.z + fz * end, gx = Math.floor(cx / GRID), gz = Math.floor(cz / GRID);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
         const list = solid.get((gx + i) * 1000 + gz + j); if (!list) continue;
         for (const o of list) {
           if (o.hit || P.y > o.top) continue;
           const dx = P.x + fx * end - o.x, dz = P.z + fz * end - o.z, d = Math.hypot(dx, dz), over = r + o.r - d;
-          if (over <= 0 || d < 1e-4) continue;
+          if (over <= 0) continue;
+          if (o.plantHeight || o.boulder) {
+            const sp = Math.hypot(P.vx, P.vz);
+            if (sp < .01) continue;
+            hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag;
+            onHit(o, Math.min(.65, sp * .025)); continue;
+          }
+          if (d < 1e-4) continue;
           const nx = dx / d, nz = dz / d;
           if (o.parts) { const sp = Math.hypot(P.vx, P.vz); if (sp > 1) { hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag; onHit(o, sp * .03); continue; } }
           P.x += nx * over; P.z += nz * over;
@@ -496,20 +621,25 @@ export function makeScenery(scene, T, {sunDir, haze, onHit}) {
       const o = loose[n]; o.age += dt;
       for (const p of o.parts) {
         if (!p.live) continue;
-        const g = yAt(p.x, p.z) + (p.flat ? .12 : .2);
+
         p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;
+        const g = yAt(p.x, p.z) + (p.radius || (p.flat ? .12 : .2));
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }               // a board goes over flat
-        if (p.y < g) { p.y = g; p.vy = -p.vy * .25; const k = Math.exp(-7 * dt * 4); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else { p.rx *= .7; p.rz *= .7; }
+        if (p.y < g) { p.y = g; p.vy = -p.vy * (o.boulder ? .53 : .25); const k = o.boulder ? .68 : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
           if (Math.abs(p.vy) < .6 && Math.hypot(p.vx, p.vz) < .3) p.live = false; }
         place(p);
       }
       // set up again once you are well away
-      if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) { for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; loose.splice(n, 1); }
+      if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) {
+        if (o.original) {
+          for (const p of o.parts) scene.remove(p.obj);
+          o.parts = [o.original]; place(o.original); o.original = null;
+        } else for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; loose.splice(n, 1); }
     }
   }
   // free(x, z, r): true when no rock, tyre wall or other solid lies within r metres (used to place the toxic runoff pools on open ground)
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
   return {collide, update, free, scorpions: scorpion.spots, crawlers: scorpion.live};
 }

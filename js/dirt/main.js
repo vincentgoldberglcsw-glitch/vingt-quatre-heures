@@ -55,6 +55,7 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
   const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
 }
+const looseStones = [];
 // marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
 {
   const dummy = new THREE.Object3D(), put = (mesh, k, x, y, z, ry = 0, s = 1) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); mesh.setMatrixAt(k, dummy.matrix); };
@@ -62,7 +63,9 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
   for (let k = 0; k < n; k++) { const s = T.S[k * 9]; stakes.forEach((m, side) => { const o = (side ? -1 : 1) * (HALF + .6), x = s.x + s.tz * o, z = s.z - s.tx * o; put(m, k, x, ground(x, z) + .5, z, Math.atan2(s.tx, s.tz)); }); }
   stakes.forEach(m => { m.castShadow = true; scene.add(m); });
   const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.45, 0), new THREE.MeshStandardMaterial({color: 0x9a7050, roughness: 1, flatShading: true}), 1400);
-  for (let k = 0; k < 1400;) { const x = R(-215, 215), z = R(-165, 165); if (T.dist(x, z) < HALF + 3) continue; put(stones, k++, x, ground(x, z) + .08, z, R(0, 6), Math.random() < .04 ? R(2, 4.5) : R(.25, 1.1)); }
+  for (let k = 0; k < 1400;) { const x = R(-215, 215), z = R(-165, 165); if (T.dist(x, z) < HALF + 3) continue; const y = ground(x,z)+.08, ry = R(0,6), scale = Math.random() < .04 ? R(2,4.5) : R(.25,1.1);
+    looseStones.push({mesh:stones, i:k, x,y,z,ry, s:scale, radius:.45*scale});
+    put(stones,k++,x,y,z,ry,scale); }
   stones.castShadow = stones.receiveShadow = true; scene.add(stones);
   const s = T.S[0], sq = 1.5, a = new THREE.InstancedMesh(new THREE.PlaneGeometry(sq, sq).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0xf2eee0, polygonOffset: true, polygonOffsetFactor: -4}), 24), b = a.clone(); b.material = new THREE.MeshStandardMaterial({color: 0x1b1714, polygonOffset: true, polygonOffsetFactor: -4}); b.instanceMatrix = a.instanceMatrix.clone();
   let na = 0, nb = 0;
@@ -84,7 +87,7 @@ function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % 
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
 
 // ---------- scenery ----------
-const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, onHit: (o, v) => bump(v)});
+const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => bump(v)});
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 
 // ---------- vehicles ----------
@@ -141,7 +144,7 @@ function buildCar() {
 // ---------- driving ----------
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
 let first = true;
-function place(k) { lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
+function place(k) { P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
 const keys = {};
 const auto = {on: false};   // drives itself round, for testing: window.__dirt.auto.on=true
 function input() {
@@ -209,6 +212,19 @@ function step(dt) {
   if (!(++lastTick % 24) && T.dist(P.x, P.z) < HALF && Math.hypot(P.x - PIT.x, P.z - PIT.z) > PIT.R + 4) lastK = T.nearest(P.x, P.z);
 
   scenery.collide(P, car);
+
+  // Time actual displacement, not wheel speed: opposing contacts can leave the engine running in place.
+  const pulling = !!I.gas !== !!(I.rev || I.brk);
+  if (!pulling || P.air || !P.stuck || Math.hypot(P.x-P.anchorX, P.z-P.anchorZ) > .75) {
+    P.anchorX = P.x; P.anchorZ = P.z; P.stuck = 0;
+  }
+  if (pulling && !P.air && (P.stuck += dt) > 1.65) {
+    const k = T.nearest(P.x, P.z);
+    const reverse = Math.sin(P.h)*T.S[k].tx + Math.cos(P.h)*T.S[k].tz < 0;
+    place(k);
+    if (reverse) P.h += Math.PI;
+    return;
+  }
 
   // height: follow the ground, and fly off a crest when it drops away faster than the vehicle can fall
   const gy = ground(P.x, P.z), speed = Math.hypot(P.vx, P.vz);
