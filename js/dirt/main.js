@@ -1,3 +1,4 @@
+import {sandstone, washTexture, desertLight} from './desert.js';
 import {dirt, development} from '../vehicle-access.js';
 import {resolution, sizeInstrument} from '../resolution.js';
 // Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
@@ -69,7 +70,7 @@ uSky.zn.value.setHex(0x6f98bd).lerp(cloud, .12 * .55);
 const HAZE = uSky.hz.value.clone().multiplyScalar(1 - .14 * .12).getHex();
 scene.fog = new THREE.Fog(HAZE, 150, 1900);
 renderer.toneMappingExposure = 1.08;
-scene.add(new THREE.HemisphereLight(0xbcd3e2, 0x6a6a44, 1.1 * (1 - .14 * .12)));
+const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff0d8, 3.5 * 1.25);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 300}); scene.add(sun, sun.target);
@@ -77,7 +78,7 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
 // ---------- the ground ----------
 {
   const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), idx = [];
-  const sand = new THREE.Color(0xc89c6a), pale = new THREE.Color(0xd9b483), dirt = new THREE.Color(0xae7f54), rut = new THREE.Color(0x85603f), rock = new THREE.Color(0x8d654a), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
+  const sand = new THREE.Color(0xcca171), pale = new THREE.Color(0xdbac76), dirt = new THREE.Color(0xc88350), rut = new THREE.Color(0x995334), rock = new THREE.Color(0x8d654a), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
     P.set([x, H[n], z], n * 3); U.set([x / 6, z / 6], n * 2);
@@ -91,10 +92,8 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.fillStyle = '#e8e8e8'; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 9000; i++) { const v = Math.random(); x.fillStyle = v < .5 ? 'rgba(90,70,50,' + R(.1, .45) + ')' : 'rgba(255,255,255,' + R(.2, .7) + ')'; const r = Math.random() < .02 ? R(1.5, 3) : R(.5, 1.4); x.fillRect(R(0, 256), R(0, 256), r, r); }
-  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: tex, bumpScale: 2, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
+  const tex = washTexture();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: tex, bumpScale: .37, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
 }
 const looseStones = [];
 // marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
@@ -128,6 +127,8 @@ function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % 
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
 
 // ---------- scenery ----------
+sandstone(scene);
+const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
 const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => bump(v)});
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 
@@ -190,6 +191,13 @@ const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch:
 let first = true;
 function place(k) { P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
 const keys = {};
+let sensitivity=1;
+try {const saved=Number(localStorage.getItem('vqh-sens'));if(saved>=.1 && saved<=1)sensitivity=saved;} catch {}
+function adjustSteering(step){
+  sensitivity=clamp(Math.round((sensitivity+step)*10)/10,.1,1);
+  try { localStorage.setItem('vqh-sens',sensitivity); } catch {}
+  say('STEERING '+Math.round(sensitivity*100)+'%');
+}
 const auto = {on: false};   // drives itself round, for testing: window.__dirt.auto.on=true
 function input() {
   if (auto.on) {
@@ -200,7 +208,7 @@ function input() {
   }
   if (mode === 'desk' || sw) return {st: 0, gas: 0, brk: 0, rev: 0};
   const T_ = window.TOUCH;
-  return {st: T_ && T_.active ? T_.st : (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0),
+  return {st: sensitivity * (T_ && T_.active ? T_.st : (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0)),
     gas: keys.ArrowUp || keys.KeyW ? 1 : 0, brk: keys.ArrowDown || keys.KeyS || keys.Space ? 1 : 0, rev: keys.KeyX ? 1 : 0};
 }
 const GRAV = 22;                              // heavier than life, so a jump is short and lands hard
@@ -352,7 +360,7 @@ function view(dt) {
     camera.up.set(0, 1, 0); camera.position.set(x, Math.max(P.y + 2.6 + Math.sin(orbA * .5) * 1.3, ground(x, z) + 1.2), z);
     camera.fov = lerp(camera.fov, 50, .1); look.set(P.x + fx * 1.5, P.y + .7, P.z + fz * 1.5);
   } else {
-    const far = cam === 1, back = Math.max(far ? 10.2 : 7.4, car.length * 1.65);
+    const far = cam === 1, back = Math.max(far ? 10.2 : 6.1, car.length * (far ? 1.65 : 1.42));
     const up = far ? Math.max(3, car.camY) : car.camY, ahead = far ? 4 : 9;
     const slope = P.air ? 0 : -Math.sin(P.pitch);
     const x = P.x - Math.sin(camH) * back, z = P.z - Math.cos(camH) * back;
@@ -373,7 +381,7 @@ flare.style.cssText = 'position:fixed;left:0;top:0;width:150vmax;height:150vmax;
 document.body.appendChild(flare);
 function glare() {
   camera.updateMatrixWorld(); camera.getWorldDirection(ahead);
-  const k = clamp((ahead.dot(SUNDIR) - .3) / .55, 0, 1); flare.style.opacity = k.toFixed(3); if (!k) return;
+  const k = uSky.dayk.value * clamp((ahead.dot(SUNDIR) - .3) / .55, 0, 1); flare.style.opacity = k.toFixed(3); if (!k) return;
   sunAt.copy(camera.position).addScaledVector(SUNDIR, 100).project(camera);
   flare.style.transform = 'translate(' + ((sunAt.x + 1) / 2 * innerWidth).toFixed(0) + 'px,' + ((1 - sunAt.y) / 2 * innerHeight).toFixed(0) + 'px)';
 }
@@ -418,7 +426,8 @@ addEventListener('keydown', e => {
     else if (e.code === 'Enter' || e.code === 'Space') start(sel); else if (e.code === 'Escape') location.href = './';
     return;
   }
-  if (e.code === 'KeyV') toDesk();
+  if(e.code==='BracketLeft'||e.code==='BracketRight')adjustSteering(e.code==='BracketLeft'?-.1:.1);
+  else if (e.code === 'KeyV') toDesk();
   else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
   else if (e.code === 'KeyC') { cam = [1, 3, 0, 4, 5, 6, 2][cam]; /* same order as Alameda */ say(CAMS[cam]); }
   else if (e.code === 'KeyP') setPause(!paused);
@@ -471,6 +480,7 @@ if (q.get('go')) start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1)
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {
+  if(!paused)updateLight(dt,mode==='desk'?desk.position:P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw);
   if (mode === 'desk') {
     desk.update(dt, t); pit.update(dt, t, 0); desk.cameraAt(camera, t); sun.target.position.set(desk.position.x, 0, desk.position.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;

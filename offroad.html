@@ -48,6 +48,21 @@
     #desk{gap:3px}#desk button{width:102px}#desk h2,#desk #info{font-size:10px}
     #desk #resolution{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top))}
   }
+
+  #daylight{position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center}
+  #light,#desk #resolution{border:1px solid #ffe3b57a!important;background:#1d150fcf!important;border-radius:5px!important;color:#fff5df!important;font:12px Arial,sans-serif!important;padding:7px!important;cursor:pointer}
+  #desk #resolution{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))}
+  body.atdesk #veh, body.atdesk #name{display:none}
+  #edition{position:fixed;z-index:3;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));font:bold 11px Arial;letter-spacing:.14em;padding:9px;background:#251711db;color:#ffd797;border-radius:4px}
+  body:not(.atdesk) #edition{display:none}
+  #desk {background:linear-gradient(transparent,#140e0bd9 33%,#120d0a);padding-top:24px;gap:3px}
+  #desk button{width:clamp(100px,13vw,152px);border-radius:7px}
+  #desk button img{height:clamp(44px,11vh,90px);object-fit:contain}
+  #desk h2{font-size:12px}#desk h2 small{display:none}
+  #desk .row{padding-bottom:2px}
+  @media(max-height:550px){#desk .hint,#desk h2{display:none}#desk button{width:106px}#desk #info{font-size:10px}}
+  @media(max-width:660px){#daylight{top:50px}body:not(.atdesk) #daylight{top:auto;bottom:24vh;left:50%}#edition{font-size:9px}#desk #resolution{font-size:11px!important}}
+  body.touch:not(.atdesk) #daylight{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
 </style>
 <script src="js/touch.js"></script>
 <script type="importmap">
@@ -55,11 +70,13 @@
 </script>
 </head>
 <body>
+<div id="edition">RED ROCK · TEST 01</div>
+<label id="daylight"><select id="light" aria-label="Time of day"><option value="cycle">Day / night cycle</option><option value="day">Hot sun</option><option value="dusk">Desert dusk</option><option value="night">Night · floodlights</option></select></label>
 <div id="load">BUILDING DYLAN'S OFF ROAD TRACK…</div>
 <div class="hud" id="name">DYLAN'S OFF ROAD TRACK</div>
 <div class="hud" id="veh"></div>
 <div class="hud" id="speed"><canvas id="gau"></canvas><canvas id="shf"></canvas></div>
-<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>G</b>HIGH GEAR<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
+<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>[ ]</b>STEERING<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>G</b>HIGH GEAR<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
 <div id="desk"><h2>“WHICH VEHICLE DO YOU WANT?”<small>DYLAN, AGED 8, AT THE ENTRY DESK</small></h2>
 <div class="row"><button data-i="0"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
 <button data-i="1"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button>

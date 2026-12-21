@@ -74,7 +74,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         C.push(c.r, c.g, c.b);
       }
       g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-      scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({vertexColors: true, fog: false, side: THREE.DoubleSide})));
+      scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})));
     };
     range(560, 125, 0x7c3a26, .08, 3);
     range(860, 235, 0x6c4250, .3, 17);

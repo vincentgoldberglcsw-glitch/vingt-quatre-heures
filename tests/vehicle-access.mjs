@@ -9,15 +9,15 @@ const entries=[...html.matchAll(/^ \['([^']+)',/gm)].map(m=>m[1]);
 assert.equal(new Set(entries).size,entries.length);
 assert.equal(road.length,24);
 assert.equal(new Set(road).size,24);
-assert.equal(dirt.length,7);
+assert.deepEqual([...dirt].sort(), ['cane','firetruck','fury','gas','greentruck','gulf','h1','lr','manx','sherp','dump'].sort());
 assert.deepEqual(Object.keys(DIRT_MODELS).sort(), [...dirt].sort());
 for (const key of dirt) {
   assert.equal(typeof DIRT_MODELS[key].build, 'function', key);
-  assert.equal(OFFROAD[key], DIRT_MODELS[key], key);
+  assert.equal(OFFROAD[key].build, DIRT_MODELS[key].build, key); // Paint and lamp settings differ between games.
 }
 for(const key of [...road,...dirt]) assert(entries.includes(key),key);
 for(const key of dirt) assert(existsSync('assets/inventory/menu/'+key+'.jpg'),key);
-for(const key of ['genesis','p911s','manx','d130','lm002','greentruck','gas','p911','ac']){
+for(const key of ['genesis','p911s','d130','lm002','p911','ac']){
   assert(!road.includes(key) && !dirt.includes(key),key);
 }
 for(const key of ['k','c9']) assert(racing.includes(key));

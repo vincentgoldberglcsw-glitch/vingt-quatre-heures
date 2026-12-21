@@ -52,7 +52,7 @@ function paint(i,j){
   if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=6)return H; if(i===2&&j===5)return GREY;
   if((i===3||i===4)&&j>=6)return j===6?GREY:H; if(i>=5&&i<=7&&j>=7)return H;
   return skin;}
-function build(id){who=id;P=PEOPLE[who];const painted=true,bare=true;
+function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
   const hash=p=>{const v=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719)*43758.5453;return v-Math.floor(v);};
   const tri=(a,b,c,h,fine,d=0)=>{const beard=who==='rafe'&&(h===0x4a3628||h===0x8a8079||h===0xb9b4ac);if(painted&&d<2&&P.salt&&(h===P.hair||h===GREY||beard)){const md=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2],ab=md(a,b),bc=md(b,c),ca=md(c,a);
@@ -165,7 +165,7 @@ function faceZ(pos,x,y){const m=new THREE.Mesh(new THREE.BufferGeometry().setAtt
 
 // a head in metres that drops onto the game's figures: its middle where the old round heads had theirs
 const HEADS={};
-export function head(id){const t=HEADS[id]||(HEADS[id]=build(id));const g=new THREE.Group(),h=t.clone(true);
+export function head(id,shades=false){const key=shades?id+'-shades':id;const t=HEADS[key]||(HEADS[key]=build(id,shades));const g=new THREE.Group(),h=t.clone(true);
   // Enlarge the three family portraits around the base of the skull.
   // Leave the driver's eye position and the crowd at their original scale.
   const size=['dylan','debbie','rafe'].includes(id)?1.15:1;

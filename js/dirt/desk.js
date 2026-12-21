@@ -1,4 +1,4 @@
-// Dylan's Off Road Track: the entry tent beside the start straight. Dylan, eight years old and fair-haired, sits at a trestle desk and
+// Dylan's Off Road Track: the rental hut beside the start straight. Dylan, eight years old and fair-haired, sits at a trestle desk and
 // asks which vehicle you want. He is built like the crowd (faceted, jointed, sculpted head from people.js), sized for a child of about 1.3 m.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -15,20 +15,80 @@ export function makeDesk(scene, T, ground) {
   root.position.set(cx, gy + .05, cz); root.rotation.y = ry;
   const add = (geo, mat, x, y, z, par = root) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; par.add(m); return m; };
 
-  // Open-air entry paddock: low timber rails, gravel apron and a freestanding entry sign.
-  const wood=std({color:0x7a5530}), gravel=std({color:0x967b60}), rail=std({color:0xb4a58a});
-  add(new THREE.BoxGeometry(7.6,1.2,6.4),gravel,0,-.59,0);
-  for(const x of [-3.5,3.5]) {
-    for(const z of [-2.8,0,2.8]) add(new THREE.BoxGeometry(.13,.85,.13),wood,x,.425,z);
-    for(const y of [.32,.68]) add(new THREE.BoxGeometry(.09,.12,5.6),rail,x,y,0);
+  // Open-backed beach rental hut. Repeated timber, leaves and thatch are batched by finish.
+  let seed=1526;
+  const random=()=> (seed=seed*16807%2147483647)/2147483647;
+  const wood=std({color:0x7a5030}),ink=std({color:0x263939}),brass=std({color:0xbd8650,metalness:.68,roughness:.35});
+  const blue=[0x77aeb1,0x9dc3bc,0x7daba7,0x649798].map(color=>std({color}));
+  const green=[0x42803d,0x658034,0x325a33].map(color=>std({color}));
+  const palm=[0x9b6b32,0xb28443,0xd2a75c,0x75482c].map(color=>std({color}));
+  const glow=std({color:0xffdd8a,emissive:0xffb342,emissiveIntensity:2.4});
+  const parts=new Map();
+  function place(geo,m,x,y,z,rx=0,ry=0,rz=0){
+    geo.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x,y,z);
+    if(!parts.has(m))parts.set(m,[]);
+    parts.get(m).push(geo.index?geo.toNonIndexed():geo);
   }
-  for(const x of [-3.5,0,3.5]) add(new THREE.BoxGeometry(.13,.85,.13),wood,x,.425,-2.8);
-  for(const y of [.32,.68]) add(new THREE.BoxGeometry(7,.12,.09),rail,0,y,-2.8);
-  const sign=document.createElement('canvas'); sign.width=1024;sign.height=256;
-  const sx=sign.getContext('2d');sx.fillStyle='#e8d9b5';sx.fillRect(0,0,1024,256);sx.strokeStyle='#7a2a1e';sx.lineWidth=12;sx.strokeRect(12,12,1000,232);sx.fillStyle='#7a2a1e';sx.textAlign='center';sx.font='bold 76px Arial';sx.fillText('DYLAN’S OFF ROAD TRACK',512,110);sx.font='bold 44px Arial';sx.fillText('PADDOCK  •  ENTRIES',512,195);
-  const st=new THREE.CanvasTexture(sign);st.colorSpace=THREE.SRGBColorSpace;
-  for(const x of [-1.7,1.7])add(new THREE.BoxGeometry(.12,2.5,.12),wood,x,1.25,-2.6);
-  add(new THREE.BoxGeometry(3.8,.95,.08),std({map:st}),0,2.05,-2.5);
+  const boardAt=(m,x,y,z,w,h,d,angle=0)=>place(new THREE.BoxGeometry(w,h,d),m,x,y,z,angle);
+  function rod(a,b,r,m){
+    const A=new V3(...a),B=new V3(...b),D=B.clone().sub(A);
+    const geo=new THREE.CylinderGeometry(r,r,D.length(),7);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),D.normalize()));
+    place(geo,m,...A.lerp(B,.5).toArray());
+  }
+  boardAt(wood,0,-.59,0,7.6,1,6.4);
+  for(let i=0;i<32;i++)boardAt(blue[i%4],0,-.044,i*.2-3.1,7.6,.086,.194);
+  for(const s of [-1,1]){
+    for(const z of [-2.3,.93]){
+      boardAt(blue[0],s*2.35,1.22,z,.17,2.44,.17);
+      for(let i=0;i<6;i++)boardAt(wood,s*2.35,1.83+i*.036,z,.19,.029,.19);
+      rod([s*2.35,1.68,z],[s*1.65,2.39,z],.052,wood);
+    }
+    for(let k=0;k<4;k++)boardAt(blue[k],s*2.34,.09+k*.165,-.7,.11,.15,3.1);
+    boardAt(wood,s*2.34,.74,-.7,.24,.11,3.28);
+    boardAt(wood,0,2.38,-.7+s*1.65,5.45,.19,.18);
+    boardAt(palm[3],0,2.86,-.7+s*1.04,5.8,.13,2.32,s*.37);
+    for(let i=0;i<360;i++){
+      const x=random()*5.76-2.88,z=random()*1.95;
+      rod([x,3.39-z*.4,-.7+s*z],[x+.09*random(),3.01-z*.4-random()*.13,-.7+s*(z+.65)],.048,palm[i%4]);
+    }
+    // Cushioned side benches and pots of long, tapered leaves.
+    boardAt(wood,s*1.83,.22,-.88,.65,.38,1.94);
+    boardAt(std({color:0xc95631}),s*1.83,.49,-.88,.71,.17,2);
+    for(let j=0;j<2;j++){
+      const x=s*(1.27+j*.63),z=.22+j*.69;
+      place(new THREE.CylinderGeometry(.23,.15,.42,15),palm[3],x,.21,z);
+      for(let k=0;k<28;k++){
+        const a=k*2.4,L=.34+random()*.68;
+        place(new THREE.ConeGeometry(.062,L,5),green[k%3],x+.14*Math.sin(a),.39+.32*L,z+.14*Math.cos(a),.18+random()*.99,a);
+      }
+    }
+  }
+  for(let i=0;i<17;i++){
+    const x=-2.32+.29*i,y=1.59+.095*x*x;
+    if(i)rod([x-.29,1.59+.095*(x-.29)**2,-1.83],[x,y,-1.83],.009,ink);
+    boardAt(ink,x,y-.046,-1.83,.035,.088,.035);
+    place(new THREE.SphereGeometry(.044,9,7),glow,x,y-.124,-1.83);
+  }
+  // The candy is inside clear glass, with separate coloured gummies and curved worms.
+  const candy=[0xe33b23,0xfcb424,0x76ad20,0xc91654,0xff8127].map(color=>std({color,roughness:.26}));
+  const glass=std({color:0xbfeaff,roughness:.11,transparent:true,opacity:.2,depthWrite:false});
+  for(const s of [-1,1]){
+    const x=s*.68;
+    place(new THREE.CylinderGeometry(.104,.104,.255,26),glass,x,.758,.115);
+    for(const y of [.641,.875])place(new THREE.TorusGeometry(.103,.008,6,28),brass,x,y,.115,Math.PI/2);
+    place(new THREE.CylinderGeometry(.109,.109,.026,24),brass,x,.896,.115);
+    for(let i=0;i<39;i++){
+      const a=i*2.4,b=.072*Math.sin(a),z=.115+.072*Math.cos(a),y=.656+i*.0049;
+      if(s===1)place(new THREE.TorusGeometry(.024,.009,6,12,3.5),candy[i%5],x+b,y,z,.4,a,-a);
+      else for(const [dx,dy,r] of [[0,0,.019],[0,.02,.014],[-.012,.032,.007],[.012,.032,.007]])
+        place(new THREE.SphereGeometry(r,6,5),candy[i%5],x+b+dx,y+dy,z);
+    }
+  }
+  for(const [m,geos] of parts){
+    add(mergeGeometries(geos),m,0,0,0);
+    for(const geo of geos)geo.dispose();
+  }
 
   // the desk: a trestle table with a front board lettered for the entry
   const board = document.createElement('canvas'); board.width = 512; board.height = 128; { const x = board.getContext('2d'); x.fillStyle = '#efe3c0'; x.fillRect(0, 0, 512, 128); x.strokeStyle = '#7a2a1e'; x.lineWidth = 6; x.strokeRect(8, 8, 496, 112); x.fillStyle = '#7a2a1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 50px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText('ENTRIES', 256, 46); x.font = '700 26px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText('DYLAN’S OFF ROAD TRACK', 256, 92); }
@@ -58,16 +118,17 @@ export function makeDesk(scene, T, ground) {
   list.push(limbGeo([[0, 1.47, 0, .046], [0, 1.58, .005, .04]], () => skin));
   const boy = new THREE.Group(); boy.scale.setScalar(.77); boy.position.set(0, -.373, -.76); root.add(boy);
   const body = new THREE.Mesh(join(list), new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, flatShading: true})); body.castShadow = true; boy.add(body);
-  const hd = head('dylan'); hd.position.set(0, 1.655, .005); boy.add(hd);
+  const hd = head('dylan',true); hd.position.set(0, 1.655, .005); boy.add(hd);
 
   // from the front of the desk, a little to one side and at the height of a standing adult's chest
-  const eyeAt = new V3(.85, 1.55, 3.8), lookAt = new V3(0, .93, -.72);
+  const eyeAt = new V3(.31, 1.16, 2.32), lookAt = new V3(0, .93, -.72);
   function cameraAt(camera, t) {
     root.updateMatrixWorld(true);
     // Keep Dylan above the vehicle strip on landscape phones.
-    lookAt.y = innerHeight < 500 ? .46 : .93;
-    camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 49; camera.updateProjectionMatrix();
+    lookAt.y = .56;
+    eyeAt.z = 2.32 + Math.max(0,1-camera.aspect)*2.2;
+    camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 43; camera.updateProjectionMatrix();
   }
   const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
-  return {cameraAt, update: busy, position: {x: cx, z: cz}};
+  return {cameraAt, update: busy, position: root.position};
 }

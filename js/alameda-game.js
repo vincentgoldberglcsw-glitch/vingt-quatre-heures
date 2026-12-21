@@ -7800,6 +7800,7 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),D2=THREE.DoubleSide;
       box(g,1.2,.12,7.7,dark,0,3.27,-1.55);for(const s of[-1,1]){const rl=new THREE.Mesh(cyl(.045,.045,7.7,8).rotateX(Math.PI/2),grn);rl.position.set(s*.6,3.52,-1.55);g.add(rl);for(let k=0;k<7;k++)box(g,.05,.24,.05,grn,s*.6,3.4,-5.3+k*1.25);}
       for(const s of[-1,1]){const sk=new THREE.Mesh(cyl(.09,.09,6.4,10).rotateX(Math.PI/2),red);sk.position.set(s*1.15,1.12,-2.6);g.add(sk);arch(s*1.02,-3.4,.66);arch(s*1.02,-4.75,.66);}
       addDylan(g);
+      addTankerEye(g);
       for(const[x,z]of[[-1.05,5],[1.05,5],[-1.05,-3.4],[1.05,-3.4],[-1.05,-4.75],[1.05,-4.75]]){wheel(g,x,z,.55);const hub=new THREE.Mesh(new THREE.SphereGeometry(.3,16,10),red);hub.scale.x=.3;hub.position.set(x*1.17,.55,z);g.add(hub);}
       {const sk=new THREE.Mesh(cyl(.11,.13,2.8,10),std({color:0x9a9ea2,roughness:.35,metalness:.8}));sk.position.set(1.25,2.7,2.92);g.add(sk);g.ex=new THREE.Vector3(1.25,4.15,2.92);}return{g,len:11.8,r:2.7,vb:R(14,18)};},
     police:()=>{const g=new THREE.Group();g.wh=[];if(!TRAF.pol)TRAF.pol=[std({color:0x501010,emissive:0xff2020,emissiveIntensity:.2,roughness:.4}),std({color:0x101850,emissive:0x2050ff,emissiveIntensity:.2,roughness:.4})];   /* black and white, with a light bar flashing red and blue */
@@ -8012,6 +8013,29 @@ function oilLoft(S,n,N=32){const p=[],ix=[],e=2/n,sp=v=>Math.sign(v)*Math.abs(v)
   const M=S.length;for(let j=0;j<M-1;j++)for(let k=0;k<N;k++){const i=j*N+k,i2=j*N+(k+1)%N;ix.push(i,i2,i+N,i2,i2+N,i+N);}
   for(const[j,fl]of[[0,1],[M-1,0]]){const c=p.length/3;p.push(0,S[j][3],S[j][0]);for(let k=0;k<N;k++){const i=j*N+k,i2=j*N+(k+1)%N;fl?ix.push(c,i2,i):ix.push(c,i,i2);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;}
+// One eye on the rear dome. Reuse the original Alameda eye artwork and blink sequence.
+// The disc follows the same cross-sections as the rounded tank, facing local -Z.
+function addTankerEye(g){
+  if(!EYES.rear){
+    // Subdivide the cap to wrap the graphic without cutting through the tank.
+    const cap=new THREE.RingGeometry(0,1,64,12);
+    const cp=cap.attributes.position,cu=cap.attributes.uv;
+    for(let i=0;i<cp.count;i++){
+      const x=cp.getX(i),y=cp.getY(i);
+      const r=(Math.abs(.99*x/1.28)**2.7+Math.abs(.60*y/1.08)**2.7)**(1/2.7);
+      const t=Math.max(0,(r-.25)/.75);
+      cp.setXYZ(i,.99*x,.60*y,.55*(Math.sqrt(1-t*t)-1));
+      cu.setXY(i,(282+x*220)/1024,(260+y*133)/460);
+    }
+    cap.computeVertexNormals();
+    const map=EYES.tex[0];
+    EYES.rear=new THREE.Mesh(cap,std({map,roughness:.42,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.23}));
+    EYES.rear.name='Dylan Heating Oil — rear eye';
+    EYES.rear.position.set(0,2.18,-5.968);
+    EYES.rear.rotation.y=Math.PI;
+  }
+  g.add(EYES.rear.clone());
+}
 function addDylan(g){let M=addDylan.M;if(!M){const mk=(W,H,draw)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');draw(x);const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;return std({map:tx,transparent:true,alphaTest:.05,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.2,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2});};
     const big=(x,s,px,py,w)=>{x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.strokeStyle='#c4161c';x.lineWidth=9;x.strokeText(s,px,py,w);x.fillStyle='#f6f2e8';x.fillText(s,px,py,w);};
     M=addDylan.M=[mk(1536,288,x=>{x.font='italic 700 46px Georgia,serif';x.fillStyle='#f6f2e8';x.fillText('Keep warm with…',46,48);x.font='900 124px Georgia,"Times New Roman",serif';big(x,'DYLAN HEATING OIL CO.',690,128,1300);
@@ -9110,6 +9134,10 @@ function extrasTick(rdt){const pe=ents.find(e=>e.player);if(!pe)return;const m_=
   // they look about and blink; when you drive up to and past a board its eyes roll down onto you; every so often they all turn angry for a few seconds
   {const E_=EYES;E_.t-=rdt;E_.at-=rdt;if(E_.at<=0){E_.ang^=1;E_.at=E_.ang?R(3,5):R(6,10);}
     if(E_.t<=0){if(E_.seq&&E_.seq.length){E_.blink=E_.seq.shift();E_.t=.07;}else if(Math.random()<.45){E_.seq=[3,4,4,3,-1];E_.t=0;}else{E_.look=Math.random()*3|0;E_.t=R(1.2,3.5);}}
+    if(E_.rear){
+      const mat=E_.rear.material;
+      mat.map=mat.emissiveMap=E_.tex[E_.blink>=0?E_.blink:E_.look];
+    }
     for(const b of E_.bd){const d=wdiff(b.s-pe.s);let k=E_.blink>=0?E_.blink:d<140&&d>-35?(d<25?(b.sd>0?5:6):7):E_.look;k+=E_.ang?8:0;
       if(k!==b.k){b.k=k;b.mm.map=b.mm.emissiveMap=E_.tex[k];b.mm.emissive.setHex(E_.ang?0xffb4a8:0xffffff);}}}
   // the cable cars on Hyde Street, bells going: one climbs ahead of you in the right-hand track, one comes down the left. Each sits on its wheels: the height is the road under the front and back trucks, the tilt the line between them.
