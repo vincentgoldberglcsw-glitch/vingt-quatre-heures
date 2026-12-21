@@ -32,6 +32,25 @@
   #tcRot i{font-style:normal;font-size:46px;display:block;transform:rotate(90deg)}
   #tcRot button{margin-top:8px;font:12px Arial,sans-serif;letter-spacing:.14em;color:#9a947f;background:none;border:0}
   body.touch #br{bottom:calc(10vh + env(safe-area-inset-bottom) + min(46vh,190px) + 14px)}
+  /* On short screens, fit the road dials between the button bar and the gas pedal.
+     The lap or distance readout sits in the gap above the shorter brake pedal. */
+  @media (max-height: 600px) and (orientation: landscape) {
+    body.touch {
+      --dial-top: max(8.4vh, calc(max(3px, env(safe-area-inset-top)) + 48px));
+      --gas-top: calc(90vh - env(safe-area-inset-bottom) - min(46vh, 190px));
+      --dial-width: min(300px, 52vw, calc((var(--gas-top) - var(--dial-top) - 6px) * 432 / 304));
+    }
+    body.touch #br #gau {
+      top: var(--dial-top);
+      right: max(1.2vw, env(safe-area-inset-right));
+      width: var(--dial-width) !important;
+    }
+    body.touch .hud#tr {
+      top: calc(var(--dial-top) + var(--dial-width) * 304 / 432 + 4px) !important;
+      right: calc(max(3vw, env(safe-area-inset-right)) + 102px) !important;
+      line-height: 1.35;
+    }
+  }
   body.touch #bl{display:none!important}
   body.touch .opt,body.touch .go,body.touch .keys,body.touch #res .go{cursor:pointer}
   body.touch .opt{padding:4px 0}
