@@ -6,7 +6,16 @@ import {build as landrover} from './landrover.js';
 import {build as dumpTruck} from './dump-truck.js';
 import {cane,fury} from './new-reference.js';
 
+import {build as manx} from './manx.js';
+import {build as greenTruck} from './green-truck.js';
+import {build as gasTruck} from './gas-truck.js';
+import {build as gulfTruck} from './gulf-transporter.js';
+
 export const DIRT_MODELS = {
+  manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.55,.85,1.25]},
+  greentruck: {build: greenTruck, paint: () => 'green', lamp: [.8,.85,3.3]},
+  gas: {build: gasTruck, paint: () => 'white', lamp: [.8,.65,3.6]},
+  gulf: {build: gulfTruck, paint: () => 'closed', lamp: [.85,.8,5.4]},
   sherp: {build: sherp, paint: o => o.base, lamp: [.71, 1.31, 1.72]},
   h1: {build: h1, paint: o => o.mp || 'sand', lamp: [.7, 1.0, 2.2]},
   lr: {build: landrover, paint: o => o.mp || 'green', lamp: [.55, .72, 1.45]},
