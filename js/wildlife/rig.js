@@ -17,7 +17,7 @@ function build(p){
  const root=bone('root',-1,[0,0,0]),pelvis=bone('pelvis',root,[0,cy,back]),sp1=bone('spine_01',pelvis,[0,cy,-L*.08]),sp2=bone('spine_02',sp1,[0,cy,L*.09]),chest=bone('chest',sp2,[0,cy,front]),neck=bone('neck',chest,[0,headY,neckZ]),head=bone('head',neck,[0,headY,headZ]);
  const hump=mega&&style!=='elk'?bone('shoulder_hump',chest,[0,H*.95,front]):null;
  function tint(x,y,z,region='body'){
-  const n=noise(x*40,y*40,z*40),t=coat.clone(),a=Math.abs(x)/(W*.5);let f=0;
+  const n=noise(x*40,y*40,z*40),t=coat.clone(),a=Math.abs(x)/(W*.5);let f=0;const fur=['raccoon','possum','skunk','rat','capybara','anteater','grizzly','elk','highland','boar','warthog','wildebeest'].includes(style);const grain=.5+.5*Math.sin(z/L*122+y/H*81+Math.sin(x/W*57)*1.6);
   if(region==='body'){
    f=y<cy-rad*.36?.47:.03;
    if(style==='skunk'&&y>cy+rad*.1&&a>.14&&a<.61)f=.98;
@@ -41,7 +41,7 @@ function build(p){
    if(style==='skunk'&&y>cy*.8)f=.85;
    if(style==='rat'||style==='possum')return accent.clone().multiplyScalar(.88+n*.18);
   }else if(region==='foot')return accent.clone().multiplyScalar(.85+n*.2);
-  return t.lerp(light,clamp(f,0,1)).multiplyScalar(.85+n*.26);
+  return t.lerp(light,clamp(f,0,1)).multiplyScalar(fur&&region==='body'?.82+n*.18+grain*.18:.85+n*.26);
  }
  // Every component is in rest-pose coordinates; the skin indices map to the single named skeleton.
  function finish(g,weight,paint){const a=g.attributes.position,colors=[],idx=[],ws=[];for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),c=typeof paint==='function'?paint(x,y,z):paint;colors.push(c.r,c.g,c.b);const q=typeof weight==='function'?weight(x,y,z):[[weight,1]];for(let j=0;j<4;j++){idx.push(q[j]?.[0]??0);ws.push(q[j]?.[1]??0);}}g.deleteAttribute('uv');g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(idx,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(ws,4));parts.push(g);}
@@ -59,7 +59,7 @@ function build(p){
  loft([[0,headY,headZ-L*.12,.02,.02],[0,headY,headZ-L*.07,hw*.75,hh*.8],[0,headY,headZ,hw,hh],[0,mix(headY,noseY,.3),headZ+snout*.24,hw*(wide?.88:.62),hh*.70],[0,noseY,endZ-snout*.08,hw*(wide?.62:.24),hh*(wide?.4:.18)],[0,noseY,endZ,.002,.002]],head,(...v)=>tint(...v,'head'),28);
  ell(0,noseY,endZ,hw*(wide?.58:.27),hh*(wide?.37:.19),snout*.08,head,style==='pig'||style==='possum'?pink:dark);
  for(const side of [-1,1]){
-  const ez=headZ+snout*.06,ey=headY+hh*.25,ex=side*hw*.88,er=Math.max(.004,hw*.13);ell(ex,ey,ez,er*.7,er,er,head,dark);ell(ex+side*er*.53,ey+er*.24,ez+er*.22,er*.16,er*.17,er*.17,head,ivory);
+  const ez=headZ+snout*.06,ey=headY+hh*.25,ex=side*hw*.88,er=Math.max(.004,hw*.13);ell(ex,ey,ez,er*.7,er,er,head,dark);ell(ex+side*er*.55,ey,ez+er*.11,er*.29,er*.65,er*.61,head,accent.clone().lerp(dark,.48));ell(ex+side*er*.77,ey,ez+er*.13,er*.17,er*.36,er*.34,head,dark);ell(ex+side*er*.79,ey+er*.24,ez+er*.22,er*.10,er*.13,er*.12,head,ivory);
   const earSize=hh*(style==='elk'?1.0:style==='grizzly'?.45:style==='armadillo'?.85:style==='rat'||style==='possum'? .72:style==='capybara'||style==='anteater'?.38:.62);ell(side*hw*.7,headY+hh*.73,headZ-L*.055,hw*.35,earSize,hw*.18,head,coat,-.25);ell(side*hw*.7,headY+hh*.75,headZ-L*.038,hw*.22,earSize*.68,hw*.12,head,style==='rat'||style==='possum'?pink:accent,-.25);
   if(wide){ell(side*hw*.27,noseY+hh*.03,endZ+snout*.065,hw*.105,hh*.12,snout*.018,head,dark);}
   if(['boar','warthog','babirusa'].includes(style)){
@@ -130,6 +130,8 @@ function build(p){
   for(let i=0;i<n;i++){const z=L*mix(-.42,.32,(i+.5)/n),a=i*2.39996,x=Math.cos(a)*W*.47,y=cy+Math.sin(a)*rad*.90,len=H*(style==='highland'?.15:style==='grizzly'?.05:.09)*(0.6+noise(x,y,z));if(style==='wildebeest'&&y<cy+.10)continue;tube([x,y,z],[x*1.04,y-len,z-L*.025],H*.012,H*.001,weightBody,(...v)=>tint(...v),5);}
   if(style==='highland')for(let i=0;i<25;i++){const x=hw*mix(-.85,.85,i/24);tube([x,headY+hh*.83,headZ],[x*.95,headY+hh*.03,headZ+snout*.28],H*.016,H*.002,head,coat,5);}
  }
+ // Fine whisker roots and short tapered whiskers on small mammals; merged into the existing head mesh.
+ if(['raccoon','possum','rat','skunk'].includes(style))for(const sd of [-1,1])for(let j=0;j<4;j++){const z=headZ+snout*(.35+j*.055),y=noseY+hh*(.08+j*.08),x=sd*hw*.48;const end=[x+sd*hw*(.44+j*.06),y+hh*(.12-j*.055),z+snout*.18];tube([x,y,z],end,Math.max(.00025,hw*.013),Math.max(.00008,hw*.003),head,light.clone().lerp(dark,.32),5);}
  const geo=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());if(!geo)throw Error('Wildlife geometry merge failed: '+p.speciesId);geo.computeBoundingBox();geo.computeBoundingSphere();return {geo,defs,limbDefs,tail,hump,horns,spines:[pelvis,sp1,sp2,chest,neck,head]};
 }
 export function createAnimal(p){if(p.body.customRig)return createMutant(p);if(p.body.marineRig)return createMarine(p);if(p.body.specialRig)return createTropical(p);if(p.body.winged)return createWinged(p);const key=JSON.stringify(p.body);let m=paletteCache.get(key);if(!m){m=build(p);paletteCache.set(key,m);}const group=new THREE.Group(),bones=m.defs.map(d=>{const b=new THREE.Bone();b.name=d.name;return b;});m.defs.forEach((d,i)=>{bones[i].position.copy(d.pos);if(d.parent>=0){bones[i].position.sub(m.defs[d.parent].pos);bones[d.parent].add(bones[i]);}});const mesh=new THREE.SkinnedMesh(m.geo,mat);mesh.add(bones[0]);group.add(mesh);group.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));mesh.frustumCulled=false;mesh.castShadow=true;const horns=m.horns.map(h=>{const o=new THREE.Mesh(h.geo,mat);o.castShadow=true;bones[h.socket].add(o);return {...h,mesh:o,bone:bones[h.socket]};});return{group,mesh,bones,m,horns};}
