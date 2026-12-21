@@ -209,6 +209,15 @@ function prototype(key, paint, env) {
 // the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty; 2026-12-14: real hands, not sticks: js/body.js)
 // the wheel is the one of the car's period, whatever the model was built with
 function driverHands(steer, key, env) {
+  if (env.casual) {
+    // Keep each original wheel. Measure the rim before attaching the driver's arms.
+    const box = new THREE.Box3();
+    steer.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); } });
+    const rim = rimOf(key), radius = Math.max(.12, (box.max.x - box.min.x) / 2 - rim);
+    const hands = gripHands(radius, {key, rim, env, casual: true});
+    steer.add(hands);
+    return hands;
+  }
   const box = new THREE.Box3(); steer.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); } });
   const rim = rimOf(key), r = Math.min(.19, Math.max(.14, (box.max.x - box.min.x) / 2 - rim)), g = gripHands(r, {key, rim, env});
   for (const c of steer.children) c.visible = false;
@@ -245,10 +254,20 @@ export function dressOffroad(key, o, env) {
   const resetLoad=()=>{if(!load)return;motion=createCaneMotion();root.position.y=0;load.position.set(0,2.18,-1.52);load.rotation.set(0,0,0);};
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
+  // Like Alameda, provide a cockpit-only control for models without a separate wheel.
+  const fallback = env.casual && !steer;
+  if (fallback) {
+    const [x,y,z] = P.cockpit.eye;
+    steer = new THREE.Group();
+    steer.position.set(x, y - .31, z + .52);
+    steer.rotation.x = .35;
+    steer.add(periodWheel(key, .165, env));
+    root.add(steer);
+  }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer && !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key) ? driverHands(steer, key, env) : null;
+  const hands = steer && (env.casual || !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key)) ? driverHands(steer, key, env) : null;
   let inside = false, seated = false;
-  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (hands) hands.visible = inside; };
+  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
   showDriver();
   return {root, wheels, tail, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on

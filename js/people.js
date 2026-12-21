@@ -165,7 +165,13 @@ function faceZ(pos,x,y){const m=new THREE.Mesh(new THREE.BufferGeometry().setAtt
 
 // a head in metres that drops onto the game's figures: its middle where the old round heads had theirs
 const HEADS={};
-export function head(id){const t=HEADS[id]||(HEADS[id]=build(id));const g=new THREE.Group(),h=t.clone(true);h.scale.setScalar(.01);h.position.set(0,.012,-.005);h.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.add(h);return g;}
+export function head(id){const t=HEADS[id]||(HEADS[id]=build(id));const g=new THREE.Group(),h=t.clone(true);
+  // Enlarge the three family portraits around the base of the skull.
+  // Leave the driver's eye position and the crowd at their original scale.
+  const size=['dylan','debbie','rafe'].includes(id)?1.15:1;
+  h.scale.setScalar(.01*size);
+  h.position.set(0,.012+.085*(size-1),-.005);
+  h.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.add(h);return g;}
 
 // ---------------------------------------------------------------- bodies: loops of points joined by flat panels
 export const cloth=(color,roughness=.82)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});

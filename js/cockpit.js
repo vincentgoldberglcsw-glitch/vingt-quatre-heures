@@ -151,7 +151,8 @@ export function gripHands(R, {key = 'k', rim = .016, env, casual = false} = {}) 
       if (c.sleeve === 'jacket') { bit(tube(.0345, .0335), M.shirt, .045, .034); bit(new THREE.SphereGeometry(.0065, 14, 10), M.gold, .042, 1).userData.side = V(s * .25, 1, -.4).normalize().multiplyScalar(.0355); a.sleeveFrom = .06; }
       else if (c.sleeve === 'suit') { bit(tube(.0345, .034), M.blue, .05, .022); bit(tube(.0352, .0348), M.shirt, .05, .006); }
       else if (c.sleeve === 'red') bit(tube(.035, .034), M.dark, .038, .03);
-      else if (c.sleeve === 'tee') { /* bare to the wrist */ }
+      else if (c.sleeve === 'tee') { if (env?.casual) a.sleeveFrom = 0; // no cuff between the hand and bare arm
+       }
       else bit(tube(.0345, .0325), cloth, .044, .032);
       return a;
     });

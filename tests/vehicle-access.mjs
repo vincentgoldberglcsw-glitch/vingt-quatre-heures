@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {readFileSync,existsSync} from 'node:fs';
+import {road,dirt,classic,racing,sports} from '../js/vehicle-access.js';
+import {head} from '../js/people.js';
+const html=readFileSync('inventory.html','utf8');
+const entries=[...html.matchAll(/^ \['([^']+)',/gm)].map(m=>m[1]);
+assert.equal(new Set(entries).size,entries.length);
+assert.equal(road.length,24);
+assert.equal(new Set(road).size,24);
+assert.equal(dirt.length,7);
+for(const key of [...road,...dirt]) assert(entries.includes(key),key);
+for(const key of dirt) assert(existsSync('assets/inventory/menu/'+key+'.jpg'),key);
+for(const key of ['genesis','p911s','manx','d130','lm002','greentruck','gas','p911','ac']){
+  assert(!road.includes(key) && !dirt.includes(key),key);
+}
+for(const key of ['k','c9']) assert(racing.includes(key));
+for(const key of ['t50','m6gt','xkss']) assert(sports.includes(key));
+assert(classic.includes('m1'));
+for (const key of ['driver','dylan','debbie','rafe']) {
+  assert.equal(head(key).children[0].scale.x,key==='driver'?.01:.01*1.15);
+}
+console.log('PASS vehicle access and head scales');

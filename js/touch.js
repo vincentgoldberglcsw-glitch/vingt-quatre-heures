@@ -24,7 +24,8 @@
   #tc .gas{right:max(3vw,env(safe-area-inset-right));bottom:calc(10vh + env(safe-area-inset-bottom));width:96px;height:46vh;max-height:190px}
   #tc .brk{right:calc(max(3vw,env(safe-area-inset-right)) + 110px);bottom:calc(10vh + env(safe-area-inset-bottom));width:88px;height:30vh;max-height:130px}
   #tc .bar{position:absolute;top:calc(max(3px,env(safe-area-inset-top)));left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
-  #tc .bar button{width:52px;height:max(30px,7vh);border-radius:10px;border:1px solid rgba(239,233,214,.4);background:rgba(10,10,10,.4);color:#efe9d6;font:700 10px Arial,sans-serif;letter-spacing:.08em;padding:0;touch-action:none}
+  #tc .bar button{width:clamp(44px,13vw,58px);height:44px;border-radius:10px;border:1px solid rgba(239,233,214,.4);background:rgba(10,10,10,.4);color:#efe9d6;font:700 10px Arial,sans-serif;letter-spacing:.08em;padding:0;touch-action:none}
+  @media(max-width:440px){#tc .gas{width:23vw}#tc .brk{right:29vw;width:21vw}#tc .bar{gap:3px}}
   #tc .bar button.dn{background:rgba(233,161,58,.55)}
   #tcSkip{position:fixed;z-index:6;right:max(4vw,env(safe-area-inset-right));bottom:calc(10vh + env(safe-area-inset-bottom));display:none;padding:12px 18px;border-radius:10px;border:1px solid rgba(239,233,214,.5);background:rgba(10,10,10,.45);color:#efe9d6;font:700 12px Arial,sans-serif;letter-spacing:.2em}
   #tcRot{position:fixed;z-index:30;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.86);color:#efe9d6;font:700 15px Arial,sans-serif;letter-spacing:.16em;text-align:center;padding:24px}
@@ -42,6 +43,11 @@
   tc.innerHTML = `<div class="zone"><div class="ring"><div class="knob"></div></div><div class="hint">DRAG TO STEER</div></div>
     <div class="ped brk" data-k="ArrowDown">BRAKE</div><div class="ped gas" data-k="ArrowUp">GAS</div>
     <div class="bar"><button data-t="KeyC">CAM</button><button data-h="KeyX">REV</button><button data-t="KeyR">ROAD</button><button data-t="KeyT">SKY</button><button data-t="KeyP">PAUSE</button><button data-t="Escape">MENU</button></div>`;
+  if (document.documentElement.hasAttribute('data-offroad')) {
+    const gear = tc.querySelector('[data-t="KeyT"]'), desk = tc.querySelector('[data-t="Escape"]');
+    gear.dataset.t = 'KeyG'; gear.textContent = 'GEAR';
+    desk.dataset.t = 'KeyV'; desk.textContent = 'DESK';
+  }
   const skip = document.createElement('button'); skip.id = 'tcSkip'; skip.textContent = 'SKIP ►';
   const rot = document.createElement('div'); rot.id = 'tcRot'; rot.innerHTML = '<i>📱</i>TURN YOUR PHONE SIDEWAYS<br>TO DRIVE<button>OR TAP TO CARRY ON UPRIGHT</button>';
   let rotOK = false; rot.onclick = () => { rotOK = true; rot.style.display = 'none'; };
@@ -56,12 +62,21 @@
     const k = d / RANGE; T.st = -Math.sign(k) * Math.pow(Math.abs(k), 1.25); });   // a gentle curve: fine control near the centre, full lock at the edge
   const sEnd = e => { if (e.pointerId !== sid) return; sid = null; ring.style.display = 'none'; T.active = false; T.st = 0; };
   zone.addEventListener('pointerup', sEnd); zone.addEventListener('pointercancel', sEnd);
+  zone.addEventListener('lostpointercapture', sEnd);
+  const release = [() => sEnd({pointerId:sid})];
 
   // pedals and held buttons: key down while pressed, up when released
   const hold = (el, code) => { let id = null;
     el.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; try{el.setPointerCapture(id);}catch(_){} el.classList.add('dn'); key(code, true); e.preventDefault(); if (navigator.vibrate) navigator.vibrate(8); });
     const up = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('dn'); key(code, false); };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('lostpointercapture', up);
+    release.push(() => { if (id !== null) up({pointerId:id}); });
+  };
+  const reset = () => release.forEach(fn => fn());
+  addEventListener('blur', reset);
+  addEventListener('pagehide', reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
   for (const p of tc.querySelectorAll('.ped')) hold(p, p.dataset.k);
   for (const b of tc.querySelectorAll('[data-h]')) hold(b, b.dataset.h);
   for (const b of tc.querySelectorAll('[data-t]')) b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('dn'); setTimeout(() => b.classList.remove('dn'), 150); tap(b.dataset.t); });
@@ -77,6 +92,7 @@
 
   function tick() {
     const V = window.VQH, st = V ? V.state : 'title', driving = coarse && V && !V.home && (st === 'race' || st === 'finish');
+    if (tc.classList.contains('on') && (!driving || st !== 'race')) reset();
     tc.classList.toggle('on', driving && st === 'race');
     if (!(driving && st === 'race') && T.active) { T.active = false; T.st = 0; sid = null; ring.style.display = 'none'; }
     skip.style.display = coarse && st === 'intro' ? 'block' : 'none';
