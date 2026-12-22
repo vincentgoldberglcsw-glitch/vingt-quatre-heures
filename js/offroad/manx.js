@@ -45,18 +45,18 @@ export function build(M, {paint = 'tangerine'} = {}) {
 
   // ---- the tub's side, with its two arches; the black skirt below the doorless opening
   // Smooth sampled fiberglass skin: crown, rolled shoulder, wheel clearance and inset cockpit sill.
-  const crown=z=>{if(z<-.55)return .64+.30*Math.exp(-Math.pow((z+1.03)/.43,2));if(z<.4)return .62;return .63+.25*Math.exp(-Math.pow((z-1.05)/.57,2));};
+  const crown=z=>{if(z<-.55)return .64+.30*Math.exp(-Math.pow((z+1.03)/.43,2));if(z<.4)return .62+.10*Math.pow(Math.max(0,z+.1)/.5,2);return .63+.25*Math.exp(-Math.pow((z-1.05)/.57,2))+.10*Math.exp(-Math.pow((z-.4)/.19,2));};
   const half=z=>.59+.17*Math.exp(-Math.pow((z-1.0)/.48,2))+.21*Math.exp(-Math.pow((z+1.0)/.47,2))-.10*Math.exp(-Math.pow((z-1.68)/.18,2));
   const lower=z=>{let y=.30;for(const [cz,cy,rr] of [[ZF,.33,.39],[ZR,.385,.455]]){const q=(z-cz)/rr;if(Math.abs(q)<1)y=Math.max(y,cy+rr*Math.sqrt(1-q*q));}return y;};
   function skin(n,m,fn,material=body){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=i/n,v=j/m;p.push(...fn(u,v));uv.push(v,u);if(i<n&&j<m){const k=i*(m+1)+j;ix.push(k,k+m+1,k+1,k+1,k+m+1,k+m+2);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();return add(geo,material,0,0,0);}
   const shoulder=(z,t,sd)=>[sd*(half(z)-.065+.065*Math.sin(t*Math.PI)),lower(z)+(crown(z)-lower(z))*t,z];
-  const deck=(z,t)=>{const x=(t*2-1)*half(z),edge=Math.abs(t*2-1);return [x,crown(z)+.075*(1-edge*edge)-.035*Math.pow(edge,5),z];};
+  const deck=(z,t)=>{const x=(t*2-1)*(half(z)-.065),edge=Math.abs(t*2-1);return [x,crown(z)+.075*(1-edge*edge),z];};
   skin(48,28,(u,v)=>deck(.40+1.29*u,v));
-  skin(26,28,(u,v)=>deck(-1.54+.94*u,v));
+  skin(26,28,(u,v)=>deck(-1.54+.62*u,v));
   for(const sd of [-1,1]){
     skin(72,12,(u,v)=>shoulder(-1.54+3.23*u,v,sd));
     // Rolled lip around the open cockpit, joining the molded fenders.
-    skin(34,9,(u,v)=>{const z=-.60+u*1.0;return [sd*(half(z)-.10*v),crown(z)+.025*Math.sin(Math.PI*v),z];});
+    skin(34,9,(u,v)=>{const z=-.92+u*1.32;return [sd*(half(z)-.065-.10*v),crown(z)+.025*Math.sin(Math.PI*v),z];});
   }
   skin(12,26,(u,v)=>[(v*2-1)*half(1.69)*(.94+.06*u),.36+(crown(1.69)-.36+.055*(1-Math.abs(v*2-1)))*u,1.69+.025*Math.sin(Math.PI*u)]);
   skin(10,26,(u,v)=>[(v*2-1)*half(-1.54),.76+(crown(-1.54)-.76+.045*(1-Math.abs(v*2-1)))*u,-1.54]);
