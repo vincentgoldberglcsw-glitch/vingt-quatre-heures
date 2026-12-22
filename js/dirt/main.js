@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
 import {DIRT_MODELS} from '../offroad/dirt-models.js';
-import {makeTrack, noise, HALF, PIT} from './track.js';
+import {makeTrack, noise, HALF, PIT, CLIFF} from './track.js';
 import {makeScenery} from './scenery.js';
 import {makeDesk} from './desk.js';
 import {makePit} from './pit.js';
@@ -293,7 +293,7 @@ function step(dt) {
   if (!pulling || P.air || !P.stuck || Math.hypot(P.x-P.anchorX, P.z-P.anchorZ) > .75) {
     P.anchorX = P.x; P.anchorZ = P.z; P.stuck = 0;
   }
-  if (!pitLocked && pulling && !P.air && (P.stuck += dt) > 1.65) {
+  if (!pitLocked && !encounters.cliffPull && pulling && !P.air && (P.stuck += dt) > 1.65) {
     const k = T.nearest(P.x, P.z);
     const reverse = Math.sin(P.h)*T.S[k].tx + Math.cos(P.h)*T.S[k].tz < 0;
     place(k);
@@ -579,7 +579,7 @@ const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.find
 function beginStunt(kind){
  if(stunt||sw)return;
  const k=T.nearest(P.x,P.z),f=Math.sin(P.h),g=Math.cos(P.h);
- stunt={kind,t:0,land:0,k:(k+28)%T.N,x:P.x,y:P.y,z:P.z,h:P.h,vx:kind==='cliff'?0:f*9,vz:kind==='cliff'?9:g*9,vy:kind==='cliff'?2:30,roll:0,pitch:0,prev:cam};
+ stunt={kind,t:0,land:0,k:(k+28)%T.N,x:P.x,y:P.y,z:P.z,h:P.h,vx:kind==='cliff'?0:f*9,vz:kind==='cliff'?14:g*9,vy:kind==='cliff'?2:30,roll:0,pitch:0,prev:cam};
  P.air=.2;cam=1;impactShake=2;say(kind==='cliff'?'ROCKSLIDE!':'KABOOM!');
 }
 function stuntPieces(){
@@ -593,11 +593,11 @@ function stuntPieces(){
 function stuntTick(dt){
  const s=stunt;s.t+=dt;
  if(!s.land){s.vy-=22*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.roll+=dt*2.9;s.pitch+=dt*2.1;
-   if(s.kind==='cliff'){s.z=Math.min(164,s.z);s.x=68+(s.x-68)*Math.exp(-dt*2);}
+   if(s.kind==='cliff'){s.z=Math.min(CLIFF.landingZ,s.z);s.x=CLIFF.x+(s.x-CLIFF.x)*Math.exp(-dt*2);}
    else {const e=Math.hypot(s.x/228,s.z/178);if(e>.97){s.x*=.97/e;s.z*=.97/e;s.vx*=.6;s.vz*=.6;}}
    P.x=s.x;P.y=s.y;P.z=s.z;P.h=s.h;P.vx=s.vx;P.vz=s.vz;P.vy=s.vy;
    car.root.position.set(s.x,s.y,s.z);car.root.rotation.set(s.pitch,s.h,s.roll,'YXZ');
-   if(s.t>.35&&s.vy<0&&s.y<=ground(s.x,s.z)&&(s.kind!=='cliff'||s.z>151)){s.y=ground(s.x,s.z);P.y=s.y;car.root.position.y=s.y;s.land=s.t;stuntPieces();canisterBlast(new THREE.Vector3(s.x,s.y+.6,s.z));if(s.kind==='cliff')stuntCloud.start(s.x,s.y,s.z);impactShake=2.8;say('KABOOM!');}
+   if(s.t>.35&&s.vy<0&&s.y<=ground(s.x,s.z)&&(s.kind!=='cliff'||s.z>CLIFF.lipZ+5)){s.y=ground(s.x,s.z);P.y=s.y;car.root.position.y=s.y;s.land=s.t;stuntPieces();canisterBlast(new THREE.Vector3(s.x,s.y+.6,s.z));if(s.kind==='cliff')stuntCloud.start(s.x,s.y,s.z);impactShake=2.8;say('KABOOM!');}
  }
  const zoom=Math.min(1,s.t*1.4),d=(s.kind==='cliff'?65:42)*zoom+13;
  const eye=new THREE.Vector3(s.x-d*.75,s.y+d*.48,s.z-d*.68),target=new THREE.Vector3(s.x,s.y+(s.land&&s.kind==='cliff'?18:2),s.z);
@@ -626,7 +626,30 @@ function advance(dt, t) {
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
   looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
-const pitMap=document.createElement('canvas');pitMap.width=220;pitMap.height=240;pitMap.style.cssText='position:fixed;top:12px;right:12px;width:132px;height:144px;background:#16120bd9;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer';document.body.append(pitMap);let mapBig=false;pitMap.onclick=()=>{mapBig=!mapBig;pitMap.style.width=mapBig?'min(75vw,360px)':'132px';pitMap.style.height=mapBig?'min(82vw,393px)':'144px';};const mc=pitMap.getContext('2d'),minX=Math.min(...T.S.map(p=>p.x),PIT.x)-12,maxX=Math.max(...T.S.map(p=>p.x),PIT.x)+12,minZ=Math.min(...T.S.map(p=>p.z),PIT.z)-12,maxZ=Math.max(...T.S.map(p=>p.z),PIT.z)+12,ms=Math.min(196/(maxX-minX),190/(maxZ-minZ)),mx=x=>110+(x-(minX+maxX)/2)*ms,mz=z=>104+(z-(minZ+maxZ)/2)*ms;function drawPitMap(){pitMap.style.display=mode==='drive'?'block':'none';if(mode!=='drive')return;mc.clearRect(0,0,220,240);mc.strokeStyle='#ad9472';mc.lineWidth=5;mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.fillStyle='#ed583d';mc.beginPath();mc.arc(mx(PIT.x),mz(PIT.z),Math.max(5,PIT.R*ms),0,Math.PI*2);mc.fill();mc.strokeStyle='#ffcb70';mc.setLineDash([4,4]);mc.beginPath();mc.moveTo(mx(P.x),mz(P.z));mc.lineTo(mx(PIT.x),mz(PIT.z));mc.stroke();mc.setLineDash([]);for(const p of encounters.sites){mc.fillStyle=p.label==='SNAKE'?'#a9d977':p.label==='TNT'?'#f8bc53':'#f2ebe2';mc.beginPath();mc.arc(mx(p.x),mz(p.z),4,0,Math.PI*2);mc.fill();if(mapBig){mc.font='bold 9px sans-serif';mc.fillText(p.label,mx(p.x)+6,mz(p.z)-5);}}mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,7);mc.lineTo(-5,-5);mc.lineTo(5,-5);mc.closePath();mc.fill();mc.restore();mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText('MONSTER PIT',110,211);mc.fillText(Math.round(Math.hypot(P.x-PIT.x,P.z-PIT.z))+' m · tap map',110,230);}
+// Expandable course atlas. All coordinates come from the actual gameplay objects.
+const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
+pitMap.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:145px;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';document.body.append(pitMap);
+let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;pitMap.style.width=mapBig?'min(91vw,78vh,650px)':'145px';pitMap.style.top=mapBig?'50%':'max(12px,env(safe-area-inset-top))';pitMap.style.right=mapBig?'50%':'max(12px,env(safe-area-inset-right))';pitMap.style.transform=mapBig?'translate(50%,-50%)':'none';pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
+pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
+const mc=pitMap.getContext('2d'),ms=.75,mx=x=>220+x*ms,mz=z=>164+z*ms;
+const mapPalette={jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
+function drawPitMap(){
+ if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;pitMap.style.width='145px';pitMap.style.top='12px';pitMap.style.right='12px';pitMap.style.transform='none';}pitMap.style.display='none';return;}
+ pitMap.style.display='block';mc.clearRect(0,0,440,420);mc.textAlign='left';mc.fillStyle='#ffdfac';mc.font='bold 17px sans-serif';mc.fillText('DYLAN’S COURSE MAP',16,24);
+ mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),228*ms,178*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
+ mc.strokeStyle='#a99575';mc.lineWidth=10;mc.lineJoin='round';mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.strokeStyle='#c5b28f';mc.lineWidth=2;mc.stroke();
+ for(const p of [{x:PIT.x,z:PIT.z,radius:PIT.R,label:'MONSTER PIT',type:'cliff'},{...CLIFF,label:'DANGER CLIFF',type:'cliff'}]){mc.fillStyle='#ff54252b';mc.strokeStyle='#ff7455';mc.lineWidth=1.7;mc.beginPath();mc.arc(mx(p.x),mz(p.z),p.radius*ms,0,Math.PI*2);mc.fill();mc.stroke();}
+ const list=[{x:PIT.x,z:PIT.z,label:'MONSTER PIT',type:'cliff'},{x:desk.position.x,z:desk.position.z,label:'SKULL OFFICE',type:'landmark'},...encounters.sites,...scenery.powerSites(),...encounters.windSites()];
+ if(mapBig)list.push(...encounters.creatureSites(),...scenery.scorpions.map(p=>({...p,label:'SCORPION',type:'creature'})));
+ const labels=[];
+ for(const p of list){if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;const x=mx(p.x),y=mz(p.z),minor=p.type==='minor'||p.type==='creature',power=p.type==='power';mc.fillStyle=p.done?'#595959':mapPalette[p.type]||(p.label==='FAT MAN'||p.label==='LITTLE BOY'||p.label==='TNT'?'#ff935d':'#f4efdf');mc.beginPath();mc.arc(x,y,minor?1.8:power?3:4.5,0,Math.PI*2);mc.fill();
+   if(mapBig&&!minor&&!power&&p.type!=='wind'&&p.label!=='SNAKE'){labels.push({x,y,label:p.label});}}
+ if(mapBig){mc.font='bold 11px sans-serif';const used=[];for(const p of labels){const w=mc.measureText(p.label).width+4;let x=Math.min(435-w,p.x+6),y=p.y-5;for(let i=0;i<5&&used.some(q=>Math.abs(q.y-y)<12&&x<q.x+q.w&&x+w>q.x);i++)y+=12;used.push({x,y,w});mc.strokeStyle='#16120b';mc.lineWidth=3;mc.strokeText(p.label,x,y);mc.fillStyle='#f2eadb';mc.fillText(p.label,x,y);}}
+ mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.strokeStyle='#16120b';mc.lineWidth=2;mc.beginPath();mc.moveTo(0,9);mc.lineTo(-6,-6);mc.lineTo(6,-6);mc.closePath();mc.stroke();mc.fill();mc.restore();
+ mc.fillStyle='#fff0ce';mc.font='bold 13px sans-serif';mc.fillText('YOU ▲',16,320);const near=list.filter(p=>p.type!=='minor'&&p.type!=='power'&&p.type!=='creature'&&p.type!=='wind').map(p=>({p,d:Math.hypot(P.x-p.x,P.z-p.z)})).sort((a,b)=>a.d-b.d).slice(0,2);mc.fillText(near.map(a=>a.p.label+' '+Math.round(a.d)+'m').join('  ·  '),76,320);
+ const legend=[['#ff6c47','Danger'],['#f1c86c','Jump'],['#70d9ef','Transformer'],['#d9c59c','Dust devil'],['#8fce78','Wildlife'],['#f4efdf','Landmark']];mc.font='12px sans-serif';legend.forEach(([c,label],i)=>{const x=18+i%3*141,y=344+Math.floor(i/3)*21;mc.fillStyle=c;mc.beginPath();mc.arc(x,y-4,4,0,Math.PI*2);mc.fill();mc.fillStyle='#ece4d5';mc.fillText(label,x+10,y);});
+ mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText(mapBig?'TAP TO CLOSE · DRIVING PAUSED':'TAP MAP · EXPAND',220,407);
+}
 function frame(now) {drawPitMap();
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   advance(dt, now / 1000); if (!paused) sound(input().gas);
