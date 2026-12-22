@@ -38,7 +38,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const crowdSpot = (x, z) => x > -75 && x < 40 && z > 120 && z < 140;
   const tentAt = (() => { const s = at(TENT_K), o = HALF + 8; return {x: s.x + s.tz * o, z: s.z - s.tx * o}; })();
   const paddockAxis=at(TENT_K);
-  const tentSpot=(x,z)=>{const dx=x-tentAt.x,dz=z-tentAt.z,along=dx*paddockAxis.tx+dz*paddockAxis.tz,across=dx*paddockAxis.tz-dz*paddockAxis.tx;return Math.hypot(dx,dz)<10||(along>0&&along<90&&across>-7&&across<16);};
+  const tentSpot=(x,z)=>{const dx=x-tentAt.x,dz=z-tentAt.z,along=dx*paddockAxis.tx+dz*paddockAxis.tz,across=dx*paddockAxis.tz-dz*paddockAxis.tx;return Math.hypot(dx,dz)<10||(along>-28&&along<56&&across>-5&&across<51);};
   const runOff = (x, z) => [[-132, 56, 30], [-196, 68, 30], [-150, 138, 32], [-110, 140, 22]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r);   // room to overshoot after the jump and round the bends into the start straight
   const pitApproach=(x,z)=>Math.abs(x-PIT_JUMP.x)<12&&z>-57&&z<6;
   const clear = (x, z, m) => !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
