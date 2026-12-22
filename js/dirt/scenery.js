@@ -201,9 +201,28 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       }
       return out;
     };
-    scatter(bush(5, .13), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90});
-    scatter(bush(3, .1), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120});
+    scatter(bush(9, .075), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90});
+    scatter(bush(6, .065), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120});
     scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90});
+  }
+
+  // Desert mesquite: tapered crooked limbs, bark ridges and individual leaflets, batched per tree.
+  {
+    const trees=[];
+    for(let v=0;v<3;v++){
+      const P=[],C=[],col=new THREE.Color();
+      function emit(g,color){const p=g.index?g.toNonIndexed().attributes.position:g.attributes.position;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));col.set(color).multiplyScalar(.78+.35*rnd());C.push(col.r,col.g,col.b);}g.dispose();}
+      function limb(a,b,r){const d=b.clone().sub(a),g=new THREE.CylinderGeometry(r*.56,r,d.length(),7);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()));g.translate(...a.clone().lerp(b,.5).toArray());emit(g,0x69513b);}
+      const base=new V3(),fork=new V3(.18,1.8,0);limb(base,fork,.23);
+      for(let j=0;j<7;j++){const az=j*2.4+v,tip=new V3(Math.cos(az)*1.7,2.5+R(0,1.1),Math.sin(az)*1.7);limb(fork,tip,.10);
+        for(let k=0;k<5;k++){const a=tip.clone().lerp(fork,R(.1,.55)),b=tip.clone().add(new V3(R(-.65,.65),R(.15,.65),R(-.65,.65)));limb(a,b,.035);
+          for(let n=0;n<32;n++){const q=b.clone().add(new V3(R(-.42,.42),R(-.32,.32),R(-.42,.42))),az=R(0,6.28),dx=Math.cos(az)*.12,dz=Math.sin(az)*.12;col.set(pick([0x71834c,0x89965c,0x52683b]));P.push(q.x-dx,q.y,q.z-dz,q.x+dx,q.y+.025,q.z+dz,q.x-dz*.4,q.y+.09,q.z+dx*.4);for(let i=0;i<3;i++)C.push(col.r,col.g,col.b);}
+        }
+      }
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+      const list=[];for(let k=0;k<400&&list.length<18;k++){const q=side(rnd()*T.N|0,pick([-1,1])*R(HALF+14,HALF+32));if(clear(q.x,q.z,12)&&Math.hypot(q.x-PIT.x,q.z-PIT.z)>PIT.R+10)list.push({x:q.x,z:q.z,y:ground(q.x,q.z),ry:R(0,6.28),s:R(.8,1.6)});}
+      scatter(g,std({vertexColors:true,side:THREE.DoubleSide,roughness:.95}),list,{cast:true,cell:90});
+    }
   }
 
   // ---------- boulders and rock walls ----------
