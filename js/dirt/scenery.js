@@ -413,6 +413,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       }
     });
     scorpion.spots = spots;
+    scorpion.makeGraveyardScorpion=()=>{const g=new THREE.Group();forms.forEach(f=>g.add(new THREE.Mesh(f.geo,f.mat)));const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0,1.4,-2.4),new V3(0,3,-3),new V3(0,5,-2),new V3(0,5.4,.1),new V3(0,4.6,1.4)]),12,.32,6,false),shell);g.add(tail);g.scale.setScalar(.018);return g;};
     // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
     const NC = 16, CS = .62, W = HALF + 7, live = [];
     const extent=new THREE.Box3().setFromObject(root);
@@ -793,7 +794,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, parkedSolid:wall, escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, makeGraveyardScorpion:scorpion.makeGraveyardScorpion, parkedSolid:wall, escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
