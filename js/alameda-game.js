@@ -6280,8 +6280,9 @@ function openCam(rdt){
   const pos=OPN.V,target=OPN.W,c=Math.cos(H.rot),sn=Math.sin(H.rot),local=(v,x,y,z)=>v.set(H.x+c*x+sn*z,y,H.z-sn*x+c*z);
   let fov=44;const L=Math.max(3.2,hero.M.CL||4.4);hero.updateMatrixWorld(true);const hc=(v,x,y,z)=>hero.localToWorld(v.set(x,y,z));
   if(t<2.8){const k=sst(t,0,2.8);local(pos,lerp(1.8,.9,k),lerp(4.8,4.2,k),lerp(35,33,k));local(target,.5,3.4,7);fov=lerp(48,44,k);}
-  else if(t<5.6&&Y.g){const k=sst(t,2.8,5.6);Y.g.localToWorld(pos.set(lerp(.3,.52,k),lerp(1.48,1.40,k),lerp(2.8,2.52,k)));Y.g.localToWorld(target.set(0,.94,0));fov=lerp(43,39,k);}
-  else if(t<7.8&&Y.g){const k=sst(t,5.6,7.8);Y.g.localToWorld(pos.set(lerp(.72,.84,k),lerp(1.25,1.20,k),lerp(1.85,1.72,k)));Y.g.localToWorld(target.set(0,1.02,0));fov=lerp(35,29,k);}
+  else if(t<4.8&&Y.g){const k=sst(t,2.8,4.8);Y.g.localToWorld(pos.set(lerp(.12,.26,k),lerp(1.56,1.48,k),lerp(3.05,2.77,k)));Y.g.localToWorld(target.set(0,.89,0));fov=lerp(47,43,k);}
+  else if(t<6.1&&Y.g&&Y.an.length){const k=sst(t,4.8,6.1),q=Y.an[0];Y.g.localToWorld(pos.set(lerp(.12,.24,k),lerp(1.38,1.33,k),lerp(1.78,1.68,k)));q.o.b.localToWorld(target.set(0,q.py+.055,.46));fov=lerp(34,31,k);}
+  else if(t<7.8&&Y.g){const k=sst(t,6.1,7.8);Y.g.localToWorld(pos.set(lerp(.10,.18,k),lerp(1.34,1.29,k),lerp(1.12,.99,k)));Y.g.localToWorld(target.set(0,1.035,.015));fov=lerp(34,32,k); /* macro pastry insert: camera remains in the unoccupied gap between the front seats */}
   else if(t<10.4){const k=sst(t,7.8,10.4);local(pos,lerp(1,-.5,k),3.6,24);if(rf?.R){rf.R.getWorldPosition(target);target.y+=1.9;}else local(target,-3.4,2,9);fov=lerp(42,38,k);}
   else if(t<12.6){const k=sst(t,10.4,12.6);hc(pos,-L*lerp(.73,.62,k),lerp(2.25,1.85,k),-L*lerp(.89,.80,k));hc(target,0,.75,-L*.24);fov=lerp(45,40,k);}
   else if(t<Y.PRE){const k=sst(t,12.6,Y.PRE),side=hero.worldToLocal(Y.C.copy(Y.P)).x<0?-1:1,half=Math.max(.9,(hero.M.CW||1.85)*.5);hc(pos,side*(half+.60),Math.max(1.35,hero.gm?.cockpit?.eye?.[1]||1.05)+.3,-L*.56);local(target,lerp(9.5,12.7,k),.6,lerp(13.3,12.1,k));fov=lerp(56,50,k); /* exterior car-relative view of existing critter piles; no invented trunk */}
@@ -6705,7 +6706,7 @@ function petitFour(k){k%=6;const cache=petitFour.cache||(petitFour.cache=[]);if(
   const q=gfRng(942+k);for(let n=0;n<16;n++){const a=q()*6.283,x=Math.cos(a)*.032,z=Math.sin(a)*.032;add(new THREE.SphereGeometry(.0018,5,4),M(n%2?0xc99b58:0xf4dcad,.9),x,.017+q()*.026,z);}
   for(let n=0;n<3;n++){const pts=Array.from({length:8},(_,i)=>new THREE.Vector3(-.027+i*.0077,.059,-.02+n*.019+Math.sin(i*1.2)*.004));add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.0018,5,false),M(dr,.4),0,0,0);}
   if(k%3===0){for(let n=0;n<5;n++){const a=n*6.283/5,o=add(new THREE.SphereGeometry(.0065,8,5),M(0xe57992,.45),Math.cos(a)*.006,.062,Math.sin(a)*.006);o.scale.set(1,.6,.8);}add(new THREE.SphereGeometry(.003,8,5),M(0xf5d8a0),0,.067,0);}
-  else if(k%3===1){add(new THREE.SphereGeometry(.008,10,8),M(0xc8213d,.25),0,.065,0);for(let n=0;n<5;n++){const a=n*6.283/5;add(new THREE.SphereGeometry(.0014,5,4),M(0xf4d39b),Math.cos(a)*.006,.068,Math.sin(a)*.006);}}
+  else if(k%3===1){const berry=add(new THREE.SphereGeometry(.008,14,10),M(0xc8213d,.32),0,.065,0);berry.scale.set(1,1.25,.92);for(let n=0;n<12;n++){const a=n*2.39996,y=-.006+n*.00105,r=.0075*Math.sqrt(Math.max(.1,1-(y/.010)**2));add(new THREE.SphereGeometry(.00075,5,4),M(0xf4d39b,.8),Math.cos(a)*r,.065+y,Math.sin(a)*r);}for(let n=0;n<4;n++){const a=n*Math.PI/2,o=add(new THREE.SphereGeometry(.0035,6,4),M(0x55783d,.75),Math.cos(a)*.003,.075,Math.sin(a)*.003);o.scale.set(1,.25,.55);o.rotation.y=-a;}}
   else{const o=add(new THREE.SphereGeometry(.01,12,7),M(0xf7f0db,.5),0,.064,0);o.scale.set(1,.55,.9);add(new THREE.SphereGeometry(.003,8,5),M(0x578048),.007,.069,.002);}
   const sets=new Map();g.updateMatrixWorld(true);for(const o of g.children){let a=sets.get(o.material);if(!a)sets.set(o.material,a=[]);const z=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();z.applyMatrix4(o.matrix);a.push(z);}const out=new THREE.Group();
   for(const [m,a] of sets){const z=mergeGeometries(a,false);if(z){const o=new THREE.Mesh(z,m);o.castShadow=true;out.add(o);}for(const h of a)h.dispose();}for(const o of g.children)o.geometry.dispose();cache[k]=out;return out.clone(true);
@@ -6752,12 +6753,12 @@ function partyTick(rdt,pe){const P=PARTY,H0=Z.home;if(!DRIVE||!H0||G.state!=='ra
   if(!P.g){P.an.length=0;P.g=partyBuild();}P.g.visible=true;
   const s=H0.party.s;P.g.position.set(H0.party.x,.07,H0.party.z);
   const th_=Math.atan2(sunDir.x,sunDir.z)+P.yaw,dx=Math.sin(th_),dz=Math.cos(th_);P.g.rotation.y=th_;   /* the camera looks with the sun behind it */P.P.copy(P.g.position);P.D.set(dx,0,dz).normalize();
-  const wave=G.raceT>P.PRE-.35,t=G.raceT;
+  const wave=G.raceT>P.PRE-.85,t=G.raceT;
   for(const q of P.an){const o=q.o,c=Math.sin(t*1.25+q.ph),up=Math.max(0,c)**.6,th=1.0+.07*up*Math.sin(t*(q.what==='cake'?11:2)+q.ph),a=-th,pz=-.24;
     o.b.rotation.x=a;o.b.position.set(0,q.py-(q.py*Math.cos(a)-pz*Math.sin(a)),pz-(q.py*Math.sin(a)+pz*Math.cos(a)));
     for(const k of[2,3]){o.legs[k].rotation.set(th-1.35,0,(k===2?-1:1)*.25);}if(o.tp){o.tp.rotation.x=th-.15;o.tp.rotation.y=.09*Math.sin(t*1.1+q.ph);}
     o.legs[1].rotation.set(th-1.05-1.75*up,0,.18*up);
-    if(wave){o.legs[0].rotation.set(th-2.7,0,-.3+Math.sin(t*9+q.ph)*.45);}else o.legs[0].rotation.set(th-1.0+Math.sin(t*.8+q.ph)*.06,0,0);
+    if(wave){const w=sst(t,P.PRE-.85,P.PRE-.35);o.legs[0].rotation.set(lerp(th-1.0,th-2.7,w),0,w*(-.3+Math.sin(t*7+q.ph)*.35));}else o.legs[0].rotation.set(th-1.0+Math.sin(t*.8+q.ph)*.06,0,0);
     q.it.rotation.x=-(o.legs[1].rotation.x+a)-(q.what==='tea'?.55*up*up:0);if(q.o.partyEyes)for(const e of q.o.partyEyes)e.scale.y=1-.9*Math.pow(Math.max(0,Math.sin(t*.85+q.ph)),38);}
   if(G.raceT>P.PRE+BACKT+1.55||wdiff(s-pe.s)<-60||pe.dist>200){P.g.visible=false;P.done=1;}}
 /* owner 2026-12-14: as you come by Rafe spraying his black cloud, Debbie rides past on her cargo bike and tells him off */
