@@ -96,7 +96,7 @@ function prototype(key, def, paint, env) {
   const classic = CLASSIC_FINISH.has(key);
   if (classic) classicFinish(M, key, paint);
   DETAIL.low = true; DETAIL.classic = classic;
-  let v; try { v = def.build(M, {paint}); } finally { DETAIL.low = false; DETAIL.classic = false; }
+  let v; try { v = def.build(M, {paint,dirtDamage:!!env.dirtDamage}); } finally { DETAIL.low = false; DETAIL.classic = false; }
   v.root.updateMatrixWorld(true);
   const made = new Map(), wheels = v.wheels.map(w => {
     v.root.remove(w.node);
