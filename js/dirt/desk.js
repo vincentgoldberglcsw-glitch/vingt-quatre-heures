@@ -19,7 +19,15 @@ export function makeDesk(scene, T, ground) {
   let seed=1526;
   const random=()=> (seed=seed*16807%2147483647)/2147483647;
   const wood=std({color:0x7a5030}),ink=std({color:0x263939}),brass=std({color:0xbd8650,metalness:.68,roughness:.35});
-  const blue=[0x77aeb1,0x9dc3bc,0x7daba7,0x649798].map(color=>std({color}));
+  // Sun-bleached, unpainted timber: horizontal grain, knots and fine dry splits.
+  const planks=['#8d7963','#a18e77','#756653','#b2a18a'].map((base,k)=>{
+    const cv=document.createElement('canvas');cv.width=1024;cv.height=128;const g=cv.getContext('2d');g.fillStyle=base;g.fillRect(0,0,1024,128);
+    let n=471+k*421;const rnd=()=>((n=n*16807%2147483647)/2147483647);
+    for(let j=0;j<230;j++){const x=rnd()*1024,y=rnd()*128,len=40+rnd()*900;g.strokeStyle=j%3===0?'rgba(233,220,196,.21)':'rgba(43,32,21,.17)';g.lineWidth=.5+rnd()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+len*.35,y+(rnd()-.5)*8,x+len*.7,y+(rnd()-.5)*5,x+len,y+(rnd()-.5)*3);g.stroke();}
+    for(let j=0;j<3;j++){const x=90+rnd()*820,y=24+rnd()*80;for(let i=1;i<=7;i++){g.strokeStyle='rgba(53,39,26,.25)';g.lineWidth=1;g.beginPath();g.ellipse(x,y,i*5.8,i*1.6,.02,0,Math.PI*2);g.stroke();}}
+    g.fillStyle='rgba(39,27,19,.21)';g.fillRect(0,0,1024,4);g.fillRect(0,124,1024,4);
+    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;return std({map,roughness:1});
+  });
   const green=[0x42803d,0x658034,0x325a33].map(color=>std({color}));
   const palm=[0x9b6b32,0xb28443,0xd2a75c,0x75482c].map(color=>std({color}));
   const glow=std({color:0xffdd8a,emissive:0xffb342,emissiveIntensity:2.4});
@@ -38,7 +46,7 @@ export function makeDesk(scene, T, ground) {
   }
   // Weathered open-front desert registration shack, with an unobstructed exit beside the desk.
   boardAt(wood,0,-.15,0,5.8,.22,3.8);
-  for(let i=0;i<19;i++)boardAt(blue[i%4],0,-.025,i*.2-1.8,5.8,.05,.194);
+  for(let i=0;i<19;i++)boardAt(planks[i%4],0,-.025,i*.2-1.8,5.8,.05,.194);
   for(const side of [-1,1]){
     boardAt(wood,side*2.65,.48,-1.6,.14,1,.14);
     boardAt(wood,side*2.65,.48,1.6,.14,1,.14);
@@ -47,7 +55,16 @@ export function makeDesk(scene, T, ground) {
   for(let i=0;i<24;i++){const x=(random()-.5)*5.5,z=(random()-.5)*3.6;boardAt(wood,x,.004,z,.15+random()*.35,.008,.018);}
   const roofMat=std({color:0xa18a6c,metalness:.25,roughness:.88});
   for(const x of [-2.65,2.65])for(const z of [-1.65,1.65])boardAt(wood,x,1.35,z,.16,2.7,.16);
-  for(let j=0;j<15;j++){const y=.13+j*.166;boardAt(blue[j%4],0,y,-1.72,5.4,.16,.095);for(const x of [-2.69,2.69])boardAt(blue[(j+1)%4],x,y,-.83,.095,.16,1.65);}
+  for(let j=0;j<15;j++){
+    const y=.13+j*.166;
+    // Actual missing lengths of board, not a painted window: daylight and desert visible beyond.
+    if(j>=4&&j<=12){
+      const l=.05+.09*Math.sin(j*2.3),rr=1.86+.13*Math.cos(j*1.7),left=-2.70,right=2.70;
+      boardAt(planks[j%4],(left+l)*.5,y,-1.72,l-left,.156,.095);
+      boardAt(planks[(j+1)%4],(rr+right)*.5,y-.004,-1.72,right-rr,.156,.095);
+    }else boardAt(planks[j%4],0,y,-1.72,5.4,.156,.095);
+    for(const x of [-2.69,2.69])boardAt(planks[(j+1)%4],x,y,-.83,.095,.156,1.65);
+  }
   for(let j=0;j<25;j++){const x=(j-12)*.244;boardAt(roofMat,x,2.68+.04*Math.cos(j*2.4),-.05,.248,.075,4.25,-.065);}
   for(const x of [-2.6,0,2.6])rod([x,2.59,-1.84],[x,2.59,1.84],.06,wood);
   boardAt(wood,0,2.37,1.7,5.55,.19,.15);
