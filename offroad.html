@@ -67,6 +67,7 @@
   #desk .park-controls button{width:auto;min-width:86px;padding:8px 12px;font-size:11px}
   #desk #driveSelected{background:#9b5426;border-color:#f1bd73;font-weight:bold}
   #desk .row button{padding:8px 4px}
+  #damageMode{position:fixed;z-index:21;left:max(12px,env(safe-area-inset-left));top:66px;color:#fff2d4;background:#291a10de;border:1px solid #e4ae6b;border-radius:5px;padding:7px;font:700 11px Arial;cursor:pointer}body.atdesk #damageMode{display:none}body.touch #damageMode{top:80px}
 </style>
 <script src="js/touch.js"></script>
 <script type="importmap">
@@ -80,7 +81,7 @@
 <div class="hud" id="name">DYLAN'S OFF ROAD TRACK</div>
 <div class="hud" id="veh"></div>
 <div class="hud" id="speed"><canvas id="gau"></canvas><canvas id="shf"></canvas></div>
-<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>[ ]</b>STEERING<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>G</b>HIGH GEAR<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
+<div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>[ ]</b>STEERING<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>G</b>HIGH GEAR<b>J</b>DAMAGE<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
 <div id="desk"><h2>“WHICH VEHICLE DO YOU WANT?”<small>DYLAN, AGED 8, AT THE ENTRY DESK</small></h2>
 <div class="row"><button data-i="0"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
 <button data-i="1"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button>
@@ -98,6 +99,7 @@
 <div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="driveSelected">DRIVE SELECTED</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
 <div class="hint">← → CHOOSE · ENTER TO DRIVE · ESC TITLE</div></div>
 <button id="chg">V · CHANGE VEHICLE</button>
+<button id="damageMode" aria-pressed="true">DAMAGE · ON</button>
 <button id="gear">G · HIGH GEAR</button>
 <script>addEventListener('error',function(e){var l=document.getElementById('load');if(l)l.textContent='COULD NOT START: '+(e.message||'error');});</script>
 <script type="module" src="js/dirt/main.js"></script>
