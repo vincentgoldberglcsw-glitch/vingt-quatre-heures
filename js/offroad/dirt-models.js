@@ -11,7 +11,12 @@ import {build as greenTruck} from './green-truck.js';
 import {build as gasTruck} from './gas-truck.js';
 import {build as gulfTruck} from './gulf-transporter.js';
 
+import {build as lm002} from './lm002.js';
+import {build as d130} from './d130.js';
+
 export const DIRT_MODELS = {
+  lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
+  d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.55,.85,1.25]},
   greentruck: {build: greenTruck, paint: () => 'green', lamp: [.8,.85,3.3]},
   gas: {build: gasTruck, paint: () => 'white', lamp: [.8,.65,3.6]},
