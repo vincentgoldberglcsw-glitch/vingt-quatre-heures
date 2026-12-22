@@ -6332,7 +6332,7 @@ function rf2Hit(RF2,rdt){const g=RF2.g,p=RF2.p,dt=Math.min(.05,rdt||.016),sc=p.s
    in front of the bakery by itself, Debbie comes out of the red door with a coffee and hands it in at the window, and you drive on with the car yours again */
 function cafeBuild(){const a=ALM.deb,c=Math.cos(a.rot),s_=Math.sin(a.rot),lx=-3.9,lz=4.5+.6;   // just outside the bakery's red door
   CAFE.door=new THREE.Vector3(a.x+c*lx+s_*lz,a.y,a.z-s_*lx+c*lz);let bi=a.i,bd=1e9;for(let j=a.i-30;j<=a.i+30;j++){const jj=wrapI(j),q=off(jj,-(RW+XW[jj])+1.35,0,V2),d=Math.hypot(q.x-CAFE.door.x,q.z-CAFE.door.z);if(d<bd){bd=d;bi=jj;}}
-  CAFE.i=bi;CAFE.g=1;CAFE.deb=debMk();{const p=cafePastry();p.position.set(.02,-.34,.15);CAFE.deb.userData.arms[1].userData.f.add(p);CAFE.deb.userData.pastry=p;}CAFE.deb.visible=false;scene.add(CAFE.deb);
+  CAFE.i=bi;CAFE.g=1;CAFE.deb=debMk();{const p=cafePastry();p.position.set(.02,-.34,.15);CAFE.deb.userData.arms[1].userData.f.add(p);p.scale.setScalar(2.2);CAFE.deb.userData.pastry=p;}CAFE.deb.visible=false;scene.add(CAFE.deb);
   CAFE.home=new THREE.Vector3(a.x+c*lx+s_*(lz+1.5),a.y+.13,a.z-s_*lx+c*(lz+1.5));CAFE.face=a.rot;CAFE.sayT=0;CAFE.said=0;}
 /* owner 2026-12-13: Debbie stands out front with her coffee and a pastry and wishes you a safe drive */
 function cafeIdle(dt){const D=CAFE.deb,U=D.userData,H_=CAFE.home,d=Math.hypot(PL.x-H_.x,PL.z-H_.z);D.visible=d<300;if(CAFE.sayT>0&&(CAFE.sayT-=dt)<=0)debSay('');if(d>120)CAFE.said=0;if(!D.visible)return;
@@ -6343,7 +6343,7 @@ function cafeIdle(dt){const D=CAFE.deb,U=D.userData,H_=CAFE.home,d=Math.hypot(PL
 function debMk(){const{G:G_,legs,tor,arms,head}=debbieBody(),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},ball=(p,x,y,z,sx,sy,sz,mm)=>{const o=add(p,new THREE.SphereGeometry(1,16,12),mm,x,y,z);o.scale.set(sx,sy,sz);return o;};
   const cup=new THREE.Group();{const pc=m(0xf4f1ea,.7);add(cup,new THREE.CylinderGeometry(.045,.034,.14,18),pc,0,0,0);add(cup,new THREE.CylinderGeometry(.044,.04,.05,18),m(0x8a6440,.95),0,-.005,0);add(cup,new THREE.CylinderGeometry(.049,.047,.018,18),pc,0,.077,0);add(cup,new THREE.CylinderGeometry(.03,.042,.014,18),pc,0,.092,0);}
   cup.position.set(-.02,-.33,.15);arms[0].userData.f.add(cup);   // in her right hand
-  {const cr=new THREE.Group(),dough=m(0xc8862c,.6),dark=m(0x9a5a18,.65);for(let k=-3;k<=3;k++){const a=k*.36,r=.04-Math.abs(k)*.008,o=ball(cr,Math.sin(a)*.085,0,(Math.cos(a)-1)*.085,r*1.15,r,r,k%2?dark:dough);o.rotation.y=a;}cr.position.set(.02,-.33,.15);cr.scale.setScalar(1.2);arms[1].userData.f.add(cr);}   // a croissant in her left hand
+  // Single oversized croissant is attached in cafeBuild.
   G_.scale.setScalar(.9);G_.userData={legs,tor,arms,head,cup};return G_;}
 function debSay(txt,spoken){gpaSay(txt);if(spoken)try{if(window.speechSynthesis&&!G.paused){const u=new SpeechSynthesisUtterance(spoken),v=speechSynthesis.getVoices().filter(q=>/en[-_]US/i.test(q.lang)),w=v.find(q=>/zira|aria|jenny|samantha|female/i.test(q.name))||v[0];u.lang='en-US';if(w)u.voice=w;u.pitch=1.05;u.rate=.95;speechSynthesis.speak(u);}}catch(e){}}
 /* owner 2026-12-12: the Quik Mart sells petrol: hit a pump and the whole place goes up in a mushroom cloud. The camera draws back up the road to show it, and you keep on driving */
@@ -6429,12 +6429,12 @@ function gasCam(rdt){if(PL.crash)return;if(!GAS.boom&&GAS.st2===3&&GAS.fp){const
 function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeBuild();const S=CAFE.i*SEG;
   if(!CAFE.done&&G.state==='race'&&!PL.crash&&!PL.auto&&!PL.air){const ahead=wdiff(S-pe.s);if(ahead<5&&ahead>-60)CAFE.done=1;
     else if(ahead>=5&&ahead<Math.max(32,pe.v*2.4)&&pe.v>.5){const v0=Math.max(7,pe.v),c=ahead/3,lane=-(RW+XW[CAFE.i])+1.35;
-      PL.auto={t:0,T:clamp(2*ahead/v0,1.8,5),ease:'out',hold:3,rev:false,cafe:1,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[S-c,lane],[S,lane]]};CAFE.done=1;CAFE.ph=1;CAFE.t=0;CAFE.cw=0;say("DEBBIE'S BAKERY",'SLOWING TO SAY HELLO',2.4);}}
+      PL.auto={t:0,T:clamp(2*ahead/v0,1.8,5),ease:'out',hold:4.5,rev:false,cafe:1,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[S-c,lane],[S,lane]]};CAFE.done=1;CAFE.ph=1;CAFE.t=0;CAFE.cw=0;CAFE.n=CAFE.f=null;say("DEBBIE'S BAKERY",'SLOWING TO SAY HELLO',2.4);}}
   const D=CAFE.deb,U=D.userData;
   if(CAFE.ph===1){if(!(PL.auto&&PL.auto.cafe)){CAFE.ph=0;return;}if(PL.auto.t<PL.auto.T){cafeIdle(dt);return;}
     CAFE.ph=2;CAFE.t=0;const f=V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=new THREE.Vector3(f.z,0,-f.x);if(n.x*(CAFE.door.x-PL.x)+n.z*(CAFE.door.z-PL.z)<0)n.negate();CAFE.n=n;CAFE.f=f.clone();
     CAFE.win=new THREE.Vector3(PL.x+n.x*1.55+f.x*.1,0,PL.z+n.z*1.55+f.z*.1);U.cup.visible=true;CAFE.sayT=0;CAFE.said=1;}
-  if(CAFE.ph!==2){cafeIdle(dt);return;}if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.home,B=CAFE.win;D.visible=true;if(t>=4.4){CAFE.ph=0;debSay('');cafeDoor(0);return;}cafeDoor(sst(t,.6,1.2)*(1-sst(t,3,3.6)));U.cup.visible=U.pastry.visible=t<1.62;if(t>2.1&&!CAFE.s0){CAFE.s0=1;say('COFFEE AND A PASTRY','FROM DEBBIE',2);}if(t<.05)CAFE.s0=0;
+  if(CAFE.ph!==2){cafeIdle(dt);return;}if(PL.crash||G.state!=='race'){CAFE.ph=0;cafeDoor(0);return;}if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.home,B=CAFE.win;D.visible=true;if(t>=4.4){CAFE.ph=0;debSay('');cafeDoor(0);return;}cafeDoor(sst(t,.6,1.2)*(1-sst(t,3,3.6)));U.cup.visible=U.pastry.visible=t<1.62;if(t>2.1&&!CAFE.s0){CAFE.s0=1;say('COFFEE AND A PASTRY','FROM DEBBIE',2);}if(t<.05)CAFE.s0=0;
   let x,z,walk=0,face;const toCar=Math.atan2(-CAFE.n.x,-CAFE.n.z);
   if(t<.2){x=A.x;z=A.z;face=Math.atan2(B.x-A.x,B.z-A.z);}
   else if(t<1.4){const k=(t-.2)/1.2;x=lerp(A.x,B.x,k);z=lerp(A.z,B.z,k);walk=1;face=Math.atan2(B.x-A.x,B.z-A.z);}
@@ -6448,15 +6448,18 @@ function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeB
   if(t<.05){CAFE.s1=0;CAFE.th=0;}
   if(t>1.62&&!CAFE.th){CAFE.th=1;cafeThrow(U);}}
 /* owner 2026-12-15: Debbie throws the coffee and the croissant in through the window, and the driver says thanks */
-function cafeThrow(U){const L=CAFE.fl||(CAFE.fl=[]),n=CAFE.n,T=.5,tx=PL.x+n.x*.35,tz=PL.z+n.z*.35,ty=(PL.cy||hero.position.y)+1.05;
-  [[U.cup,0],[U.pastry,.12]].forEach(([src,dl])=>{const o=src.clone(true);o.visible=true;src.getWorldPosition(o.position);o.scale.setScalar(1.1);scene.add(o);const g=9.8;L.push({o,t:-dl,T,vx:(tx-o.position.x)/T,vz:(tz-o.position.z)/T,vy:(ty-o.position.y+.5*g*T*T)/T,sp:R(-9,9),g});});sfxBoing(.3);}
-function cafeFly(dt){const L=CAFE.fl;if(!L||!L.length)return;for(let k=L.length-1;k>=0;k--){const q=L[k];q.t+=dt;if(q.t<0)continue;const o=q.o;o.position.x+=q.vx*dt;o.position.z+=q.vz*dt;q.vy-=q.g*dt;o.position.y+=q.vy*dt;o.rotation.x+=q.sp*dt;o.rotation.z+=q.sp*.6*dt;if(q.t>=q.T){scene.remove(o);L.splice(k,1);sfxThump(.25);if(!CAFE.thx){CAFE.thx=1;setTimeout(()=>{CAFE.thx=0;},9000);speakLow("Thanks!");say("\"THANKS!\"",'',1.6);}}}}
+function cafeThrow(U){const L=CAFE.fl||(CAFE.fl=[]),n=CAFE.n,T=.62,st=gasSeat(),tx=PL.x+n.x*.28+CAFE.f.x*st.z,tz=PL.z+n.z*.28+CAFE.f.z*st.z,ty=hero.position.y+st.h-.06;
+  [[U.cup,0],[U.pastry,.12]].forEach(([src,dl])=>{const o=src.clone(true);src.updateWorldMatrix(true,false);src.getWorldPosition(o.position);src.getWorldQuaternion(o.quaternion);src.getWorldScale(o.scale);o.visible=dl===0;scene.add(o);L.push({o,t:-dl,T,start:o.position.clone(),end:new THREE.Vector3(tx,ty,tz),sp:src===U.cup?.12:1.8,rx:o.rotation.x,rz:o.rotation.z});});}
+function cafeFly(dt){const L=CAFE.fl;if(!L||!L.length)return;for(let k=L.length-1;k>=0;k--){const q=L[k];q.t+=dt;if(q.t<0)continue;const o=q.o,u=clamp(q.t/q.T,0,1);o.visible=true;o.position.lerpVectors(q.start,q.end,u);o.position.y+=.46*4*u*(1-u);o.rotation.x=q.rx+q.sp*u;o.rotation.z=q.rz+q.sp*.5*u;if(u>=1){scene.remove(o);L.splice(k,1);if(!L.length){sfxThump(.18);speakLow("Thanks!");say('"THANKS!"','',1.6);}}}}
 /* the coffee stop camera: from the street, ahead of the car and off its far side, looking across it at Debbie at the passenger window with the bakery front behind her */
-function cafeCam(rdt){if(!CAFE.ph||!CAFE.deb)return;const A=PL.auto;let w=0;if(CAFE.ph===1&&A&&A.cafe)w=sst(A.t/A.T,.45,1);else if(CAFE.ph===2)w=1-sst(CAFE.t,2.9,3.9);if(w<=0)return;
-  const f=CAFE.f||V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=CAFE.n||(CAFE.door?V2.set(CAFE.door.x-PL.x,0,CAFE.door.z-PL.z).normalize():V2.set(0,0,0)),y=PL.cy||hero.position.y;
-  OPN.V.set(PL.x+f.x*4.2-n.x*5.4,y+2.3,PL.z+f.z*4.2-n.z*5.4);OPN.W.set(PL.x+n.x*3-f.x*.8,y+1.5,PL.z+n.z*3-f.z*.8);
-  if(!CAFE.cw){CAFE.cp=OPN.V.clone();CAFE.cl=OPN.W.clone();CAFE.cw=1;}const k=1-Math.exp(-(rdt||.016)*3);CAFE.cp.lerp(OPN.V,k);CAFE.cl.lerp(OPN.W,k);
-  camera.position.lerp(CAFE.cp,w);look.lerp(CAFE.cl,w);camera.fov=lerp(camera.fov,44,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;}}
+function cafeCam(rdt){if(!CAFE.ph||!CAFE.deb||PL.crash)return;const A=PL.auto;
+  let w=0,zoom=0;if(CAFE.ph===1&&A&&A.cafe){w=sst(A.t/A.T,.05,.42);zoom=sst(A.t/A.T,.1,.9);}else if(CAFE.ph===2){w=1-sst(CAFE.t,3.5,4.4);zoom=1-sst(CAFE.t,.1,1.1);}if(w<=0)return;
+  const f=CAFE.f||V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=CAFE.n||V2.set(CAFE.door.x-PL.x,0,CAFE.door.z-PL.z).normalize(),y=hero.position.y,D=CAFE.deb;
+  OPN.V.set(PL.x+f.x*4.2-n.x*5.4,y+2.3,PL.z+f.z*4.2-n.z*5.4);
+  OPN.W.set(PL.x+n.x*3-f.x*.8,y+1.35,PL.z+n.z*3-f.z*.8);
+  const focus=CAFE.focus||(CAFE.focus=new THREE.Vector3());focus.copy(D.position);focus.y+=1.25;OPN.W.lerp(focus,zoom);
+  if(!CAFE.cw){CAFE.cp=OPN.V.clone();CAFE.cl=OPN.W.clone();CAFE.cw=1;}const k=1-Math.exp(-(rdt||.016)*4);CAFE.cp.lerp(OPN.V,k);CAFE.cl.lerp(OPN.W,k);
+  camera.position.lerp(CAFE.cp,w);look.lerp(CAFE.cl,w);camera.fov=lerp(camera.fov,lerp(45,23,zoom),w);if(w>.5){hero.canopy.visible=true;interior.visible=false;if(hero.gm)hero.gm.view(false,0);}}
 /* animals never sink into what is under them (owner 2026-12-05): after every animal has moved, each one near the car is lifted, if need be, onto the road with its bank,
    the raised pavement or the hills, sampled under its nose, its tail and both sides so none of its feet sink on a slope */
 function groundGuard(){if(!DRIVE)return;const L_=[TK,SKUNK.l,IGU.l,RIGI.l,IGF.l,IGC.l,WQK.l,EYEM&&EYEM.mil,CROWS,SCRT.l,HOG.l];
@@ -8521,13 +8524,24 @@ function gasPose(rx,rz,fx,fz,y,x,hy,z,yaw){const F=gasFace(),H_=gasHand(),st=gas
   {const m=new V3(0,F.hg.children[F.hg.children.length-1].position.y,.14).applyEuler(F.hg.rotation).add(head);GAS.mouth.set(m.z-st.z-.45+.05,m.y-st.h+1.15+.03,(-m.x-st.w)/.9-.24);}
   hero.updateMatrixWorld(true);H_.g.visible=true;hero.localToWorld(H_.g.position.copy(W));H_.g.rotation.set(0,hero.rotation.y-Math.PI/2+yaw,0,'YXZ');H_.g.updateMatrixWorld(true);}
 /* owner 2026-12-13: Debbie opens the car's door to hand in the pastry and coffee */
-function cafeDoor(open){if(!CAFE.dr){let best=null,bv=0;hero.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color||o.material.transparent)return;o.geometry.computeBoundingBox();const s=o.geometry.boundingBox.getSize(new THREE.Vector3()),v=s.x*s.y*s.z;if(v>bv){bv=v;best=o.material;}});
-    const d=new THREE.Group(),panel=new THREE.Mesh(new THREE.BoxGeometry(.07,.55,1.15),best||std({color:0x9ac4e8})),win=new THREE.Mesh(new THREE.BoxGeometry(.05,.3,.8),std({color:0x1b2830,roughness:.08,metalness:.5})),hole=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,1.05),std({color:0x0a0807,roughness:1}));panel.position.z=-.58;win.position.set(0,.36,-.62);d.add(panel,win);scene.add(d,hole);CAFE.dr={d,hole};}
-  const D=CAFE.dr;D.d.visible=D.hole.visible=open>.01;if(open<=.01)return;const h=PL.h,n=CAFE.n,f=CAFE.f,y=(PL.cy||0)+.52,lx=n.x*Math.cos(h)-n.z*Math.sin(h);
-  D.d.position.set(PL.x+n.x*1.02+f.x*.5,y,PL.z+n.z*1.02+f.z*.5);D.d.rotation.y=h-Math.sign(lx)*1.15*open;D.hole.position.set(PL.x+n.x*.98-f.x*.08,y,PL.z+n.z*.98-f.z*.08);D.hole.rotation.y=h;}
-function cafePastry(){const g=new THREE.Group(),crust=std({color:0xc8842e,roughness:.7}),jam=std({color:0x6a1c4a,roughness:.3}),paper=std({color:0xf2ece0,roughness:.9});
-  for(let k=-3;k<=3;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(.034-Math.abs(k)*.006,12,9),crust);s.position.set(k*.026,.012+Math.cos(k*.45)*.012,-Math.abs(k)*Math.abs(k)*.0045);s.scale.set(.85,.8,1.1);g.add(s);}
-  const j=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),jam);j.position.set(0,.05,0);j.scale.y=.5;g.add(j);const n=new THREE.Mesh(new THREE.BoxGeometry(.19,.008,.11),paper);n.position.y=-.015;g.add(n);return g;}
+// Use the existing Le Mans door system only on compatible original shells.
+// Unrigged cars keep their existing body, rather than adding a false door.
+function cafeDoor(open){if(!hero||!CAFE.n)return;
+  const side=CAFE.n.x*Math.cos(PL.h)-CAFE.n.z*Math.sin(PL.h);
+  if(hero.gm||side>0||!hero.body?.visible){if(hero.door)setDoor(hero,0);return;}
+  const d=carDoor(hero);if(!d)return;
+  if(open>.01&&!CAFE.doorSound){CAFE.doorSound=true;sfxDoor(.65,true);}
+  if(open<=.01&&CAFE.doorSound){CAFE.doorSound=false;sfxDoor(.65,false);}
+  setDoor(hero,open);
+}
+function cafePastry(){const g=new THREE.Group(),q=gfRng(712),crust=std({color:0xffffff,roughness:.72,vertexColors:true});
+  const pos=[],col=[],idx=[],C=new THREE.Color(),N=36,RN=16;
+  for(let i=0;i<=N;i++){const u=i/N,a=(u-.5)*2.45,r=.008+.037*Math.pow(Math.sin(Math.PI*u),.63),cx=Math.sin(a)*.085,cz=(Math.cos(a)-1)*.09;
+    for(let j=0;j<=RN;j++){const b=j/RN*Math.PI*2,fold=1+.085*Math.cos(u*12*Math.PI)+.035*Math.sin(b*5+i*.5),v=r*fold;
+      pos.push(cx+Math.sin(a)*Math.cos(b)*v,.025+Math.sin(b)*v,cz+Math.cos(a)*Math.cos(b)*v);
+      C.setHex(Math.cos(b)>.2?0xe7ad56:0xb26a25);C.multiplyScalar(.72+.25*Math.sin(u*12*Math.PI+.5)**2+q()*.10);col.push(C.r,C.g,C.b);
+      if(i<N&&j<RN){const n=i*(RN+1)+j;idx.push(n,n+1,n+RN+1,n+1,n+RN+2,n+RN+1);}}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();const pastry=new THREE.Mesh(geo,crust);pastry.castShadow=true;g.add(pastry);return g;}
 // owner 2026-12-14: vehicles never run into one another. Any two that overlap are eased apart sideways when they are mostly beside each other, else the one behind is held back.
 const vhW=t=>t.kind==='truck'||t.kind==='truck2'||t.kind==='tanker'||t.len>7?2.7:t.kind==='buggy'?1.7:2.05;
 function trafficApart(){for(let i=0;i<TRAF.length;i++){const a=TRAF[i];if(!a.act||a.fall||a.cr||a.kind==='moto'||a.kind==='bike')continue;
