@@ -63,9 +63,52 @@ export function makeOpeningTV(renderer) {
   rod([.012,.6,-.012],[.21,.92,-.05],.0027,.0013,trim,12);
   const cord=new T.CatmullRomCurve3([new T.Vector3(.16,.21,-.227),new T.Vector3(.26,.045,-.32),new T.Vector3(.38,.009,-.47),new T.Vector3(.5,.009,-.49),new T.Vector3(.52,.009,-.38),new T.Vector3(.4,.009,-.35),new T.Vector3(.36,.009,-.45),new T.Vector3(.57,.009,-.65)]);
   mesh(new T.TubeGeometry(cord,60,.003,7,false),dark,0,0,0);
+  // Small period side table and overflowing ceramic ashtray; one shared smoke sprite texture.
+  const paperMat=mat(0xd3d3d3,.96), ashMat=mat(0x515151,.98), filterMat=mat(0x777777,.9);
+  const ax=.72, az=.25, top=.425;
+  box(.47,.045,.37,wood,ax,top-.022,az,.008);
+  for(const x of [-.19,.19])for(const z of [-.14,.14])rod([ax+x,.004,az+z],[ax+x,top-.035,az+z],.015,.018,wood,10);
+  const ashtrayProfile=[[0,0],[.073,0],[.084,.009],[.09,.026],[.08,.032],[.067,.026],[.052,.012],[0,.012]].map(([x,y])=>new T.Vector2(x,y));
+  mesh(new T.LatheGeometry(ashtrayProfile,32),trim,ax,top,az);
+  mesh(new T.CylinderGeometry(.052,.052,.005,20),ashMat,ax,top+.016,az);
+  for(let j=0;j<13;j++){const a=rnd()*Math.PI*2,l=.035+rnd()*.035,x=ax+(rnd()-.5)*.09,z=az+(rnd()-.5)*.09,y=top+.024+rnd()*.013;
+    const e=[Math.cos(a),Math.sin(a)];rod([x,y,z],[x+e[0]*l*.7,y+.003,z+e[1]*l*.7],.004,.004,paperMat,8);
+    rod([x+e[0]*l*.7,y+.003,z+e[1]*l*.7],[x+e[0]*l,y+.004,z+e[1]*l],.004,.004,filterMat,8);
+    rod([x-e[0]*.004,y,z-e[1]*.004],[x,y,z],.004,.004,ashMat,8);
+  }
+  const smokeCanvas=document.createElement('canvas');smokeCanvas.width=smokeCanvas.height=64;
+  const sg=smokeCanvas.getContext('2d');const grad=sg.createRadialGradient(32,32,0,32,32,32);
+  grad.addColorStop(0,'rgba(220,220,220,.45)');grad.addColorStop(.32,'rgba(210,210,210,.25)');grad.addColorStop(1,'rgba(210,210,210,0)');
+  sg.fillStyle=grad;sg.fillRect(0,0,64,64);const smokeTex=new T.CanvasTexture(smokeCanvas),smoke=[];
+  for(let j=0;j<28;j++){const sm=new T.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:.2,color:0xffffff});const sp=new T.Sprite(sm);room.add(sp);smoke.push({sp,phase:j/28,drift:rnd()});}
+  // Adapt the existing French title-card artwork (film.js) into a small printed wall poster.
+  // Its photographic panel uses an existing Le Mans still; no new large image or video.
+  const poster=document.createElement('canvas');poster.width=256;poster.height=366;
+  const pg=poster.getContext('2d');const posterTex=new T.CanvasTexture(poster);posterTex.colorSpace=T.SRGBColorSpace;
+  let dead=false;
+  function paintPoster(img){pg.fillStyle='#c5c5c5';pg.fillRect(0,0,256,366);pg.fillStyle='#444';pg.fillRect(17,115,222,186);
+    if(img){pg.save();pg.beginPath();pg.rect(17,115,222,186);pg.clip();pg.filter='grayscale(1)';const k=Math.max(222/img.width,186/img.height);pg.drawImage(img,128-img.width*k/2,208-img.height*k/2,img.width*k,img.height*k);pg.restore();}
+    pg.textAlign='center';pg.fillStyle='#262626';pg.font='italic 12px Georgia';pg.fillText('Juin 1970  ·  La Sarthe',128,21);pg.font='900 27px Impact, Arial';pg.fillText('VINGT-QUATRE',128,56,232);pg.font='900 49px Impact, Arial';pg.fillText('HEURES',128,103,226);pg.font='25px Georgia';pg.fillText('LE MANS',128,331);pg.font='italic 10px Georgia';pg.fillText('vingt-quatre heures de jour, de nuit et de pluie',128,349,235);
+    pg.strokeStyle='rgba(40,40,40,.2)';pg.strokeRect(17,115,222,186);posterTex.needsUpdate=true;
+  }
+  paintPoster(null);const still=new Image();still.onload=()=>{if(!dead)paintPoster(still);};still.src='assets/shot-lm1.jpg';
+  box(.66,.94,.021,dark,-.72,1.37,-3.20,.005);
+  mesh(new T.PlaneGeometry(.62,.90),new T.MeshStandardMaterial({map:posterTex,roughness:1}),-.72,1.37,-3.185);
   const overlay=new T.Scene(), ortho=new T.OrthographicCamera(-1,1,1,-1,0,2);ortho.position.z=1;
-  const blendMat=new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:'varying vec2 uvv;uniform sampler2D feed;uniform float finalMix;void main(){gl_FragColor=vec4(texture2D(feed,uvv).rgb,finalMix);}',transparent:true,depthTest:false,depthWrite:false});
+  const blendMat=new T.ShaderMaterial({uniforms:u,vertexShader:vert,fragmentShader:'varying vec2 uvv;uniform sampler2D feed;uniform float finalMix;void main(){gl_FragColor=vec4(vec3(dot(texture2D(feed,uvv).rgb,vec3(.299,.587,.114))),finalMix);}',transparent:true,depthTest:false,depthWrite:false});
   const blend=new T.Mesh(new T.PlaneGeometry(2,2),blendMat);overlay.add(blend);
+  // One lightweight screen-space pass: moving monochrome grain and a fixed 16:9 picture aperture.
+  const filmScene=new T.Scene();
+  const fu={t:{value:0},aspect:{value:16/9},fade:{value:1}};
+  const filmMat=new T.ShaderMaterial({uniforms:fu,vertexShader:vert,transparent:true,depthTest:false,depthWrite:false,fragmentShader:`
+    varying vec2 uvv;uniform float t,aspect,fade;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    void main(){vec2 p=abs(uvv-.5);float a=16./9.;float xlim=min(.5,.5*a/aspect),ylim=min(.5,.5*aspect/a);
+      if(p.x>xlim||p.y>ylim){gl_FragColor=vec4(0.,0.,0.,fade);return;}
+      float n=hash(floor(gl_FragCoord.xy*.85)+floor(t*24.)*vec2(17.,31.));float edge=smoothstep(.30,.69,length(p));
+      gl_FragColor=vec4(vec3(n),(.13+.10*edge)*fade);
+    }`});
+  filmScene.add(new T.Mesh(new T.PlaneGeometry(2,2),filmMat));
   const size=new T.Vector2(), origin=new T.Vector2(0,0);
   return {render(t){
     renderer.getDrawingBufferSize(size);if(!size.x||!size.y)return;
@@ -75,8 +118,10 @@ export function makeOpeningTV(renderer) {
     const k=smooth(3.6,8.5,t),dist=Math.min(.32,.43/camera.aspect)/(2*Math.tan(T.MathUtils.degToRad(camera.fov*.5)))*.82;
     camera.position.set(2.1*(1-k)-.061*k,1.55*(1-k)+.36*k,5.2*(1-k)+(.269+dist)*k);
     look.set(-.061*k,.86*(1-k)+.36*k,-.25*(1-k)+.269*k);camera.lookAt(look);
+    for(const {sp,phase,drift} of smoke){const age=(phase+t*.16)%1;sp.position.set(ax+.12*Math.sin(age*5+drift*7)+age*.28,top+.05+age*1.0,az+Math.sin(age*4+drift*9)*.16);sp.scale.setScalar(.055+age*.55);sp.material.opacity=(.09+.17*Math.sin(Math.PI*age))*(1-age*.65);sp.material.rotation=age*.7+drift*6.28;}
+    fu.t.value=t;fu.aspect.value=camera.aspect;fu.fade.value=1-smooth(8.1,8.5,t);
     const old=renderer.autoClear;try{renderer.autoClear=true;renderer.render(room,camera);
-      u.finalMix.value=smooth(7.7,8.5,t);if(u.finalMix.value>0){renderer.autoClear=false;renderer.render(overlay,ortho);}
+      u.finalMix.value=smooth(7.7,8.5,t);if(u.finalMix.value>0){renderer.autoClear=false;renderer.render(overlay,ortho);}renderer.autoClear=false;renderer.render(filmScene,ortho);
     }finally{renderer.autoClear=old;}
-  },dispose(){tex?.dispose();woodMap.dispose();ct.dispose();sun.shadow.dispose();const gs=new Set(),ms=new Set();for(const s of [room,overlay])s.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});for(const g of gs)g.dispose();for(const m of ms)m.dispose();}};
+  },dispose(){dead=true;still.onload=null;tex?.dispose();woodMap.dispose();ct.dispose();smokeTex.dispose();posterTex.dispose();sun.shadow.dispose();const gs=new Set(),ms=new Set();for(const s of [room,overlay,filmScene])s.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});for(const g of gs)g.dispose();for(const m of ms)m.dispose();}};
 }
