@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {dressOffroad} from '../offroad/dress.js';
 import {canvasTex} from '../offroad/kit.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
+import {createWinged,poseWinged} from '../wildlife/avian.js';
 import {noise} from './track.js';
 export const GRAVEYARD={x:-91,z:25,r:41,entry:Math.PI/2};
 const TAU=2*Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -50,7 +51,7 @@ export function createGraveyard({scene,T,scenery,makeManx,camera}){
  const dusty=new THREE.BufferGeometry(),dustPos=new Float32Array(90*3),dustSeeds=Array.from({length:90},()=>({a:rnd()*TAU,d:rnd()*12-6,h:rnd()*2.8,v:.12+rnd()*.2}));dusty.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dustCloud=new THREE.Points(dusty,new THREE.PointsMaterial({map:dustMap,color:0xc6a47b,size:3.2,transparent:true,opacity:.24,depthWrite:false}));dustCloud.frustumCulled=false;root.add(dustCloud);
  function atmosphere(t,dt){for(const a of weeds){const d=a.a+.13*Math.sin(t*.22+a.phase),b=at(d,r+1.3+2.5*Math.sin(t*.17+a.phase));a.w.position.set(b.x,b.y+a.size*.85,b.z);a.w.rotation.x+=dt*(1.4+Math.sin(t+a.phase)*.5);a.w.rotation.z+=dt*1.2;}
    for(let i=0;i<dustSeeds.length;i++){const d=dustSeeds[i],a=d.a+t*d.v*.08,b=at(a,r+d.d+Math.sin(t*.22+d.a)*2);dustPos.set([b.x,b.y+.2+d.h,b.z],i*3);}dusty.attributes.position.needsUpdate=true;}
- const wrecks=[],critters=[];
+ const wrecks=[],critters=[],birds=[];
  let built=false,building=null;
  async function prepare(){if(built)return;if(building)return building;building=(async()=>{
    for(let i=0;i<specs.length;i++){const [key,zone,opt={}]=specs[i],D=dressOffroad(key,opt,{shine(){},casual:false});const g=new THREE.Group();g.add(D.root);D.seat(false);for(const w of D.wheels){w.node.position.copy(w.at);g.add(w.node);}
@@ -59,6 +60,7 @@ export function createGraveyard({scene,T,scenery,makeManx,camera}){
    }
    for(let i=0;i<4;i++){const g=scenery.makeGraveyardScorpion?.();if(g){root.add(g);critters.push({g,a:entry+.6+i*1.45,kind:'scorpion'});}}
    try{const response=await fetch(new URL('../../assets/wildlife/presets/FAUNA_R1_GiantMillipede_04.json',import.meta.url));if(response.ok){const p=await response.json();for(let i=0;i<4;i++){const rig=createAnimal(p);rig.group.scale.setScalar(.42);root.add(rig.group);critters.push({g:rig.group,rig,p,a:entry+1.15+i*1.45,kind:'millipede'});}}}catch(e){console.warn('Graveyard insect asset unavailable',e);}
+   try{const res=await fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',import.meta.url));if(res.ok){const p=await res.json();for(let i=0;i<3;i++){const rig=createWinged(p),wreck=wrecks[1+i*3],b=new THREE.Box3().setFromObject(wreck.g),perch=b.getCenter(V());perch.y=b.max.y+.03;rig.group.position.copy(perch);root.add(rig.group);birds.push({rig,p,perch,phase:i*9,prey:null,caught:false});}}}catch(e){console.warn('Graveyard vulture asset unavailable',e);}
    built=true;
  })();try{await building;}finally{building=null;}}
  const shots=[{name:'WIDE · ENTRY',fov:62,side:-7,back:11,height:4.2},{name:'TELEPHOTO · RARE EXOTICS',fov:24,side:10,back:8,height:2.4},{name:'WIDE · CLASSICS',fov:58,side:-12,back:7,height:7.5},{name:'TELEPHOTO · HEAVY DECAY',fov:20,side:10,back:8,height:2.2},{name:'WIDE · EXIT',fov:65,side:-8,back:14,height:6}];
@@ -72,7 +74,8 @@ export function createGraveyard({scene,T,scenery,makeManx,camera}){
    const blend=initial?1:1-Math.exp(-dt*3.6*Math.sqrt(speed));camera.position.lerp(eye,blend);smoothLook.lerp(look,blend);camera.fov+= (s.fov-camera.fov)*blend;camera.up.set(0,1,0);camera.lookAt(smoothLook);camera.updateProjectionMatrix();initial=false;
    return {pos,done:elapsed>=total,shot:s.name,progress,speed};
  }
- function wildlife(dt,t,pos){atmosphere(t,dt);for(const c of critters){const b=at(c.a+.018*Math.sin(t*.6+c.a),r+5.6+.25*Math.sin(t+c.a));if(pos&&Math.hypot(pos.x-b.x,pos.z-b.z)<2){const dx=b.x-pos.x,dz=b.z-pos.z,l=Math.max(.01,Math.hypot(dx,dz));b.x+=dx/l*1.4;b.z+=dz/l*1.4;b.y=ground(b.x,b.z);}c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}}
+ function wildlife(dt,t,pos){atmosphere(t,dt);for(const c of critters){if(c.carried)continue;const b=at(c.a+.018*Math.sin(t*.6+c.a),r+5.6+.25*Math.sin(t+c.a));if(pos&&Math.hypot(pos.x-b.x,pos.z-b.z)<2){const dx=b.x-pos.x,dz=b.z-pos.z,l=Math.max(.01,Math.hypot(dx,dz));b.x+=dx/l*1.4;b.z+=dz/l*1.4;b.y=ground(b.x,b.z);}c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}for(const b of birds){const t0=(t+b.phase)%32,g=b.rig.group,prev=g.position.clone();let flying=false;if(t0<12){g.position.copy(b.perch);g.rotation.set(0,b.phase*.2,0);if(b.prey){b.prey.carried=false;b.prey.g.visible=true;b.prey=null;}b.caught=false;}else{flying=true;if(!b.prey)b.prey=critters.find(c=>c.kind==='millipede'&&!c.carried);const prey=b.prey,preyPos=prey?prey.g.position:at(entry+1.1,r+6);if(t0<18){const u=clamp((t0-12)/6,0,1);g.position.copy(b.perch).lerp(preyPos,u);g.position.y+=Math.sin(Math.PI*u)*8+.18*u;}else if(t0<26){if(prey&&!b.caught){b.caught=true;prey.carried=true;b.catchPoint=prey.g.position.clone();}const u=(t0-18)/8,origin=b.catchPoint||preyPos;g.position.copy(origin).add(V(u*15,.18+u*12,-u*9));if(prey&&b.caught){prey.g.position.copy(g.position).add(V(0,-.11,0));prey.g.rotation.set(0,g.rotation.y,.25);if(u>.94)prey.g.visible=false;}}else{if(prey){prey.g.visible=false;prey.carried=true;}const u=(t0-26)/6;g.position.lerp(b.perch,Math.min(1,dt*2+u*.12));}g.position.y=Math.max(g.position.y,ground(g.position.x,g.position.z)+.12);const d=g.position.clone().sub(prev);if(d.lengthSq()>.00001)g.rotation.set(-.08,Math.atan2(d.x,d.z),0);}
+ poseWinged(b.rig,{flying,height:flying?5:0,state:flying?'Flight':'Idle',blend:0,flightPhase:t*6+b.phase,phase:t,time:t},b.p,dt);}}
  function reveal(t,bird){const u=clamp(t/6,0,1),smooth=u*u*(3-2*u),start=bird||V(cx-75,ground(cx-75,cz)+35,cz-20);const end=gate.clone().add(V(11,7,14));const p=start.clone().lerp(end,smooth);p.y=Math.max(p.y,ground(p.x,p.z)+3);camera.position.copy(p);const target=V(cx,ground(cx,cz)+1.6,cz).lerp(gate.clone().add(V(-4,1.7,0)),smooth);camera.up.set(0,1,0);camera.lookAt(target);camera.fov=48+14*smooth;camera.updateProjectionMatrix();}
  return {prepare,start,stop,tick,wildlife,reveal,heading:Math.atan2(-Math.sin(entry),Math.cos(entry)),setSpeed(n){if([1,2,4,12].includes(n))speed=n;},get active(){return active;},site:gate};
 }
