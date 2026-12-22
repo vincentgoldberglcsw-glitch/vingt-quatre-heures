@@ -372,10 +372,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         } else {
           let q = side(c.k, c.o); const d = Math.hypot(q.x - P.x, q.z - P.z), sp = Math.hypot(P.vx, P.vz);
           if (d < 2.6 && sp > 3) { c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
-          if (d < 6 && !c.fly) { c.wait = .15; c.run = 0; }                                    // something big is coming: run
+          if (d < 24 && !c.fly) { c.wait = 0; c.run = .8; const left=side(c.k,c.o-1),right=side(c.k,c.o+1); c.dir=Math.hypot(right.x-P.x,right.z-P.z)<Math.hypot(left.x-P.x,left.z-P.z)?1:-1; const ahead=side(c.k+1,c.o),behind=side(c.k-1,c.o); if(d>3&&rnd()<dt*12)c.k+=Math.hypot(ahead.x-P.x,ahead.z-P.z)<Math.hypot(behind.x-P.x,behind.z-P.z)?1:-1; }                                    // something big is coming: run
           if (c.wait > 0) c.wait -= dt;
           else {
-            const v = c.run > 0 ? 9 : c.v; c.run -= dt; c.o += c.dir * v * dt;
+            const v = c.run > 0 ? 13 : c.v; c.run -= dt; c.o += c.dir * v * dt;
             if (!c.mid && Math.abs(c.o) < 1.5 && c.run <= 0 && rnd() < .5) { c.mid = true; c.wait = R(.6, 1.8); }
             if (Math.abs(c.o) > W) { c.o = Math.sign(c.o) * W; c.dir = -c.dir; c.mid = false; c.wait = R(1.2, 5); c.v = R(2.6, 4.2);
               if (d > 140) c.k = newK(P); else c.k += R(-6, 6) | 0; }
@@ -466,7 +466,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       [['RED MESA MOTOR OIL', 'BUILT FOR THE DUST'], '#8c2b17', '#fbeed0'],
       [['COCONUT CRAB COLA', 'ICE COLD AT THE FINISH'], '#0f4f6e', '#fdf3d6']];
     const post = new THREE.CylinderGeometry(.07, .07, 2.2, 6), wood = std({color: 0x6a4a2e});
-    const sign = (k, o, i, turn, big = 1.35) => {
+    const sign = (k, o, i, turn, big = 2.05) => {
       const q = side(k, o), y = ground(q.x, q.z), [lines, bg, fg] = SPONSORS[i % SPONSORS.length];
       const g = new THREE.Group(), b = board(5.4 * big, 1.6 * big, lines, bg, fg); b.position.y = 1.75 * big; g.add(b);
       for (const s of [-1, 1]) { const p = new THREE.Mesh(post, wood); p.position.set(s * 2.3 * big, .9 * big, -.09); p.scale.setScalar(big); p.castShadow = true; g.add(p); }
