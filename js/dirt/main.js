@@ -207,7 +207,7 @@ function buildCar(keepDebris=false){if(!keepDebris){clearLoose();burgers.clear()
 // ---------- driving ----------
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
 let first = true;
-function place(k) { pitLocked=false; P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
+function place(k) { P.dustBounce=false;pitLocked=false; P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
 const keys = {};
 let sensitivity=1;
 try {const saved=Number(localStorage.getItem('vqh-sens'));if(saved>=.1 && saved<=1)sensitivity=saved;} catch {}
@@ -304,7 +304,7 @@ function step(dt) {
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit,true); if(hit>6){impactShake=Math.max(impactShake,hit*.13);for(let j=0;j<8;j++){const m=new THREE.Mesh(blastRock,blastRockMat),r=R(.05,.16);m.scale.setScalar(r);m.position.set(P.x+R(-1.3,1.3),gy+.2,P.z+R(-1.3,1.3));scene.add(m);LOOSE.push({m,rad:r,flat:false,vx:R(-5,5),vy:R(2,7),vz:R(-5,5),wx:R(-5,5),wy:R(-5,5),wz:R(-5,5),rest:0,bounces:0});}while(LOOSE.length>260)dropLoose(LOOSE.shift());} thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit,true); if(hit>6){impactShake=Math.max(impactShake,hit*.13);for(let j=0;j<8;j++){const m=new THREE.Mesh(blastRock,blastRockMat),r=R(.05,.16);m.scale.setScalar(r);m.position.set(P.x+R(-1.3,1.3),gy+.2,P.z+R(-1.3,1.3));scene.add(m);LOOSE.push({m,rad:r,flat:false,vx:R(-5,5),vy:R(2,7),vz:R(-5,5),wx:R(-5,5),wy:R(-5,5),wz:R(-5,5),rest:0,bounces:0});}while(LOOSE.length>260)dropLoose(LOOSE.shift());} thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; if(P.dustBounce){P.dustBounce=false;P.air=.025;P.vy=Math.min(6,hit*.45);P.y=gy+.08;} }
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
