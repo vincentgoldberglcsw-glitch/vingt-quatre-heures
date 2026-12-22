@@ -7,6 +7,33 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),T
 export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
  const ground=T.ground,root=new THREE.Group();scene.add(root);
  const sites=[],snakes=[],millis=[],wrecks=[],crates=[],bones=[];
+// Small, shared prop texture bake adapted from the owner's Sonnet weathering batch.
+ // Keep vehicle paints, decals, glass, geometry and gameplay unchanged. Only UV-mapped scenery uses these maps.
+ function propWeather(kind,color,seed,old){
+   try{
+     const n=typeof navigator!=='undefined'&&(/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)||navigator.maxTouchPoints>1)?128:256;
+     const lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{let u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u);};
+     const noise=(s,fx,fy,oct=4)=>{const out=new Float32Array(n*n);let amp=1,total=0;
+       const random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+       for(let o=0;o<oct;o++){const px=fx<<o,py=fy<<o,g=Float32Array.from({length:px*py},random);
+         for(let y=0;y<n;y++){const v=y*py/n,j=v|0,t=v-j,wy=t*t*(3-2*t),a=j*px,b=(j+1)%py*px;
+           for(let x=0;x<n;x++){const u=x*px/n,i=u|0,q=u-i,wx=q*q*(3-2*q),k=(i+1)%px;out[y*n+x]+=amp*lerp(lerp(g[a+i],g[a+k],wx),lerp(g[b+i],g[b+k],wx),wy);}}
+         total+=amp;amp*=.5;}
+       for(let i=0;i<out.length;i++)out[i]/=total;return out;};
+     const a=noise(seed,4,4),b=noise(seed+11,kind==='wood'?2:14,kind==='wood'?42:14),c=noise(seed+27,6,6);
+     const C=new Uint8ClampedArray(n*n*4),P=new Uint8ClampedArray(n*n*4),H=new Uint8ClampedArray(n*n*4),rgb=[color>>16&255,color>>8&255,color&255];
+     for(let i=0;i<a.length;i++){let rough,metal,height,wear,shade,target;
+       if(kind==='rust'){wear=sm(.31,.65,.7*a[i]+.3*c[i]);shade=.68+.65*b[i];target=[145,66,33];rough=lerp(.66,.97,wear);metal=lerp(.38,.04,wear);height=.38+.32*b[i]-.18*wear;}
+       else if(kind==='wood'){const grain=.55*b[i]+.45*(.5+.5*Math.sin((i/n|0)/n*32*Math.PI+7*a[i]));wear=.38*sm(.3,.7,c[i]);shade=.67+.56*grain;target=[145,133,111];rough=.88+.09*wear;metal=0;height=.32+.37*grain;}
+       else{wear=sm(.49,.68,c[i])*.78;shade=.82+.32*a[i];target=[126,69,39];rough=lerp(.7,.96,wear);metal=lerp(.25,.045,wear);height=.55-.27*wear+.12*b[i];}
+       const k=i*4;for(let j=0;j<3;j++){C[k+j]=lerp(rgb[j],target[j],wear)*shade;H[k+j]=height*255;}
+       C[k+3]=H[k+3]=P[k+3]=255;P[k]=255;P[k+1]=rough*255;P[k+2]=metal*255;
+     }
+     const make=(data,srgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=n;const ctx=cv.getContext('2d');if(!ctx)throw Error('canvas unavailable');const im=ctx.createImageData(n,n);im.data.set(data);ctx.putImageData(im,0,0);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=n===128?2:4;return tex;};
+     const packed=make(P,false);return new THREE.MeshStandardMaterial({map:make(C,true),roughnessMap:packed,metalnessMap:packed,bumpMap:make(H,false),roughness:1,metalness:1,bumpScale:kind==='rust'?.035:kind==='wood'?.014:.018});
+   }catch(e){console.warn('Prop weathering fallback',kind,e);return old;}
+ }
+
  const spot=(f,side,offset=HALF+3)=>{for(let n=0;n<30;n++){const a=T.S[(Math.floor(f*T.N)+n*3)%T.N],x=a.x+a.tz*offset*side,z=a.z-a.tx*offset*side;if(Math.hypot(x-PIT.x,z-PIT.z)>PIT.R+9&&scenery.free(x,z,2)&&Math.hypot(x/228,z/178)<.91)return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}const a=T.S[Math.floor(f*T.N)],x=a.x+a.tz*side*8,z=a.z-a.tx*side*8;return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};};
  for(const [i,j] of JUMPS.entries()){const p=T.S[Math.floor(j.f*T.N)%T.N];sites.push({x:p.x,z:p.z,label:i===0?'BIG ASCENT':'JUMP '+i,type:'jump',height:j.h});}
  sites.push({x:PIT_JUMP.x,z:PIT_JUMP.z,label:'PIT RAMP',type:'jump'});
@@ -20,16 +47,18 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(const side of [-1,1]){ell(g,V(side*.23,.24,1.28),.11,.115,.11,dark);if(i%2===0)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(side*.24,.33,1.13),V(side*.48,.42,1.05),V(side*.68,.54,.95),V(side*.76,.76,.88)]),12,.047,8,false),ivory));bone(g,V(side*.6,.09,-.7),V(side*1.06,.09,-.08),.058);bone(g,V(side*.92,.08,-1.1),V(side*1.45,.08,-1.5),.047);}
    g.position.set(p.x,p.y-.02,p.z);g.rotation.y=R(0,TAU);g.scale.setScalar(i%2?.55:1);root.add(g);bones.push({g,p});sites.push({...p,label:'SKELETON',type:'minor'});
  }
+ let sharedWreckRust=null;
  for(const [i,f] of [.19,.43,.72].entries()){
    const p=spot(f,i%2?1:-1,HALF+2),rig=makeWreck(['lr','fury','greentruck'][i]);if(!rig)continue;
    const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle=['#756d52','#70574a','#777951'][i];c.fillRect(0,0,256,256);
    for(let j=0;j<1500;j++){c.fillStyle=['#6a3826','#a05a32','#472d24','#bb8050','#5c5140'][j%5];c.fillRect(R(0,256),R(0,256),R(1,12),R(1,17));}
    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(3,2);
    const rust=new THREE.MeshStandardMaterial({map,color:0xb5a28c,roughness:.98,metalness:.12});
-   rig.root.traverse(o=>{if(o.isMesh){if(o.material?.transparent)o.visible=false;else if(o.material?.color&&o.material.color.getHex()>0x252525)o.material=rust;}});
+   sharedWreckRust ||= propWeather('rust',0x6c5141,19,rust);
+   rig.root.traverse(o=>{if(o.isMesh){if(o.material?.transparent)o.visible=false;else if(o.material?.color&&o.material.color.getHex()>0x252525)o.material=o.geometry?.attributes?.uv?sharedWreckRust:rust;}});
    rig.root.position.set(p.x,p.y-.16,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});sites.push({...p,label:'WRECK',type:'minor'});
  }
- const wood=new THREE.MeshStandardMaterial({color:0x976c40,roughness:1}),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
+ const wood=propWeather('wood',0x976c40,31,new THREE.MeshStandardMaterial({color:0x976c40,roughness:1})),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
  function signTexture(lines){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.font='bold '+(lines[0].length>9?49:100)+'px Arial';ctx.fillText(lines[0],256,116);ctx.font='bold 36px Arial';ctx.fillText(lines[1],256,205);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
  // Desert cemetery: irregular stone-covered graves, aged wooden crosses and weathered markers.
  const grave=(()=>{let p=null;for(const f of [.57,.66,.32,.76]){const a=T.S[Math.floor(f*T.N)];for(const side of [-1,1])for(const d of [28,35,42]){const x=a.x+a.tz*d*side,z=a.z-a.tx*d*side;if(!p&&Math.hypot(x/228,z/178)<.83&&T.dist(x,z)>HALF+12&&scenery.free(x,z,10)&&Math.hypot(x-PIT.x,z-PIT.z)>35)p={x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}}return p||spot(.58,1,HALF+22);})();
@@ -46,7 +75,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
  gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CEMETERY'});
  // Oversized fictional roadside game props, sculpted exterior only.
- const bombProps=[],bombGreen=new THREE.MeshStandardMaterial({color:0x49583a,roughness:.78,metalness:.26}),finGreen=new THREE.MeshStandardMaterial({color:0x3d4933,roughness:.82,metalness:.25});
+ const bombProps=[],bombGreen=propWeather('paint',0x49583a,47,new THREE.MeshStandardMaterial({color:0x49583a,roughness:.78,metalness:.26})),finGreen=bombGreen.clone();finGreen.color.setHex(0xd3d3c9);
  for(const [i,name] of ['FAT MAN','LITTLE BOY'].entries()){
    const p=spot(i?.68:.33,i?1:-1,HALF+5),g=new THREE.Group(),wide=i?1.62:2.7,h=i?7.7:6.6;
    const profile=[[0,-h*.54],[wide*.38,-h*.51],[wide*.78,-h*.39],[wide*.98,-h*.17],[wide,.08*h],[wide*.91,.29*h],[wide*.65,.46*h],[wide*.32,.55*h],[0,.56*h]].map(([x,y])=>new THREE.Vector2(x,y));
