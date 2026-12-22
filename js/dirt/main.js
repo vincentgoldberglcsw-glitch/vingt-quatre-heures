@@ -14,6 +14,7 @@ import {makePit} from './pit.js';
 import {gulp as gulpSound} from './gulp.js';
 import {makeToxicFauna} from './toxic-fauna.js';
 import {createWinged,poseWinged} from '../wildlife/avian.js';
+import {makeBurgerSystem} from './burger-cargo.js';
 import {finalEncounters} from './final-encounters.js';
 import {desertCloud} from './mushroom-cloud.js';
 
@@ -191,16 +192,17 @@ function setGear(on) { hiGear = on;
   if (touchGear) touchGear.textContent = on ? 'HIGH' : 'LOW';
   const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
-function makeRig(index,seated) {
+const burgers=makeBurgerSystem(scene,ground);
+function makeRig(index,seated,food=true) {
   const V = VEHICLES[index], [pname, opt] = V.paints[pi[index]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true, dirtDamage:true});
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
   const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); const ws = V.ws || 1, at = w.at.clone(); at.y *= ws; at.x += Math.sign(at.x) * (V.ws ? .06 : 0); pivot.position.copy(at); if (V.ws) spin.scale.set(V.ww, ws, ws); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at, front: w.front, r: w.r * ws}; });
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  D.seat(seated); scene.add(root); body.position.y=V.lift||0;
+  D.seat(seated); scene.add(root); body.position.y=V.lift||0;const burgerLoad=food&&V.key==='greentruck'?burgers.load(D.root):null;
   root.updateMatrixWorld(true); const bounds = new THREE.Box3().setFromObject(D.root), front = Math.max(1.15, bounds.max.z);   // the nose, for the bonnet and bumper views
-  return {V,D,root,body,wheels,inside:false,front,length:front-bounds.min.z,collisionHalf:(bounds.max.z-bounds.min.z)*.5,collisionCenter:(bounds.max.z+bounds.min.z)*.5,collisionWidth:Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))+.12,collisionHeight:bounds.max.y+.3,camY:Math.max(1.75,bounds.max.y+.55+(V.lift||0)),pname};
+  return {V,D,root,body,wheels,burgerLoad,inside:false,front,length:front-bounds.min.z,collisionHalf:(bounds.max.z-bounds.min.z)*.5,collisionCenter:(bounds.max.z+bounds.min.z)*.5,collisionWidth:Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))+.12,collisionHeight:bounds.max.y+.3,camY:Math.max(1.75,bounds.max.y+.55+(V.lift||0)),pname};
 }
-function buildCar(keepDebris=false){if(!keepDebris)clearLoose();if(car)scene.remove(car.root);car=makeRig(vi,true);$('veh').textContent=car.V.name+' · '+car.pname;}
+function buildCar(keepDebris=false){if(!keepDebris){clearLoose();burgers.clear();}if(car)scene.remove(car.root);car=makeRig(vi,true);$('veh').textContent=car.V.name+' · '+car.pname;}
 
 // ---------- driving ----------
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
@@ -555,7 +557,7 @@ const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.indexOf(requested)))vi=requested;
 const stuntCloud=desertCloud(scene);
 let stunt=null;
-const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
+const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 function beginStunt(kind){
  if(stunt||sw)return;
  const k=T.nearest(P.x,P.z),f=Math.sin(P.h),g=Math.cos(P.h);
@@ -592,7 +594,7 @@ let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {
   if(!paused)updateLight(dt,mode==='desk'?(parked.get(sel)?.root.position||desk.position):P);
-  toxicFauna.tick(dt,P,mode!=='desk'&&!sw);
+  toxicFauna.tick(dt,P,mode!=='desk'&&!sw,car);
   if(!paused)flyVultures(dt,t);
   if (mode === 'desk') {
     desk.update(dt,t);pit.update(dt,t,0);if(introTime<11.5)paddockIntro(dt);else{desk.present(11.5);lineupCamera(dt);}const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
@@ -603,7 +605,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
-  looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t);if(!stunt)view(dt); glare(); first = false;
+  looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt)view(dt); glare(); first = false;
 }
 const pitMap=document.createElement('canvas');pitMap.width=220;pitMap.height=240;pitMap.style.cssText='position:fixed;top:12px;right:12px;width:132px;height:144px;background:#16120bd9;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer';document.body.append(pitMap);let mapBig=false;pitMap.onclick=()=>{mapBig=!mapBig;pitMap.style.width=mapBig?'min(75vw,360px)':'132px';pitMap.style.height=mapBig?'min(82vw,393px)':'144px';};const mc=pitMap.getContext('2d'),minX=Math.min(...T.S.map(p=>p.x),PIT.x)-12,maxX=Math.max(...T.S.map(p=>p.x),PIT.x)+12,minZ=Math.min(...T.S.map(p=>p.z),PIT.z)-12,maxZ=Math.max(...T.S.map(p=>p.z),PIT.z)+12,ms=Math.min(196/(maxX-minX),190/(maxZ-minZ)),mx=x=>110+(x-(minX+maxX)/2)*ms,mz=z=>104+(z-(minZ+maxZ)/2)*ms;function drawPitMap(){pitMap.style.display=mode==='drive'?'block':'none';if(mode!=='drive')return;mc.clearRect(0,0,220,240);mc.strokeStyle='#ad9472';mc.lineWidth=5;mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.fillStyle='#ed583d';mc.beginPath();mc.arc(mx(PIT.x),mz(PIT.z),Math.max(5,PIT.R*ms),0,Math.PI*2);mc.fill();mc.strokeStyle='#ffcb70';mc.setLineDash([4,4]);mc.beginPath();mc.moveTo(mx(P.x),mz(P.z));mc.lineTo(mx(PIT.x),mz(PIT.z));mc.stroke();mc.setLineDash([]);for(const p of encounters.sites){mc.fillStyle=p.label==='SNAKE'?'#a9d977':p.label==='TNT'?'#f8bc53':'#f2ebe2';mc.beginPath();mc.arc(mx(p.x),mz(p.z),4,0,Math.PI*2);mc.fill();if(mapBig){mc.font='bold 9px sans-serif';mc.fillText(p.label,mx(p.x)+6,mz(p.z)-5);}}mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,7);mc.lineTo(-5,-5);mc.lineTo(5,-5);mc.closePath();mc.fill();mc.restore();mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText('MONSTER PIT',110,211);mc.fillText(Math.round(Math.hypot(P.x-PIT.x,P.z-PIT.z))+' m · tap map',110,230);}
 function frame(now) {drawPitMap();
@@ -757,6 +759,7 @@ function damageImpact(hit,landing=false){
   if(!progressiveDamage||!car||hit<.65)return;
   car.damage=(car.damage||0)+hit;
   if(landing&&car.V.truck){
+    if(car.burgerLoad&&hit>=3){const n=car.burgerLoad.spill(hit,P);if(n)say('BURGER SPILL!');}
     if(car.V.key==='cane'&&hit>=4){const spilled=car.D.spillLoad(hit);fling(spilled,P.vx,P.vz,.7+hit/12);}
     if(hit>=10&&!car.D.cabGone){const pieces=car.D.loseCab();if(pieces.length){fling(pieces,P.vx,P.vz,1.4);cam=1;impactShake=Math.max(impactShake,2);say('CAB BROKEN OFF');P.vx*=.75;P.vz*=.75;}}
   }
