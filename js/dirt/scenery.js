@@ -308,7 +308,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
 
   // ---------- the scorpion ----------
-  let bodyHalf = 2.5, bodyWidth = 1.25;
+  let bodyHalf=2.5,bodyWidth=1.25,bodyHeight=2.4,bodyCenter=0;
   const scorpion = {claws: []};
   {
     const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
@@ -367,6 +367,15 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     scorpion.spots = spots;
     // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
     const NC = 16, CS = .62, W = HALF + 7, live = [];
+    const extent=new THREE.Box3().setFromObject(root);
+    const creatureR=CS*Math.max(Math.abs(extent.min.x),Math.abs(extent.max.x),Math.abs(extent.min.z),Math.abs(extent.max.z))+.35;
+    function outside(x,z,P,pad){
+      const f=Math.sin(P.h),g=Math.cos(P.h),dx=x-P.x,dz=z-P.z,u=dx*g-dz*f,v=dx*f+dz*g-bodyCenter,W=bodyWidth+pad,L=bodyHalf+pad;
+      if(Math.abs(u)>=W||Math.abs(v)>=L)return {x,z,hit:false};
+      let a=u,b=v;if(W-Math.abs(u)<L-Math.abs(v))a=(u<0?-1:1)*W;else b=(v<0?-1:1)*L;
+      return{x:P.x+a*g+(b+bodyCenter)*f,z:P.z-a*f+(b+bodyCenter)*g,hit:true};
+    }
+    function tailSafe(p,P,r){if(p.y>P.y+bodyHeight+r||p.y<P.y-r)return p;const q=outside(p.x,p.z,P,r);p.x=q.x;p.z=q.z;return p;}
     function strikeCar(c,P,x,z,force){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz)||1;const nx=dx/d,nz=dz/d;P.vx=P.vx*.72+nx*force;P.vz=P.vz*.72+nz*force;P.h+=Math.max(-.36,Math.min(.36,(nx*Math.cos(P.h)-nz*Math.sin(P.h))*.30));P.vr=(P.vr||0)+force*.2;onHit({creature:'scorpion'},Math.min(1.6,force*.18));}
     function instances(geometry, material, count) {
       const mesh = new THREE.InstancedMesh(geometry, material, count);
@@ -392,12 +401,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const dx = x*fz-z*fx, dz = x*fx+z*fz;
       // Aim just outside the nearest face of the rotating vehicle footprint.
       const clamp = (v, r) => Math.max(-r, Math.min(v,r));
-      const tx = clamp(dx,bodyWidth), tz = clamp(dz,bodyHalf);
+      const tx = clamp(dx,bodyWidth), tz = bodyCenter+clamp(dz-bodyCenter,bodyHalf);
       const gap = Math.hypot(dx-tx,dz-tz), clearance = .32;
       const k = clearance / Math.max(.001, gap);
       const sx = tx+(dx-tx)*k, sz = tz+(dz-tz)*k;
       const target = new V3(P.x+sx*fz+sz*fx, P.y+1.08, P.z-sx*fx+sz*fz);
-      const base = local(1.55,-2.3), tip = local(4.25,-1.08);
+      tailSafe(target,P,.27);const base = local(1.55,-2.3), tip = local(4.25,-1.08);
       const high = local(5.6,-2.5), back = local(2.85,-4.3);
       const reach = base.distanceTo(target);c.hitCooldown=Math.max(0,(c.hitCooldown||0)-dt);
       if (!c.fly && reach < 6.2*scale && Math.abs(P.y-ground(P.x,P.z))<3) {
@@ -410,12 +419,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         high.lerp(base.clone().lerp(target,.75).addScaledVector(axis,1.16*scale),c.strike);
         back.lerp(base.clone().lerp(target,.23).addScaledVector(axis,1.65*scale),c.strike);
       } else { c.strike = 0; c.attackTime = 0; }
-      const bulb = tip.clone().lerp(high,.24);
-      bulb.y += .23*scale;
+      tailSafe(tip,P,.24);tailSafe(high,P,.36);tailSafe(back,P,.36);const bulb = tip.clone().lerp(high,.24);
+      bulb.y += .23*scale;tailSafe(bulb,P,.38*scale);
       const curve = new THREE.CubicBezierCurve3(base,back,high,bulb);
       let a = base;
       for(let j=0;j<6;j++){
-        const b = curve.getPoint((j+1)/6);
+        const b = tailSafe(curve.getPoint((j+1)/6),P,.38*scale);
         segment(links,i*6+j,a,b,(.212-j*.014)*scale); a=b;
       }
       segment(bulbs,i,bulb,bulb.clone().lerp(tip,.58),.175*scale);
@@ -439,7 +448,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           x = f.x; y = f.y + (f.down ? .25 : 0); z = f.z; ry = f.ry; rx = f.rx; rz = f.rz + (f.down ? Math.sin(f.t * 30) * .15 : 0);   // on its back, legs going
         } else {
           let q = side(c.k, c.o); const d = Math.hypot(q.x - P.x, q.z - P.z), sp = Math.hypot(P.vx, P.vz);
-          if (d < 2.6 && sp > 3) { if(!c.fly)strikeCar(c,P,q.x,q.z,Math.min(8,3+sp*.12)); c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
+          if (outside(q.x,q.z,P,creatureR+.1).hit && sp > 3 && Math.abs(P.y-yAt(q.x,q.z))<3) { if(!c.fly)strikeCar(c,P,q.x,q.z,Math.min(8,3+sp*.12)); c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
           if (d < 32 && !c.fly) { c.wait = 0; c.run = .8; const left=side(c.k,c.o-1),right=side(c.k,c.o+1); c.dir=Math.hypot(right.x-P.x,right.z-P.z)<Math.hypot(left.x-P.x,left.z-P.z)?1:-1; const ahead=side(c.k+1,c.o),behind=side(c.k-1,c.o); if(d>3&&rnd()<dt*12)c.k+=Math.hypot(ahead.x-P.x,ahead.z-P.z)<Math.hypot(behind.x-P.x,behind.z-P.z)?1:-1; }                                    // something big is coming: run
           if (c.wait > 0) c.wait -= dt;
           else {
@@ -453,6 +462,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           ry = q.ry + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + (moving ? Math.sin(t * 24 + i * 2) * .1 : Math.sin(t * 2 + i) * .05);
         }
         if (!c.fly && Math.hypot(P.x-x,P.z-z) < 10) ry = Math.atan2(P.x-x,P.z-z);
+        if(y<P.y+bodyHeight+2&&y+3>P.y){
+          const q=outside(x,z,P,creatureR);
+          if(q.hit){x=q.x;z=q.z;if(c.fly){c.fly.x=x;c.fly.z=z;const dx=x-P.x,dz=z-P.z,len=Math.hypot(dx,dz)||1;c.fly.vx=dx/len*Math.max(3,Math.hypot(c.fly.vx,c.fly.vz)*.65);c.fly.vz=dz/len*Math.max(3,Math.hypot(c.fly.vx,c.fly.vz)*.65);}else y=yAt(x,z);}
+        }
         const mx = matrixOf({x, y, z, ry, rx, rz, s: CS});
         sting(c,i,mx,P,dt); cm.forEach(m => m.setMatrixAt(i, mx));
       });
@@ -668,7 +681,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // the vehicle is two circles, nose and tail
   function collide(P, car) {
     const w = car.wheels[0].at, half = Math.abs(w.z), r = Math.abs(w.x) + .3, fx = Math.sin(P.h), fz = Math.cos(P.h);
-    bodyHalf = half + .94; bodyWidth = r + .1;
+    bodyHalf=car.collisionHalf||half+.94;bodyWidth=car.collisionWidth||r+.1;bodyHeight=car.collisionHeight||2.4;bodyCenter=car.collisionCenter||0;
     for (const end of [half, 0, -half]) {
       const cx = P.x + fx * end, cz = P.z + fz * end, gx = Math.floor(cx / GRID), gz = Math.floor(cz / GRID);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
