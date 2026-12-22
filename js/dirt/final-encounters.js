@@ -46,7 +46,14 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
  gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CEMETERY'});
  // Oversized fictional roadside game props, sculpted exterior only.
- const bombProps=[],bombGreen=new THREE.MeshStandardMaterial({color:0x49583a,roughness:.78,metalness:.26}),finGreen=new THREE.MeshStandardMaterial({color:0x3d4933,roughness:.82,metalness:.25});
+ const bombProps=[];
+ // Exterior paint only: layered oxidation, weathered olive enamel and dusty pitting.
+ const weather=document.createElement('canvas');weather.width=weather.height=512;const wc=weather.getContext('2d');
+ wc.fillStyle='#77795b';wc.fillRect(0,0,512,512);
+ for(let i=0;i<3600;i++){const x=R(0,512),y=R(0,512),r=R(1,24);wc.fillStyle=['#6b482f99','#a0603699','#492e2499','#d3aa7699','#424b3499'][i%5];wc.beginPath();wc.ellipse(x,y,r,R(1,8),R(0,3.14),0,Math.PI*2);wc.fill();}
+ for(let i=0;i<170;i++){const x=R(0,512),y=R(0,512);wc.strokeStyle='#4c342b77';wc.lineWidth=R(.6,2.3);wc.beginPath();wc.moveTo(x,y);wc.lineTo(x+R(-3,3),y+R(8,75));wc.stroke();}
+ const bm=new THREE.CanvasTexture(weather);bm.colorSpace=THREE.SRGBColorSpace;bm.wrapS=bm.wrapT=THREE.RepeatWrapping;
+ const bombGreen=new THREE.MeshStandardMaterial({color:0xc7bfa6,map:bm,bumpMap:bm,bumpScale:.05,roughness:.96,metalness:.13}),finGreen=new THREE.MeshStandardMaterial({color:0x988b73,map:bm,bumpMap:bm,bumpScale:.045,roughness:.98,metalness:.12});
  for(const [i,name] of ['FAT MAN','LITTLE BOY'].entries()){
    const p=spot(i?.68:.33,i?1:-1,HALF+5),g=new THREE.Group(),wide=i?1.62:2.7,h=i?7.7:6.6;
    const profile=[[0,-h*.54],[wide*.38,-h*.51],[wide*.78,-h*.39],[wide*.98,-h*.17],[wide,.08*h],[wide*.91,.29*h],[wide*.65,.46*h],[wide*.32,.55*h],[0,.56*h]].map(([x,y])=>new THREE.Vector2(x,y));
@@ -54,7 +61,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    const top=h*.46;
    for(let j=0;j<4;j++){const fin=new THREE.Mesh(new THREE.BoxGeometry(wide*.07,h*.25,wide*.86),finGreen);const a=j*Math.PI/2;fin.position.set(Math.sin(a)*wide*.58,top+h*.085,Math.cos(a)*wide*.58);fin.rotation.y=a;g.add(fin);}
    const frame=new THREE.Mesh(new THREE.BoxGeometry(wide*1.6,.16,wide*1.6),finGreen);frame.position.y=top+h*.20;g.add(frame);
-   const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const c=cv.getContext('2d');c.clearRect(0,0,1024,512);c.textAlign='center';c.fillStyle='#f7f3e1';c.font='bold 170px Arial';c.fillText('US ARMY',512,204);c.font='bold 148px Arial';c.fillText(name,512,386);
+   const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const c=cv.getContext('2d');c.clearRect(0,0,1024,512);c.textAlign='center';c.fillStyle='#c9c0a5';c.font='bold 170px Arial';c.fillText('US ARMY',512,204);c.font='bold 148px Arial';c.fillText(name,512,386);c.globalCompositeOperation='destination-out';for(let j=0;j<900;j++){c.globalAlpha=R(.25,.8);c.fillRect(R(0,1024),R(0,512),R(1,15),R(1,6));}c.globalAlpha=1;c.globalCompositeOperation='source-over';
    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;const labelmat=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
    // White lettering curved around both sides of the green shell.
    for(let j=0;j<2;j++){const decal=new THREE.Mesh(new THREE.CylinderGeometry(wide*.985,wide*1.008,h*.24,24,1,true,-.78,1.56),labelmat);decal.position.y=h*.13;decal.rotation.y=p.ry+j*Math.PI;g.add(decal);}
