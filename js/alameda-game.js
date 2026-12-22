@@ -49,7 +49,7 @@ function lotClear(...L){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().make
 const HERD=[],HDV=new THREE.Vector3(),HDW=new THREE.Vector3();
 const ALM={u:{value:0},an:[],cat:null,dust:null,dn:0};
 const ELE=[];   // owner 2026-12-15: giant tinplate circus elephants on brass scooters, patrolling the roadside (js/elephant.js)
-const SFQ={k:0,t:0,cl:null,ry:null};const BACKT=3,K_={T:new THREE.Vector3(),V:new THREE.Vector3(),W:new THREE.Vector3()},OPN={t:-1,V:new THREE.Vector3(),W:new THREE.Vector3()},CAFE={i:0,done:0,ph:0,t:0,g:null,deb:null};const GAS={i:0,g:null,p:null,o:[],at:null,boom:0,t:9,cam:new THREE.Vector3(),look:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3()};   // owner 2026-12-11: the opening camera sweep (openCam) and the coffee stop at Debbie's Bakery (cafeTick)   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
+const SFQ={k:0,t:0,cl:null,ry:null};const BACKT=3.8,K_={T:new THREE.Vector3(),V:new THREE.Vector3(),W:new THREE.Vector3()},OPN={t:-1,V:new THREE.Vector3(),W:new THREE.Vector3()},CAFE={i:0,done:0,ph:0,t:0,g:null,deb:null};const GAS={i:0,g:null,p:null,o:[],at:null,boom:0,t:9,cam:new THREE.Vector3(),look:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3()};   // owner 2026-12-11: the opening camera sweep (openCam) and the coffee stop at Debbie's Bakery (cafeTick)   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
 const rr=(a,b)=>a+rnd()*(b-a), pick=a=>a[rnd()*a.length|0], R=(a,b)=>a+Math.random()*(b-a);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
@@ -1722,7 +1722,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);g.updateMatrixWorld(true);ALM.h1611={x,z,rot};
     // where things are on the track: the player's car sits in the driveway (local z 6.6), nose to the house
     const tr=(lx,lz)=>{const v=new THREE.Vector3(lx,0,lz).applyMatrix4(g.matrixWorld),ex=v.x-P[i0].x,ez=v.z-P[i0].z;return{s:i0*SEG+ex*T[i0].x+ez*T[i0].z,lat:ex*Nn[i0].x+ez*Nn[i0].z,x:v.x,z:v.z};};
-    const c0=tr(dx,6.6),c1=tr(dx,5.6),sv=tr(dx,-1.6);OBST.push({x:sv.x,z:sv.z,r:2});Z.home={s:c0.s,lat:c0.lat,h:Math.atan2(c1.x-c0.x,c1.z-c0.z)};};
+    const curb=tr(0,14.4),sv=tr(dx,-1.6);OBST.push({x:sv.x,z:sv.z,r:2});Z.home={s:wrapS(curb.s),lat:-(RW+XW[wrapI(Math.round(curb.s/SEG))])+1.25,party:tr(.6,10.6)};};
   const apt=(x,y,z,rot,col)=>{const g=new THREE.Group(),w=rr(16,22),h=rr(8,10.5),d=rr(12,15);B(w,h,d,mat('a'+col,{map:aptT,color:col,roughness:.9}),0,h/2,0,0,g);B(w+.6,.5,d+.6,white,0,h+.25,0,0,g);B(w+.2,.4,d+.2,side,0,.2,0,0,g);
     B(3,3,.3,mat('door',{color:0x3a2a22}),0,1.5,d/2+.1,0,g);B(4,.25,2,white,0,3.2,d/2+1,0,g);for(const x2 of[-w*.32,w*.32]){const bu=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat('bush0',{color:0x3f6a34,roughness:1}));bu.scale.set(2.4,1.2,1.2);bu.position.set(x2,.9,d/2+1.2);g.add(bu);}
     g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);};
@@ -5835,7 +5835,7 @@ const placeOf=i=>{let p=PLACES[0];for(const q of PLACES)if(i>=q[0])p=q;return p;
 const tmNow=()=>performance.now()/1000;
 function startDrive(){clearCrack();G.crackN=0;brkReset();fqArm();initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';for(const id of['tl','br','lf','map','bl'])$(id).classList.remove('hide');
   setupGrid();hero.visible=true;ANN.on=false;G.state='race';first=true;PL.lapStart=0;const J=JUMPS[JUMP];if(J)jumpTo(J[0]);else homeStart();DA.zn=placeOf(PL.idx)[1];
-  if(JUMP==='underwater'){startUnderwater();return;}if(J)say(J[1],J[2],4);else say('1611 SAN ANTONIO AVE','ALAMEDA · BACKING OUT OF THE DRIVEWAY · AROUND THE BAY AND HOME',4);}
+  if(JUMP==='underwater'){startUnderwater();return;}if(J)say(J[1],J[2],4);else say('1611 SAN ANTONIO AVE','ALAMEDA · AROUND THE BAY AND HOME',4);}
 // Jump points: the Alameda drive can start partway round instead of at the house (chosen on the home screen, ?from=bb|sf|gg|i80). The car sits stopped in the right-hand lane,
 // and the distance already "driven" is counted from the house, so getting home still finishes the drive.
 const JUMPS=DRIVE?{underwater:[Z.detour,'UNDERWATER WORLD','OPTIONAL ROUTE'],bb:[Z.b0-Math.round(200/SEG),'BAY BRIDGE','THE TOLL PLAZA BEHIND YOU · WEST TO SAN FRANCISCO'],sf:[Z.b1,'SAN FRANCISCO','OFF THE BAY BRIDGE · DOWNTOWN'],
@@ -6271,13 +6271,31 @@ function critPile(N,R0){const g=new THREE.Group(),xm=CXM||(CXM=new THREE.SpriteM
       o.g.position.set(Math.cos(a)*rr,.3+l*.46+R(-.05,.05),Math.sin(a)*rr);o.g.rotation.set(R(-.5,.5),R(0,6.283),Math.PI+R(-.8,.8));for(const L of o.legs)L.rotation.x=R(-.7,.7);if(o.tp)o.tp.rotation.y=R(-.6,.6);
       const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.35,1.65));crDecay(o,LL[kd],n);g.add(o.g);}}
   return g;}
-/* owner 2026-12-11: a sweeping camera while the car backs out of the driveway at 1611: from high across the street, round and down to a low view along the street, Rafe and his smoke among the critters; then back to the chase camera */
-function openCam(rdt){const rf=ALM.rafe&&ALM.rafe[0],Y=PARTY;{const h=OPN.t>=0&&OPN.t<Y.PRE&&G.state==='race'?'hidden':'',br=$('br');if(br.style.visibility!==h)br.style.visibility=h;}if(OPN.t<0||!rf||!rf.R)return;if(G.state!=='race'||PL.crash||OPN.t>Y.PRE+BACKT+1.5){OPN.t=-1;return;}OPN.t+=rdt;const u=Math.max(0,OPN.t-Y.PRE),k=sst(u,0,BACKT+.3),a=lerp(.95,-.55,k),r=lerp(24,15,k);
-  rf.g.localToWorld(OPN.V.set(-3+Math.sin(a)*r,lerp(10.5,2.3,k),17+Math.cos(a)*r));OPN.W.copy(rf.R.position);OPN.W.x-=4.5*k;rf.g.localToWorld(OPN.W);OPN.W.lerp(hero.position,lerp(.5,.06,k));OPN.W.y=hero.position.y+lerp(1.4,2.4,k);
-  if(OPN.t<Y.PRE&&Y.g){const t=OPN.t,pan=sst(t,2.8,4.9),back=sst(t,5.0,Y.PRE),d=lerp(3.9,3.3,sst(t,0,2.8));   // on the tea party, slowly across to Rafe, then pulled back to where the drive-away starts
-    Y.C.copy(Y.P).addScaledVector(Y.D,d);Y.C.y+=1.85;Y.L.copy(Y.P);Y.L.y+=.95;rf.R.getWorldPosition(Y.R);{const ex=Y.C.x-Y.R.x,ez=Y.C.z-Y.R.z,el_=Math.hypot(ex,ez)||1;V2.set(Y.R.x+ex/el_*17,Y.R.y+3.4,Y.R.z+ez/el_*17);Y.C.lerp(V2,pan);}Y.R.y+=3.5;Y.L.lerp(Y.R,pan);   // and well back from him, so all of him and his cloud are in the picture
-    OPN.V.lerpVectors(Y.C,OPN.V,back);OPN.W.lerpVectors(Y.L,OPN.W,back);camera.position.copy(OPN.V);look.copy(OPN.W);camera.fov=lerp(44,48,back);hero.canopy.visible=true;interior.visible=false;return;}
-  const w=1-sst(u,BACKT+.2,BACKT+1.5);camera.position.lerp(OPN.V,w);look.lerp(OPN.W,w);camera.fov=lerp(camera.fov,48,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;}}
+// 1611 opening: deterministic timeline; reuse vectors and models.
+function openCam(rdt){
+  const Y=PARTY,H=ALM.h1611,rf=ALM.rafe&&ALM.rafe[0],end=Y.PRE+BACKT+1.5,br=$('br');
+  if(OPN.t<0||!H||G.state!=='race'||PL.crash){OPN.t=-1;if(br.style.visibility)br.style.visibility='';return;}
+  if(!G.paused)OPN.t=Math.min(end,G.raceT);
+  const t=OPN.t; br.style.visibility=t<Y.PRE?'hidden':'';
+  if(t>=end){OPN.t=-1;return;}
+  const Q=OPN.shots||(OPN.shots=Array.from({length:5},()=>({p:new THREE.Vector3(),l:new THREE.Vector3(),f:45})));
+  const local=(v,x,y,z)=>v.set(H.x+Math.cos(H.rot)*x+Math.sin(H.rot)*z,y,H.z-Math.sin(H.rot)*x+Math.cos(H.rot)*z);
+  const set=(q,p,l,f)=>{q.p.copy(p);q.l.copy(l);q.f=f;};
+  local(Q[0].p,2.5,5.7,35);local(Q[0].l,.6,3.3,7);Q[0].f=46;
+  if(Y.g){Y.g.updateMatrixWorld(true);Y.g.localToWorld(Y.C.set(.3,1.48,2.7));Y.g.localToWorld(Y.L.set(0,.93,0));set(Q[1],Y.C,Y.L,40);
+    Y.g.localToWorld(Y.C.set(.72,1.13,1.65));Y.g.localToWorld(Y.L.set(0,.91,0));set(Q[2],Y.C,Y.L,33);
+  }else{set(Q[1],Q[0].p,Q[0].l,46);set(Q[2],Q[0].p,Q[0].l,46);}
+  if(rf?.R){rf.R.getWorldPosition(Y.R);local(Y.C,1,3.5,24);Y.L.copy(Y.R);Y.L.y+=1.9;set(Q[3],Y.C,Y.L,38);}else set(Q[3],Q[0].p,Q[0].l,46);
+  const L=Math.max(3.2,hero.M.CL||4.4);hero.updateMatrixWorld(true);hero.localToWorld(Y.C.set(-L*.68,2.2,-L*.86));hero.localToWorld(Y.L.set(0,.72,-L*.24));set(Q[4],Y.C,Y.L,43);
+  // Exterior rear detail until an actual model-specific luggage compartment is rigged.
+  const bounds=[0,2.5,5.1,7.2,10.1,13.5];let j=0;while(j<4&&t>=bounds[j+1])j++;
+  if(t<Y.PRE){const q=Q[j],prev=Q[Math.max(0,j-1)],u=j===0?1:sst(t,bounds[j],bounds[j]+.65);
+    camera.position.lerpVectors(prev.p,q.p,u);look.lerpVectors(prev.l,q.l,u);camera.fov=lerp(prev.f,q.f,u);
+  }else{const u=t-Y.PRE,w=1-sst(u,BACKT-.3,BACKT+1.5);camera.position.lerp(Q[4].p,w);look.lerp(Q[4].l,w);camera.fov=lerp(camera.fov,43,w);}
+  hero.canopy.visible=true;interior.visible=false;if(hero.gm)hero.gm.view(false,0);
+  if(!G.paused&&AC&&AC.state==='running'&&t<Y.PRE+1&&t>=(OPN.birdAt||0)){OPN.birdAt=t+1.4+Math.random()*1.4;
+    const a=AC.currentTime+.015,f=1450+Math.random()*900;for(let k=0;k<3;k++)tone('sine',f*(1+k*.13),a+k*.15,.11,.032,master,{to:f*(1.35+k*.13),a:.012,h:.35,lp:3400});}
+}
 /* owner 2026-12-11: a little further along San Antonio, in the park on the left, Rafe is at it again, spraying his smoke over another big pile of dead critters */
 const RF2={g:null,cl:null,said:0,N:60,R0:3.2,sc:1.45,sm:1,title:'RAFE AGAIN · ANOTHER PILE',fc:[8.9,-4.2]};
 /* owner 2026-12-12: coming back into Alameda, just out of the Webster Tube, Rafe is spraying yet again over a pile in the middle of the road (medium size beside the park's), and the cargo-bike rider rides through it */
@@ -6434,7 +6452,7 @@ function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeB
   if(CAFE.ph===1){if(!(PL.auto&&PL.auto.cafe)){CAFE.ph=0;return;}if(PL.auto.t<PL.auto.T){cafeIdle(dt);return;}
     CAFE.ph=2;CAFE.t=0;const f=V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=new THREE.Vector3(f.z,0,-f.x);if(n.x*(CAFE.door.x-PL.x)+n.z*(CAFE.door.z-PL.z)<0)n.negate();CAFE.n=n;CAFE.f=f.clone();
     CAFE.win=new THREE.Vector3(PL.x+n.x*1.55+f.x*.1,0,PL.z+n.z*1.55+f.z*.1);U.cup.visible=true;CAFE.sayT=0;CAFE.said=1;}
-  if(CAFE.ph!==2){cafeIdle(dt);return;}if(PL.crash||G.state!=='race'){CAFE.ph=0;cafeDoor(0);return;}if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.home,B=CAFE.win;D.visible=true;if(t>=4.4){CAFE.ph=0;debSay('');cafeDoor(0);return;}cafeDoor(sst(t,.6,1.2)*(1-sst(t,3,3.6)));U.cup.visible=U.pastry.visible=t<1.62;if(t>2.1&&!CAFE.s0){CAFE.s0=1;say('COFFEE AND A PASTRY','FROM DEBBIE',2);}if(t<.05)CAFE.s0=0;
+  if(CAFE.ph!==2){cafeIdle(dt);return;}if(PL.crash||G.state!=='race'){CAFE.ph=0;cafeDoor(0);return;}if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.home,B=CAFE.win;D.visible=true;if(t>=4.4){CAFE.ph=0;debSay('');cafeDoor(0);return;}cafeDoor(sst(t,.6,1.2)*(1-sst(t,3,3.6)));U.cup.visible=U.pastry.visible=t<1.62||!CAFE.doorReady;if(t>2.1&&!CAFE.s0){CAFE.s0=1;say('COFFEE AND A PASTRY','FROM DEBBIE',2);}if(t<.05)CAFE.s0=0;
   let x,z,walk=0,face;const toCar=Math.atan2(-CAFE.n.x,-CAFE.n.z);
   if(t<.2){x=A.x;z=A.z;face=Math.atan2(B.x-A.x,B.z-A.z);}
   else if(t<1.4){const k=(t-.2)/1.2;x=lerp(A.x,B.x,k);z=lerp(A.z,B.z,k);walk=1;face=Math.atan2(B.x-A.x,B.z-A.z);}
@@ -6446,7 +6464,7 @@ function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeB
   if(t>.9&&!CAFE.s1){CAFE.s1=1;debSay('\u201cDrive safely!\u201d','Drive safely!');}
   if(t>3.6&&CAFE.s1===1){CAFE.s1=2;debSay('');say('BYE, DEBBIE','ON DOWN CENTRAL AVE',2.2);}
   if(t<.05){CAFE.s1=0;CAFE.th=0;}
-  if(t>1.62&&!CAFE.th){CAFE.th=1;cafeThrow(U);}}
+  if(t>1.62&&!CAFE.th){CAFE.th=1;if(CAFE.doorReady)cafeThrow(U);else{U.cup.visible=U.pastry.visible=true;}}}
 /* owner 2026-12-15: Debbie throws the coffee and the croissant in through the window, and the driver says thanks */
 function cafeThrow(U){const L=CAFE.fl||(CAFE.fl=[]),n=CAFE.n,T=.62,st=gasSeat(),tx=PL.x+n.x*.28+CAFE.f.x*st.z,tz=PL.z+n.z*.28+CAFE.f.z*st.z,ty=hero.position.y+st.h-.06;
   [[U.cup,0],[U.pastry,.12]].forEach(([src,dl])=>{const o=src.clone(true);src.updateWorldMatrix(true,false);src.getWorldPosition(o.position);src.getWorldQuaternion(o.quaternion);src.getWorldScale(o.scale);o.visible=dl===0;scene.add(o);L.push({o,t:-dl,T,start:o.position.clone(),end:new THREE.Vector3(tx,ty,tz),sp:src===U.cup?.12:1.8,rx:o.rotation.x,rz:o.rotation.z});});}
@@ -6532,15 +6550,14 @@ function crackScreen(){let el=$('crack');if(!el){el=document.createElement('div'
 function clearCrack(){const el=$('crack');if(el)el.style.opacity='0';}
 // the free drive ends where it began: back outside 1611 San Antonio Ave after the whole loop, the car rolls to a stop and the time is shown
 function driveHome(pe){if(!DRIVE)return;const H0=Z.home;if(!H0||G.state!=='race'||PL.crash||PL.auto||pe.dist<LEN*.97)return;const ahead=wdiff(H0.s-pe.s);if(ahead<14||ahead>150)return;
-  const lane=-(RW+XW[wrapI(Math.round(H0.s/SEG))])/2,v0=Math.max(8,Math.abs(pe.v)),go=ahead+12,c=Math.min(go/3,30),e=pe.s+go;   // pull up past the driveway, then back into it (the start's reverse-out, run the other way)
-  PL.auto={t:0,T:clamp(2*go/v0,2.5,9),ease:'out',hold:.5,rev:false,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[e-c,lane],[e,lane]],
-    next:{t:0,T:6.5,rev:true,fin:true,p:[[e,lane],[e-12,lane-.4],[e-12,H0.lat+5.5],[e-12,H0.lat]]}};
+  const v0=Math.max(8,Math.abs(pe.v)),e=pe.s+ahead,c=Math.min(ahead/3,30);
+  PL.auto={t:0,T:clamp(2*ahead/v0,2.5,9),ease:'out',hold:0,rev:false,fin:true,p:[[pe.s,pe.lat],[pe.s+c,pe.lat],[e-c,H0.lat],[e,H0.lat]]};
   G.state='finish';G.finT=0;G.stopT=0;sfxCheer();say('HOME','1611 SAN ANTONIO AVE · ROUND THE BAY IN '+fmt(G.raceT),6);homeParty();}
 function homeParty(){try{const st=document.createElement("style");st.textContent="@keyframes cfl{to{transform:translateY(105vh) rotate(720deg)}}";document.head.appendChild(st);const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50";const bn=document.createElement("div");bn.textContent="YOU'RE HOME !";bn.style.cssText="position:absolute;top:22%;width:100%;text-align:center;font:900 clamp(48px,11vw,150px) Georgia,serif;color:#ffd23c;text-shadow:0 4px 0 #b3201a,0 0 30px #000";w.appendChild(bn);const C=["#e8432e","#2fb7e8","#f2c230","#7ad13a","#e85bd0","#fff"];for(let k=0;k<160;k++){const c=document.createElement("i");c.style.cssText="position:absolute;top:-20px;left:"+Math.random()*100+"vw;width:10px;height:16px;background:"+C[k%6]+";animation:cfl "+(2.5+Math.random()*3)+"s linear "+Math.random()*2+"s forwards";w.appendChild(c);}document.body.appendChild(w);setTimeout(()=>{w.remove();st.remove();},8000);for(let k=1;k<4;k++)setTimeout(sfxCheer,k*900);}catch(e){}}
 // the start of the free drive: the car is in the driveway at 1611, nose to the house, and backs out across the pavement, swinging into the lane facing the right way.
 // PL.auto runs a path in track coordinates (a Bézier over s and lateral), and the player takes over when it ends. driveHome() uses the same thing to bring the car in.
 function homeStart(){if(!DRIVE)return;const H0=Z.home;if(!H0)return;const pe=ents.find(e=>e.player),lane=-(RW+XW[wrapI(Math.round(H0.s/SEG))])/2;
-  PARTY.done=0;DWARN.st=0;OPN.t=0;CAFE.done=0;CAFE.ph=0;if(ALM.rafe){ALM.rafe[0].T=undefined;ALM.rafe[0].T0=Math.max(.05,6.9-PARTY.PRE);}PL.auto={t:0,T:BACKT,hold:.1,wait:PARTY.PRE,rev:true,p:[[H0.s,H0.lat],[H0.s,H0.lat+5.5],[H0.s,lane-.4],[H0.s-10,lane]]};autoPlace(0,pe,true);pe.v=0;PL.vx=PL.vz=0;PL.steer=0;G.camH=PL.h;first=true;G.mist=1;radioOn=false;}
+  PARTY.done=0;if(PARTY.g)PARTY.g.visible=true;DWARN.st=0;OPN.t=0;OPN.birdAt=0;CAFE.done=0;CAFE.ph=0;CAFE.n=CAFE.f=null;if(ALM.rafe){ALM.rafe[0].T=undefined;ALM.rafe[0].T0=2.4;}PL.auto={t:0,T:BACKT,hold:.1,wait:PARTY.PRE,rev:false,p:[[H0.s,H0.lat],[H0.s+4,H0.lat],[H0.s+9,lane],[H0.s+14,lane]]};autoPlace(0,pe,true);pe.v=0;PL.vx=PL.vz=0;PL.steer=0;G.camH=PL.h;first=true;G.mist=1;radioOn=false;}
 function bez(p,u,k){const a=1-u;return a*a*a*p[0][k]+3*a*a*u*p[1][k]+3*a*u*u*p[2][k]+u*u*u*p[3][k];}
 function autoPlace(u,pe,init){const A=PL.auto,s=bez(A.p,u,0),lat=bez(A.p,u,1),u2=Math.min(1,u+.002),u1=u2-.002,ds=bez(A.p,u2,0)-bez(A.p,u1,0),dl=bez(A.p,u2,1)-bez(A.p,u1,1),ns=wrapS(s),i=wrapI(Math.floor(ns/SEG));
   at(ns,lat,0,V);const sg=A.rev?-1:1,fx=sg*(T[i].x*ds+Nn[i].x*dl),fz=sg*(T[i].z*ds+Nn[i].z*dl);PL.x=V.x;PL.z=V.z;if(fx||fz)PL.h=Math.atan2(fx,fz);PL.idx=i;pe.lat=lat;
@@ -6683,14 +6700,29 @@ const SKUNK={l:[],cd:4,V:new THREE.Vector3(),W:new THREE.Vector3()};
 // The tea party at 1611 (owner 2026-12-14): real-looking raccoons, a possum and a skunk sit up on stools round a clothed table, sipping tea and nibbling petit fours.
 // The opening shot starts on them, pans across to Rafe, then pulls back into the drive-away (openCam); as you go they wave.
 const TPM={},tpm=(n,o)=>TPM[n]||(TPM[n]=std(o));
-const PARTY={g:null,an:[],done:0,PRE:6.5,yaw:1.25,P:new THREE.Vector3(),D:new THREE.Vector3(),R:new THREE.Vector3(),L:new THREE.Vector3(),C:new THREE.Vector3()};
-function petitFour(k){const g=new THREE.Group(),M=(c,r=.55)=>tpm('pf'+c+r,{color:c,roughness:r}),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;},
-  ic=[0xf2a9bd,0xbfe0b4,0xf6df8e,0x4a2a18,0xd9c3ec,0xfbf3e6][k%6],dr=k%6===3?0xf0e2c8:k%6===5?0xd4607a:0x5a3018;
-  add(new THREE.CylinderGeometry(.052,.04,.028,18,1,true),tpm('pfCup',{color:0xf7f2e4,roughness:.9,side:THREE.DoubleSide,flatShading:true}),0,.014,0);
-  add(new THREE.BoxGeometry(.062,.018,.062),M(0xe9c787,.85),0,.015,0);add(new THREE.BoxGeometry(.063,.006,.063),M(0x9a2038,.4),0,.027,0);add(new THREE.BoxGeometry(.062,.016,.062),M(0xe9c787,.85),0,.038,0);
-  add(new THREE.BoxGeometry(.068,.013,.068),M(ic,.3),0,.052,0);
-  for(let q=0;q<4;q++){const o=add(new THREE.BoxGeometry(.075,.003,.004),M(dr,.35),0,.0595,-.022+q*.015);o.rotation.y=.35;}
-  add(new THREE.SphereGeometry(.009,8,6),M(k%2?0xc8203c:0xf4f0e4,.3),.006,.066,0);return g;}
+const PARTY={g:null,an:[],done:0,PRE:13.5,yaw:1.25,P:new THREE.Vector3(),D:new THREE.Vector3(),R:new THREE.Vector3(),L:new THREE.Vector3(),C:new THREE.Vector3()};
+// Close-up detail is built once for each variety; clones share geometry and material.
+function petitFour(k){k%=6;const cache=petitFour.cache||(petitFour.cache=[]);if(cache[k])return cache[k].clone(true);
+  const g=new THREE.Group(),M=(c,r=.55)=>tpm('pf'+c+r,{color:c,roughness:r}),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
+  const ic=[0xf2a9bd,0xbfe0b4,0xf6df8e,0x4a2a18,0xd9c3ec,0xfbf3e6][k],dr=k===3?0xf0e2c8:k===5?0xd4607a:0x5a3018;
+  add(new THREE.CylinderGeometry(.047,.035,.021,24,1,true),tpm('pfCup',{color:0xf7f2e4,roughness:.9,side:THREE.DoubleSide}),0,.01,0);
+  const rounded=(w,h,d,r,m,y)=>{const sh=new THREE.Shape(),x=w/2,z=d/2;sh.moveTo(-x+r,-z);sh.lineTo(x-r,-z);sh.quadraticCurveTo(x,-z,x,-z+r);sh.lineTo(x,z-r);sh.quadraticCurveTo(x,z,x-r,z);sh.lineTo(-x+r,z);sh.quadraticCurveTo(-x,z,-x,z-r);sh.lineTo(-x,-z+r);sh.quadraticCurveTo(-x,-z,-x+r,-z);const geo=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false,curveSegments:4});geo.rotateX(-Math.PI/2);return add(geo,m,0,y,0);};
+  rounded(.062,.014,.062,.006,M(0xe4bf7c,.86),.012);rounded(.064,.005,.064,.006,M(0xa32b48,.44),.026);
+  rounded(.063,.014,.063,.006,M(0xf0d6a0,.84),.031);rounded(.068,.012,.068,.009,M(ic,.38),.045);
+  const q=gfRng(942+k);for(let n=0;n<16;n++){const a=q()*6.283,x=Math.cos(a)*.032,z=Math.sin(a)*.032;add(new THREE.SphereGeometry(.0018,5,4),M(n%2?0xc99b58:0xf4dcad,.9),x,.017+q()*.026,z);}
+  for(let n=0;n<3;n++){const pts=Array.from({length:8},(_,i)=>new THREE.Vector3(-.027+i*.0077,.059,-.02+n*.019+Math.sin(i*1.2)*.004));add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.0018,5,false),M(dr,.4),0,0,0);}
+  if(k%3===0){for(let n=0;n<5;n++){const a=n*6.283/5,o=add(new THREE.SphereGeometry(.0065,8,5),M(0xe57992,.45),Math.cos(a)*.006,.062,Math.sin(a)*.006);o.scale.set(1,.6,.8);}add(new THREE.SphereGeometry(.003,8,5),M(0xf5d8a0),0,.067,0);}
+  else if(k%3===1){add(new THREE.SphereGeometry(.008,10,8),M(0xc8213d,.25),0,.065,0);for(let n=0;n<5;n++){const a=n*6.283/5;add(new THREE.SphereGeometry(.0014,5,4),M(0xf4d39b),Math.cos(a)*.006,.068,Math.sin(a)*.006);}}
+  else{const o=add(new THREE.SphereGeometry(.01,12,7),M(0xf7f0db,.5),0,.064,0);o.scale.set(1,.55,.9);add(new THREE.SphereGeometry(.003,8,5),M(0x578048),.007,.069,.002);}
+  const sets=new Map();g.updateMatrixWorld(true);for(const o of g.children){let a=sets.get(o.material);if(!a)sets.set(o.material,a=[]);const z=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();z.applyMatrix4(o.matrix);a.push(z);}const out=new THREE.Group();
+  for(const [m,a] of sets){const z=mergeGeometries(a,false);if(z){const o=new THREE.Mesh(z,m);o.castShadow=true;out.add(o);}for(const h of a)h.dispose();}for(const o of g.children)o.geometry.dispose();cache[k]=out;return out.clone(true);
+}
+function partyFaceDetail(o,kind){const y=.26*(kind==='raccoon'?1:.8)+.08,sn=kind==='possum'?.66:.57;
+  const eye=tpm('partyEye',{color:0x111014,roughness:.15}),gl=tpm('partyGlint',{color:0xf7f3e5,roughness:.25}),nose=tpm('partyNose'+kind,{color:kind==='possum'?0xb87979:0x151313,roughness:.32});
+  const sg=partyFaceDetail.sg||(partyFaceDetail.sg=new THREE.SphereGeometry(1,12,8));
+  o.partyEyes=[];for(const d of[-1,1]){const p=new THREE.Group();p.position.set(d*.056,y+.075,.471);o.b.add(p);const e=new THREE.Mesh(sg,eye);e.scale.set(.019,.019,.013);p.add(e);const h=new THREE.Mesh(sg,gl);h.scale.set(.004,.004,.0025);h.position.set(d*.005,.006,.012);p.add(h);o.partyEyes.push(p);}
+  const a=new THREE.Mesh(sg,nose);a.position.set(0,y-.005,sn+.014);a.scale.set(.021,.014,.017);o.b.add(a);
+}
 function teaCup(){const g=new THREE.Group(),m=tpm('china',{color:0xf7f5ee,roughness:.18,side:THREE.DoubleSide}),gd=tpm('chinaBlue',{color:0x2a4f9a,roughness:.25});
   const c=new THREE.Mesh(new THREE.LatheGeometry([[0,0],[.022,0],[.026,.008],[.038,.03],[.046,.062]].map(p=>new THREE.Vector2(...p)),20),m);c.castShadow=true;g.add(c);
   const tea=new THREE.Mesh(new THREE.CircleGeometry(.04,18),tpm('tea',{color:0x8a4a18,roughness:.15}));tea.rotation.x=-Math.PI/2;tea.position.y=.052;g.add(tea);
@@ -6708,7 +6740,7 @@ function partyBuild(){const g=new THREE.Group(),M=(c,r=.8)=>tpm('tp'+c+r,{color:
   const seat=[['raccoon',1.3,'cake'],['possum',-1.3,'tea'],['skunk',2.55,'cake'],['raccoon',-2.55,'tea']];
   seat.forEach(([kind,a,what],n)=>{const an=new THREE.Group(),r=.98;an.position.set(Math.sin(a)*r,0,Math.cos(a)*r);an.rotation.y=a+Math.PI;g.add(an);
     add(cyl_(.2,.2,.045,20),wood,0,.28,-.35,an);for(const[x,z]of[[-.12,-.12],[.12,-.12],[-.12,.12],[.12,.12]])add(cyl_(.022,.028,.27,8),wood,x,.135,z-.35,an);
-    const o=crInst(kind),S=1.45,LL=kind==='raccoon'?1:.8,py=.26*LL+.08;o.g.scale.setScalar(S);o.g.position.set(0,.55-py*S,0);o.g.traverse(q=>{if(!q.isMesh)return;q.castShadow=true;const m=q.material,k="f"+m.uuid;q.material=TPM[k]||(TPM[k]=Object.assign(m.clone(),{color:new THREE.Color(1.55,1.45,1.35)}));});an.add(o.g);   // a touch lighter, so the fur reads close up
+    const o=crInst(kind),S=1.45,LL=kind==='raccoon'?1:.8,py=.26*LL+.08;o.g.scale.setScalar(S);o.g.position.set(0,.55-py*S,0);o.g.traverse(q=>{if(!q.isMesh)return;q.castShadow=true;const m=q.material,k="f"+m.uuid;q.material=TPM[k]||(TPM[k]=Object.assign(m.clone(),{color:new THREE.Color(1.08,1.06,1.02)}));});an.add(o.g);partyFaceDetail(o,kind);
     // its own plate, a petit four on it and a cup of tea on a saucer
     {const x=Math.sin(a)*.4,z=Math.cos(a)*.4,sx=Math.cos(a)*.13,sz=-Math.sin(a)*.13;add(cyl_(.085,.065,.01,22),china,x-sx,.818,z-sz);const pf=petitFour(n*2+1);pf.position.set(x-sx,.822,z-sz);g.add(pf);add(cyl_(.07,.05,.01,22),china,x+sx,.818,z+sz);if(what!=='tea'){const c=teaCup();c.position.set(x+sx,.822,z+sz);g.add(c);}}
     const it=what==='tea'?teaCup():petitFour(n+2),leg=o.legs[1];it.scale.setScalar(1.25/S);leg.add(it);it.position.set(-.03,-.26*LL-.02,.05);
@@ -6724,17 +6756,17 @@ function partyBuild(){const g=new THREE.Group(),M=(c,r=.8)=>tpm('tp'+c+r,{color:
     for(let n=0;n<70;n++){const a=rn()*6.283,r=1.3+rn()*2.3;M4.makeTranslation(Math.sin(a)*r,.12+rn()*.1,Math.cos(a)*r);fl.setMatrixAt(n,M4);fl.setColorAt(n,gc.setHex(FC[n%4]));}fl.instanceColor.needsUpdate=true;g.add(fl);}
   scene.add(g);return g;}
 function partyTick(rdt,pe){const P=PARTY,H0=Z.home;if(!DRIVE||!H0||G.state!=='race'||P.done||(!P.g&&G.raceT>P.PRE+8))return;
-  if(!P.g){P.an.length=0;P.g=partyBuild();}
-  const i=wrapI(Math.round(H0.s/SEG)),sd=Math.sign(-(RW+XW[i])/2-H0.lat)||1,s=H0.s+5;at(s,H0.lat+sd*2.5,0,P.g.position);
+  if(!P.g){P.an.length=0;P.g=partyBuild();}P.g.visible=true;
+  const s=H0.party.s;P.g.position.set(H0.party.x,.07,H0.party.z);
   const th_=Math.atan2(sunDir.x,sunDir.z)+P.yaw,dx=Math.sin(th_),dz=Math.cos(th_);P.g.rotation.y=th_;   /* the camera looks with the sun behind it */P.P.copy(P.g.position);P.D.set(dx,0,dz).normalize();
-  const wave=G.raceT>P.PRE+2.5,t=tmNow();
+  const wave=G.raceT>P.PRE-.35,t=G.raceT;
   for(const q of P.an){const o=q.o,c=Math.sin(t*1.25+q.ph),up=Math.max(0,c)**.6,th=1.0+.07*up*Math.sin(t*(q.what==='cake'?11:2)+q.ph),a=-th,pz=-.24;
     o.b.rotation.x=a;o.b.position.set(0,q.py-(q.py*Math.cos(a)-pz*Math.sin(a)),pz-(q.py*Math.sin(a)+pz*Math.cos(a)));
     for(const k of[2,3]){o.legs[k].rotation.set(th-1.35,0,(k===2?-1:1)*.25);}if(o.tp)o.tp.rotation.x=th-.15;
     o.legs[1].rotation.set(th-1.05-1.75*up,0,.18*up);
     if(wave){o.legs[0].rotation.set(th-2.7,0,-.3+Math.sin(t*9+q.ph)*.45);}else o.legs[0].rotation.set(th-1.0+Math.sin(t*.8+q.ph)*.06,0,0);
-    q.it.rotation.x=-(o.legs[1].rotation.x+a)-(q.what==='tea'?.55*up*up:0);}
-  if(wdiff(s-pe.s)<-60||pe.dist>200){scene.remove(P.g);P.g=null;P.an.length=0;P.done=1;}}
+    q.it.rotation.x=-(o.legs[1].rotation.x+a)-(q.what==='tea'?.55*up*up:0);if(q.o.partyEyes)for(const e of q.o.partyEyes)e.scale.y=1-.9*Math.pow(Math.max(0,Math.sin(t*.85+q.ph)),38);}
+  if(wdiff(s-pe.s)<-60||pe.dist>200){P.g.visible=false;P.done=1;}}
 /* owner 2026-12-14: as you come by Rafe spraying his black cloud, Debbie rides past on her cargo bike and tells him off */
 const DWARN={st:0,s:0,i:-1};
 function debbieWarn(pe){const D=DWARN,rf=ALM.rafe&&ALM.rafe[0],C=CARGO;if(!DRIVE||D.st>1||!rf||!rf.R||!rf.R.visible||G.state!=='race'||PL.auto||PL.crash||!Z.start)return;
@@ -8528,8 +8560,8 @@ function gasPose(rx,rz,fx,fz,y,x,hy,z,yaw){const F=gasFace(),H_=gasHand(),st=gas
 // Unrigged cars keep their existing body, rather than adding a false door.
 function cafeDoor(open){if(!hero||!CAFE.n)return;
   const side=CAFE.n.x*Math.cos(PL.h)-CAFE.n.z*Math.sin(PL.h);
-  if(hero.gm||side>0||!hero.body?.visible){if(hero.door)setDoor(hero,0);return;}
-  const d=carDoor(hero);if(!d)return;
+  CAFE.doorReady=false;if(hero.gm||side>0||!hero.body?.visible){if(hero.door)setDoor(hero,0);return;}
+  const d=carDoor(hero);if(!d)return;CAFE.doorReady=true;
   if(open>.01&&!CAFE.doorSound){CAFE.doorSound=true;sfxDoor(.65,true);}
   if(open<=.01&&CAFE.doorSound){CAFE.doorSound=false;sfxDoor(.65,false);}
   setDoor(hero,open);
@@ -12903,7 +12935,7 @@ const FILM=DRIVE?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k
   const skip=new Set([hero,...ents.map(e=>e.car),...TRAF.map(o=>o.g)]),boards=new Set(SIGNK.map(e=>e.g));
   const walk=(o,onBoard)=>{if(skip.has(o))return;const b=onBoard||boards.has(o);if(o.isMesh)for(const m of[].concat(o.material)){const t=m&&m.map;if(!t||m.transparent||t.wrapS===THREE.RepeatWrapping)continue;if(b||t.userData.txt)age(t);}for(const c of o.children)walk(c,b);};
   walk(scene,false);}
-if(DRIVE)plainFill();
+if(DRIVE){plainFill();if(Z.home){PARTY.g=partyBuild();PARTY.g.visible=false;}}
 await BOOT.step('WARMING UP',.95);
 /* ================= LOOP ================= */
 buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();if(!DRIVE)$('title').classList.add('lm');
