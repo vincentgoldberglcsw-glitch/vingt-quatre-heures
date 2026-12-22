@@ -369,7 +369,14 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     spots.forEach((p, i) => {
       const y = ground(p.x, p.z); rocks[0].push({x: p.x, z: p.z, y: y + .2, ry: p.ry, s: 1, sx: 5.2, sy: 1.15, sz: 4.6});
       const mx = matrixOf({x: p.x, y: y + .75, z: p.z, ry: p.ry, s: SC}); mats.forEach(m => m.setMatrixAt(i, mx));
-      for (const e of [-1, 1]) { const ex = p.x + Math.sin(p.ry) * e * 3.2, ez = p.z + Math.cos(p.ry) * e * 3.2; wall(ex, ez, 2.9, 3); }
+      // Fixed giant scorpions: include the outstretched feet and pincers as well as the central shell.
+      const f=Math.sin(p.ry),g=Math.cos(p.ry);
+      const partWall=(x,z,r,h)=>wall(p.x+SC*(x*g+z*f),p.z+SC*(-x*f+z*g),r*SC,h*SC+.75);
+      for(const z of [-1.5,0,1.8])partWall(0,z,1.18,2.35);
+      for(const sd of [-1,1]){
+        for(let k=0;k<4;k++){const a=1.05-k*.72,d=3.45+k*.48;for(const t of [.55,.80,1])partWall(sd*(.75+d*Math.cos(a)*t),1.6-k*.72+d*Math.sin(a)*t,.43,t>.8?1.2:2.3);}
+        for(const [x,z] of [[2.1,3.1],[2.45,4.2],[2,5.6],[1.6,7.2]])partWall(sd*x,z,.58,2.25);
+      }
     });
     scorpion.spots = spots;
     // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
