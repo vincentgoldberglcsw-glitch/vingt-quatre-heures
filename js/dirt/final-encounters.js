@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import {createAnimal,poseAnimal} from '../wildlife/rig.js';
+import {HALF,PIT} from './track.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
+ const ground=T.ground,root=new THREE.Group();scene.add(root);
+ const sites=[],snakes=[],millis=[],wrecks=[],crates=[],bones=[];
+ const spot=(f,side,offset=HALF+3)=>{for(let n=0;n<30;n++){const a=T.S[(Math.floor(f*T.N)+n*3)%T.N],x=a.x+a.tz*offset*side,z=a.z-a.tx*offset*side;if(Math.hypot(x-PIT.x,z-PIT.z)>PIT.R+9&&scenery.free(x,z,2)&&Math.hypot(x/228,z/178)<.91)return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}const a=T.S[Math.floor(f*T.N)],x=a.x+a.tz*side*8,z=a.z-a.tx*side*8;return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};};
+ const ivory=new THREE.MeshStandardMaterial({color:0xcdbb96,roughness:.94}),dark=new THREE.MeshStandardMaterial({color:0x493b2b,roughness:1}),orb=new THREE.SphereGeometry(1,12,9);
+ function bone(g,a,b,r){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),8),ivory);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(m);for(const q of [a,b])ell(g,q,r*1.35,r*1.15,r*1.25);}
+ function ell(g,p,x,y,z,mat=ivory){const m=new THREE.Mesh(orb,mat);m.position.copy(p);m.scale.set(x,y,z);g.add(m);return m;}
+ for(const [i,f] of [.22,.46,.64,.79].entries()){
+   const p=spot(f,i%2?1:-1,HALF+5),g=new THREE.Group();
+   for(let j=0;j<12;j++){const z=-1.4+j*.20;ell(g,V(0,.42,z),.12,.10,.12);if(j<9)for(const side of [-1,1])g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,.42,z),V(side*.43,.31,z-.08),V(side*.51,.14,z-.10),V(side*.24,.06,z-.11)]),9,.035,6,false),ivory));}
+   ell(g,V(0,.16,1.18),.30,.25,.36);ell(g,V(0,.10,1.57),.17,.13,.30);
+   for(const side of [-1,1]){ell(g,V(side*.23,.24,1.28),.11,.115,.11,dark);if(i%2===0)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(side*.24,.33,1.13),V(side*.48,.42,1.05),V(side*.68,.54,.95),V(side*.76,.76,.88)]),12,.047,8,false),ivory));bone(g,V(side*.6,.09,-.7),V(side*1.06,.09,-.08),.058);bone(g,V(side*.92,.08,-1.1),V(side*1.45,.08,-1.5),.047);}
+   g.position.set(p.x,p.y-.02,p.z);g.rotation.y=R(0,TAU);g.scale.setScalar(i%2?.55:1);root.add(g);bones.push({g,p});
+ }
+ for(const [i,f] of [.19,.43,.72].entries()){
+   const p=spot(f,i%2?1:-1,HALF+2),rig=makeWreck(['lr','fury','greentruck'][i]);if(!rig)continue;
+   const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle=['#756d52','#70574a','#777951'][i];c.fillRect(0,0,256,256);
+   for(let j=0;j<1500;j++){c.fillStyle=['#6a3826','#a05a32','#472d24','#bb8050','#5c5140'][j%5];c.fillRect(R(0,256),R(0,256),R(1,12),R(1,17));}
+   const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(3,2);
+   const rust=new THREE.MeshStandardMaterial({map,color:0xb5a28c,roughness:.98,metalness:.12});
+   rig.root.traverse(o=>{if(o.isMesh){if(o.material?.transparent)o.visible=false;else if(o.material?.color&&o.material.color.getHex()>0x252525)o.material=rust;}});
+   rig.root.position.set(p.x,p.y-.16,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});
+ }
+ const wood=new THREE.MeshStandardMaterial({color:0x976c40,roughness:1}),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
+ function signTexture(lines){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.font='bold '+(lines[0].length>9?49:100)+'px Arial';ctx.fillText(lines[0],256,116);ctx.font='bold 36px Arial';ctx.fillText(lines[1],256,205);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
+ const label=signTexture(['TNT','DANGER']);
+ for(const [i,f] of [.15,.82].entries()){
+   const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
+   for(const x of [-.64,.64]){const m=new THREE.Mesh(new THREE.BoxGeometry(.10,1.19,1.14),strap);m.position.set(x,.575,0);g.add(m);}g.position.set(p.x,p.y,p.z);g.rotation.y=p.ry;root.add(g);crates.push({g,p});sites.push({...p,label:'TNT'});
+ }
+ // Cliff warning at the right turn; loose sandstone forms a visibly unstable lip.
+ const ledge=new THREE.Group(),rockMat=new THREE.MeshStandardMaterial({color:0xa95d39,roughness:1,flatShading:true});
+ for(let i=0;i<28;i++){const x=68+R(-6,6),z=146+R(-1.3,1.3),m=new THREE.Mesh(new THREE.IcosahedronGeometry(R(.35,1.05),0),rockMat);m.position.set(x,ground(x,z)+R(.1,.8),z);m.scale.set(R(.6,1.5),R(.5,1.2),R(.7,1.4));ledge.add(m);}root.add(ledge);
+ for(const [x,z,lines] of [[63,126,['CLIFF EDGE','TURN RIGHT →']],[75,140,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(5,2.4),signTexture(lines));b.position.y=2.7;g.add(b);for(const a of [-2,2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.08,.10,3,7),wood);m.position.set(a,1.5,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
+ sites.push({x:68,z:146,label:'CLIFF'});let cliffDone=false;
+ // Adapt Alameda's pale/black bands and tongue to a continuous slithering terrestrial body.
+ for(const [i,f] of [.27,.53,.75].entries()){
+   const p=spot(f,i%2?1:-1,HALF+1),N=48,S=10,pos=new Float32Array((N+1)*S*3),cols=[],idx=[],c=new THREE.Color();
+   for(let j=0;j<=N;j++)for(let k=0;k<S;k++){c.set(j%9<3?0xd8cf8a:0x191816).multiplyScalar(.78+.22*Math.sin(k/S*Math.PI));cols.push(c.r,c.g,c.b);if(j<N){const a=j*S+k,b=j*S+(k+1)%S;idx.push(a,b,a+S,b,b+S,a+S);}}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(idx);
+   const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48,side:THREE.DoubleSide}));m.frustumCulled=false;m.castShadow=true;root.add(m);
+   const head=new THREE.Group();ell(head,V(),.34,.24,.57,new THREE.MeshStandardMaterial({color:0x222019,roughness:.4}));for(const side of [-1,1]){ell(head,V(side*.29,.10,.21),.07,.075,.09,new THREE.MeshStandardMaterial({color:0xe9c75b}));ell(head,V(side*.336,.11,.24),.019,.064,.03,dark);}
+   const tongue=new THREE.Group(),red=new THREE.MeshStandardMaterial({color:0x9b2527});for(const side of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.022,.018,.36),red);m.position.set(side*.065,-.07,.68);m.rotation.y=side*.27;tongue.add(m);}head.add(tongue);root.add(head);
+   snakes.push({p,m,head,tongue,x:p.x,z:p.z,h:p.ry,phase:i*2,cd:0});sites.push({...p,label:'SNAKE'});
+ }
+ fetch(new URL('../../assets/wildlife/presets/FAUNA_R1_GiantMillipede_04.json',import.meta.url)).then(r=>r.json()).then(p=>{
+   for(let i=0;i<12;i++){const site=spot([.13,.38,.66][i%3],i%2?1:-1,HALF+1),rig=createAnimal(p);rig.group.scale.setScalar(R(4.4,7));root.add(rig.group);millis.push({p,rig,site,x:site.x+R(-3,3),z:site.z+R(-3,3),h:R(0,TAU),phase:R(0,TAU),coil:0});}
+ }).catch(e=>console.warn('Millipede preset unavailable',e));
+ function debris(group,vx,vz,count=30){group.updateMatrixWorld(true);const parts=[];group.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&parts.length<count){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V()),size=b.getSize(V()),obj=new THREE.Group(),m=o.clone(false);obj.position.copy(c);new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(o.matrixWorld).decompose(m.position,m.quaternion,m.scale);obj.add(m);parts.push({obj,r:Math.max(.06,Math.min(.6,size.y*.3)),flat:false});}});fling(parts,vx,vz,1.3);}
+ return {sites,tick(dt,P,enabled,t){if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+   for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
+   for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
+   for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
+   if(!cliffDone&&Math.abs(P.x-68)<7&&P.z>141&&P.z<148&&P.vz>.8){cliffDone=true;debris(ledge,0,6,28);ledge.visible=false;cliff();return;}
+   for(const s of snakes){const d=Math.hypot(P.x-s.x,P.z-s.z),active=d<16;s.cd=Math.max(0,s.cd-dt);let want=active?Math.atan2(P.x-s.x,P.z-s.z):s.p.ry+Math.sin(t*.4+s.phase)*1.2;s.h+=Math.atan2(Math.sin(want-s.h),Math.cos(want-s.h))*Math.min(1,dt*3);const v=active?(d>4?4.4:0):1.6;s.x+=Math.sin(s.h)*v*dt;s.z+=Math.cos(s.h)*v*dt;if(Math.hypot(s.x-s.p.x,s.z-s.p.z)>28){s.x=s.p.x;s.z=s.p.z;}const strike=active&&d<6?Math.max(0,Math.sin(t*4+s.phase))**4:0,fx=Math.sin(s.h),fz=Math.cos(s.h),hx=s.x+fx*strike*Math.max(0,Math.min(1.7,d-3.4)),hz=s.z+fz*strike*Math.max(0,Math.min(1.7,d-3.4)),h=active?1.05+strike*.55:.29;
+      const arr=s.m.geometry.attributes.position;for(let j=0;j<=48;j++){const u=j/48,back=u*8,w=Math.sin(t*5-u*16+s.phase)*.68*Math.min(1,u*8),x=hx-fx*back+fz*w,z=hz-fz*back-fx*w,y=ground(x,z)+.23+h*Math.exp(-u*12),r=.34*(1-u)**.55+.025;for(let k=0;k<10;k++){const a=k/10*TAU;arr.setXYZ(j*10+k,x+fz*Math.cos(a)*r,y+Math.sin(a)*r,z-fx*Math.cos(a)*r);}}arr.needsUpdate=true;s.m.geometry.computeVertexNormals();s.head.position.set(hx,ground(hx,hz)+.23+h,hz);s.head.rotation.y=s.h;s.tongue.visible=Math.sin(t*13)>0;if(strike>.8&&d<5&&!s.cd&&Math.abs(P.y-ground(s.x,s.z))<2){s.cd=1.5;P.vx+=fx*3;P.vz+=fz*3;impact(.8);}
+   }
+   for(const a of millis){const d=Math.hypot(a.x-P.x,a.z-P.z);a.coil=Math.max(0,a.coil-dt);if(d<1.5&&speed>2)a.coil=1.8;const want=d<10?Math.atan2(a.x-P.x,a.z-P.z):a.phase+Math.sin(t*.6+a.phase);a.h+=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h))*Math.min(1,dt*5);const v=a.coil?0:d<10?3.2:1.3;a.x+=Math.sin(a.h)*v*dt;a.z+=Math.cos(a.h)*v*dt;if(Math.hypot(a.x-a.site.x,a.z-a.site.z)>15){a.x=a.site.x;a.z=a.site.z;}a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);a.rig.group.rotation.y=a.h;poseAnimal(a.rig,{state:a.coil?'Ragdoll':'Walk',blend:a.coil?1:0,velocity:v,lateral:0,phase:t*18+a.phase,time:t},a.p,dt);}
+ }};
+}
