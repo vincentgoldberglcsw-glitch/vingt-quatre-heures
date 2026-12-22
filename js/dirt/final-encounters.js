@@ -107,16 +107,20 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const millipedePreset={"speciesId":"FAUNA_R1_GiantMillipede_04","name":"Giant millipede","realm":"R1","category":"FAUNA","bodyClass":"segmented_spline_chain","meshRigProfile":"segmented_spline_chain","massKg":0.08,"body":{"length":0.46,"height":0.07,"width":0.07,"tailLength":0.02,"headReach":0.25,"legFraction":0.3,"coat":"48332b","light":"85604b","accent":"251b18","style":"millipede","specialRig":"millipede","segments":24},"moveSpeed":{"walk":0.12,"sprint":0.34},"spawn":{"zones":["r1_damp_undergrowth","r1_forest_edge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,2]},"roadAI":{"detectCarMeters":4,"reactionType":"freeze","reactionDelaySec":0.25,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":0.1,"upwardLiftFactor":0.08,"spineStiffness":0.95,"vehicleMassTransfer":0,"onHitEvent":"spiral_coil","jointLimitDeg":18,"tier":"light","coilOnImpact":true},"rigTuning":{"referenceRow":4,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.46,"legM":0.021,"tailM":0.02},"capsuleRadiiM":{"torso":0.0322,"head":0.0161,"leg":0.0053,"tail":0.0063},"jointLimitsDeg":{"spine":18,"neck":18,"leg":18,"tail":18}}};
  const iguanaPreset={"speciesId":"FAUNA_R1_RoadsideIguana_03","name":"Roadside iguana","realm":"R1","category":"FAUNA","bodyClass":"sprawl_lizard_small","meshRigProfile":"sprawl_lizard_small","massKg":1.8,"body":{"length":0.36,"height":0.18,"width":0.15,"tailLength":0.48,"headReach":0.25,"legFraction":0.3,"coat":"6b7940","light":"a7a45e","accent":"40512f","style":"iguana","specialRig":"iguana"},"moveSpeed":{"walk":0.75,"sprint":4.2},"spawn":{"zones":["r1_drainage_edge","r1_village_edge","r1_coastal_verge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,3]},"roadAI":{"detectCarMeters":10,"reactionType":"flee","reactionDelaySec":0.18,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":5,"upwardLiftFactor":0.19,"spineStiffness":0.6,"vehicleMassTransfer":0.003,"onHitEvent":"tail_curl","jointLimitDeg":55,"tier":"light"},"rigTuning":{"referenceRow":3,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.36,"legM":0.054,"tailM":0.48},"capsuleRadiiM":{"torso":0.069,"head":0.0345,"leg":0.0112,"tail":0.0135},"jointLimitsDeg":{"spine":55,"neck":55,"leg":55,"tail":55}}};
  const lizards=[];
- function spawnGround(p,collection,count,giant){
-   for(let i=0;i<count;i++){
-     const f=(.045+i*.61803398875)%1,site=giant&&i>=36?{x:214*Math.cos(i/12*TAU),z:165*Math.sin(i/12*TAU)}:spot(f,i%2?1:-1,i%3===0?HALF*.55:HALF+1+(i%3)*2);
-     const rig=createAnimal(p),scale=giant?R(4.5,7.3):R(1.15,1.75);rig.group.scale.setScalar(scale);
-     const x=site.x+R(-1.4,1.4),z=site.z+R(-1.4,1.4);rig.group.position.set(x,ground(x,z)+.03,z);root.add(rig.group);
-     collection.push({p,rig,site,x,z,h:R(0,TAU),phase:R(0,TAU),coil:0,whirl:null,cool:0,baseScale:scale,giant});
+ const spawnQueue=[];
+ function queueGround(p,collection,count,giant){
+   for(let i=0;i<count;i++)spawnQueue.push({p,collection,i,giant});
+ }
+ queueGround(millipedePreset,millis,48,true);queueGround(iguanaPreset,lizards,22,false);
+ function spawnNext(limit=2){
+   for(let n=0;n<limit&&spawnQueue.length;n++){const {p,collection,i,giant}=spawnQueue.shift();
+     try{const f=(.045+i*.61803398875)%1,site=giant&&i>=36?{x:214*Math.cos(i/12*TAU),z:165*Math.sin(i/12*TAU)}:spot(f,i%2?1:-1,i%3===0?HALF*.55:HALF+1+(i%3)*2);
+       const rig=createAnimal(p),scale=giant?R(4.5,7.3):R(1.15,1.75);rig.group.scale.setScalar(scale);
+       const x=site.x+R(-1.4,1.4),z=site.z+R(-1.4,1.4);rig.group.position.set(x,ground(x,z)+.03,z);root.add(rig.group);
+       collection.push({p,rig,site,x,z,h:R(0,TAU),phase:R(0,TAU),coil:0,whirl:null,cool:0,baseScale:scale,giant});
+     }catch(e){console.warn('Wildlife spawn error:',p.name,e);}
    }
  }
- try{spawnGround(millipedePreset,millis,48,true);}catch(e){console.warn('Millipede spawn error',e);}
- try{spawnGround(iguanaPreset,lizards,22,false);}catch(e){console.warn('Iguana spawn error',e);}
  function debris(group,vx,vz,count=30){group.updateMatrixWorld(true);const parts=[];group.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&parts.length<count){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V()),size=b.getSize(V()),obj=new THREE.Group(),m=o.clone(false);obj.position.copy(c);new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(o.matrixWorld).decompose(m.position,m.quaternion,m.scale);obj.add(m);parts.push({obj,r:Math.max(.06,Math.min(.6,size.y*.3)),flat:false});}});fling(parts,vx,vz,1.3);}
  // Taller versions of Alameda's wandering dust devils: widening rotating columns, no forced reset.
  const dustCanvas=document.createElement('canvas');dustCanvas.width=dustCanvas.height=128;const dc=dustCanvas.getContext('2d'),grad=dc.createRadialGradient(64,64,2,64,64,63);grad.addColorStop(0,'rgba(255,255,255,.80)');grad.addColorStop(.35,'rgba(255,255,255,.48)');grad.addColorStop(1,'rgba(255,255,255,0)');dc.fillStyle=grad;dc.fillRect(0,0,128,128);const dustMap=new THREE.CanvasTexture(dustCanvas);
@@ -134,7 +138,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+ return {sites,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
