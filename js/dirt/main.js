@@ -255,7 +255,8 @@ function step(dt) {
     const slope = (ground(P.x + fx * 1.5, P.z + fz * 1.5) - ground(P.x - fx * 1.5, P.z - fz * 1.5)) / 3;
     let a = 0;
     // trucks get a bit more pull (owner 2026-12-20); HIGH GEAR (G) doubles the top speed of any vehicle and adds power to get there
-    const pull = V.acc * (V.acc < 6 ? 1.45 : 1) * (hiGear ? 1.6 : 1), top = V.top * (hiGear ? 2 : 1);
+    const severity=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-2)/3)):0;
+    const pull = V.acc * (V.acc < 6 ? 1.45 : 1) * (hiGear ? 1.6 : 1)*(1-.38*severity), top = V.top * (hiGear ? 2 : 1)*(1-.28*severity);
     if (I.gas) a += pull * (1 - clamp(f / (top * (off ? .6 : 1)), 0, 1) ** 2);
     if (I.brk) { if (f > .5) a -= 17; else a -= f > -9 ? V.acc * .6 : 0; }        // brake, then back up
     if (I.rev && f > -9) a -= V.acc * .7;
@@ -267,6 +268,7 @@ function step(dt) {
     const roll = V.skid ? (f < -1 ? -1 : 1) : clamp(f / 7, -1, 1), want = P.steer * V.turn * roll / (1 + Math.abs(f) / (V.skid ? 34 : 30));
     const hard = Math.min(1, V.grip / Math.max(1, Math.abs(want * f)));
     P.h += want * (.45 + .55 * hard) * dt;
+    if(severity&&Math.abs(f)>2){P.h+=(car.damageSide*.19+Math.sin(performance.now()*.012)*.14)*severity*dt*Math.min(1,Math.abs(f)/10);}
     // the tyres take the sideways speed away, but only so fast: go in too hot and it slides
     const slide = P.vx * Math.cos(P.h) - P.vz * Math.sin(P.h);
     f = P.vx * Math.sin(P.h) + P.vz * Math.cos(P.h) + (f - (P.vx * fx + P.vz * fz));
@@ -328,12 +330,21 @@ function pose(dt, t) {
   P.vsq += (-P.sq * V.spring - P.vsq * V.damp + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .55 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -(V.sqmax || .22), V.sqmax || .22);
   car.root.position.set(P.x, P.y, P.z); car.root.rotation.set(P.pitch, P.h, P.roll, 'YXZ');
   car.body.position.y = P.sq + (V.lift || 0); car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch + (V.wob ? Math.sin(t * 2.7) * .03 * V.wob * clamp(Math.abs(speed) / 14, 0, 1) : 0));
+  const wreckLevel=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-2)/3)):0;
+  if(wreckLevel>0){
+    const side=car.damageSide||1,moving=Math.min(1,Math.abs(speed)/8);
+    car.body.position.y-=.10*wreckLevel;
+    car.body.rotation.z+=side*.15*wreckLevel+Math.sin(t*11)*.12*wreckLevel*moving;
+    car.body.rotation.x+=Math.sin(t*7)*.045*wreckLevel*moving;
+    if(Math.random()<dt*14*wreckLevel){puff(P.x+fx*car.front*.4,P.y+Math.max(.6,car.collisionHeight*.55),P.z+fz*car.front*.4,R(-.4,.4),R(-.4,.4),R(.8,1.6),R(.5,1.1),.42*wreckLevel,0x46423b);}
+  }
   const c = Math.cos(P.pitch), mean = at.reduce((a, v) => a + v, 0) / at.length;
   car.wheels.forEach((w, i) => {
     // each wheel drops into holes and rides up over humps
     const plane = mean - Math.sin(P.pitch) * w.at.z + Math.sin(P.roll) * w.at.x, travel = P.air > .12 ? -.16 : clamp((at[i] - plane) / c, -.25 * (V.travel || 1), .25 * (V.travel || 1));
     w.pivot.position.y = w.at.y + travel;
-    w.pivot.rotation.y = !V.skid && w.front ? P.steer * .5 / (1 + Math.abs(speed) / 30) : 0;
+    w.pivot.rotation.y = (!V.skid && w.front ? P.steer * .5 / (1 + Math.abs(speed) / 30) : 0)+(wreckLevel&&i===0?.17*wreckLevel*Math.sin(t*10):0);
+    w.pivot.rotation.z=wreckLevel&&i===0?(car.damageSide||1)*.26*wreckLevel+Math.sin(t*13)*.09*wreckLevel:0;
     w.spin.rotation.x += (speed + (V.skid ? -Math.sign(w.at.x) * P.steer * 4 : 0)) / w.r * dt;
   });
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
@@ -766,6 +777,13 @@ function canisterBlast(p){
 function damageImpact(hit,landing=false){
   if(!progressiveDamage||!car||hit<.65)return;
   car.damage=(car.damage||0)+hit;
+  // Hard impacts are counted separately from cosmetic shedding. A single collision cannot count repeatedly.
+  const now=performance.now()/1000;
+  if(hit>=3.1&&now-(car.lastHardHit??-100)>.65){
+    car.lastHardHit=now;car.hardHits=(car.hardHits||0)+1;
+    car.damageSide=car.damageSide||((Math.random()<.5)?-1:1);
+    if(car.hardHits>=4){say(car.hardHits===4?'SUSPENSION DAMAGED':'VEHICLE BARELY HOLDING TOGETHER');impactShake=Math.max(impactShake,1.25);}
+  }
   if(landing&&car.V.truck){
     if(car.burgerLoad&&hit>=3){const n=car.burgerLoad.spill(hit,P);if(n)say('BURGER SPILL!');}
     if(car.V.key==='cane'&&hit>=4){const spilled=car.D.spillLoad(hit);fling(spilled,P.vx,P.vz,.7+hit/12);}
