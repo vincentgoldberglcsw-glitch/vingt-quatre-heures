@@ -32,4 +32,4 @@ function tnkCloud(rdt){const M=TNK.mc,W=M.base??TNK.wat,S=M.sc||1,V=TNK.v;M.t+=r
     o.visible=op>.01;if(!o.visible)continue;o.position.set(px+wx,py+D*L.sh*25,pz+wz);o.scale.set(sc,sc*(L.k===2?.6:.85),sc);if(hk>=0)tnkHeat(m,hk);m.opacity=op;}
 }
 function tnkCloudOff(){const M=TNK.mc;if(!M)return;M.on=0;for(const o of M.all)o.visible=false;if(!M.ld){M.ld=1;boom.distance=140;}}
-return {start(x,y,z){if(!TNK.mc)tnkCloudBuild();const M=TNK.mc;Object.assign(M,{on:1,t:0,ld:0,pa:0,near:1,x,z,base:y,sc:.55,wd:R(0,6.283)});for(const o of M.all)o.visible=false;},tick(dt){boom.intensity*=Math.exp(-dt*2);if(TNK.mc?.on)tnkCloud(dt);},stop(){tnkCloudOff();boom.intensity=0;}};}
+return {start(x,y,z,scale=.55){if(!TNK.mc)tnkCloudBuild();const M=TNK.mc;Object.assign(M,{on:1,t:0,ld:0,pa:0,near:1,x,z,base:y,sc:scale,wd:R(0,6.283)});for(const o of M.all)o.visible=false;},tick(dt){boom.intensity*=Math.exp(-dt*2);if(TNK.mc?.on)tnkCloud(dt);},stop(){tnkCloudOff();boom.intensity=0;}};}
