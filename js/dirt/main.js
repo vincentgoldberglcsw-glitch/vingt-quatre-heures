@@ -485,11 +485,11 @@ const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
 function allowed(i) { return Number.isInteger(i) && i>=0 && i<CHOICES.length && !!DIRT_MODELS[VEHICLES[CHOICES[i]]?.key]; }
 // The complete release-approved fleet is physically parked beside the registration deck.
 const parked=new Map(), parkForward=new THREE.Vector3(Math.sin(desk.yaw),0,Math.cos(desk.yaw)), parkAcross=new THREE.Vector3(Math.cos(desk.yaw),0,-Math.sin(desk.yaw));
-let parkedActive=-1, introTime=0;
+let parkedActive=-1, introTime=0, vultureIntroTime=0;const VULTURE_INTRO_DURATION=6.5;
 const parkCenter=desk.position.clone().addScaledVector(parkForward,-3);
 const introCaption=document.createElement('div');introCaption.style.cssText='position:fixed;z-index:30;left:0;right:0;bottom:8%;text-align:center;color:#fff4d5;text-shadow:0 2px 5px #000;font:700 18px Arial;pointer-events:none';document.body.append(introCaption);
 const introSkip=document.createElement('button');introSkip.textContent='SKIP INTRO';introSkip.style.cssText='position:fixed;z-index:31;right:15px;bottom:15px;border:1px solid #e5bd85;color:#fff0d2;background:#29180dcc;padding:10px;border-radius:5px';document.body.append(introSkip);
-function finishIntro(){introTime=24;desk.present(24);introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';showroomReady=false;}introSkip.onclick=finishIntro;
+function finishIntro(){vultureIntroTime=VULTURE_INTRO_DURATION;introTime=24;desk.present(24);introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';showroomReady=false;}introSkip.onclick=finishIntro;
 const showroomEye=new THREE.Vector3(), showroomLook=new THREE.Vector3(), goalEye=new THREE.Vector3(), goalLook=new THREE.Vector3();
 let showroomReady=false;
 function setParking(i){
@@ -518,7 +518,66 @@ function buildLineup(){
     parked.set(i,rig);
   }
 }
+// Owner's opening: three black vultures on the actual existing sandstone rim, then a single swooping shot into the original intro.
+const vultureOpening = (() => {
+  const V3=THREE.Vector3, wide=camera.clone();desk.introductionCamera(wide,0);
+  const rim=scene.children.filter(o=>o.isMesh&&o.name.startsWith('Sandstone rim '));
+  for(const o of rim){o.geometry.computeBoundingBox();o.updateMatrixWorld(true);}
+  rim.sort((a,b)=>a.geometry.boundingBox.getCenter(new V3()).distanceTo(wide.position)-b.geometry.boundingBox.getCenter(new V3()).distanceTo(wide.position));
+  const ray=new THREE.Raycaster(),down=new V3(0,-1,0),up=new V3(0,1,0);
+  const hit=(m,x,z)=>{ray.set(new V3(x,220,z),down);const h=ray.intersectObject(m,false)[0];return h&&{p:h.point,flat:Math.abs(h.face.normal.y)};};
+  let ledge=null;
+  for(const m of rim.slice(0,2)){
+    const c=m.geometry.boundingBox.getCenter(new V3()),inward=desk.position.clone().sub(c).setY(0).normalize(),across=new V3(inward.z,0,-inward.x);
+    // Sample the existing mesh, rather than approximating a height or placing birds above a hidden platform.
+    for(const u of [-24,-12,0,12,24])for(const v of [-18,-9,0,9,18]){
+      const q=c.clone().addScaledVector(inward,u).addScaledVector(across,v),h=hit(m,q.x,q.z);
+      if(!h||h.p.y<20||h.flat<.45)continue;
+      const ps=[-1.05,0,1.05].map(d=>{const p=q.clone().addScaledVector(across,d);return hit(m,p.x,p.z);});
+      if(ps.some(x=>!x||x.flat<.38||Math.abs(x.p.y-h.p.y)>.45))continue;
+      const score=h.p.y+u*.22- Math.abs(v)*.04;
+      if(!ledge||score>ledge.score)ledge={m,center:h.p.clone(),points:ps.map(x=>x.p.clone()),inward,across,score};
+    }
+    if(ledge)break;
+  }
+  // Existing start-straight sandstone escarpment is the deterministic fallback, never a new floating rock.
+  if(!ledge){const center=new V3(CLIFF.x,ground(CLIFF.x,143),143),inward=desk.position.clone().sub(center).setY(0).normalize(),across=new V3(inward.z,0,-inward.x);ledge={m:null,center,inward,across,points:[-1.05,0,1.05].map(d=>{const p=center.clone().addScaledVector(across,d);p.y=ground(p.x,p.z);return p;})};}
+  const preset={body:{length:.65,height:.64,width:.27,tailLength:.16,headReach:.25,legFraction:.3,coat:'222326',light:'424448',accent:'171719',style:'black_vulture',winged:true,wingspan:1.48,cinematic:true},rigTuning:{jointLimitsDeg:{shoulder:85}}};
+  const birds=ledge.points.map((p,i)=>{const rig=createWinged(preset),g=rig.group,yaw=Math.atan2(ledge.inward.x,ledge.inward.z)+(i-1)*.12;
+    g.position.copy(p);g.rotation.y=yaw;g.position.y+=.012;g.name='Opening black vulture '+(i+1);scene.add(g);
+    return {rig,p:p.clone(),yaw};
+  });
+  const start=ledge.center.clone().addScaledVector(ledge.inward,-4.4).addScaledVector(ledge.across,.65).addScaledVector(up,1.3);
+  if(ledge.m){const h=hit(ledge.m,start.x,start.z);if(h)start.y=Math.max(start.y,h.p.y+1.0);}
+  else start.y=Math.max(start.y,ground(start.x,start.z)+1.3);
+  const look0=ledge.center.clone().addScaledVector(up,.45).addScaledVector(ledge.inward,.18);
+  const ease=t=>t*t*(3-2*t);
+  const curve=(a,b,c,d,t)=>{const u=1-t;return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t);};
+  function pose(t){for(const [i,b] of birds.entries()){
+    poseWinged(b.rig,{flying:false,height:0,state:'Idle',blend:0,flightPhase:0,phase:0,time:t+i*1.4},preset,0);
+    const {m,bones}=b.rig;
+    for(const w of m.wings){const sd=w.s,wind=Math.sin(t*2.1+i+w.s)*.014;bones[w.up].rotation.set(0,sd*(1.03+wind),-sd*.36,'YXZ');bones[w.fo].rotation.set(0,sd*.77,0);bones[w.hand].rotation.set(0,sd*.20,0);}
+    for(const leg of m.legs){bones[leg.up].rotation.set(0,0,0);bones[leg.lo].rotation.set(0,0,0);}
+    bones[m.head].rotation.y=Math.sin(t*.85+i*1.8)*.14;bones[m.neck].rotation.x=Math.sin(t*1.3+i)*.025;
+  }}
+  function frame(t){
+    pose(t);desk.introductionCamera(wide,0);
+    const end=wide.position.clone(),endDir=wide.getWorldDirection(new V3()),q0=new THREE.Quaternion();
+    if(t<1.7){camera.position.copy(start).addScaledVector(ledge.inward,.42*ease(t/1.7));camera.up.set(0,1,0);camera.lookAt(look0);camera.fov=48;}
+    else{const f=clamp((t-1.7)/(VULTURE_INTRO_DURATION-1.7),0,1),k=ease(f),a=start.clone().addScaledVector(ledge.inward,.42),b=a.clone().addScaledVector(up,Math.max(14,Math.abs(end.y-a.y)*.5+12)).addScaledVector(ledge.inward,8),c=end.clone().addScaledVector(up,26).addScaledVector(ledge.inward,-15);
+      camera.position.copy(curve(a,b,c,end,k));camera.up.set(0,1,0);
+      const look=look0.clone().lerp(desk.position.clone().addScaledVector(up,4),ease(Math.min(1,f*1.8)));
+      camera.lookAt(look);q0.copy(camera.quaternion);camera.quaternion.copy(q0).slerp(wide.quaternion,ease(clamp((f-.55)/.45,0,1)));camera.fov=48+(wide.fov-48)*ease(f);
+    }
+    camera.updateProjectionMatrix();
+  }
+  pose(0);
+  return {frame,pose,birds,center:ledge.center,rock:ledge.m?.name||'Start-straight sandstone escarpment'};
+})();
 function paddockIntro(dt){
+  if(vultureIntroTime<VULTURE_INTRO_DURATION){
+    vultureIntroTime=Math.min(VULTURE_INTRO_DURATION,vultureIntroTime+dt);desk.present(0);menu.style.visibility='hidden';introCaption.style.display='none';vultureOpening.frame(vultureIntroTime);return;
+  }
   introTime=Math.min(24,introTime+dt);desk.present(introTime);
   menu.style.visibility='hidden';
   introCaption.style.display='block';
@@ -623,7 +682,7 @@ function advance(dt, t) {
   if(!paused)flyVultures(dt,t);
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
-    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);introTime=24;introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);introTime=24;introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';lineupCamera(dt);}}else{lineupCamera(dt);}const focus=vultureIntroTime<1.9?vultureOpening.center:introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   scenery.escort?.(false,null,0,t);
   if (paused) return;
@@ -761,9 +820,9 @@ function swMetal(g,x0,y0,x1,y1){const q=g.createLinearGradient(x0,y0,x1,y1);for(
 function swRing(g,r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}
 function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=wd*1.2;g.shadowOffsetX=wd*.7;g.shadowOffsetY=wd*.9;g.fillStyle=c;g.beginPath();g.moveTo(-wd/2,0);g.lineTo(-wd*.12,-len);g.lineTo(wd*.12,-len);g.lineTo(wd/2,0);g.lineTo(wd*.3,tail);g.lineTo(-wd*.3,tail);g.closePath();g.fill();if(tail>wd*3){g.beginPath();g.arc(0,tail,wd*.95,0,7);g.fill();}g.restore();}
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
-if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
+if(mode==='desk'&&introTime===0){desk.present(0);vultureOpening.frame(0);sky.position.copy(camera.position);}
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {scenery, vultureOpening,get vultureIntroTime(){return vultureIntroTime;}, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
