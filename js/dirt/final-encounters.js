@@ -49,7 +49,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    snakes.push({p,m,head,tongue,x:p.x,z:p.z,h:p.ry,phase:i*2,cd:0});sites.push({...p,label:'SNAKE'});
  }
  fetch(new URL('../../assets/wildlife/presets/FAUNA_R1_GiantMillipede_04.json',import.meta.url)).then(r=>r.json()).then(p=>{
-   for(let i=0;i<36;i++){const site=spot([.08,.13,.21,.30,.38,.49,.58,.66,.76,.88,.96][i%11],i%2?1:-1,HALF+1+(i%4)*4),rig=createAnimal(p);rig.group.scale.setScalar(R(4.4,7));root.add(rig.group);millis.push({p,rig,site,x:site.x+R(-3,3),z:site.z+R(-3,3),h:R(0,TAU),phase:R(0,TAU),coil:0});}
+   for(let i=0;i<48;i++){const a=(i-36)/12*TAU,site=i<36?spot([.08,.13,.21,.30,.38,.49,.58,.66,.76,.88,.96][i%11],i%2?1:-1,HALF+1+(i%4)*4):{x:214*Math.cos(a),z:165*Math.sin(a)},rig=createAnimal(p);rig.group.scale.setScalar(R(4.4,7));root.add(rig.group);millis.push({p,rig,site,x:site.x+R(-3,3),z:site.z+R(-3,3),h:R(0,TAU),phase:R(0,TAU),coil:0});}
  }).catch(e=>console.warn('Millipede preset unavailable',e));
  function debris(group,vx,vz,count=30){group.updateMatrixWorld(true);const parts=[];group.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&parts.length<count){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V()),size=b.getSize(V()),obj=new THREE.Group(),m=o.clone(false);obj.position.copy(c);new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(o.matrixWorld).decompose(m.position,m.quaternion,m.scale);obj.add(m);parts.push({obj,r:Math.max(.06,Math.min(.6,size.y*.3)),flat:false});}});fling(parts,vx,vz,1.3);}
  return {sites,tick(dt,P,enabled,t,car){if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
