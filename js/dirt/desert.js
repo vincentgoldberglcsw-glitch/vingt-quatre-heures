@@ -12,7 +12,7 @@ export function sandstone(scene){
   const strata=[0x743826,0xb95935,0xc46e49,0xa45336,0xe99463,0x984630,0xd28052,0xc16b42].map(c=>new T.Color(c));
   // Slightly dipping sedimentary bands; different heights of the same bed share a colour.
   function outcrop(x,z,rx,rz,h,shape){
-    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],cols=32,rows=29;
+    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],cols=64,rows=65;
     const phase=rand()*TAU,lean=(rand()-.5)*.35;
     for(let j=0;j<=rows;j++){
       const f=j/rows;
@@ -23,10 +23,10 @@ export function sandstone(scene){
       for(let i=0;i<cols;i++){
         const a=i*TAU/cols,u=Math.cos(a),v=Math.sin(a);
         const crack=1-.21*Math.pow(.5+.5*Math.cos(7*a+phase),9);
-        const radius=profile*band*(.83+.34*noise(phase+u*2+f,v*2))*crack*(j===rows?0:1);
+        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*(j===rows?0:1);
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
         const y=6+h*f+Math.sin(X*.093+phase)*1.7+Math.cos(Z*.085)*1.65;
-        const shade=.73+noise(X*.55,Z*.55+y*.8)*.43;
+        const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
         const c=strata[Math.floor((y+Math.sin(X*.065)*2+Z*.12+80)*.51)%strata.length].clone();
         c.multiplyScalar(shade*band**5*(.62+.38*Math.min(1,f*4)));
         verts.push(X,y,Z);colors.push(c.r,c.g,c.b);
