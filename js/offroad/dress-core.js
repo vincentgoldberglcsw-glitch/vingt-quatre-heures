@@ -91,7 +91,7 @@ function classicFinish(M, key, paint) {
 }
 const CACHE = {};
 function prototype(key, def, paint, env) {
-  const id = key + paint; if (CACHE[id]) return CACHE[id];
+  const id = key + paint + (env.dirtDamage?'|dirtDamage':''); if (CACHE[id]) return CACHE[id];
   const M = baseMats();
   const classic = CLASSIC_FINISH.has(key);
   if (classic) classicFinish(M, key, paint);
@@ -109,10 +109,21 @@ function prototype(key, def, paint, env) {
   const cargo = v.cargo ? (v.root.remove(v.cargo),bake(v.cargo)) : null;
   const parts = [];   // runs of parts that can come off (K.detach in the models), each baked on its own, in the car's own coordinates
   for (const c of v.root.children.slice()) if (c.name && c.name.startsWith('detach:')) { v.root.remove(c); parts.push({name: c.name.slice(7), group: bake(c)}); }
+  // Separate original cab geometry only for the off-road damage variant. Never change road game prototypes.
+  let cab=null;
+  const rearEdge=({cane:2.015,gas:.64,greentruck:.69,dump:1.00,firetruck:-.70})[key];
+  if(env.dirtDamage&&rearEdge!==undefined){
+    const cg=new THREE.Group();v.root.updateMatrixWorld(true);
+    for(const o of v.root.children.slice()){
+      const b=new THREE.Box3().setFromObject(o);
+      if(!b.isEmpty()&&b.min.z>=rearEdge&&b.min.y>=.37&&b.max.y>.68&&b.max.z-b.min.z<5.2){v.root.remove(o);cg.add(o);}
+    }
+    if(cg.children.length)cab=bake(cg);
+  }
   const body = bake(v.root);
   const seen = new Set();
-  for (const g of [body, steer, cargo, ...parts.map(p => p.group), ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
-  return CACHE[id] = {body, steer, cargo, parts, wheels, M, cockpit: v.cockpit};
+  for (const g of [body, steer, cargo, cab, ...parts.map(p => p.group), ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
+  return CACHE[id] = {body, steer, cargo, cab, parts, wheels, M, cockpit: v.cockpit};
 }
 
 // the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty; 2026-12-14: real hands, not sticks: js/body.js)
@@ -138,7 +149,7 @@ export function dressVehicle(key, def, o, env) {
   const P = prototype(key, def, def.paint(o), env), root = new THREE.Group();
   const glass = P.M.glass.clone(), tail = P.M.red.clone(); tail.emissive.set(0x4a0502); tail.emissiveIntensity = 1.8; env.shine(glass); env.shine(tail);
   const copy = g => { const c = g.clone(true); c.traverse(m => { if (m.material === P.M.glass) m.material = glass; else if (m.material === P.M.red) m.material = tail; }); return c; };
-  root.add(copy(P.body));
+  root.add(copy(P.body));const cab=P.cab?copy(P.cab):null;if(cab)root.add(cab);let cabGone=false;
   let load=null, motion=null;if(P.cargo){load=new THREE.Group();const c=copy(P.cargo);c.scale.set(.90,1,.95);c.position.set(0,-2.18,1.52*.95);load.add(c);load.position.set(0,2.18,-1.52);root.add(load);motion=createCaneMotion();}
   // the sugarcane load can shed stalks (and the ring nodes tied to them): shed(n) takes up to n off and says where each one was, in the world
   const stalks=[];if(load){const kids=load.children[0].children;for(let i=0;i<kids.length-1;i++){const m=kids[i],nd=kids[i+1];if(m.isInstancedMesh&&nd.isInstancedMesh&&m.geometry.parameters?.height===1&&nd.count===m.count*2)stalks.push({m,nd,alive:Array.from({length:m.count},(_,k)=>k)});}}
@@ -160,6 +171,9 @@ export function dressVehicle(key, def, o, env) {
     const dw=dews.filter(d=>d.alive.length);if(dw.length){const d=dw[Math.random()*dw.length|0];for(let k=0,m=1+Math.round(hit/4);k<m&&d.alive.length;k++)out.push(dewar(d));}
     const pool=hang.filter(h=>!h.gone);for(let k=0,m=hit>7?2:1;k<m&&pool.length&&Math.random()<.85;k++){const h=pool.splice(Math.random()*pool.length|0,1)[0];h.gone=1;out.push(piece(h.g));}
     return out;};
+  let spilled=0;
+  function spillLoad(hit){if(!load||!env.dirtDamage)return[];const n=Math.min(100,Math.round(hit*5)),out=shedStalks(n);spilled+=out.length;const ratio=Math.max(.06,1-spilled/Math.max(90,stalks.reduce((v,s)=>v+s.m.count,0)*.24));load.scale.y=ratio;load.position.y=1.25+.93*ratio;if(ratio<=.09)load.visible=false;return out;}
+  function loseCab(){if(!cab||cabGone)return[];cabGone=true;if(steer){root.updateMatrixWorld(true);cab.attach(steer);}return [piece(cab)];}
   const resetLoad=()=>{if(!load)return;motion=createCaneMotion();root.position.y=0;load.position.set(0,2.18,-1.52);load.rotation.set(0,0,0);};
   const driver = []; root.traverse(m => { if (m.material?.userData.driver) driver.push(m); });   // an open car's driver, not seen from his own seat
   let steer = null; if (P.steer) { steer = copy(P.steer); root.add(steer); }
@@ -178,7 +192,7 @@ export function dressVehicle(key, def, o, env) {
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
   showDriver();
-  return {root, wheels, tail, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
+  return {root, wheels, tail, spillLoad, loseCab, get cabGone(){return cabGone;}, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,env.dirtDamage?1.25+.93*load.scale.y:2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
     // each frame: clear glass from the driver's seat, and the steering wheel turns
     view(cock, turn) { if (cock !== inside) { inside = cock; showDriver(); glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};
