@@ -173,18 +173,16 @@ function setGear(on) { hiGear = on;
   if (touchGear) touchGear.textContent = on ? 'HIGH' : 'LOW';
   const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
-function buildCar() {
-  clearLoose();
-  const V = VEHICLES[vi], [pname, opt] = V.paints[pi[vi]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true});
-  if (car) scene.remove(car.root);
+function makeRig(index,seated) {
+  const V = VEHICLES[index], [pname, opt] = V.paints[pi[index]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true});
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
   const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); const ws = V.ws || 1, at = w.at.clone(); at.y *= ws; at.x += Math.sign(at.x) * (V.ws ? .06 : 0); pivot.position.copy(at); if (V.ws) spin.scale.set(V.ww, ws, ws); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at, front: w.front, r: w.r * ws}; });
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  D.seat(true); scene.add(root);
+  D.seat(seated); scene.add(root); body.position.y=V.lift||0;
   root.updateMatrixWorld(true); const bounds = new THREE.Box3().setFromObject(D.root), front = Math.max(1.15, bounds.max.z);   // the nose, for the bonnet and bumper views
-  car = {V, D, root, body, wheels, inside: false, front, length: front - bounds.min.z, camY: Math.max(1.75, bounds.max.y + .55 + (V.lift || 0))};
-  $('veh').textContent = V.name + ' · ' + pname;
+  return {V,D,root,body,wheels,inside:false,front,length:front-bounds.min.z,camY:Math.max(1.75,bounds.max.y+.55+(V.lift||0)),pname};
 }
+function buildCar(){clearLoose();if(car)scene.remove(car.root);car=makeRig(vi,true);$('veh').textContent=car.V.name+' · '+car.pname;}
 
 // ---------- driving ----------
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
@@ -444,8 +442,41 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
-cards.forEach((c, n) => { const im = document.createElement('img'); im.src = 'assets/inventory/menu/' + VEHICLES[CHOICES[n]].key + '.jpg'; im.alt = ''; im.loading = 'lazy'; /* live 3D display replaces thumbnail */ });
+
 function allowed(i) { return Number.isInteger(i) && dirt.includes(VEHICLES[CHOICES[i]]?.key); }
+// The complete release-approved fleet is physically parked beside the registration deck.
+const parked=new Map(), parkForward=new THREE.Vector3(Math.sin(desk.yaw),0,Math.cos(desk.yaw)), parkAcross=new THREE.Vector3(Math.cos(desk.yaw),0,-Math.sin(desk.yaw));
+let parkCursor=7, parkedActive=-1;
+const showroomEye=new THREE.Vector3(), showroomLook=new THREE.Vector3(), goalEye=new THREE.Vector3(), goalLook=new THREE.Vector3();
+let showroomReady=false;
+function setParking(i){
+  const rig=parked.get(i);if(!rig)return;
+  rig.root.visible=true;for(const c of rig.colliders)c.hit=0;
+}
+function buildLineup(){
+  let previousHalf=0;
+  for(let i=0;i<CHOICES.length;i++){if(!allowed(i))continue;
+    const rig=makeRig(CHOICES[i],false);rig.root.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(rig.root),half=Math.max(1.35,(bounds.max.x-bounds.min.x)/2);
+    parkCursor+=previousHalf+half+1.8;previousHalf=half;
+    const p=desk.position.clone().addScaledVector(parkAcross,parkCursor).addScaledVector(parkForward,-5);
+    const heights=rig.wheels.map(w=>ground(p.x+parkAcross.x*w.at.x+parkForward.x*w.at.z,p.z+parkAcross.z*w.at.x+parkForward.z*w.at.z));
+    const avg=heights.reduce((a,b)=>a+b,0)/Math.max(1,heights.length);p.y=Number.isFinite(avg)?avg:ground(p.x,p.z);
+    rig.root.position.copy(p);rig.root.rotation.y=desk.yaw;rig.root.updateMatrixWorld(true);
+    rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(parkForward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
+    if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
+    parked.set(i,rig);
+  }
+}
+function lineupCamera(dt){
+  const rig=parked.get(sel);if(!rig)return;
+  const p=rig.root.position,dist=Math.max(9,rig.length*1.25)*Math.max(1,.78/camera.aspect);
+  goalEye.copy(p).addScaledVector(parkForward,dist).addScaledVector(parkAcross,dist*.62);goalEye.y=Math.max(p.y,ground(goalEye.x,goalEye.z))+Math.max(3,rig.camY*1.55);
+  goalLook.copy(p).addScaledVector(parkAcross,-1.4);goalLook.y+=rig.camY*.48;
+  if(!showroomReady){showroomEye.copy(goalEye);showroomLook.copy(goalLook);showroomReady=true;}
+  const a=1-Math.exp(-Math.max(0,dt)*2.8);showroomEye.lerp(goalEye,a);showroomLook.lerp(goalLook,a);
+  camera.position.copy(showroomEye);camera.up.set(0,1,0);camera.lookAt(showroomLook);camera.fov=62;camera.updateProjectionMatrix();
+}
 function move(step) {
   for (let i = sel + step; i >= 0 && i < cards.length; i += step) {
     if (allowed(i)) { pick(i); break; }
@@ -461,29 +492,32 @@ cards.forEach((c,i) => {
 function pick(i) {
   if (!allowed(i)) return;
   sel = clamp(i, 0, CHOICES.length - 1); cards.forEach((c, n) => c.classList.toggle('on', n === sel));
-  if(mode==='desk'){if(vi!==CHOICES[sel]){vi=CHOICES[sel];buildCar();}const p=desk.displayPoint();car.root.position.set(p.x,ground(p.x,p.z)+.08,p.z);car.root.rotation.set(0,desk.yaw+.65,0);car.root.visible=true;} const c = cards[sel]; $('info').textContent = c.querySelector('b').textContent + ' — ' + c.querySelector('span').textContent;
+  const c = cards[sel]; $('info').textContent = c.querySelector('b').textContent + ' — ' + c.querySelector('span').textContent;
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
   if (mode !== 'desk' || !allowed(i)) return; pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
-  buildCar(); car.root.visible = true; place(T.N - 30);
+  buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
+  if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=desk.yaw;lastK=T.nearest(P.x,P.z);}
 }
-function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
-cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); if(sel===n)start(n);else pick(n); }); c.addEventListener('pointerenter', () => { if (mode === 'desk') pick(n); }); });
+function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;setParking(parkedActive);parkedActive=-1;showroomReady=false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
+$('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
+$('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
 $('chg').addEventListener('click', toDesk);
 $('gear').addEventListener('click', () => { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); });
 
 const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.indexOf(requested)))vi=requested;
-buildCar(); place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
+buildLineup();buildCar(); place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
 if (q.get('go')) start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {
-  if(!paused)updateLight(dt,mode==='desk'?desk.position:P);
+  if(!paused)updateLight(dt,mode==='desk'?(parked.get(sel)?.root.position||desk.position):P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw);
   if (mode === 'desk') {
-    if(car)car.root.rotation.y=desk.yaw+.65+Math.sin(t*.35)*.25; desk.update(dt, t); pit.update(dt, t, 0); desk.cameraAt(camera, t); sun.target.position.set(desk.position.x, 0, desk.position.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    desk.update(dt,t);pit.update(dt,t,0);lineupCamera(dt);const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   if (paused) return;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
