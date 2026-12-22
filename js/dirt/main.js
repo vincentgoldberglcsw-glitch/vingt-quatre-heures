@@ -561,7 +561,7 @@ const vultureOpening = (() => {
     bones[m.head].rotation.y=Math.sin(t*.85+i*1.8)*.14;bones[m.neck].rotation.x=Math.sin(t*1.3+i)*.025;
   }}
   function frame(t){
-    pose(t);desk.introductionCamera(wide,0);
+    pose(t);wide.aspect=camera.aspect;desk.introductionCamera(wide,0);
     const end=wide.position.clone(),endDir=wide.getWorldDirection(new V3()),q0=new THREE.Quaternion();
     if(t<1.7){camera.position.copy(start).addScaledVector(ledge.inward,.42*ease(t/1.7));camera.up.set(0,1,0);camera.lookAt(look0);camera.fov=48;}
     else{const f=clamp((t-1.7)/(VULTURE_INTRO_DURATION-1.7),0,1),k=ease(f),a=start.clone().addScaledVector(ledge.inward,.42),b=a.clone().addScaledVector(up,Math.max(14,Math.abs(end.y-a.y)*.5+12)).addScaledVector(ledge.inward,8),c=end.clone().addScaledVector(up,26).addScaledVector(ledge.inward,-15);
