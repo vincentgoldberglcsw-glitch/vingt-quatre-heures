@@ -121,7 +121,9 @@ const PUFFS = [];
   const tex = new THREE.CanvasTexture(cv);
   for (let i = 0; i < 320; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
-let puffAt = 0;
+let puffAt = 0, impactShake=0, progressiveDamage=true, blastCount=0;
+const blastRock=new THREE.IcosahedronGeometry(1,0),blastRockMat=new THREE.MeshStandardMaterial({color:0x956745,roughness:1});
+const blastLight=new THREE.PointLight(0xffa14b,0,28,2);scene.add(blastLight);let blastFlash=0;
 const LOOSE = [], UP = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), tv = new THREE.Vector3();   // pieces that come off a vehicle (below)
 function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
@@ -281,7 +283,7 @@ function step(dt) {
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); if (car.D.shed && hit > 1.5) { car.damage = (car.damage || 0) + hit; if (car.damage >= 4) { fling(car.D.shed(Math.min(8, Math.ceil(car.damage / 3)), Math.min(9, car.damage)), P.vx, P.vz, .5 + hit / 14); car.damage = Math.max(0, car.damage - 4); } } thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
@@ -368,6 +370,7 @@ function view(dt) {
     camera.up.set(0, 1, 0);
     look.set(P.x + fx * ahead, P.y + car.camY * .42 + slope * 9, P.z + fz * ahead);
   }
+  if(impactShake>0){const a=impactShake;camera.position.x+=Math.sin(time*48)*a*.16;camera.position.y+=Math.sin(time*63)*a*.11;impactShake=Math.max(0,impactShake-dt*3);}
   camera.lookAt(look); camera.updateProjectionMatrix();
   sun.target.position.set(P.x, P.y, P.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120);
   if (window.__cam) { camera.position.set(...window.__cam.p); camera.lookAt(...window.__cam.t); }   // test hook: fixed camera
@@ -429,6 +432,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
   else if (e.code === 'KeyC') { cam = [1, 3, 0, 4, 5, 6, 2][cam]; /* same order as Alameda */ say(CAMS[cam]); }
   else if (e.code === 'KeyP') setPause(!paused);
+  else if(e.code==='KeyJ')setDamageMode(!progressiveDamage);
   else if (e.code === 'KeyG') { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); }
   else if (e.code === 'KeyR') place(T.nearest(P.x, P.z));
   else if (e.code === 'Escape') location.href = './';
@@ -506,6 +510,8 @@ $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
 $('chg').addEventListener('click', toDesk);
 $('gear').addEventListener('click', () => { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); });
+function setDamageMode(on){progressiveDamage=on;$('damageMode').textContent=on?'DAMAGE · ON':'DAMAGE · OFF';$('damageMode').setAttribute('aria-pressed',String(on));if(mode==='drive')say(on?'PROGRESSIVE DAMAGE ON':'PROGRESSIVE DAMAGE OFF');}
+$('damageMode').addEventListener('click',()=>setDamageMode(!progressiveDamage));
 
 const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.indexOf(requested)))vi=requested;
@@ -520,6 +526,7 @@ function advance(dt, t) {
     desk.update(dt,t);pit.update(dt,t,0);lineupCamera(dt);const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   if (paused) return;
+  blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : 0);
   looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
@@ -629,7 +636,7 @@ function swRing(g,r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}
 function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=wd*1.2;g.shadowOffsetX=wd*.7;g.shadowOffsetY=wd*.9;g.fillStyle=c;g.beginPath();g.moveTo(-wd/2,0);g.lineTo(-wd*.12,-len);g.lineTo(wd*.12,-len);g.lineTo(wd/2,0);g.lineTo(wd*.3,tail);g.lineTo(-wd*.3,tail);g.closePath();g.fill();if(tail>wd*3){g.beginPath();g.arc(0,tail,wd*.95,0,7);g.fill();}g.restore();}
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
@@ -640,11 +647,12 @@ function fling(list, vx, vz, power) {
   for (const e of list) {   // a stalk (geometry, material, matrix) or a whole piece of the vehicle (obj, its radius, whether it lies along its length)
     let m; if (e.obj) { m = e.obj; } else { m = new THREE.Mesh(e.geo, e.mat); e.matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; }
     scene.add(m);
-    LOOSE.push({m, rad: e.obj ? e.r : 0, flat: e.obj ? e.flat : true, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
+    LOOSE.push({m, rad: e.obj ? e.r : 0, explosive:!!e.explosive, flat: e.obj ? e.flat : true, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
   }
   while (LOOSE.length > 260) dropLoose(LOOSE.shift());
 }
 function looseStep(dt) {
+  const blasts=[];
   for (const L of LOOSE) {
     if (L.rest) continue; const m = L.m;
     L.vy -= GRAV * dt; m.position.x += L.vx * dt; m.position.y += L.vy * dt; m.position.z += L.vz * dt;
@@ -652,15 +660,29 @@ function looseStep(dt) {
     const gy = ground(m.position.x, m.position.z) + .03 + (L.rad || 0);
     if (m.position.y <= gy) {
       m.position.y = gy; L.bounces++;
+      if(L.explosive){L.rest=1;L.exploded=true;blasts.push(m.position.clone());continue;}
       if (L.bounces > 3 || Math.abs(L.vy) < 2.2) {   // settled: lie flat, the way it fell
         L.rest = 1; if (!L.flat) continue; tv.set(0, 1, 0).applyQuaternion(m.quaternion); tv.y = 0; if (tv.lengthSq() < 1e-4) tv.set(1, 0, 0); tv.normalize();
         m.quaternion.setFromUnitVectors(UP, tv); m.rotateOnAxis(UP, 0);
       } else { L.vy *= -.35; L.vx *= .6; L.vz *= .6; L.wx *= .5; L.wy *= .5; L.wz *= .5; }
     }
   }
+  for(let i=LOOSE.length-1;i>=0;i--)if(LOOSE[i].exploded){dropLoose(LOOSE[i]);LOOSE.splice(i,1);}
+  for(const p of blasts)canisterBlast(p);
 }
+function canisterBlast(p){
+  blastCount++;blastLight.position.copy(p);blastLight.position.y+=1.2;blastFlash=1;
+  for(let i=0;i<14;i++){const a=R(0,6.283),v=R(1,8);puff(p.x,p.y+R(.2,1.4),p.z,Math.cos(a)*v,Math.sin(a)*v,R(.7,1.5),R(.22,.55),.95,i%2?0xffb13e:0xff571d);}
+  for(let i=0;i<22;i++){const a=R(0,6.283),v=R(3,12);puff(p.x,p.y+.15,p.z,Math.cos(a)*v,Math.sin(a)*v,R(1,2.4),R(.9,2.1),.65,0xc7a173);}
+  for(let i=0;i<9;i++)puff(p.x+R(-.7,.7),p.y+R(.3,1.5),p.z+R(-.7,.7),R(-2,2),R(-2,2),R(1.2,2.2),R(1.4,2.8),.6,0x3b3835);
+  for(let i=0;i<12;i++){const m=new THREE.Mesh(blastRock,blastRockMat),r=R(.07,.24),a=R(0,6.283),v=R(4,13);m.scale.set(r,R(.55,1)*r,r);m.position.copy(p);m.position.y+=.25;scene.add(m);LOOSE.push({m,rad:r,flat:false,vx:Math.cos(a)*v,vy:R(3,11),vz:Math.sin(a)*v,wx:R(-8,8),wy:R(-8,8),wz:R(-8,8),rest:0,bounces:0});}
+  while(LOOSE.length>260)dropLoose(LOOSE.shift());
+  const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<45){impactShake=Math.max(impactShake,1.8*(1-d/45));thump(1-d/50);}
+}
+function damageImpact(hit){if(!progressiveDamage||!car?.D.shed||hit<.65)return;car.damage=(car.damage||0)+hit; if(car.damage<3)return;const h=Math.min(9,car.damage);fling(car.D.shed(Math.min(5,Math.ceil(h/3)),h),P.vx,P.vz,.55+hit/15);car.damage=Math.max(0,car.damage-3);}
 // hitting something solid: a dull thud, a short jolt of the body and a puff of dust, nothing springs back
 function bump(v) {
+  if(mode==='drive'&&!sw&&v>.15)damageImpact(v*3);
   thump(Math.min(.9, v * 1.2)); P.vsq -= clamp(v * 3, 0, 3.5);
   const fx = Math.sin(P.h), fz = Math.cos(P.h); for (let i = 0; i < 4; i++) puff(P.x + fx * 2.2 + R(-.8, .8), ground(P.x, P.z) + .4, P.z + fz * 2.2 + R(-.8, .8), R(-1.5, 1.5), R(-1.5, 1.5), R(.9, 1.6), R(.7, 1.3), .3);
 }
