@@ -35,7 +35,7 @@ export function makeTrack() {
   // jumps: a ramp that ends sharply; whoops: a run of humps
   const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
   S.forEach((s, i) => {
-    for (const [f, h] of [[.515, 2.8], [.93, 3.2]]) { const d = along(i, f); if (d > -22 && d <= 0) s.y += h * Math.pow(1 + d / 22, 1.9); else if (d > 0 && d < 6) s.y += h * (1 - smooth(0, 6, d)); }   // two kickers (raised 2026-12-20)
+    for (const [f, h] of [[.24, 5.4], [.39, 5.8], [.515, 6.3], [.69, 5.6], [.93, 6.4]]) { const d = along(i, f); if (d > -18 && d <= 0) s.y += h * Math.pow(1 + d / 18, 2.1); else if (d > 0 && d < 5) s.y += h * (1 - smooth(0, 5, d)); }   // two kickers (raised 2026-12-20)
     // the big climb: a long, steepening ramp, then the ground falls away
     { const d = along(i, RAMP_F); if (d > -32 && d <= 0) s.y += 18 * Math.pow(1 + d / 32, 2.2); else if (d > 0 && d < 6) s.y += 18 * (1 - smooth(0, 6, d)); }
     const w = along(i, .8); if (w > -28 && w < 28) s.y += .8 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
