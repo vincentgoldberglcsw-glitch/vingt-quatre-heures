@@ -52,6 +52,34 @@ export function createGraveyard({scene,T,scenery,makeManx,camera}){
  function atmosphere(t,dt){for(const a of weeds){const d=a.a+.13*Math.sin(t*.22+a.phase),b=at(d,r+1.3+2.5*Math.sin(t*.17+a.phase));a.w.position.set(b.x,b.y+a.size*.85,b.z);a.w.rotation.x+=dt*(1.4+Math.sin(t+a.phase)*.5);a.w.rotation.z+=dt*1.2;}
    for(let i=0;i<dustSeeds.length;i++){const d=dustSeeds[i],a=d.a+t*d.v*.08,b=at(a,r+d.d+Math.sin(t*.22+d.a)*2);dustPos.set([b.x,b.y+.2+d.h,b.z],i*3);}dusty.attributes.position.needsUpdate=true;}
  const wrecks=[],critters=[],birds=[];
+ // Local dry thunderstorm. One inexpensive line mesh and one flash light; no rain or physics changes.
+ let stormTime=0,nextStrike=8,flashAge=99;
+ const boltGeo=new THREE.BufferGeometry(),boltMat=new THREE.LineBasicMaterial({color:0xdde8ff,transparent:true,opacity:0,depthWrite:false,fog:false,toneMapped:false});
+ const bolt=new THREE.LineSegments(boltGeo,boltMat);bolt.visible=false;bolt.frustumCulled=false;root.add(bolt);
+ const stormLight=new THREE.PointLight(0xc4d7ff,0,180,1.25);root.add(stormLight);
+ function strike(){
+   flashAge=0;nextStrike=stormTime+17+rnd()*12;
+   const a=entry+Math.PI*.35+rnd()*Math.PI*1.1,x=cx+Math.cos(a)*210,z=cz+Math.sin(a)*210,y=ground(x,z),segments=[];
+   let prev=V(x,y+132,z);
+   for(let i=1;i<=13;i++){const pt=V(x+(rnd()-.5)*21,y+132*(1-i/13),z+(rnd()-.5)*16);segments.push(...prev.toArray(),...pt.toArray());if(i===4||i===7){const q=pt.clone().add(V((rnd()-.5)*28,-18,(rnd()-.5)*22)),q2=q.clone().add(V((rnd()-.5)*16,-14,(rnd()-.5)*12));segments.push(...pt.toArray(),...q.toArray(),...q.toArray(),...q2.toArray());}prev=pt;}
+   boltGeo.setAttribute('position',new THREE.Float32BufferAttribute(segments,3));stormLight.position.set(cx+Math.cos(a)*45,ground(cx,cz)+35,cz+Math.sin(a)*45);
+   for(const [i,b] of birds.entries()){const origin=b.rig.group.position.clone(),direction=V(origin.x-cx,0,origin.z-cz).normalize();if(direction.lengthSq()<.1)direction.set(1,0,0);const far=origin.clone().addScaledVector(direction,85+i*7);far.y=Math.max(origin.y+30,ground(far.x,far.z)+26);b.fright={age:0,delay:i*.13,origin,far};if(b.prey){b.prey.carried=false;b.prey.g.visible=true;b.prey=null;}b.caught=false;}
+ }
+ function resetStorm(){stormTime=0;nextStrike=8;flashAge=99;bolt.visible=false;stormLight.intensity=0;for(const b of birds){b.fright=null;}}
+ function storm(dt){stormTime+=dt;if(stormTime>=nextStrike)strike();flashAge+=dt;
+   const pulse=(center,width)=>Math.max(0,1-Math.abs(flashAge-center)/width);
+   const flash=Math.max(pulse(.08,.105),.66*pulse(.30,.085),.34*pulse(.48,.075));
+   bolt.visible=flash>.08;boltMat.opacity=flash;stormLight.intensity=flash*3400;return flash;
+ }
+ function frightFlight(b,dt,t){if(!b.fright)return false;const f=b.fright,g=b.rig.group;f.age+=dt;const age=Math.max(0,f.age-f.delay);
+   if(age>=17){b.fright=null;return false;}
+   const old=g.position.clone(),u=clamp(age/4.8,0,1),v=clamp((age-11)/6,0,1);
+   if(age<4.8){g.position.copy(f.origin).lerp(f.far,u);g.position.y+=Math.sin(Math.PI*u)*5;}
+   else if(age<11){g.position.copy(f.far).add(V(Math.sin(age*.8)*3,Math.sin(age*.9)*1.5,Math.cos(age*.8)*3));}
+   else{g.position.copy(f.far).lerp(b.perch,v*v*(3-2*v));g.position.y+=Math.sin(Math.PI*v)*9;}
+   g.position.y=Math.max(g.position.y,ground(g.position.x,g.position.z)+.12);const delta=g.position.clone().sub(old);if(delta.lengthSq()>.00001)g.rotation.set(-.12,Math.atan2(delta.x,delta.z),0);
+   poseWinged(b.rig,{flying:true,height:5,state:'Flight',blend:0,flightPhase:t*10+b.phase,phase:t,time:t},b.p,dt);return true;
+ }
  let built=false,building=null;
  async function prepare(){if(built)return;if(building)return building;building=(async()=>{
    for(let i=0;i<specs.length;i++){const [key,zone,opt={}]=specs[i],D=dressOffroad(key,opt,{shine(){},casual:false});const g=new THREE.Group();g.add(D.root);D.seat(false);for(const w of D.wheels){w.node.position.copy(w.at);g.add(w.node);}
@@ -74,8 +102,8 @@ export function createGraveyard({scene,T,scenery,makeManx,camera}){
    const blend=initial?1:1-Math.exp(-dt*3.6*Math.sqrt(speed));camera.position.lerp(eye,blend);smoothLook.lerp(look,blend);camera.fov+= (s.fov-camera.fov)*blend;camera.up.set(0,1,0);camera.lookAt(smoothLook);camera.updateProjectionMatrix();initial=false;
    return {pos,done:elapsed>=total,shot:s.name,progress,speed};
  }
- function wildlife(dt,t,pos){atmosphere(t,dt);for(const c of critters){if(c.carried)continue;const b=at(c.a+.018*Math.sin(t*.6+c.a),r+5.6+.25*Math.sin(t+c.a));if(pos&&Math.hypot(pos.x-b.x,pos.z-b.z)<2){const dx=b.x-pos.x,dz=b.z-pos.z,l=Math.max(.01,Math.hypot(dx,dz));b.x+=dx/l*1.4;b.z+=dz/l*1.4;b.y=ground(b.x,b.z);}c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}for(const b of birds){const t0=(t+b.phase)%32,g=b.rig.group,prev=g.position.clone();let flying=false;if(t0<12){g.position.copy(b.perch);g.rotation.set(0,b.phase*.2,0);if(b.prey){b.prey.carried=false;b.prey.g.visible=true;b.prey=null;}b.caught=false;}else{flying=true;if(!b.prey)b.prey=critters.find(c=>c.kind==='millipede'&&!c.carried);const prey=b.prey,preyPos=prey?prey.g.position:at(entry+1.1,r+6);if(t0<18){const u=clamp((t0-12)/6,0,1);g.position.copy(b.perch).lerp(preyPos,u);g.position.y+=Math.sin(Math.PI*u)*8+.18*u;}else if(t0<26){if(prey&&!b.caught){b.caught=true;prey.carried=true;b.catchPoint=prey.g.position.clone();}const u=(t0-18)/8,origin=b.catchPoint||preyPos;g.position.copy(origin).add(V(u*15,.18+u*12,-u*9));if(prey&&b.caught){prey.g.position.copy(g.position).add(V(0,-.11,0));prey.g.rotation.set(0,g.rotation.y,.25);if(u>.94)prey.g.visible=false;}}else{if(prey){prey.g.visible=false;prey.carried=true;}const u=(t0-26)/6;g.position.lerp(b.perch,Math.min(1,dt*2+u*.12));}g.position.y=Math.max(g.position.y,ground(g.position.x,g.position.z)+.12);const d=g.position.clone().sub(prev);if(d.lengthSq()>.00001)g.rotation.set(-.08,Math.atan2(d.x,d.z),0);}
+ function wildlife(dt,t,pos){atmosphere(t,dt);for(const c of critters){if(c.carried)continue;const b=at(c.a+.018*Math.sin(t*.6+c.a),r+5.6+.25*Math.sin(t+c.a));if(pos&&Math.hypot(pos.x-b.x,pos.z-b.z)<2){const dx=b.x-pos.x,dz=b.z-pos.z,l=Math.max(.01,Math.hypot(dx,dz));b.x+=dx/l*1.4;b.z+=dz/l*1.4;b.y=ground(b.x,b.z);}c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}for(const b of birds){if(frightFlight(b,dt,t))continue;const t0=(t+b.phase)%32,g=b.rig.group,prev=g.position.clone();let flying=false;if(t0<12){g.position.copy(b.perch);g.rotation.set(0,b.phase*.2,0);if(b.prey){b.prey.carried=false;b.prey.g.visible=true;b.prey=null;}b.caught=false;}else{flying=true;if(!b.prey)b.prey=critters.find(c=>c.kind==='millipede'&&!c.carried);const prey=b.prey,preyPos=prey?prey.g.position:at(entry+1.1,r+6);if(t0<18){const u=clamp((t0-12)/6,0,1);g.position.copy(b.perch).lerp(preyPos,u);g.position.y+=Math.sin(Math.PI*u)*8+.18*u;}else if(t0<26){if(prey&&!b.caught){b.caught=true;prey.carried=true;b.catchPoint=prey.g.position.clone();}const u=(t0-18)/8,origin=b.catchPoint||preyPos;g.position.copy(origin).add(V(u*15,.18+u*12,-u*9));if(prey&&b.caught){prey.g.position.copy(g.position).add(V(0,-.11,0));prey.g.rotation.set(0,g.rotation.y,.25);if(u>.94)prey.g.visible=false;}}else{if(prey){prey.g.visible=false;prey.carried=true;}const u=(t0-26)/6;g.position.lerp(b.perch,Math.min(1,dt*2+u*.12));}g.position.y=Math.max(g.position.y,ground(g.position.x,g.position.z)+.12);const d=g.position.clone().sub(prev);if(d.lengthSq()>.00001)g.rotation.set(-.08,Math.atan2(d.x,d.z),0);}
  poseWinged(b.rig,{flying,height:flying?5:0,state:flying?'Flight':'Idle',blend:0,flightPhase:t*6+b.phase,phase:t,time:t},b.p,dt);}}
  function reveal(t,bird){const u=clamp(t/6,0,1),smooth=u*u*(3-2*u),start=bird||V(cx-75,ground(cx-75,cz)+35,cz-20);const end=gate.clone().add(V(11,7,14));const p=start.clone().lerp(end,smooth);p.y=Math.max(p.y,ground(p.x,p.z)+3);camera.position.copy(p);const target=V(cx,ground(cx,cz)+1.6,cz).lerp(gate.clone().add(V(-4,1.7,0)),smooth);camera.up.set(0,1,0);camera.lookAt(target);camera.fov=48+14*smooth;camera.updateProjectionMatrix();}
- return {prepare,start,stop,tick,wildlife,reveal,heading:Math.atan2(-Math.sin(entry),Math.cos(entry)),setSpeed(n){if([1,2,4,12].includes(n))speed=n;},get active(){return active;},site:gate};
+ return {prepare,start,stop,tick,wildlife,reveal,storm,resetStorm,heading:Math.atan2(-Math.sin(entry),Math.cos(entry)),setSpeed(n){if([1,2,4,12].includes(n))speed=n;},get active(){return active;},site:gate};
 }
