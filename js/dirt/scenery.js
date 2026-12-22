@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
-import {HALF, PIT, TENT_K, noise} from './track.js';
+import {HALF, PIT, PIT_JUMP, TENT_K, noise} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
@@ -40,7 +40,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const paddockAxis=at(TENT_K);
   const tentSpot=(x,z)=>{const dx=x-tentAt.x,dz=z-tentAt.z,along=dx*paddockAxis.tx+dz*paddockAxis.tz,across=dx*paddockAxis.tz-dz*paddockAxis.tx;return Math.hypot(dx,dz)<10||(along>0&&along<90&&across>-7&&across<16);};
   const runOff = (x, z) => [[-132, 56, 30], [-196, 68, 30], [-150, 138, 32], [-110, 140, 22]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r);   // room to overshoot after the jump and round the bends into the start straight
-  const clear = (x, z, m) => !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
+  const pitApproach=(x,z)=>Math.abs(x-PIT_JUMP.x)<12&&z>-57&&z<6;
+  const clear = (x, z, m) => !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
   // ---------- the desert beyond the basin ----------
   {
@@ -147,9 +148,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       return true;
     };
     // a few big ones close to the dirt, the forest round the outside, a scattering in the infield
-    for (let n = 0, k = 0; n < 70 && k < 3000; k++) { const p = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 5, HALF + 20)); if (clear(p.x, p.z, 4.5) && plant(p.x, p.z, R(.8, 1.2))) n++; }
-    for (let n = 0, k = 0; n < 600 && k < 12000; k++) { const a = R(0, 6.283), e = R(.82, 1.5), x = Math.cos(a) * 228 * e, z = Math.sin(a) * 178 * e; if (clear(x, z, 13) && plant(x, z, R(.75, 1.25))) n++; }
-    for (let n = 0, k = 0; n < 210 && k < 7000; k++) { const x = R(-190, 190), z = R(-140, 140); if (clear(x, z, 9) && plant(x, z, R(.6, 1.1))) n++; }
+    for (let n = 0, k = 0; n < 45 && k < 3000; k++) { const p = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 5, HALF + 20)); if (clear(p.x, p.z, 4.5) && plant(p.x, p.z, R(.26, 1.05))) n++; }
+    for (let n = 0, k = 0; n < 300 && k < 12000; k++) { const a = R(0, 6.283), e = R(.82, 1.5), x = Math.cos(a) * 228 * e, z = Math.sin(a) * 178 * e; if (clear(x, z, 13) && plant(x, z, R(.34, 1.26))) n++; }
+    for (let n = 0, k = 0; n < 115 && k < 7000; k++) { const x = R(-190, 190), z = R(-140, 140); if (clear(x, z, 9) && plant(x, z, R(.24, .95))) n++; }
     for (let v = 0; v < 5; v++) { scatter(saguaro(v, true), mat, near[v], {cast: true, cell: 90}); scatter(saguaro(v, false), mat, far[v], {cell: 200}); }
   }
 
@@ -198,7 +199,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if (u < .45) q = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + m, HALF + 24));
         else if (u < 1 - rimShare) q = {x: R(-215, 215), z: R(-165, 165)};
         else { const a = R(0, 6.283), e = R(.85, 1.3); q = {x: Math.cos(a) * 228 * e, z: Math.sin(a) * 178 * e}; }
-        if (T.dist(q.x, q.z) > HALF + m && !crowdSpot(q.x, q.z) && !tentSpot(q.x, q.z)) out.push({x: q.x, z: q.z, y: yAt(q.x, q.z) - .08, ry: R(0, 6), s: R(smin, smax), c: pick(colours)});
+        if (T.dist(q.x, q.z) > HALF + m && !crowdSpot(q.x, q.z) && !tentSpot(q.x, q.z) && !pitApproach(q.x,q.z)) out.push({x: q.x, z: q.z, y: yAt(q.x, q.z) - .08, ry: R(0, 6), s: R(smin, smax), c: pick(colours)});
       }
       return out;
     };
@@ -207,6 +208,15 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90});
   }
 
+  // Low prickly pear colonies and spiky agave rosettes, separately instanced.
+  {
+    const padMat=std({color:0x758a50,roughness:.84}),agaveMat=std({vertexColors:true,side:THREE.DoubleSide,roughness:.86});
+    const pads=[];const padGeo=new THREE.SphereGeometry(1,12,8);
+    const ap=[],ac=[],color=new THREE.Color();for(let j=0;j<24;j++){const a=j*2.39996,L=.45+(j%5)*.17,w=.065+(j%3)*.02,dx=Math.cos(a),dz=Math.sin(a),tip=[dx*L*.95,L*(j%3===0?.9:.43),dz*L*.95];const pts=[[0,.03,0],[dx*L*.38-dz*w,L*.33,dz*L*.38+dx*w],tip,[dx*L*.38+dz*w,L*.33,dz*L*.38-dx*w]];for(const [n,k] of [[0,1],[1,2],[2,0],[0,2],[2,3],[3,0]]){ap.push(...pts[n]);color.set(k%2?0x879e72:0x526d4b);ac.push(color.r,color.g,color.b);}}
+    const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.Float32BufferAttribute(ap,3));ag.setAttribute('color',new THREE.Float32BufferAttribute(ac,3));ag.computeVertexNormals();
+    const ags=[];for(let i=0;i<900&&ags.length<180;i++){const q=side(rnd()*T.N|0,pick([-1,1])*R(HALF+4,HALF+29));if(!clear(q.x,q.z,3.5))continue;const y=ground(q.x,q.z);if(ags.length%2===0)for(let k=0;k<7;k++){const a=k*2.4,r=.16+.09*k; pads.push({x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,y:y+.27+.08*k,ry:a,rz:R(-.65,.65),s:R(.65,1.15),sx:.23,sy:.37,sz:.065});}ags.push({x:q.x,z:q.z,y:y-.03,ry:R(0,6.28),s:R(.45,1.35)});}
+    scatter(padGeo,padMat,pads,{cell:90});scatter(ag,agaveMat,ags,{cell:90});
+  }
   // Desert mesquite: tapered crooked limbs, bark ridges and individual leaflets, batched per tree.
   {
     const trees=[];
@@ -503,6 +513,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     [.17, .3, .43, .57, .7, .84].forEach((f, i) => { const k = Math.round(f * T.N); for (const o of [HALF + 5, -HALF - 5]) { const q = side(k, o); if (T.dist(q.x, q.z) > HALF + 4 && Math.hypot(q.x - PIT.x, q.z - PIT.z) > PIT.R + 6) { sign(k, o, i, o > 0 ? .6 : -.6); break; } } });
   }
 
+  // Large warning boards at the approach and around the sand-pit lip.
+  {
+    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),m=board(6.8,2.6,lines,'#b82c1c','#fff0bd','#f1c84f');m.position.y=3;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);};
+    warning(PIT_JUMP.x-11,-52,Math.PI,['DANGER · MONSTER PIT','JUMP AHEAD →']);
+    warning(PIT_JUMP.x+11,-34,Math.PI,['WARNING','SINKING SAND']);
+    for(const a of [.15,1.55,2.85]){const x=PIT.x+Math.cos(a)*(PIT.R+5),z=PIT.z+Math.sin(a)*(PIT.R+5);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['KEEP BACK','MONSTER PIT']);}
+  }
   // ---------- the crowd by the finish ----------
   {
     function person(v) {
@@ -576,13 +593,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     o.original = plant;
     plant.mesh.setMatrixAt(plant.i, new THREE.Matrix4().makeScale(0, 0, 0));
     plant.mesh.instanceMatrix.needsUpdate = true;
-    const count = tall ? 5 : 4;
+    const count = tall ? 9 : 5;
     o.parts = Array.from({length: count}, (_, i) => {
-      const a = i * 2.4, radius = plant.s * (tall ? (i < 3 ? .44 : .29) : .21);
-      const arm = tall && i >= 3;
-      const y = plant.y + (tall ? (arm ? .57 : (i + .5)/3) : .48) * h;
+      const a = i * 2.4, radius = plant.s * (tall ? (i < 5 ? .36 : .22) : .21);
+      const arm = tall && i >= 5;
+      const y = plant.y + (tall ? (arm ? .57 : (i + .5)/5) : .48) * h;
       const obj = new THREE.Mesh(stem, stemMats);
-      obj.scale.set(radius, tall ? h * (arm ? .24 : .33) : h * .72, radius);
+      obj.scale.set(radius, tall ? h * (arm ? .17 : .20) : h * .32, radius);
       obj.castShadow = true; scene.add(obj);
       const offset = tall ? (arm ? plant.s : 0) : radius;
       const part = {obj, x: plant.x + Math.sin(a)*offset, z: plant.z + Math.cos(a)*offset, y, radius, rx:0, ry:a, rz:0};
@@ -592,7 +609,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function hit(o, vx, vz) {
     if (o.hit) return;
     if (o.upper) hit(o.upper, vx, vz);
-    if (o.plantHeight) fracture(o);
+    if(o.plantHeight){const sp=Math.hypot(vx,vz);if(o.plantHeight>2&&sp<15){o.tip=true;}else fracture(o);}
     o.hit = 1; loose.push(o); o.age = 0;
     const sp = Math.hypot(vx, vz);
     o.parts.forEach((p, n) => {
@@ -609,6 +626,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         }
       }
       p.wx = R(-5, 5); p.wz = R(-5, 5); p.live = true;
+      if(o.tip){p.vx=vx*.12;p.vz=vz*.12;p.vy=0;p.wx=vz*.18;p.wz=-vx*.18;p.tipTime=0;p.tipAngle=Math.atan2(vz,vx);}
+
     });
   }
   // the vehicle is two circles, nose and tail
@@ -644,7 +663,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const o = loose[n]; o.age += dt;
       for (const p of o.parts) {
         if (!p.live) continue;
-
+        if(o.tip){p.tipTime+=dt;const angle=Math.min(Math.PI/2,p.tipTime*1.9);p.rx=Math.sin(p.tipAngle)*angle;p.rz=-Math.cos(p.tipAngle)*angle;p.y=ground(p.x,p.z)+.03;place(p);if(angle>=Math.PI/2)p.live=false;continue;}
         p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;
         const g = yAt(p.x, p.z) + (p.radius || (p.flat ? .12 : .2));
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }               // a board goes over flat
@@ -657,7 +676,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if (o.original) {
           for (const p of o.parts) scene.remove(p.obj);
           o.parts = [o.original]; place(o.original); o.original = null;
-        } else for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; loose.splice(n, 1); }
+        } else for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; o.tip=false; loose.splice(n, 1); }
     }
   }
   // free(x, z, r): true when no rock, tyre wall or other solid lies within r metres (used to place the toxic runoff pools on open ground)
