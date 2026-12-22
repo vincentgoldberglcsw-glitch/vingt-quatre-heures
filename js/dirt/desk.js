@@ -125,9 +125,9 @@ export function makeDesk(scene, T, ground) {
   function cameraAt(camera, t) {
     root.updateMatrixWorld(true);
     // Keep Dylan above the vehicle strip on landscape phones.
-    lookAt.y = .56;
-    eyeAt.z = 2.32 + Math.max(0,1-camera.aspect)*2.2;
-    camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 43; camera.updateProjectionMatrix();
+    lookAt.y = 2.1;
+    eyeAt.set(3.8,3.2,9.5 + Math.max(0,1-camera.aspect)*4);
+    camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
   const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
   return {cameraAt, update: busy, position: root.position};
