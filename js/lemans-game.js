@@ -5112,7 +5112,7 @@ function updateAudio(rpm,thr,speed,slip){if(!AC)return;const SH=!!(hero&&hero.sh
   engFilt.frequency.setTargetAtTime(S6?260+rpm*.12+thr*1000:T8?240+rpm*.11+thr*900:SH?180+rpm*.06+thr*380:G.model==='osceola'?150+rpm*.12+thr*130:G.model==='fleetwood'?220+rpm*.08+thr*520:500+rpm*.28+thr*1700,t,.05);engG.gain.setTargetAtTime(on&&!G.paused&&!PL.crash?(.11+thr*.15)*(G.cam===1?1.15:1)*(SH||T8?1.45:S6?1.3:1)*(hero&&hero.o&&hero.o.model==='toy'?.4:1)*(!DRIVE&&FLD.at?1+.7*clamp(1-(t-FLD.at)/6,0,1):1):0,t,.06);
   toySound(t,on&&!G.paused&&!PL.crash&&!!(hero&&hero.o&&hero.o.model==='toy'),speed);
   windG.gain.setTargetAtTime(on&&!G.paused?Math.min(.22,speed*speed*.00003):0,t,.1);squealG.gain.setTargetAtTime(on&&!G.paused&&!PL.crash&&!(DRIVE&&thr>.2&&Math.abs(PL.steer)<.2&&!PL.brk)?clamp((slip-2.6)*.055,0,.32):0,t,.05);engG.echo.gain.setTargetAtTime(G.tun*1.1,t,.15);scrapeSnd(t,on&&!G.paused);
-  rainG_.gain.setTargetAtTime(G.paused?0:G.weather==='rain'?.1:G.weather==='hail'?.14:0,t,.3);musicG.gain.setTargetAtTime(musicOn&&!(G.state==='intro'&&INTRO&&G.t>=INTRO.T-1.65)?(G.state==='title'?.65:.42):0,t,.15);if(!DRIVE)fieldAudio(t,on);}
+  rainG_.gain.setTargetAtTime(G.paused?0:G.weather==='rain'?.1:G.weather==='hail'?.14:0,t,.3);musicG.gain.setTargetAtTime(musicOn&&!(G.state==='intro'&&INTRO&&G.t>=INTRO.quietAt)?(G.state==='title'?.65:.42):0,t,.15);if(!DRIVE)fieldAudio(t,on);}
 // Le Mans field sound: a background drone of the whole pack (loud just after the start, then low under your own engine), plus 3 pooled voices
 // that follow the nearest rival cars - louder as you close in, panned left/right, with a little doppler as they pass or are passed (FLD, fieldAudio).
 const FLD={at:0,dr:null,v:[]};
@@ -5122,7 +5122,7 @@ function fieldAudio(t,on){const live=on&&!G.paused;
     for(let i=0;i<3;i++){const o=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),p=AC.createStereoPanner?AC.createStereoPanner():null;o.type='sawtooth';o2.type='square';o2.detune.value=-1200;f.type='lowpass';f.Q.value=1.5;g.gain.value=0;
       o.connect(f);o2.connect(f);f.connect(g);if(p){g.connect(p);p.connect(master);}else g.connect(master);o.start();o2.start();FLD.v.push({o,o2,f,g,p,e:null,d:0,tt:t});}}
   const k=FLD.at?clamp(1-(t-FLD.at)/8,0,1):0;   // 1 right at the start, gone 8 s later
-  FLD.dr.gain.setTargetAtTime(!live?0:G.state==='count'?.05:.035+.17*k*k,t,.25);
+  FLD.dr.gain.setTargetAtTime(!live?0:G.state==='count'?.05:.035+.23*k*k,t,.25);
   const near=[];if(live)for(const e of ents){if(e.player||e.car.wreck||!e.car.visible)continue;const d=Math.hypot(e.car.position.x-PL.x,e.car.position.z-PL.z);if(d<170)near.push([d,e]);}
   near.sort((a,b)=>a[0]-b[0]);const want=near.slice(0,3).map(n=>n[1]);
   for(const v of FLD.v)if(v.e&&!want.includes(v.e))v.e=null;
@@ -12451,10 +12451,10 @@ function hud(pe,hour){const st=standings();$('pos').textContent=DRIVE?placeOf(PL
   $('warn').textContent=PL.warn&&!PL.crash?'FREINEZ · BRAKE':'';drawMap();}
 
 /* ================= RUNNING START + INTRO MONTAGE ================= */
-// A thick white cloud from every car's exhausts once the engines fire, thinning out over the first ten seconds of the race
-function gridSmoke(rdt){if(G.smkA==null)return;G.smkA+=rdt;const a=G.smkA;if(a>10)return;const w=1-sst(a,3,10);
-  for(const e of ents){if(e.out>0||Math.random()>=rdt*9*(.3+.7*w))continue;const hy=e.car.rotation.y,bx=-Math.sin(hy),bz=-Math.cos(hy);e.car.localToWorld(V.set(Math.random()<.5?-.25:.25,.3,-2.3));
-    puff(V,bx*1.6+R(-.6,.6),R(.3,1.1),bz*1.6+R(-.6,.6),.7,R(3.2,5),R(2.5,4.2),.14+.36*w,0xf1efe9);}}
+// A dense, low drifting exhaust bank at ignition; bounded emission uses the existing 900-sprite pool.
+function gridSmoke(rdt){if(G.smkA==null||G.state==='intro'||G.state==='count'||G.paused)return;G.smkA+=rdt;const a=G.smkA;if(a>13)return;const w=1-sst(a,4,13);
+  for(const e of ents){if(e.out>0||!e.car.visible||Math.random()>=rdt*8*(.25+.75*w))continue;const hy=e.car.rotation.y,bx=-Math.sin(hy),bz=-Math.cos(hy);e.car.localToWorld(V.set(Math.random()<.5?-.25:.25,.3,-2.3));
+    emit(smokeP,si++,V,bx*1.2+R(-.7,.7),R(.12,.48),bz*1.2+R(-.7,.7),.85,R(4.1,6.2),R(4.8,7.1),.20+.43*w,Math.random()<.78?0xf1efe9:0xaaa9a6,0,.65);}}
 function folkTick(rdt){const cp=camera.position;
   for(const f of FOLK){const g=f.g;if(f.hit){g.visible=false;continue;}if(g.position.distanceToSquared(cp)>16e4){g.visible=false;if(f.snap)f.s=f.s0;continue;}g.visible=true;f.ph=(f.ph||0)+rdt;f.t-=rdt;
     if(f.t<=0){f.st=f.walk&&f.st===1?0:1;f.t=f.st?R(2.5,6):R(2,5);if(f.st===0&&Math.abs(f.s-f.s0)>f.rng*.6)f.dir=Math.sign(f.s0-f.s);}   // st 1: stopped, 0: walking
@@ -12572,21 +12572,21 @@ function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startI
   const order=['vclock','eyes','car','tricolor','ign','clock','noses','exh','wheel','eyes','tach','crowd','noses','clock','ign','eyes','vclock','tricolor','exh','noses','eyes','clock','tach','crowd','eyes','vclock','noses','ign','clock','car','eyes','noses','tricolor','clock','eyes','clock']/* owner 2026-12-20: tighter cuts - the gloved hand at the switches, the exhausts, the rev counter, the bank of spectators */,seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
   if(FILM)FILM.studio.prepare();G.smkA=null;/* owner 2026-12-21 storyboard: 18 s of three beats open the film (aerial establish, forest S-curve, starter's flag); ?intro=classic restores the old opening */const OFF=QS.get('intro')==='classic'?0:18,shots=OFF?[{type:'aerial',t0:0,d:6,v:0},{type:'scurve',t0:6,d:6,v:0},{type:'tricolor',t0:12,d:6,v:0,k:0}]:[];shots.push({type:'sweep',t0:OFF,d:5.5,v:0});let t=OFF+5.5,n=0;while(t<15.8){const d=Math.max(.36,1.10*Math.pow(.94,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
-  shots.push({type:'run',t0:t,d:3.6,v:0});t+=3.6;shots.push({type:'clock',t0:t,d:1.65,v:99});t+=1.65;const quietAt=t-1.65;   /* owner 2026-12-14: tighter cuts, and the engines fire right on the last click */
+  shots.push({type:'run',t0:t,d:3.6,v:0});t+=3.6;shots.push({type:'clock',t0:t,d:1.40,v:99});t+=1.40;const quietAt=t-1.40;   /* owner 2026-12-14: tighter cuts, and the engines fire right on the last click */
   INTRO={shots,T:t,i:-1,sw:OFF+5.5,quietAt,bumped:false};G.state='intro';G.t=0;}
 function beginRace(){INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
-  if(G.smkA==null)G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
+  G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
 function introTick(rdt){const I=INTRO;if(!I.hold)G.t+=rdt;if(G.t>=I.T){beginRace();return null;}
   let i=Math.max(I.i,0);while(i+1<I.shots.length&&I.shots[i+1].t0<=G.t)i++;const s=I.shots[i];
   if(i!==I.i){I.i=i;if(s.type==='clock'||s.type==='vclock')sfxTick();}
-  const quiet=I.quietAt??(I.T-1.65),sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.lb=G.t;I.nb=G.t+lerp(1.12,.43,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead just before the engines
+  const quiet=I.quietAt??(I.T-1.40),sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.lb=G.t;I.nb=G.t+lerp(1.12,.43,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead just before the engines
   if(s.type==='run')runStart(clamp((G.t-s.t0)/(s.d-.15),0,1),rdt);else if(s.type==='sweep')runStart(0,rdt,true);else if(runners[0].visible)runners.forEach(r=>{r.visible=false;});
   if(FILM&&s.type!=='board')FILM.unboard();
   return s;}
 const MACRO={eyes:1,clock:1,vclock:1,tricolor:1,noses:1};
 function introMacro(s){const u=clamp((G.t-s.t0)/s.d,0,1),g=FILM.studioGrade.uniforms,S=FILM.studio,M=FILM.studioGrade,a=G.t-(INTRO.lb??-9),push=.085*(a<.05?a/.05:Math.exp(-(a-.05)*6.5))+.045*u,k=s.k||0;   // a jolt in on every heartbeat
   g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=s.fl?.72*(1-clamp((G.t-s.t0)/.14,0,1)):0;   // camera flashes on some cuts
-  if(s.type==='eyes')S.eyes(M,k,.25+u*.2+(k%3)*.2,G.t,push);else if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else if(s.type==='tricolor')S.flag(M,k%2,u,G.t,push);else if(s.type==='noses')S.noses(M,k%3,u,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(s.d-(G.t-s.t0)):60-((INTRO.quietAt+1.65)-G.t),G.t,0,push);}}
+  if(s.type==='eyes')S.eyes(M,k,.25+u*.2+(k%3)*.2,G.t,push);else if(s.type==='vclock')S.clock(M,k%3,u,60-(INTRO.T-G.t)*.25,G.t,push);else if(s.type==='tricolor')S.flag(M,k%2,u,G.t,push);else if(s.type==='noses')S.noses(M,k%3,u,G.t,push);else{const last=s.v===99;S.watch(M,last?4:[0,3,1,2][k%4],last?.35+u*.65:u,last?60-(s.d-(G.t-s.t0)):60-(INTRO.T-G.t),G.t,0,push);}}
 function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set(x,y,z));let cock=false;
   switch(s.type){
     case'sweep':{const me=ents.find(x=>x.player),e=sst(u,0,.92);   // owner 2026-12-14: starts high up the road ahead of the car you picked, then swings round and down to it in one gradual curve (over the road, clear of the grandstand)
@@ -12607,8 +12607,8 @@ function introCam(s){const u=(G.t-s.t0)/s.d,L=(x,y,z,o)=>hero.localToWorld(o.set
     default:at(S0-96,8.6,6.2,camera.position);at(S0+30,1.5,.4,look);camera.fov=25;}   // eyes and clock are painted over the top
   hero.canopy.visible=!cock;interior.visible=cock;camera.position.y+=R(-1,1)*.0006*s.v;}
 function sfxHeart(v){if(!AC)return;const t=AC.currentTime;tone('sine',66,t,.17,1.1*v,master,{to:34,h:.2});tone('sine',110,t,.07,.5*v,master,{to:60});hit(t,.06,.35*v,300,'lowpass',master);tone('sine',56,t+.18,.15,.8*v,master,{to:32,h:.2});hit(t+.18,.05,.22*v,260,'lowpass',master);}
-function sfxRoar(){if(!AC)return;const t=AC.currentTime;FLD.at=t;hit(t,6.5,1.4,420,'lowpass',master);hit(t+.1,3.2,.65,1600,'bandpass',master);hit(t,3,.9,110,'lowpass',master);   // the whole grid firing up at once: a pack of engines, each a little apart, that pulls away and fades
-  for(let i=0;i<18;i++){const d=i<6?0:Math.random()*.3,f=38+Math.random()*40,far=i>9,dur=(far?7.5:5.5)+Math.random()*1.5;tone(i%3?'sawtooth':'square',f,t+d,dur,far?.065:.095,master,{to:f*(2.4+Math.random()*1.2),a:i<6?.015:.08+Math.random()*.2,h:.28,lp:far?700:1900,lpTo:far?260:500,det:(Math.random()-.5)*30});}}
+function sfxRoar(){if(!AC)return;const t=AC.currentTime;FLD.at=t;hit(t,6.5,1.75,420,'lowpass',master);hit(t+.1,3.2,.82,1600,'bandpass',master);hit(t,3,1.18,110,'lowpass',master);   // the whole grid firing up at once: a pack of engines, each a little apart, that pulls away and fades
+  for(let i=0;i<18;i++){const d=i<6?0:Math.random()*.3,f=38+Math.random()*40,far=i>9,dur=(far?7.5:5.5)+Math.random()*1.5;tone(i%3?'sawtooth':'square',f,t+d,dur,far?.082:.12,master,{to:f*(2.4+Math.random()*1.2),a:i<6?.015:.08+Math.random()*.2,h:.28,lp:far?700:1900,lpTo:far?260:500,det:(Math.random()-.5)*30});}}
 function sfxCheer(){if(!AC)return;const t=AC.currentTime;hit(t,4.5,.5,1400,'bandpass',master);hit(t+.2,4,.35,2600,'bandpass',master);}
 function sfxTick(){if(!AC)return;const t=AC.currentTime;tone('square',2100,t,.018,.14,master);hit(t,.02,.12,5000,'highpass',master);}
 
