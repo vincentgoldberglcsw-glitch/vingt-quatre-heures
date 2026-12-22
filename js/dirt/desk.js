@@ -60,13 +60,20 @@ export function makeDesk(scene, T, ground) {
   const facade=new THREE.Shape();facade.moveTo(-1.58,0);facade.lineTo(-1.75,1.12);facade.quadraticCurveTo(-2.04,1.62,-1.84,2.22);facade.quadraticCurveTo(-1.54,2.85,-1.64,3.25);facade.quadraticCurveTo(-.75,3.74,0,3.58);facade.quadraticCurveTo(.83,3.76,1.64,3.25);facade.quadraticCurveTo(1.53,2.85,1.84,2.22);facade.quadraticCurveTo(2.04,1.62,1.75,1.12);facade.lineTo(1.58,0);facade.lineTo(.88,0);facade.lineTo(.76,1.28);facade.quadraticCurveTo(.65,2.0,0,2.08);facade.quadraticCurveTo(-.65,2.0,-.76,1.28);facade.lineTo(-.88,0);facade.closePath();
   // Eye cavities pierce the pale sculpted facade.
   for(const side of [-1,1]){const hole=new THREE.Path();hole.absellipse(side*1.28,1.94,.29,.49,0,Math.PI*2,true,side*.27);facade.holes.push(hole);}
-  const faceGeo=new THREE.ExtrudeGeometry(facade,{depth:.4,bevelEnabled:true,bevelSize:.14,bevelThickness:.15,bevelSegments:4,curveSegments:24});add(faceGeo,bone,0,.02,1.72);
+  const faceGeo=new THREE.ExtrudeGeometry(facade,{depth:.72,bevelEnabled:true,bevelSize:.23,bevelThickness:.25,bevelSegments:6,curveSegments:24});add(faceGeo,bone,0,.02,1.72);
   // Rounded sculpted brow and cheek ridges give the facade real depth instead of a flat sign.
   const ridge=(points,rx,mat=bone)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new V3(...p)));return add(new THREE.TubeGeometry(curve,20,rx,10,false),mat,0,0,0);};
   for(const side of [-1,1]){
     ridge([[side*.70,2.59,2.24],[side*1.04,2.68,2.29],[side*1.38,2.57,2.27],[side*1.65,2.32,2.20]],.115);
     ridge([[side*1.63,1.80,2.20],[side*1.47,1.44,2.27],[side*1.10,.94,2.26],[side*.98,.46,2.21]],.095);
     ridge([[side*.29,3.32,2.24],[side*.40,2.95,2.26],[side*.47,2.56,2.24],[side*.55,2.19,2.23]],.075);
+  }
+  // Sculpted orbital rims and tapered nasal bones, with the doorway kept clear.
+  for(const side of [-1,1]){
+    const orbital=new THREE.Mesh(new THREE.TorusGeometry(.39,.105,10,32),bone);
+    orbital.scale.set(.91,1.38,1.25);orbital.rotation.z=side*.27;orbital.position.set(side*1.28,1.94,2.48);root.add(orbital);
+    ridge([[side*.94,2.72,2.42],[side*.78,2.35,2.63],[side*.89,1.75,2.69],[side*1.04,.88,2.52]],.15);
+    const cheek=add(new THREE.SphereGeometry(1,20,14),bone,side*1.52,1.25,2.31);cheek.scale.set(.32,.62,.38);cheek.rotation.z=side*.24;
   }
   // Low adobe foundation with a walkable front threshold and no visible floating deck.
   const footing=std({color:0x9b826a,map:pt,roughness:1});
@@ -107,9 +114,14 @@ export function makeDesk(scene, T, ground) {
   // the desk: a trestle table with a front board lettered for the entry
   const board = document.createElement('canvas'); board.width = 512; board.height = 128; { const x = board.getContext('2d'); x.fillStyle = '#efe3c0'; x.fillRect(0, 0, 512, 128); x.strokeStyle = '#7a2a1e'; x.lineWidth = 6; x.strokeRect(8, 8, 496, 112); x.fillStyle = '#7a2a1e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 50px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText('ENTRIES', 256, 46); x.font = '700 26px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText('DYLAN’S OFF ROAD TRACK', 256, 92); }
   const btex = new THREE.CanvasTexture(board); btex.colorSpace = THREE.SRGBColorSpace;
-  add(new THREE.BoxGeometry(1.9, .05, .8), wood, 0, .6, -.1);
+  for(let i=0;i<5;i++)add(new THREE.BoxGeometry(1.9+(i%2)*.018,.055,.154),planks[i%4],0,.6,-.41+i*.16);
+  for(const x of [-.82,.82]){
+    for(const z of [-.36,.17]){const leg=add(new THREE.BoxGeometry(.075,.59,.075),planks[2],x,.30,z);leg.rotation.x=z<0?.12:-.12;}
+    add(new THREE.BoxGeometry(.085,.085,.66),planks[1],x,.21,-.1);
+  }
+  add(new THREE.BoxGeometry(1.72,.075,.085),planks[0],0,.23,-.1);
   add(new THREE.BoxGeometry(1.9, .5, .03), std({map: btex}), 0, .33, .29);
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.05, .58, .7), wood, sx * .9, .3, -.1);
+  // Open trestle sides retain visible joinery instead of solid box panels.
   add(new THREE.BoxGeometry(.36, .005, .26), std({color: 0xf1ead4}), -.5, .63, -.05).rotation.y = .12;             // an entry sheet
   add(new THREE.BoxGeometry(.3, .01, .22), std({color: 0xe7dfc5}), .45, .63, .02).rotation.y = -.2;
   add(new THREE.CylinderGeometry(.04, .035, .09, 10), std({color: 0x3c4a5a}), .78, .67, -.3);                    // a pen cup
@@ -193,7 +205,7 @@ export function makeDesk(scene, T, ground) {
     if(time<2.8){eye=wide.clone();look=wideLook.clone();fov=62;}
     else if(time<6.2){const k=ease((time-2.8)/3.4);eye=wide.clone().lerp(office,k);look=wideLook.clone().lerp(officeLook,k);fov=62-6*k;}
     else if(time<9.5){eye=office.clone();look=officeLook.clone();fov=56;}
-    else{const k=ease((time-9.5)/2.6),close=a.clone().add(new V3(7,2.8,15));eye=office.clone().lerp(close,k);look=officeLook.clone().lerp(a.clone().add(new V3(0,.82,0)),k);fov=56-33*k;}
+    else{const k=ease((time-9.5)/2.6),close=a.clone().add(new V3(11,2.1,22));eye=office.clone().lerp(close,k);look=officeLook.clone().lerp(a.clone().add(new V3(.15,.88,0)),k);fov=56-48*k;}
     const ep=root.localToWorld(eye);ep.y=Math.max(ep.y,ground(ep.x,ep.z)+1.5);
     camera.position.copy(ep);camera.up.set(0,1,0);camera.lookAt(root.localToWorld(look));camera.fov=fov;camera.updateProjectionMatrix();
   }
