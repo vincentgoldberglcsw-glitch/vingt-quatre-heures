@@ -524,7 +524,7 @@ function paddockIntro(dt){
   introCaption.style.display='block';
   if(introTime<6.2){
     introCaption.style.bottom='12%';introCaption.style.fontSize='clamp(18px,4.5vw,44px)';introCaption.style.letterSpacing='.12em';
-    introCaption.innerHTML='DYLAN’S OFF-ROAD EXPERIENCE<span style="display:block;font-size:.56em;letter-spacing:.17em;margin-top:.65em">ENTER AT YOUR OWN RISK!</span>';
+    if(introCaption.dataset.phase!=='title'){introCaption.dataset.phase='title';introCaption.innerHTML='DYLAN’S OFF-ROAD EXPERIENCE<span style="display:block;font-size:.56em;letter-spacing:.17em;margin-top:.65em;color:#efc17e">ENTER AT YOUR OWN RISK!</span>'; }
   }else{
     introCaption.style.bottom='8%';introCaption.style.fontSize='18px';introCaption.style.letterSpacing='.03em';
     introCaption.textContent=introTime<8?'':introTime<12?'DYLAN: Welcome to my off-road experience!':introTime<21?'Come on — I’ll show you the cars.':'Here they are! Pick whichever one you want.';
@@ -622,7 +622,8 @@ function advance(dt, t) {
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw,car);
   if(!paused)flyVultures(dt,t);
   if (mode === 'desk') {
-    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);introTime=24;introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';lineupCamera(dt);}}else{lineupCamera(dt);}const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    if(introTime>6)encounters.prepare?.(1);
+    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);introTime=24;introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   scenery.escort?.(false,null,0,t);
   if (paused) return;
