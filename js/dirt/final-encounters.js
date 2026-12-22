@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import {desertCloud} from './mushroom-cloud.js';
 import {outsideVehicle} from './burger-cargo.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
-import {HALF,PIT} from './track.js';
+import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP} from './track.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
  const ground=T.ground,root=new THREE.Group();scene.add(root);
  const sites=[],snakes=[],millis=[],wrecks=[],crates=[],bones=[];
  const spot=(f,side,offset=HALF+3)=>{for(let n=0;n<30;n++){const a=T.S[(Math.floor(f*T.N)+n*3)%T.N],x=a.x+a.tz*offset*side,z=a.z-a.tx*offset*side;if(Math.hypot(x-PIT.x,z-PIT.z)>PIT.R+9&&scenery.free(x,z,2)&&Math.hypot(x/228,z/178)<.91)return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}const a=T.S[Math.floor(f*T.N)],x=a.x+a.tz*side*8,z=a.z-a.tx*side*8;return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};};
+ for(const [i,j] of JUMPS.entries()){const p=T.S[Math.floor(j.f*T.N)%T.N];sites.push({x:p.x,z:p.z,label:i===0?'BIG ASCENT':'JUMP '+i,type:'jump',height:j.h});}
+ sites.push({x:PIT_JUMP.x,z:PIT_JUMP.z,label:'PIT RAMP',type:'jump'});
  const ivory=new THREE.MeshStandardMaterial({color:0xcdbb96,roughness:.94}),dark=new THREE.MeshStandardMaterial({color:0x493b2b,roughness:1}),orb=new THREE.SphereGeometry(1,12,9);
  function bone(g,a,b,r){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),8),ivory);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(m);for(const q of [a,b])ell(g,q,r*1.35,r*1.15,r*1.25);}
  function ell(g,p,x,y,z,mat=ivory){const m=new THREE.Mesh(orb,mat);m.position.copy(p);m.scale.set(x,y,z);g.add(m);return m;}
@@ -16,7 +18,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(let j=0;j<12;j++){const z=-1.4+j*.20;ell(g,V(0,.42,z),.12,.10,.12);if(j<9)for(const side of [-1,1])g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0,.42,z),V(side*.43,.31,z-.08),V(side*.51,.14,z-.10),V(side*.24,.06,z-.11)]),9,.035,6,false),ivory));}
    ell(g,V(0,.16,1.18),.30,.25,.36);ell(g,V(0,.10,1.57),.17,.13,.30);
    for(const side of [-1,1]){ell(g,V(side*.23,.24,1.28),.11,.115,.11,dark);if(i%2===0)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(side*.24,.33,1.13),V(side*.48,.42,1.05),V(side*.68,.54,.95),V(side*.76,.76,.88)]),12,.047,8,false),ivory));bone(g,V(side*.6,.09,-.7),V(side*1.06,.09,-.08),.058);bone(g,V(side*.92,.08,-1.1),V(side*1.45,.08,-1.5),.047);}
-   g.position.set(p.x,p.y-.02,p.z);g.rotation.y=R(0,TAU);g.scale.setScalar(i%2?.55:1);root.add(g);bones.push({g,p});
+   g.position.set(p.x,p.y-.02,p.z);g.rotation.y=R(0,TAU);g.scale.setScalar(i%2?.55:1);root.add(g);bones.push({g,p});sites.push({...p,label:'SKELETON',type:'minor'});
  }
  for(const [i,f] of [.19,.43,.72].entries()){
    const p=spot(f,i%2?1:-1,HALF+2),rig=makeWreck(['lr','fury','greentruck'][i]);if(!rig)continue;
@@ -25,7 +27,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(3,2);
    const rust=new THREE.MeshStandardMaterial({map,color:0xb5a28c,roughness:.98,metalness:.12});
    rig.root.traverse(o=>{if(o.isMesh){if(o.material?.transparent)o.visible=false;else if(o.material?.color&&o.material.color.getHex()>0x252525)o.material=rust;}});
-   rig.root.position.set(p.x,p.y-.16,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});
+   rig.root.position.set(p.x,p.y-.16,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});sites.push({...p,label:'WRECK',type:'minor'});
  }
  const wood=new THREE.MeshStandardMaterial({color:0x976c40,roughness:1}),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
  function signTexture(lines){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.font='bold '+(lines[0].length>9?49:100)+'px Arial';ctx.fillText(lines[0],256,116);ctx.font='bold 36px Arial';ctx.fillText(lines[1],256,205);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
@@ -89,8 +91,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  // Cliff warning at the right turn; loose sandstone forms a visibly unstable lip.
  const ledge=new THREE.Group(),rockMat=new THREE.MeshStandardMaterial({color:0xa95d39,roughness:1,flatShading:true});
  for(let i=0;i<28;i++){const x=68+R(-6,6),z=146+R(-1.3,1.3),m=new THREE.Mesh(new THREE.IcosahedronGeometry(R(.35,1.05),0),rockMat);m.position.set(x,ground(x,z)+R(.1,.8),z);m.scale.set(R(.6,1.5),R(.5,1.2),R(.7,1.4));ledge.add(m);}root.add(ledge);
- for(const [x,z,lines] of [[63,126,['CLIFF EDGE','TURN RIGHT →']],[75,140,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(5,2.4),signTexture(lines));b.position.y=2.7;g.add(b);for(const a of [-2,2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.08,.10,3,7),wood);m.position.set(a,1.5,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
- sites.push({x:68,z:146,label:'CLIFF'});let cliffDone=false;
+ for(const [x,z,lines] of [[56,116,['DANGER','CLIFF AHEAD']],[78,120,['CLIFF EDGE','KEEP BACK']],[63,132,['DANGER','STEEP DROP']],[78,141,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(5,2.4),signTexture(lines));b.position.y=2.7;g.add(b);for(const a of [-2,2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.08,.10,3,7),wood);m.position.set(a,1.5,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
+ sites.push({x:CLIFF.x,z:CLIFF.z,label:'DANGER CLIFF',type:'cliff',radius:CLIFF.radius});let cliffDone=false,cliffPull=false;
  // Adapt Alameda's pale/black bands and tongue to a continuous slithering terrestrial body.
  for(const [i,f] of [.27,.53,.75].entries()){
    const p=spot(f,i%2?1:-1,HALF+1),N=48,S=10,pos=new Float32Array((N+1)*S*3),cols=[],idx=[],c=new THREE.Color();
@@ -121,12 +123,18 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+ return {sites,get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
-   if(!cliffDone&&Math.abs(P.x-68)<7&&P.z>141&&P.z<148&&P.vz>.8){cliffDone=true;debris(ledge,0,6,28);ledge.visible=false;cliff();return;}
+   // Once inside the signed danger radius, the crumbling escarpment pulls the vehicle towards its lip.
+   if(!cliffDone){const dx=CLIFF.x-P.x,dz=CLIFF.lipZ-P.z,d=Math.hypot(dx,dz);
+     if(!cliffPull&&d<CLIFF.radius&&P.z<CLIFF.lipZ+2&&Math.abs(P.y-ground(P.x,P.z))<4)cliffPull=true;
+     if(cliffPull){const v=12+Math.max(0,CLIFF.radius-d)*.45,k=1-Math.exp(-dt*5.2),len=Math.max(.1,d);P.vx+=(dx/len*v-P.vx)*k;P.vz+=(dz/len*v-P.vz)*k;P.stuck=0;
+       if(d<4.5||P.z>CLIFF.lipZ-1){cliffDone=true;cliffPull=false;debris(ledge,0,6,28);ledge.visible=false;cliff();return;}
+     }
+   }
    for(const s of snakes){const d=Math.hypot(P.x-s.x,P.z-s.z),active=d<16;s.cd=Math.max(0,s.cd-dt);let want=active?Math.atan2(P.x+Math.sin(P.h)*5+Math.cos(P.h)*Math.sin(t*.7+s.phase)*6-s.x,P.z+Math.cos(P.h)*5-Math.sin(P.h)*Math.sin(t*.7+s.phase)*6-s.z):s.p.ry+Math.sin(t*.4+s.phase)*1.2;s.h+=Math.atan2(Math.sin(want-s.h),Math.cos(want-s.h))*Math.min(1,dt*3);const v=active?(d>3?6.2:1.1):1.6;s.x+=Math.sin(s.h)*v*dt;s.z+=Math.cos(s.h)*v*dt;if(Math.hypot(s.x-s.p.x,s.z-s.p.z)>28){s.x=s.p.x;s.z=s.p.z;}const bodySafe=outsideVehicle(P,car,s.x,s.z,.55,ground(s.x,s.z)+.5);s.x=bodySafe.x;s.z=bodySafe.z;if(bodySafe.hit&&speed>4){s.squash=2.4;s.cd=3;impact(.45);}s.squash=Math.max(0,(s.squash||0)-dt);const strike=active&&d<6?Math.max(0,Math.sin(t*4+s.phase))**4:0,fx=Math.sin(s.h),fz=Math.cos(s.h),hx=s.x+fx*strike*Math.max(0,Math.min(1.7,d-3.4)),hz=s.z+fz*strike*Math.max(0,Math.min(1.7,d-3.4)),h=active?1.05+strike*.55:.29;
       const headSafe=outsideVehicle(P,car,hx,hz,.68,ground(hx,hz)+h);const arr=s.m.geometry.attributes.position;for(let j=0;j<=48;j++){const u=j/48,back=u*8,w=Math.sin(t*5-u*16+s.phase)*.68*Math.min(1,u*8),x=headSafe.x-fx*back+fz*w,z=headSafe.z-fz*back-fx*w,y=ground(x,z)+.23+h*Math.exp(-u*12),r=.34*(1-u)**.55+.025,safe=outsideVehicle(P,car,x,z,r+.12,y);for(let k=0;k<10;k++){const a=k/10*TAU;arr.setXYZ(j*10+k,safe.x+fz*Math.cos(a)*r,(s.squash?ground(safe.x,safe.z)+.065+(y-ground(x,z)+Math.sin(a)*r)*.12:y+Math.sin(a)*r),safe.z-fx*Math.cos(a)*r);}}arr.needsUpdate=true;s.m.geometry.computeVertexNormals();s.head.position.set(headSafe.x,ground(headSafe.x,headSafe.z)+.23+h,headSafe.z);s.head.rotation.y=s.h;s.head.scale.y=s.squash?.14:1;if(s.squash)s.head.position.y=ground(headSafe.x,headSafe.z)+.12;s.tongue.visible=Math.sin(t*13)>0;if(strike>.8&&d<5&&!s.cd&&Math.abs(P.y-ground(s.x,s.z))<2){s.cd=1.5;P.vx+=fx*3;P.vz+=fz*3;impact(.8);}
    }
