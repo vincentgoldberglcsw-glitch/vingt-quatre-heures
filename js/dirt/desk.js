@@ -158,12 +158,14 @@ export function makeDesk(scene, T, ground) {
     boy.visible=seated;host.visible=!seated;
     if(seated){hd.rotation.y=Math.sin(time*1.5)*.13;return;}
     const u=Math.max(0,Math.min(1,(time-2.1)/6.5));routeCurve.getPointAt(u,wp);routeCurve.getTangentAt(u,dp);
-    host.position.copy(wp);root.updateMatrixWorld(true);const w=root.localToWorld(wp.clone());host.position.y=Math.max(0,ground(w.x,w.z)-root.position.y)+.02;
+    host.position.copy(wp);root.updateMatrixWorld(true);const w=root.localToWorld(wp.clone());host.position.y=ground(w.x,w.z)-root.position.y; if(Math.abs(wp.x)<2.9&&Math.abs(wp.z)<1.9)host.position.y=Math.max(0,host.position.y);
     host.rotation.y=walking?Math.atan2(dp.x,dp.z):.25;
     const phase=(time-2.1)*10;
     for(const {leg,shin,side} of legs){leg.rotation.x=walking?Math.sin(phase)*side*.55:0;shin.rotation.x=walking?Math.max(0,Math.sin(phase)*side)*.65:0;}
     for(const {arm,side} of arms){arm.rotation.x=walking?-Math.sin(phase)*side*.35:0;arm.rotation.z=walking?side*.07:side*(side===1?1.05+.14*Math.sin(time*3):.12);}
     standingHead.rotation.y=walking?.08*Math.sin(phase*.2):.27;
+    // Plant the lowest shoe on the local walking surface, including downhill terrain.
+    host.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs){const foot=shin.localToWorld(new V3(0,-.415,.07));const local=root.worldToLocal(foot.clone());const deck=Math.abs(local.x)<2.9&&Math.abs(local.z)<1.9;const floor=deck?Math.max(root.position.y,ground(foot.x,foot.z)):ground(foot.x,foot.z);correction=Math.min(correction,foot.y-floor);}if(Number.isFinite(correction))host.position.y-=correction;
   }
   function hostWorld(){root.updateMatrixWorld(true);return root.localToWorld(host.position.clone());}
   function introductionCamera(camera,time){
