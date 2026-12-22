@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {desertCloud} from './mushroom-cloud.js';
 import {outsideVehicle} from './burger-cargo.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
 import {HALF,PIT} from './track.js';
@@ -42,6 +43,31 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   for(let j=0;j<18;j++){const a=j/18*TAU,xx=x+Math.cos(a)*R(.55,.77),zz=z-1.05+Math.sin(a)*R(.92,1.13);o.position.set(xx,localY(xx,zz)+.07,zz);o.scale.set(R(.09,.21),R(.05,.13),R(.10,.23));o.rotation.set(R(0,6),R(0,6),R(0,6));o.updateMatrix();gm.setMatrixAt(n++,o.matrix);}
  }
  gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CEMETERY'});
+ // Oversized fictional roadside game props, sculpted exterior only.
+ const bombProps=[],bombGreen=new THREE.MeshStandardMaterial({color:0x49583a,roughness:.78,metalness:.26}),finGreen=new THREE.MeshStandardMaterial({color:0x3d4933,roughness:.82,metalness:.25});
+ for(const [i,name] of ['FAT MAN','LITTLE BOY'].entries()){
+   const p=spot(i?.68:.33,i?1:-1,HALF+5),g=new THREE.Group(),wide=i?1.62:2.7,h=i?7.7:6.6;
+   const profile=[[0,-h*.54],[wide*.38,-h*.51],[wide*.78,-h*.39],[wide*.98,-h*.17],[wide,.08*h],[wide*.91,.29*h],[wide*.65,.46*h],[wide*.32,.55*h],[0,.56*h]].map(([x,y])=>new THREE.Vector2(x,y));
+   const m=new THREE.Mesh(new THREE.LatheGeometry(profile,40),bombGreen);m.castShadow=true;g.add(m);
+   const top=h*.46;
+   for(let j=0;j<4;j++){const fin=new THREE.Mesh(new THREE.BoxGeometry(wide*.07,h*.25,wide*.86),finGreen);const a=j*Math.PI/2;fin.position.set(Math.sin(a)*wide*.58,top+h*.085,Math.cos(a)*wide*.58);fin.rotation.y=a;g.add(fin);}
+   const frame=new THREE.Mesh(new THREE.BoxGeometry(wide*1.6,.16,wide*1.6),finGreen);frame.position.y=top+h*.20;g.add(frame);
+   const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const c=cv.getContext('2d');c.clearRect(0,0,1024,512);c.textAlign='center';c.fillStyle='#f7f3e1';c.font='bold 170px Arial';c.fillText('US ARMY',512,204);c.font='bold 148px Arial';c.fillText(name,512,386);
+   const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;const labelmat=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+   // White lettering curved around both sides of the green shell.
+   for(let j=0;j<2;j++){const decal=new THREE.Mesh(new THREE.CylinderGeometry(wide*.985,wide*1.008,h*.24,24,1,true,-.78,1.56),labelmat);decal.position.y=h*.13;decal.rotation.y=p.ry+j*Math.PI;g.add(decal);}
+   g.position.set(p.x,p.y-.12,p.z);g.rotation.y=p.ry;root.add(g);
+   bombProps.push({p,g,name,r:wide,cloud:desertCloud(scene),done:false});sites.push({...p,label:name});
+ }
+ let cloudView=null;
+ function bombTick(dt,P,enabled,car){
+   for(const b of bombProps){b.cloud.tick(dt);if(!enabled||b.done)continue;
+     const dx=P.x-b.p.x,dz=P.z-b.p.z,d=Math.hypot(dx,dz),sp=Math.hypot(P.vx,P.vz);
+     if(d>b.r+(car?.collisionHalf||2.5)||Math.abs(P.y-b.p.y)>4||sp<1.4)continue;
+     b.done=true;b.g.visible=false;const origin=V(b.p.x,b.p.y+.1,b.p.z);b.cloud.start(origin.x,origin.y,origin.z,2.35);blast(origin);impact(1.2);cloudView={x:origin.x,y:origin.y,z:origin.z,t:6.0};
+   }
+   if(cloudView){cloudView.t-=dt;if(cloudView.t<=0)cloudView=null;}
+ }
  const label=signTexture(['TNT','DANGER']);
  for(const [i,f] of [.15,.82].entries()){
    const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
@@ -82,7 +108,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,tick(dt,P,enabled,t,car){windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+ return {sites,cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
