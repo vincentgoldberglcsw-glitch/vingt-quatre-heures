@@ -1,4 +1,5 @@
 import {sandstone, washTexture, desertLight} from './desert.js';
+import {createGraveyardScore} from './graveyard-score.js';
 import {dirt, development} from '../vehicle-access.js';
 import {resolution, sizeInstrument} from '../resolution.js';
 // Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
@@ -584,7 +585,7 @@ const stuntCloud=desertCloud(scene);
 let stunt=null;
 const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // Staged side area; loaded only on demand.
-let graveyard=null,graveReveal=null,graveLoading=false,graveDriving=false,graveDylan=null,graveLightTime=0;
+let graveyard=null,graveReveal=null,graveLoading=false,graveDriving=false,graveDylan=null,graveLightTime=0,graveScore=null;
 const graveControls=document.createElement('div');
 graveControls.style.cssText='position:fixed;z-index:22;left:max(12px,env(safe-area-inset-left));bottom:max(40px,env(safe-area-inset-bottom));display:flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:80vw;color:#f5e4ca;font:700 11px Arial';
 const graveButton=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='border:1px solid #b99a70;border-radius:5px;color:#ffe9c9;background:#302419e8;padding:8px;cursor:pointer;font:inherit;touch-action:manipulation';b.onclick=fn;graveControls.append(b);return b;};
@@ -595,9 +596,9 @@ const graveSkip=graveButton('SKIP REVEAL',()=>{if(graveReveal)graveReveal.t=6;})
 const graveExit=graveButton('BACK TO COURSE',()=>{endGraveyard();place(T.N-30);car.root.visible=true;});
 graveAuto.hidden=graveSkip.hidden=graveExit.hidden=true;graveSpeeds.forEach(b=>b.hidden=true);document.body.append(graveControls);
 function graveUI(){graveEnter.hidden=graveDriving;graveAuto.hidden=!graveDriving||!!graveReveal;graveSkip.hidden=!graveReveal;graveExit.hidden=!graveDriving;graveSpeeds.forEach(b=>b.hidden=!graveDriving||!graveyard?.active);}
-function endGraveyard(){graveReveal=null;graveyard?.resetStorm();uSky.fl.value=0;graveyard?.stop();graveDriving=false;if(graveDylan){graveDylan.removeFromParent();graveDylan=null;car?.D.seat(true);}graveAuto.textContent='AUTO TOUR';graveUI();}
+function endGraveyard(){graveScore?.stop();graveReveal=null;graveyard?.resetStorm();uSky.fl.value=0;graveyard?.stop();graveDriving=false;if(graveDylan){graveDylan.removeFromParent();graveDylan=null;car?.D.seat(true);}graveAuto.textContent='AUTO TOUR';graveUI();}
 async function enterGraveyard(){
- if(graveLoading||graveDriving)return;graveLoading=true;graveEnter.disabled=true;graveEnter.textContent='PREPARING GRAVEYARD…';
+ if(graveLoading||graveDriving)return;startSound();graveLoading=true;graveEnter.disabled=true;graveEnter.textContent='PREPARING GRAVEYARD…';
  try{
   if(!graveyard){const mod=await import('./graveyard-tour.js');graveyard=mod.createGraveyard({scene,T,scenery,makeManx:()=>car,camera});}
   await graveyard.prepare();
@@ -607,7 +608,7 @@ async function enterGraveyard(){
   graveDylan=desk.seatedDylan();graveDylan.scale.setScalar(.48);graveDylan.position.set(car.D.cockpit.eye[0],.32-.48*.9,-.34);car.body.add(graveDylan);
   setPause(false);sw=null;stunt=null;pitLocked=false;auto.on=false;
   const p=graveyard.site;Object.assign(P,{x:p.x,y:p.y,z:p.z,h:graveyard.heading,vx:0,vz:0,vy:0,air:0,steer:0,pitch:0,roll:0,vp:0,vr:0,sq:0,vsq:0,stuck:0});first=true;pose(0,0);
-  const bird=vultures.map(v=>v.rig.group.position).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0];graveReveal={t:0,bird:bird?.clone()};graveDriving=true;graveLightTime=0;graveyard.resetStorm();graveUI();startSound();say('THE MILLION DOLLAR GRAVEYARD');
+  const bird=vultures.map(v=>v.rig.group.position).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0];graveReveal={t:0,bird:bird?.clone()};graveDriving=true;graveLightTime=0;graveyard.resetStorm();graveUI();startSound();if(AC){graveScore??=createGraveyardScore(AC);graveScore.start();}say('THE MILLION DOLLAR GRAVEYARD');
  }catch(e){console.warn('Graveyard candidate unavailable',e);endGraveyard();say('GRAVEYARD UNAVAILABLE');}
  finally{graveLoading=false;graveEnter.disabled=false;graveEnter.textContent='MILLION DOLLAR GRAVEYARD';}
 }
@@ -655,7 +656,7 @@ function advance(dt, t) {
   }
   scenery.escort?.(false,null,0,t);
   if (paused) return;
-  if(graveDriving&&graveyard){graveLightTime+=dt;const flash=graveyard.storm(dt);sun.intensity=sun.intensity*(.42+.26*Math.sin(graveLightTime*.22)**2)+flash*2.8;hemi.intensity=hemi.intensity*.82+flash*.55;uSky.cov.value=Math.min(1.1,.83+.16*Math.sin(graveLightTime*.12));uSky.dk.value=Math.max(uSky.dk.value,.55);uSky.fl.value=flash;scene.fog.near=65;scene.fog.far=Math.min(scene.fog.far,740);graveyard.wildlife(dt,t,P);if(graveDylan)graveDylan.visible=cam!==2&&cam!==3;}
+  if(graveDriving&&graveyard){graveLightTime+=dt;const flash=graveyard.storm(dt);graveScore?.update(!!graveReveal,flash);sun.intensity=sun.intensity*(.42+.26*Math.sin(graveLightTime*.22)**2)+flash*2.8;hemi.intensity=hemi.intensity*.82+flash*.55;uSky.cov.value=Math.min(1.1,.83+.16*Math.sin(graveLightTime*.12));uSky.dk.value=Math.max(uSky.dk.value,.55);uSky.fl.value=flash;scene.fog.near=65;scene.fog.far=Math.min(scene.fog.far,740);graveyard.wildlife(dt,t,P);if(graveDylan)graveDylan.visible=cam!==2&&cam!==3;}
   if(graveReveal){graveReveal.t+=dt;graveyard.reveal(graveReveal.t,graveReveal.bird);sun.target.position.set(P.x,P.y,P.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);dust(dt);if(graveReveal.t>=6){graveReveal=null;graveUI();first=true;cam=0;say('DYLAN’S MANX · DRIVE');}return;}
   if(graveyard?.active){const oldX=P.x,oldZ=P.z,a=graveyard.tick(dt,t);if(a){P.x=a.pos.x;P.y=a.pos.y;P.z=a.pos.z;P.h=car.root.rotation.y;P.vx=(P.x-oldX)/Math.max(dt,.001);P.vz=(P.z-oldZ)/Math.max(dt,.001);sun.target.position.set(P.x,P.y,P.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);if(a.done){graveyard.stop();P.vx=P.vz=0;graveAuto.textContent='AUTO TOUR';graveUI();first=true;}}dust(dt);return;}
   if(stunt){stuntTick(dt);return;}
