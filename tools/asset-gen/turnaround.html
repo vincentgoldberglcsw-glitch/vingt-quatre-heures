@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Turnaround sheet</title>
+<style>html,body{margin:0;background:#202225}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+</head><body><script type="module">
+// Any build() module as a 16:9 sheet: ?src=/js/offroad/sherp.js [&paint=] [&manifest=/path/manifest.json&id=ID] [&sockets=1]
+// Front, rear and side are orthographic at one shared scale. The measured size, triangles and spec comparison go to window.__sheet.
+import * as THREE from 'three';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), W = 1920, H = 1080, cw = W / 2, ch = H / 2;
+try {
+  const src = new URL(q.get('src') || '', location.href); if (src.origin !== location.origin) throw Error('src must be on this server');
+  const mod = await import(src.href), {baseMats} = await import('/js/offroad/kit.js'), v = mod.build(baseMats(), {paint: q.get('paint') || undefined});
+  const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); R.setSize(W, H); R.toneMapping = THREE.ACESFilmicToneMapping; R.setScissorTest(true);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8d9094); scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .75;
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 6); scene.add(sun, v.root); v.root.updateMatrixWorld(true);
+  const bb = new THREE.Box3(), one = new THREE.Box3(), im = new THREE.Matrix4(); let tris = 0;
+  v.root.traverse(o => { if (!o.isMesh || !o.visible) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; tris += n * (o.isInstancedMesh ? o.count : 1); g.computeBoundingBox();
+    if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, im); bb.union(one.copy(g.boundingBox).applyMatrix4(im.premultiply(o.matrixWorld))); } else bb.expandByObject(o, true); });
+  const s = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), mm = x => Math.round(x * 1000);
+  const m = {length_mm: mm(s.z), width_mm: mm(s.x), height_mm: mm(s.y)}; let compare = null;
+  if (q.get('manifest')) { const a = (await (await fetch(q.get('manifest'))).json()).assets.find(a => a.id === q.get('id')); if (!a) throw Error('id is not in the manifest');
+    compare = Object.fromEntries(Object.keys(m).map(k => [k, {spec: a.dims[k].value, measured: m[k], off_pct: Math.round((m[k] / a.dims[k].value - 1) * 1e4) / 100}])); }
+  const half = Math.max(s.x / 2, s.z / 2) * 1.14, up = Math.max(half * ch / cw, s.y / 2 * 1.35), wide = up * cw / ch, far = s.length() * 3;
+  const grid = new THREE.GridHelper(Math.ceil(Math.max(s.x, s.z) * 2), Math.ceil(Math.max(s.x, s.z) * 2) * 2, 0x55585c, 0x777a7e); grid.position.y = bb.min.y; scene.add(grid);
+  const ortho = d => { const k = new THREE.OrthographicCamera(-wide, wide, up, -up, .01, far * 2); k.position.copy(c).addScaledVector(d, far); k.lookAt(c); return k; };
+  const persp = new THREE.PerspectiveCamera(28, cw / ch, .01, far * 6); persp.position.copy(c).add(new THREE.Vector3(.62, .32, .72).normalize().multiplyScalar(s.length() * 2.3)); persp.lookAt(c);
+  const dots = new THREE.Group(); dots.visible = false; scene.add(dots);
+  if (q.has('sockets')) for (const o of Object.values(v.sockets || {})) { const d = new THREE.Mesh(new THREE.SphereGeometry(s.length() * .009, 12, 8), new THREE.MeshBasicMaterial({color: 0xff2d6f, depthTest: false})); d.renderOrder = 9; o.getWorldPosition(d.position); dots.add(d); }
+  const D = (x, y, z) => new THREE.Vector3(x, y, z), panels = [['FRONT', ortho(D(0, 0, 1))], ['REAR', ortho(D(0, 0, -1))], ['LEFT SIDE', ortho(D(1, 0, 0))], [dots.children.length ? 'THREE-QUARTER · SOCKETS' : 'THREE-QUARTER', persp]];
+  panels.forEach(([, cam], i) => { const x = i % 2 * cw, y = i < 2 ? ch : 0; R.setViewport(x, y, cw, ch); R.setScissor(x, y, cw, ch); grid.visible = dots.visible = i === 3; R.render(scene, cam); });
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const g = out.getContext('2d'); g.drawImage(R.domElement, 0, 0, W, H); document.body.append(out);
+  g.strokeStyle = '#202225'; g.lineWidth = 4; g.beginPath(); g.moveTo(cw, 0); g.lineTo(cw, H); g.moveTo(0, ch); g.lineTo(W, ch); g.stroke();
+  g.fillStyle = '#111'; g.font = '700 20px Arial'; panels.forEach(([n], i) => g.fillText(n, i % 2 * cw + 22, (i < 2 ? 0 : ch) + 34));
+  const px = cw / (wide * 2), bar = [5, 2, 1, .5, .2, .1, .05, .02, .01].find(b => b * px < cw * .3) || .01; g.fillRect(22, H - 30, bar * px, 5); g.font = '17px Arial'; g.fillText(bar >= 1 ? bar + ' m' : mm(bar) + ' mm', 22, H - 40);
+  g.fillText(`${v.name} · ${v.sub} · L ${m.length_mm} × W ${m.width_mm} × H ${m.height_mm} mm · ${Math.round(tris).toLocaleString('en')} triangles`, 22, ch - 18);
+  if (v.blockout) { g.fillStyle = '#a3123d'; g.font = '700 20px Arial'; g.textAlign = 'right'; g.fillText('BLOCKOUT · NOT FINAL ART', W - 22, 34); }
+  window.__glb = () => new Promise((ok, no) => new GLTFExporter().parse(v.root, b => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(new Blob([b])); }, no, {binary: true}));
+  window.__sheet = {measured: m, triangles: Math.round(tris), compare, blockout: !!v.blockout};
+} catch (e) { window.__sheet = {error: String(e.message || e)}; document.body.textContent = 'Could not draw the sheet: ' + window.__sheet.error; }
+</script></body></html>

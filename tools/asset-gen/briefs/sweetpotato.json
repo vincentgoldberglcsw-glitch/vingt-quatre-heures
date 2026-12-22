@@ -1,0 +1,145 @@
+{
+  "kind": "PROP",
+  "name": "SweetPotato",
+  "num": 1,
+  "key": "sweetpotato",
+  "title": "Sprouting Sweet Potato",
+  "scope": [
+    "SHARED"
+  ],
+  "created": "2026-12-22",
+  "refs": [
+    {
+      "id": "R1",
+      "path": "assets/archive/sweet-potato.jpg",
+      "note": "sprouting tuber held on toothpicks, side view"
+    }
+  ],
+  "dims": {
+    "height_mm": [
+      420,
+      "ESTIMATED",
+      "judged against the fingers in R1; the sprouts leave the frame"
+    ],
+    "width_mm": [
+      200,
+      "ESTIMATED",
+      "judged against the fingers in R1"
+    ],
+    "length_mm": [
+      170,
+      "ESTIMATED",
+      "depth is not visible in R1"
+    ],
+    "mass_kg": [
+      0.4,
+      "ESTIMATED",
+      "typical tuber of this size"
+    ]
+  },
+  "materials": [
+    {
+      "name": "tuber skin",
+      "hex": [
+        "#8c7a62",
+        "ESTIMATED",
+        "sampled from a lit pixel in R1; not a calibrated albedo"
+      ],
+      "rough": [
+        [
+          0.75,
+          0.95
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    },
+    {
+      "name": "sprout stem",
+      "hex": [
+        "#825f5d",
+        "ESTIMATED",
+        "sampled from a lit pixel in R1; not a calibrated albedo"
+      ],
+      "rough": [
+        [
+          0.5,
+          0.7
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    },
+    {
+      "name": "young leaf",
+      "hex": [
+        "#7a4a70",
+        "ESTIMATED",
+        "leaf reads purple in R1; the sampled highlight #d9c2dc is glare"
+      ],
+      "rough": [
+        [
+          0.4,
+          0.6
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    }
+  ],
+  "features": [
+    [
+      "rounded brown tuber with shallow dimples",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "cluster of purple-brown sprouts from the crown, several long and upright",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "few small folded purple leaves",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "wooden toothpicks in the sides",
+      "PROVIDED",
+      "R1"
+    ]
+  ],
+  "states": [
+    [
+      "static; sprouts sway in wind",
+      "PROPOSED",
+      "cheap vertex sway"
+    ]
+  ],
+  "physics": [
+    [
+      "static; hull collider on the tuber only",
+      "PROPOSED",
+      "sprouts must not block the player"
+    ]
+  ],
+  "open": [
+    "How tall do the longest sprouts grow? They are cropped in the reference.",
+    "Household size, or giant roadside scale?"
+  ]
+}

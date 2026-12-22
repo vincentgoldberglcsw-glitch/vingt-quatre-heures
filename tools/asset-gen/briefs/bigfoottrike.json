@@ -1,0 +1,237 @@
+{
+  "kind": "VEH",
+  "cat": "ALM",
+  "name": "BigfootTrike",
+  "num": 1,
+  "key": "bigfoottrike",
+  "title": "Bigfoot Trike",
+  "scope": [
+    "ALM",
+    "OFFROAD"
+  ],
+  "created": "2026-12-22",
+  "refs": [
+    {
+      "id": "R1",
+      "path": "assets/archive/bigfoot-trike.jpg",
+      "note": "toy photo, front three-quarter showing its right side, rider aboard"
+    }
+  ],
+  "dims": {
+    "length_mm": [
+      3300,
+      "ESTIMATED",
+      "game-scale choice: rider about 2 m tall; the toy has no published size here"
+    ],
+    "width_mm": [
+      1350,
+      "ESTIMATED",
+      "game-scale choice: rider about 2 m tall; the toy has no published size here"
+    ],
+    "height_mm": [
+      1450,
+      "ESTIMATED",
+      "game-scale choice: rider about 2 m tall; the toy has no published size here; vehicle only, without the rider"
+    ],
+    "mass_kg": [
+      420,
+      "PROPOSED",
+      "arcade tuning start"
+    ],
+    "wheelbase_mm": [
+      2200,
+      "ESTIMATED",
+      "front wheel sits at the nose in R1; rear axle assumed under the seat back"
+    ],
+    "track_front_mm": [
+      0,
+      "PROVIDED",
+      "R1 single front wheel"
+    ],
+    "track_rear_mm": [
+      1000,
+      "PROPOSED",
+      "rear wheels are hidden in R1"
+    ],
+    "wheel_radius_mm": [
+      330,
+      "ESTIMATED",
+      "proportion to the body in R1"
+    ],
+    "wheel_width_mm": [
+      170,
+      "ESTIMATED",
+      "proportion to the body in R1"
+    ],
+    "front_overhang_mm": [
+      330,
+      "ESTIMATED",
+      "the front tyre is the foremost point in R1"
+    ]
+  },
+  "materials": [
+    {
+      "name": "body yellow",
+      "hex": [
+        "#c5a417",
+        "ESTIMATED",
+        "sampled from a lit pixel in R1; not a calibrated albedo"
+      ],
+      "rough": [
+        [
+          0.3,
+          0.45
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    },
+    {
+      "name": "seat brown",
+      "hex": [
+        "#452308",
+        "ESTIMATED",
+        "sampled from a lit pixel in R1; not a calibrated albedo"
+      ],
+      "rough": [
+        [
+          0.45,
+          0.6
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    },
+    {
+      "name": "tyre black",
+      "hex": [
+        "#1c1b19",
+        "ESTIMATED",
+        "sampled from a lit pixel in R1; not a calibrated albedo"
+      ],
+      "rough": [
+        [
+          0.8,
+          0.95
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    },
+    {
+      "name": "lamp silver",
+      "hex": [
+        "#b9b9b4",
+        "ESTIMATED",
+        "R1 reads grey because of reflections; neutral silver assumed"
+      ],
+      "rough": [
+        [
+          0.15,
+          0.3
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        1,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    }
+  ],
+  "features": [
+    [
+      "one open front wheel in a yellow fork that runs into the nose",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "long tapering one-piece yellow body",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "tall seat-back housing behind the rider",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "brown bucket seat insert",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "side pod with a round silver lamp or nozzle facing forward, seen on one side",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "matching pod on the other side",
+      "PROPOSED",
+      "symmetry; hidden in R1"
+    ],
+    [
+      "raised yellow column with hand grips in front of the rider",
+      "PROVIDED",
+      "R1"
+    ]
+  ],
+  "markings": [
+    [
+      "arched badge on the seat-back side: dark field, red border, small gold motif, lettering BIGFOOT on a light band",
+      "PROVIDED",
+      "R1"
+    ]
+  ],
+  "states": [
+    [
+      "idle, drive, airborne, crashed",
+      "PROPOSED",
+      "matches the off-road set"
+    ]
+  ],
+  "physics": [
+    [
+      "three wheels: single front steer, rear drive; widen the rear track first if it tips over",
+      "PROPOSED",
+      "arcade default"
+    ]
+  ],
+  "sockets": [
+    {
+      "name": "rider_seat",
+      "parent": "chassis",
+      "pos": [
+        [
+          0,
+          0.72,
+          -0.35
+        ],
+        "PROPOSED",
+        "fits the seat position in R1"
+      ]
+    }
+  ],
+  "open": [
+    "Rear wheels, tail and underside are not visible in the reference.",
+    "Is the round silver part a lamp or a jet nozzle?",
+    "Real toy dimensions: measure length and height with a ruler."
+  ],
+  "triggers": []
+}

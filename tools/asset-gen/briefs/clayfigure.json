@@ -1,0 +1,136 @@
+{
+  "kind": "CHR",
+  "name": "ClayFigure",
+  "num": 1,
+  "key": "clayfigure",
+  "title": "Clay Figure",
+  "scope": [
+    "SHARED"
+  ],
+  "created": "2026-12-22",
+  "refs": [
+    {
+      "id": "R1",
+      "path": "assets/archive/clay-figure.jpg",
+      "note": "ceramic standing figure, front three-quarter, blue light"
+    }
+  ],
+  "dims": {
+    "height_mm": [
+      1800,
+      "PROPOSED",
+      "game scale; the real object size is unknown"
+    ],
+    "width_mm": [
+      1000,
+      "ESTIMATED",
+      "proportion in R1, elbows out"
+    ],
+    "length_mm": [
+      620,
+      "ESTIMATED",
+      "depth is not visible in R1"
+    ],
+    "mass_kg": [
+      260,
+      "PROPOSED",
+      "solid-clay feel, not a measurement"
+    ]
+  },
+  "materials": [
+    {
+      "name": "fired clay",
+      "hex": [
+        "#8a5a40",
+        "ESTIMATED",
+        "R1 is under strong blue gallery light, so this is a neutral clay assumption"
+      ],
+      "rough": [
+        [
+          0.7,
+          0.9
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    },
+    {
+      "name": "worn dark patina",
+      "hex": [
+        "#3f3230",
+        "ESTIMATED",
+        "R1 is under strong blue gallery light, so this is a neutral clay assumption"
+      ],
+      "rough": [
+        [
+          0.75,
+          0.95
+        ],
+        "ESTIMATED",
+        "judged by eye from R1"
+      ],
+      "metal": [
+        0,
+        "ESTIMATED",
+        "judged by eye from R1"
+      ]
+    }
+  ],
+  "features": [
+    [
+      "stocky body, thick legs, broad feet with separate toes",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "both arms raised, hands at the mouth",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "ribbed fan-shaped headdress with a small upright horn",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "several rows of curved necklace on the chest",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "bands at the wrists and knees",
+      "PROVIDED",
+      "R1"
+    ],
+    [
+      "closed or slit eyes, prominent nose",
+      "PROVIDED",
+      "R1"
+    ]
+  ],
+  "states": [
+    [
+      "still, wake, heavy walk, hit (chips and dust)",
+      "PROPOSED",
+      "creature encounter default"
+    ]
+  ],
+  "physics": [
+    [
+      "capsule radius 0.45 m, height 1.8 m",
+      "PROPOSED",
+      "from the envelope"
+    ]
+  ],
+  "sockets": [],
+  "open": [
+    "Back and side views are not available.",
+    "What is it holding at its mouth, if anything?",
+    "Origin and culture of the original piece are unknown: do not label it in the game."
+  ]
+}
