@@ -52,15 +52,17 @@ export function createGraveyard({scene,T,scenery,makeManx,camera}){
  })();try{await building;}finally{building=null;}}
  const shots=[{name:'WIDE · ENTRY',fov:62,side:-7,back:11,height:4.2},{name:'TELEPHOTO · RARE EXOTICS',fov:24,side:10,back:8,height:2.4},{name:'WIDE · CLASSICS',fov:58,side:-12,back:7,height:7.5},{name:'TELEPHOTO · HEAVY DECAY',fov:20,side:10,back:8,height:2.2},{name:'WIDE · EXIT',fov:65,side:-8,back:14,height:6}];
  let manx=null,elapsed=0,speed=1,active=false,initial=true,shotIndex=0;const total=TAU/.11,eye=V(),look=V(),smoothLook=V();
- function start(){if(!built)throw Error('Graveyard not prepared');if(!manx)manx=makeManx();manx.root.visible=true;elapsed=0;speed=1;active=true;initial=true;}
- function stop(){active=false;if(manx)manx.root.visible=false;}
+ function start(){if(!built)throw Error('Graveyard not prepared');manx=makeManx();manx.root.visible=true;elapsed=0;speed=1;active=true;initial=true;}
+ function stop(){active=false;manx=null;}
  function tick(dt,t){if(!active)return null;elapsed=Math.min(total,elapsed+dt*speed);const progress=elapsed/total,a=entry+.11*elapsed,pos=at(a),heading=Math.atan2(-Math.sin(a),Math.cos(a));manx.root.position.copy(pos);manx.root.rotation.set(0,heading,0);for(const w of manx.wheels)w.spin.rotation.x-=dt*speed*r*.11/w.r;
    shotIndex=progress<.13?0:progress<.31?1:progress<.60?2:progress<.88?3:4;const s=shots[shotIndex],f=V(Math.sin(heading),0,Math.cos(heading)),side=V(Math.cos(heading),0,-Math.sin(heading));
    eye.copy(pos).addScaledVector(f,-s.back).addScaledVector(side,s.side);eye.y=Math.max(pos.y,ground(eye.x,eye.z))+s.height;
    if(shotIndex===1||shotIndex===3){const w=wrecks.filter(w=>w.zone===(shotIndex===1?0:2)).sort((a,b)=>a.g.position.distanceTo(pos)-b.g.position.distanceTo(pos))[0];look.copy(w?.g.position||pos);look.y+=1.2;}else{look.copy(pos).addScaledVector(f,shotIndex===0?5:3);look.y+=1.6;}
    const blend=initial?1:1-Math.exp(-dt*3.6*Math.sqrt(speed));camera.position.lerp(eye,blend);smoothLook.lerp(look,blend);camera.fov+= (s.fov-camera.fov)*blend;camera.up.set(0,1,0);camera.lookAt(smoothLook);camera.updateProjectionMatrix();initial=false;
-   for(const c of critters){const b=at(c.a+.018*Math.sin(t*.6+c.a),r+4.5+.25*Math.sin(t+c.a));c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}
+   wildlife(dt,t,pos);
    return {pos,done:elapsed>=total,shot:s.name,progress,speed};
  }
- return {prepare,start,stop,tick,setSpeed(n){if([1,2,4,12].includes(n))speed=n;},get active(){return active;},site:gate};
+ function wildlife(dt,t,pos){for(const c of critters){const b=at(c.a+.018*Math.sin(t*.6+c.a),r+5.6+.25*Math.sin(t+c.a));if(pos&&Math.hypot(pos.x-b.x,pos.z-b.z)<2){const dx=b.x-pos.x,dz=b.z-pos.z,l=Math.max(.01,Math.hypot(dx,dz));b.x+=dx/l*1.4;b.z+=dz/l*1.4;b.y=ground(b.x,b.z);}c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}}
+ function reveal(t,bird){const u=clamp(t/6,0,1),smooth=u*u*(3-2*u),start=bird||V(cx-75,ground(cx-75,cz)+35,cz-20);const end=gate.clone().add(V(11,7,14));const p=start.clone().lerp(end,smooth);p.y=Math.max(p.y,ground(p.x,p.z)+3);camera.position.copy(p);const target=V(cx,ground(cx,cz)+1.6,cz).lerp(gate.clone().add(V(-4,1.7,0)),smooth);camera.up.set(0,1,0);camera.lookAt(target);camera.fov=48+14*smooth;camera.updateProjectionMatrix();}
+ return {prepare,start,stop,tick,wildlife,reveal,heading:Math.atan2(-Math.sin(entry),Math.cos(entry)),setSpeed(n){if([1,2,4,12].includes(n))speed=n;},get active(){return active;},site:gate};
 }
