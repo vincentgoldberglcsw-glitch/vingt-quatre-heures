@@ -36,40 +36,15 @@ export function makeDesk(scene, T, ground) {
     geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),D.normalize()));
     place(geo,m,...A.lerp(B,.5).toArray());
   }
-  boardAt(wood,0,-.59,0,7.6,1,6.4);
-  for(let i=0;i<32;i++)boardAt(blue[i%4],0,-.044,i*.2-3.1,7.6,.086,.194);
-  for(const s of [-1,1]){
-    for(const z of [-2.3,.93]){
-      boardAt(blue[0],s*2.35,1.22,z,.17,2.44,.17);
-      for(let i=0;i<6;i++)boardAt(wood,s*2.35,1.83+i*.036,z,.19,.029,.19);
-      rod([s*2.35,1.68,z],[s*1.65,2.39,z],.052,wood);
-    }
-    for(let k=0;k<4;k++)boardAt(blue[k],s*2.34,.09+k*.165,-.7,.11,.15,3.1);
-    boardAt(wood,s*2.34,.74,-.7,.24,.11,3.28);
-    boardAt(wood,0,2.38,-.7+s*1.65,5.45,.19,.18);
-    boardAt(palm[3],0,2.86,-.7+s*1.04,5.8,.13,2.32,s*.37);
-    for(let i=0;i<360;i++){
-      const x=random()*5.76-2.88,z=random()*1.95;
-      rod([x,3.39-z*.4,-.7+s*z],[x+.09*random(),3.01-z*.4-random()*.13,-.7+s*(z+.65)],.048,palm[i%4]);
-    }
-    // Cushioned side benches and pots of long, tapered leaves.
-    boardAt(wood,s*1.83,.22,-.88,.65,.38,1.94);
-    boardAt(std({color:0xc95631}),s*1.83,.49,-.88,.71,.17,2);
-    for(let j=0;j<2;j++){
-      const x=s*(1.27+j*.63),z=.22+j*.69;
-      place(new THREE.CylinderGeometry(.23,.15,.42,15),palm[3],x,.21,z);
-      for(let k=0;k<28;k++){
-        const a=k*2.4,L=.34+random()*.68;
-        place(new THREE.ConeGeometry(.062,L,5),green[k%3],x+.14*Math.sin(a),.39+.32*L,z+.14*Math.cos(a),.18+random()*.99,a);
-      }
-    }
+  // Open-air registration deck: no roof or enclosing walls.
+  boardAt(wood,0,-.15,0,5.8,.22,3.8);
+  for(let i=0;i<19;i++)boardAt(blue[i%4],0,-.025,i*.2-1.8,5.8,.05,.194);
+  for(const side of [-1,1]){
+    boardAt(wood,side*2.65,.48,-1.6,.14,1,.14);
+    boardAt(wood,side*2.65,.48,1.6,.14,1,.14);
+    rod([side*2.65,.8,-1.6],[side*2.65,.8,1.6],.035,wood);
   }
-  for(let i=0;i<17;i++){
-    const x=-2.32+.29*i,y=1.59+.095*x*x;
-    if(i)rod([x-.29,1.59+.095*(x-.29)**2,-1.83],[x,y,-1.83],.009,ink);
-    boardAt(ink,x,y-.046,-1.83,.035,.088,.035);
-    place(new THREE.SphereGeometry(.044,9,7),glow,x,y-.124,-1.83);
-  }
+  for(let i=0;i<24;i++){const x=(random()-.5)*5.5,z=(random()-.5)*3.6;boardAt(wood,x,.004,z,.15+random()*.35,.008,.018);}
   // The candy is inside clear glass, with separate coloured gummies and curved worms.
   const candy=[0xe33b23,0xfcb424,0x76ad20,0xc91654,0xff8127].map(color=>std({color,roughness:.26}));
   const glass=std({color:0xbfeaff,roughness:.11,transparent:true,opacity:.2,depthWrite:false});
@@ -125,10 +100,10 @@ export function makeDesk(scene, T, ground) {
   function cameraAt(camera, t) {
     root.updateMatrixWorld(true);
     // Keep Dylan above the vehicle strip on landscape phones.
-    lookAt.y = 2.1;
-    eyeAt.set(3.8,3.2,9.5 + Math.max(0,1-camera.aspect)*4);
+    lookAt.set(1.8,1.5,0);
+    eyeAt.set(4.2,3.5,10.5 + Math.max(0,1-camera.aspect)*4);
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
   const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
-  return {cameraAt, update: busy, position: root.position};
+  return {cameraAt, update: busy, position: root.position, displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)), yaw:ry};
 }
