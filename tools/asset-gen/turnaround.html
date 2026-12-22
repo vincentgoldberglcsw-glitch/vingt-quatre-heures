@@ -11,7 +11,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const q = new URLSearchParams(location.search), W = 1920, H = 1080, cw = W / 2, ch = H / 2;
 try {
   const src = new URL(q.get('src') || '', location.href); if (src.origin !== location.origin) throw Error('src must be on this server');
-  const mod = await import(src.href), {baseMats} = await import('/js/offroad/kit.js'), v = mod.build(baseMats(), {paint: q.get('paint') || undefined});
+  const mod = await import(src.href); await mod.ready?.(); const {baseMats} = await import('/js/offroad/kit.js'), v = mod.build(baseMats(), {paint: q.get('paint') || undefined});
   const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true}); R.setSize(W, H); R.toneMapping = THREE.ACESFilmicToneMapping; R.setScissorTest(true);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8d9094); scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .75;
   const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 6); scene.add(sun, v.root); v.root.updateMatrixWorld(true);

@@ -18,6 +18,7 @@ import {build as phantom} from './phantom.js';
 import {build as conceptc} from './conceptc.js';
 import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
+import {shellReady, loadShell} from './cw311-shell.js';
 import {build as d130} from './d130.js';
 import {build as gulf} from './gulf-transporter.js';
 import {build as gasTruck} from './gas-truck.js';
@@ -82,6 +83,10 @@ export const OFFROAD = {
   toy: {build: toy, paint: o => o.mp || 'cast', lamp: [.3, .55, 2.0]},
   lhs: {build: k917, paint: o => livery({...o, tail: 'lhs'}), lamp: [.72, .5, 1.88]},
 };
+
+/** A car whose body is a separate download that has not arrived yet: await loadCar(key) before building it. */
+export const carWaits = key => key === 'cw311' && !shellReady();
+export const loadCar = key => key === 'cw311' ? loadShell() : Promise.resolve();
 
 export function dressOffroad(key, o, env) {
   return dressVehicle(key, OFFROAD[key], o, env);

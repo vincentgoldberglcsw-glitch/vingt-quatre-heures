@@ -17,7 +17,7 @@ import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
 import {head as personHead,driverGeo,armGeo,dressRafe,gripRafe,rafeHold,debbieBody} from './people.js';
 import {manShape,onBody,sleeve,elbow,handGeo,SHOULDER,WRIST_L} from './body.js';
 import {gripHands,periodWheel,rimOf} from './cockpit.js';
-import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';import {toyTrikes} from './world/toy-traffic.js';
+import {OFFROAD,dressOffroad,tyreLettering,carWaits,loadCar} from './offroad/dress.js';import {toyTrikes} from './world/toy-traffic.js';
 import {attachSoundRig,SwingRadio,STATION} from './swing-radio.js';
 import {shapeE24,dressE24,wheelE24,cockpitE24,soundE24} from './e24.js';
 import {makeMoto} from './moto.js';
@@ -4301,7 +4301,7 @@ function disposeCar(c){scene.remove(c);c.traverse(m=>{if(m.material&&m.material.
 // and the next one along is built ahead of time while you look at this one.
 const HEROC=new Map();
 function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=10)break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
-function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
+function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key)||carWaits(m))return;
     const was=[hero,interior,spot];heroMake(m,LIVS[m][0]);heroKeep(key);scene.remove(hero);[hero,interior,spot]=was;},450);}
 function buildHero(model){
   if(hero)scene.remove(hero);
@@ -5803,7 +5803,9 @@ function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))ret
   MKEYS.forEach((m,k)=>{const s=S0-6-k*7.5,lat=RW-2.2,i=wrapI(Math.floor(s/SEG));
     if(m===G.model){pe.s=s;pe.dist=s-S0;at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-GRID_A;G.camH=yaw(PL.idx);hero.position.set(V.x,V.y,V.z);hero.rotation.set(0,PL.h,0);return;}
     let c=SHOWC[m];if(!c){c=SHOWC[m]=mk({...LIVS[m][0],model:m});c.showM=m;if(MODELS[m].hs)c.scale.setScalar(MODELS[m].hs);}c.visible=true;at(s,lat,0,c.position);c.rotation.set(0,yaw(i)-GRID_A,0);});}
-function pickModel(m){if(G.state!=='title'||!MKEYS.includes(m))return;G.model=m;G.liv=0;buildHero(m);setupGrid();titleGrid();resetStarter();refreshTitle();G.titleClose=7;if(!DRIVE)G.blipAt=tm+.9;else{clearTimeout(pickModel.rv);pickModel.rv=setTimeout(()=>{if(G.state==='title')sfxBlip((ENG[G.model]||[0,6])[1]);},140);}}   /* owner 2026-12-04: picking a car in Alameda revs its engine */
+/* 2026-12-22: the CW311's body is fetched the first time it is wanted; START waits for it */
+function fetchCar(m){const was=G.ready;G.ready=false;loadCar(m).then(()=>{G.ready=was;pickModel(m);},e=>{G.ready=was;console.warn('car not loaded',m,e);refreshTitle();});}
+function pickModel(m){if(G.state!=='title'||!MKEYS.includes(m))return;if(carWaits(m)){if(G.ready)fetchCar(m);return;}G.model=m;G.liv=0;buildHero(m);setupGrid();titleGrid();resetStarter();refreshTitle();G.titleClose=7;if(!DRIVE)G.blipAt=tm+.9;else{clearTimeout(pickModel.rv);pickModel.rv=setTimeout(()=>{if(G.state==='title')sfxBlip((ENG[G.model]||[0,6])[1]);},140);}}   /* owner 2026-12-04: picking a car in Alameda revs its engine */
 function stepModel(d){const i=MKEYS.indexOf(G.model);pickModel(MKEYS[(i+d+MKEYS.length)%MKEYS.length]);heroAhead(d);}
 function pickLiv(j){if(G.state!=='title')return;G.liv=j;buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();G.titleClose=7;}
 // a cold start on the grid: the starter grinds, the engine catches, revs once and settles to idle (pitch from the car's cylinder count)
@@ -8658,7 +8660,7 @@ function heroCopy(m){const was=[hero,interior,spot],num=Math.floor(Math.random()
   for(const o of drop)o.removeFromParent();for(const w of wheels)w.userData.hw=1;return{car,wheels};}
 function heroTraffic(dt){const H_=HTR;if(!DRIVE||G.state!=='race')return;
   if(!H_.q){/* owner 2026-12-12: no more boxy cars: every car and pickup in the traffic is one of the classics */const cars=TRAF.filter(t=>(t.kind==='car'||t.kind==='pickup')&&!t.toy&&!t.g.drums&&!t.g.mcb).sort((a,b)=>(b.sa?2:b.wc?1:0)-(a.sa?2:a.wc?1:0)),ms=CLASSICS.filter(m=>m!==G.model&&m!=='sherp'&&m!=='lm002'),VIP=['sherp','k','f512'];/* owner 2026-12-12: the Sherp, the 917K and the 512 S always among them */for(let k=ms.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[ms[k],ms[j]]=[ms[j],ms[k]];}ms.unshift(...VIP);H_.q=cars.map((t,k)=>({t,m:t.wc===2?['k','f512','gt40'][t.n%3]:ms[k%ms.length]}));H_.t=0;}
-  if(!H_.q.length||(H_.t-=dt)>0)return;H_.t=.5;const k=H_.q.findIndex(e=>!e.t.act||!e.t.g.visible);if(k<0)return;const{t,m}=H_.q.splice(k,1)[0];   // one at a time, only while that car is off the road
+  if(!H_.q.length||(H_.t-=dt)>0)return;H_.t=.5;const k=H_.q.findIndex(e=>!e.t.act||!e.t.g.visible);if(k<0)return;if(carWaits(H_.q[k].m)){const e=H_.q.splice(k,1)[0];H_.q.push(e);loadCar(e.m).catch(()=>{H_.q=H_.q.filter(o=>o!==e);});return;}const{t,m}=H_.q.splice(k,1)[0];   // one at a time, only while that car is off the road
   try{const c=heroCopy(m);for(const o of[...t.g.children])o.removeFromParent();t.g.add(c.car);t.g.wh=c.wheels;t.mine=m;}catch(e){console.warn('traffic car',m,e);}}
 /* owner 2026-12-12: the busted cab is flung on down the road ahead - roof and windows, long bonnet, grille, doors, mudguards, bumper, seat, steering wheel and front wheels, tumbling and sliding */
 const CABX={l:null};
@@ -12898,7 +12900,7 @@ const FILM=DRIVE?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k
 if(DRIVE)plainFill();
 await BOOT.step('WARMING UP',.95);
 /* ================= LOOP ================= */
-buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();if(!DRIVE)$('title').classList.add('lm');
+if(carWaits(G.model))await loadCar(G.model).catch(()=>{G.model='k';G.liv=0;});buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();if(!DRIVE)$('title').classList.add('lm');
 if(DRIVE){document.querySelector('#title h1').innerHTML='ALAMEDA<br>AROUND THE BAY';showHome();document.querySelector('#title .go').textContent='PRESS ENTER TO DRIVE';
   document.querySelector('#title .keys').innerHTML='ESC — BACK TO TITLE<br>Paru St, the Posey Tube, the port, the Bay Bridge, Hyde St, the Golden Gate, the redwoods, Richmond, I-80 and home.';$('of').textContent='';}
 if(QS.has('render')){$('title').classList.add('hide');}

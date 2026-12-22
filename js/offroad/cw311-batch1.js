@@ -6,6 +6,7 @@
 // flat white "turbine" wheels with five holes on plain tyres. Inside, dark cloth seats and a black three-spoke wheel.
 import * as THREE from 'three';
 import {bakedCW311} from './cw311-shell.js';
+export {loadShell as ready} from './cw311-shell.js';
 import {recessRegion,ventBlade} from './recess-detail.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 

@@ -75,7 +75,7 @@ const sun = new THREE.DirectionalLight(0xfff0da, 2.5); sun.position.set(view ===
 sun.shadow.mapSize.set(4096, 4096); Object.assign(sun.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30}); sun.shadow.bias = -.0002; sun.shadow.normalBias = .012; sun.shadow.radius = 3; scene.add(sun);
 const fill = new THREE.DirectionalLight(0xbcd0f0, .55); fill.position.set(-7, 3, 3); scene.add(fill);
 
-const mod = await import(FILES[car]), M = baseMats(), v = mod.build(M, {paint: q.get('paint') || PAINT[car] || 'red'});
+const mod = await import(FILES[car]); await mod.ready?.(); const M = baseMats(), v = mod.build(M, {paint: q.get('paint') || PAINT[car] || 'red'});
 if(!wire)applyWeathering(v.root,car);
 if (q.get('car') === 'swing' && !q.has('norig')) { const {attachSoundRig} = await import('../swing-radio.js'); const rig = attachSoundRig(THREE, v.root); rig.setOn(true); rig.tick(1); }   // the parked sound rig, radio on
 scene.add(v.root); v.root.updateMatrixWorld(true);
