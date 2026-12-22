@@ -43,6 +43,41 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const pitApproach=(x,z)=>Math.abs(x-PIT_JUMP.x)<12&&z>-57&&z<6;
   const clear = (x, z, m) => !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
+  // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
+  {
+    const group=new THREE.Group();group.name='DESERT COURSE PERIMETER';scene.add(group);
+    const N=184,posts=[],lines=[],braces=[],markers=[];
+    const steel=std({color:0x736b57,metalness:.36,roughness:.84});
+    const timber=std({color:0x806141,roughness:1});
+    for(let i=0;i<N;i++){
+      const a=i/N*Math.PI*2,x=228*Math.cos(a),z=178*Math.sin(a),y=ground(x,z);
+      posts.push({x,y,z,a});
+      const h=i%8===0?2.25:1.85;
+      const g=new THREE.CylinderGeometry(i%8===0?.105:.052,i%8===0?.14:.075,h,6);
+      g.translate(x,y+h/2-.08,z);braces.push(g);
+      if(i%8===0){
+        const nx=Math.cos(a),nz=Math.sin(a),from=new V3(x,y+.12,z),to=new V3(x+nx*1.05,ground(x+nx*1.05,z+nz*1.05)+.85,z+nz*1.05);
+        const d=to.clone().sub(from),b=new THREE.CylinderGeometry(.045,.045,d.length(),6);
+        b.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize()));b.translate(...from.clone().lerp(to,.5).toArray());braces.push(b);
+      }
+      if(i%4===0){const m=new THREE.BoxGeometry(.18,.24,.08);m.rotateY(Math.atan2(-Math.cos(a),-Math.sin(a)));m.translate(x,y+1.68,z);markers.push(m);}
+    }
+    // Four continuous wire strands, gently sagging between posts. Lightweight merged geometry.
+    for(let i=0;i<N;i++){const a=posts[i],b=posts[(i+1)%N];for(const h of [.45,.88,1.31,1.73]){
+      let prev=new V3(a.x,a.y+h,a.z);
+      for(let j=1;j<=3;j++){const t=j/3,next=new V3(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t+h-.10*Math.sin(Math.PI*t),a.z+(b.z-a.z)*t),d=next.clone().sub(prev),g=new THREE.CylinderGeometry(.018,.018,d.length(),4);
+        g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),d.normalize()));g.translate(...prev.clone().lerp(next,.5).toArray());lines.push(g);prev=next;}
+    }}
+    for(const [list,mat] of [[braces,timber],[lines,steel],[markers,std({color:0xe8b754,emissive:0x6a4315,emissiveIntensity:.28})]]){const g=mergeGeometries(list);const m=new THREE.Mesh(g,mat);m.receiveShadow=true;group.add(m);list.forEach(q=>q.dispose());}
+    // Warning plaques face inward, at regular intervals; the distant mountains remain unobstructed.
+    const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');
+    ctx.fillStyle='#d9b65f';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#392d23';ctx.lineWidth=14;ctx.strokeRect(10,10,492,236);ctx.textAlign='center';ctx.fillStyle='#392d23';ctx.font='bold 60px Arial';ctx.fillText('COURSE LIMIT',256,100);ctx.font='bold 46px Arial';ctx.fillText('TURN BACK',256,184);
+    const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+    const mat=std({map:tex,side:THREE.DoubleSide,emissive:0x7b5e25,emissiveIntensity:.12});
+    const geo=new THREE.PlaneGeometry(1.8,.9);
+    for(let i=0;i<N;i+=12){const p=posts[i],m=new THREE.Mesh(geo,mat);m.position.set(p.x*.999,p.y+1.27,p.z*.999);m.rotation.y=Math.atan2(-p.x,-p.z);group.add(m);}
+  }
+
   // ---------- the desert beyond the basin ----------
   {
     const shape = new THREE.Shape([[-1400, -1400], [1400, -1400], [1400, 1400], [-1400, 1400]].map(p => new THREE.Vector2(...p)));
