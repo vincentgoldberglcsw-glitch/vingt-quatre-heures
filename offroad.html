@@ -63,6 +63,10 @@
   @media(max-height:550px){#desk .hint,#desk h2{display:none}#desk button{width:106px}#desk #info{font-size:10px}}
   @media(max-width:660px){#daylight{top:50px}body:not(.atdesk) #daylight{top:auto;bottom:24vh;left:50%}#edition{font-size:9px}#desk #resolution{font-size:11px!important}}
   body.touch:not(.atdesk) #daylight{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+  .park-controls{display:flex;gap:8px;align-items:center;justify-content:center}
+  #desk .park-controls button{width:auto;min-width:86px;padding:8px 12px;font-size:11px}
+  #desk #driveSelected{background:#9b5426;border-color:#f1bd73;font-weight:bold}
+  #desk .row button{padding:8px 4px}
 </style>
 <script src="js/touch.js"></script>
 <script type="importmap">
@@ -70,7 +74,7 @@
 </script>
 </head>
 <body>
-<div id="edition">RED ROCK · TEST 01</div>
+<div id="edition">RED ROCK · DESERT PADDOCK</div>
 <label id="daylight"><select id="light" aria-label="Time of day"><option value="cycle">Day / night cycle</option><option value="day">Hot sun</option><option value="dusk">Desert dusk</option><option value="night">Night · floodlights</option></select></label>
 <div id="load">BUILDING DYLAN'S OFF ROAD TRACK…</div>
 <div class="hud" id="name">DYLAN'S OFF ROAD TRACK</div>
@@ -91,8 +95,8 @@
 <button data-i="10"><b>11 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
 <button data-i="11"><b>12 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
 <button data-i="12"><b>13 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
-<div id="info"></div>
-<div class="hint">← → CHOOSE · ENTER OR TAP TO DRIVE · ESC TITLE</div></div>
+<div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="driveSelected">DRIVE SELECTED</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
+<div class="hint">← → CHOOSE · ENTER TO DRIVE · ESC TITLE</div></div>
 <button id="chg">V · CHANGE VEHICLE</button>
 <button id="gear">G · HIGH GEAR</button>
 <script>addEventListener('error',function(e){var l=document.getElementById('load');if(l)l.textContent='COULD NOT START: '+(e.message||'error');});</script>
