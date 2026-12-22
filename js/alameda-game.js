@@ -1469,7 +1469,7 @@ await BOOT.step('LAND AND WATER',.22);
 await BOOT.step('KERBS AND BARRIERS',.26);
   // ---- kerbs, pavements, fences and concrete barriers
   const pavement=(a,b,hedged,sides=[-1,1])=>{if(b-a<3)return;for(const sd of sides){for(let i=a;i<b;i++)KB[i]|=sd>0?1:2;const bk=DRIVE&&sd<0&&(b<=Z.tu0||a>=Z.wt0);if(bk)ribbon(i=>sd*(8.3+XW[i]),i=>sd*(6.6+XW[i]),.13,.13,bikeLaneMat(),14,a,b);else ribbon(i=>sd*(9.6+XW[i]),i=>sd*(6.6+XW[i]),.13,.13,side,3,a,b);   /* owner 2026-12-13: the right-hand side where the animals walk is a marked bike lane, narrower than a pavement */ribbon(i=>sd*(6.6+XW[i]),i=>sd*(6.6+XW[i]),0,.13,side,3,a,b);if(hedged){let a0=a;for(const[g0,g1]of(sd<0?HG:HGL)){if(g1<=a0||g0>=b)continue;if(g0-a0>=2)FEN.push({m:ribbon(i=>sd*(9.6+XW[i]),i=>sd*(9.6+XW[i]),.13,1.05,hedge,3,a0,g0),sd,a:a0,b:g0});a0=Math.max(a0,g1);}if(b-a0>=2)FEN.push({m:ribbon(i=>sd*(9.6+XW[i]),i=>sd*(9.6+XW[i]),.13,1.05,hedge,3,a0,b),sd,a:a0,b});}}};
-  const PARU=DRIVE?Z.start+m(98):-1e9,HG=DRIVE?(h=>[[h-6,h-1],[h+1,h+3],[Z.start+m(112),Z.start+m(149)],[Z.central-m(86),Z.central-m(54)],[Z.tu0-m(440),Z.tu0-m(272)],[Z.wt0+118,Z.wt0+198]])(Math.round(Z.start/9)*9):[],HGL=DRIVE?[[Z.start+m(104),Z.start+m(184)],[Z.wt0+118,Z.wt0+198]]:[];   /* PARU: the one crossing left on San Antonio (Paru St, just before the school); the school and the park on the left have no picket fence */   // gaps in the front fence at 1611 for the driveway and the walk (the house stands at the multiple of 9 nearest Z.start, its driveway 7 m back along the street)
+  const PARU=DRIVE?Z.start+m(98):-1e9,HG=DRIVE?(h=>[[h-6,h+3],[Z.start+m(112),Z.start+m(149)],[Z.central-m(86),Z.central-m(54)],[Z.tu0-m(440),Z.tu0-m(272)],[Z.wt0+118,Z.wt0+198]])(Math.round(Z.start/9)*9):[],HGL=DRIVE?[[Z.start+m(104),Z.start+m(184)],[Z.wt0+118,Z.wt0+198]]:[];   /* PARU: the one crossing left on San Antonio (Paru St, just before the school); the school and the park on the left have no picket fence */   // gaps in the front fence at 1611 for the driveway and the walk (the house stands at the multiple of 9 nearest Z.start, its driveway 7 m back along the street)
   const barrier=(a,b,sides=[-1,1],mm=jersey)=>{if(b-a<3)return;for(const sd of sides){ribbon(i=>sd*(8.3+XW[i]),i=>sd*(6.6+XW[i]),.012,.012,side,4,a,b);ribbon(i=>sd*(8.3+XW[i]),i=>sd*(8.3+XW[i]),0,.85,mm,4,a,b).castShadow=true;}};
   const CROSS=[];   // (Paru St and its nine cross streets are gone: San Antonio runs straight into Central Ave)
   const CROSS2=[];for(let d=85;Z.central+m(d)<Z.wind-m(20);d+=112){if(Math.abs(d-190)<38||Math.abs(d-420)<26)d+=40;const c=Z.central+m(d);if(c<Z.wind-m(20)&&!curved(c)&&!curved(c+8)&&!curved(c-8))CROSS2.push(c);}   // cross streets on Central Ave, clear of the theatre and the roadside board (visual only, like Paru's)
@@ -1685,38 +1685,36 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   // a yellow flowering shrub and a dark rounded one on the lawn, a straight walk to the door, and on the right a two-strip driveway with a white SUV and a blue bin.
   // Own random numbers; it stores where the driveway is in Z.home (track coordinates) for the start and the finish of the drive.
   const home1611=(x,z,rot,i0)=>{let rs=1611;const lr=()=>(rs=(rs*16807)%2147483647)/2147483647,g=new THREE.Group(),w=9.6,d=11,b=.6,h1=3.3,h2=3.1,top=b+h1+h2;
-    const shT=canvas(256,256,(c,W,Hh)=>{c.fillStyle='#4a423c';c.fillRect(0,0,W,Hh);for(let y=0;y<Hh;y+=16)for(let x0=-(y/16%2)*10;x0<W;x0+=20){const v=lr();c.fillStyle=`rgb(${66+v*26|0},${58+v*22|0},${52+v*18|0})`;c.fillRect(x0+1,y+1,18,15);c.fillStyle='rgba(20,16,14,.55)';c.fillRect(x0,y+14,20,2);}});
-    shT.wrapS=shT.wrapT=THREE.RepeatWrapping;shT.repeat.set(2.5,2);
-    const shM=std({map:shT,roughness:.95}),trimW=std({color:0xf2f0e8,roughness:.6}),glass=std({color:0x1d262c,roughness:.12,metalness:.4}),rfM=std({color:0x3e3530,roughness:.95}),brk=std({color:0x9a4632,roughness:.95}),
+    const shT=canvas(256,256,(c,W,Hh)=>{c.fillStyle='#333d32';c.fillRect(0,0,W,Hh);for(let y=0;y<Hh;y+=16)for(let x0=-(y/16%2)*10;x0<W;x0+=20){const v=lr();c.fillStyle=`rgb(${48+v*20|0},${56+v*19|0},${45+v*16|0})`;c.fillRect(x0+1,y+1,18,15);c.fillStyle='rgba(20,16,14,.55)';c.fillRect(x0,y+14,20,2);}});
+    shT.wrapS=shT.wrapT=THREE.RepeatWrapping;shT.repeat.set(3.8,2.8);
+    const shM=std({map:shT,bumpMap:shT,bumpScale:.018,roughness:.95}),trimW=std({color:0xf2f0e8,roughness:.6}),glass=std({color:0x1d262c,roughness:.12,metalness:.4}),rfM=std({color:0x71645a,roughness:.96,side:THREE.DoubleSide}),brk=std({color:0x9a4632,roughness:.95}),
       conc=std({color:0xb8b4aa,roughness:.95}),lawn=std({color:0x5f9a3a,roughness:1}),dk=std({color:0x2a2420,roughness:.9});
-    const win=(wx,wy,ww,wh,wz=d/2)=>{B(ww+.28,wh+.28,.1,trimW,wx,wy,wz+.04,0,g);B(ww,wh,.12,glass,wx,wy,wz+.06,0,g);B(ww,.07,.16,trimW,wx,wy+.02,wz+.08,0,g);B(ww+.4,.12,.22,trimW,wx,wy-wh/2-.18,wz+.1,0,g);};
+    const outer=std({color:0x704638,roughness:.8}),blind=[0xd5c8a5,0xb8ae98,0xddd5c1,0x9a8d7d].map(color=>std({color,roughness:.94}));let wn=0;
+    const win=(wx,wy,ww,wh,wz=d/2)=>{B(ww+.24,wh+.24,.10,outer,wx,wy,wz+.04,0,g);B(ww+.10,wh+.10,.12,trimW,wx,wy,wz+.08,0,g);B(ww-.10,wh-.12,.065,glass,wx,wy,wz+.153,0,g);const m=blind[wn++%blind.length];for(const sd of[-1,1])B(ww*.20,wh*.77,.018,m,wx+sd*ww*.29,wy+.035,wz+.19,0,g);B(ww,.055,.11,trimW,wx,wy+.015,wz+.22,0,g);B(.045,wh,.10,trimW,wx,wy,wz+.22,0,g);B(ww+.25,.085,.22,trimW,wx,wy-wh/2-.12,wz+.13,0,g);};
     // the body: the upper floor full width; below it the porch is cut back on the left
     B(w,h2,d,shM,0,b+h1+h2/2,0,0,g);B(w-2.8,h1,d,shM,1.4,b+h1/2,0,0,g);B(2.8,h1,d-2.1,shM,-w/2+1.4,b+h1/2,-1.05,0,g);B(w+.12,b,d+.12,dk,0,b/2,0,0,g);
-    B(w+.2,.14,d+.2,trimW,0,b+h1,0,0,g);   // the belt course between the floors
-    // the low hipped roof with deep eaves, and the hipped dormer with its louvred vent
-    const hip=(rw,rd,rh)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(Math.SQRT2,1,4,1).rotateY(Math.PI/4).translate(0,.5,0),rfM);m.scale.set(rw/2,rh,rd/2);return m;};
-    const rf=hip(w+2,d+2,2.5);rf.position.y=top;g.add(rf);B(w+2,.22,d+2,dk,0,top-.05,0,0,g);
-    const dm=new THREE.Group();B(2.8,1.5,2.4,shM,0,.75,0,0,dm);const dr=hip(3.6,3.1,1);dr.position.y=1.5;dm.add(dr);
-    const louv=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.85),std({map:canvas(128,64,(c)=>{c.fillStyle='#f2f0e8';c.fillRect(0,0,128,64);c.fillStyle='#3a3430';for(let y=10;y<56;y+=8)c.fillRect(10,y,108,4);}),roughness:.7}));louv.position.set(0,.8,1.22);dm.add(louv);
-    dm.position.set(0,top+.25,d/2-1.6);g.add(dm);
-    // upper floor: two pairs of tall white sash windows, and the white railing band under them
-    for(const px of[-2.3,2.1])for(const k of[-.6,.6])win(px+k,b+h1+1.55,.95,1.75);
-    B(w*.86,.32,.3,trimW,-.1,b+h1+.42,d/2+.15,0,g);B(w*.86,.08,.4,trimW,-.1,b+h1+.62,d/2+.2,0,g);for(let k=0;k<17;k++)B(.07,.24,.07,dk,-.1-w*.41+k*w*.82/16,b+h1+.42,d/2+.31,0,g);
-    // the red brick chimney up the right-hand front corner and above the roof
-    B(1,top+3.2,1.1,brk,w/2+.5,(top+3.2)/2,d/2-1.4,0,g);B(1.2,.2,1.3,brk,w/2+.5,top+3.2,d/2-1.4,0,g);
+    // A real ridge, hipped planes and front-facing gable dormer. Dimensions provisional pending reference frame.
+    const roof=(rw,rd,rh,ridge=0,gable=false)=>{const X=rw/2,Z=rd/2,R=gable?Z:Math.min(Z-.01,ridge/2),a=[-X,0,-Z],c=[X,0,-Z],e=[X,0,Z],f=[-X,0,Z],u=[0,rh,-R],v=[0,rh,R],p=[],uv=[];const tri=(...vs)=>{for(const t of vs){p.push(...t);uv.push(t[0]/rw+.5,t[2]/rd+.5);}};tri(a,v,u,a,f,v,c,v,e,c,u,v);if(!gable)tri(a,u,c,f,e,v);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();return new THREE.Mesh(geo,rfM);};
+    const hip=(rw,rd,rh)=>roof(rw,rd,rh,Math.max(.05,rd-rw));const rf=roof(w+2,d+2,1.8,3.2);rf.position.y=top;g.add(rf);B(w+2,.17,d+2,dk,0,top-.05,0,0,g);
+    const dm=new THREE.Group();B(2.8,1.35,2.4,shM,0,.675,0,0,dm);const dr=roof(3.4,2.9,.85,0,true);dr.position.y=1.35;dm.add(dr);const triG=new THREE.BufferGeometry();triG.setAttribute('position',new THREE.Float32BufferAttribute([-1.4,1.35,1.215,1.4,1.35,1.215,0,2.2,1.215],3));triG.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,.5,1],2));triG.computeVertexNormals();dm.add(new THREE.Mesh(triG,shM));
+    const lv=std({map:canvas(128,64,c=>{c.fillStyle='#655e4b';c.fillRect(0,0,128,64);for(let y=4;y<64;y+=9){c.fillStyle='#b9b6a1';c.fillRect(0,y,128,3);c.fillStyle='#252b24';c.fillRect(0,y+3,128,2);}}),roughness:.8});for(const x0 of[-.66,.66]){B(1.16,.93,.1,trimW,x0,.83,1.23,0,dm);const p=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.78),lv);p.position.set(x0,.83,1.29);dm.add(p);}dm.position.set(0,top+.15,d/2-1.5);g.add(dm);
+    for(const px of[-3.0,-.9,1.55,2.83])win(px,b+h1+1.55,.78,1.85);
+    const rw=w*.83,ry=b+h1+.48;B(rw,.07,.25,trimW,-.08,ry-.20,d/2+.15,0,g);B(rw,.07,.33,trimW,-.08,ry+.21,d/2+.2,0,g);for(let k=0;k<26;k++)B(.043,.36,.055,trimW,-.08-rw/2+k*rw/25,ry,d/2+.26,0,g);for(const k of[-3,-1.5,0,1.5,3]){const q=B(.075,.26,.13,trimW,k,ry-.35,d/2+.10,0,g);q.rotation.x=-.38;}
+    // The unverified front chimney and perimeter white belt are omitted.
     // ground floor: the recessed porch on the left (posts, small hipped roof, door, steps) and the bay window to its right
     for(const px of[-w/2+.15,-w/2+2.65])B(.26,h1,.26,trimW,px,b+h1/2,d/2-.13,0,g);
     const pr=hip(3.6,1.8,.6);pr.position.set(-w/2+1.4,b+h1-.15,d/2+.55);g.add(pr);B(1.05,2.2,.1,std({color:0x5a3a28,roughness:.6}),-w/2+1.4,b+1.1,d/2-2.05,0,g);B(1.35,2.45,.08,trimW,-w/2+1.4,b+1.18,d/2-2.1,0,g);
-    for(let s=0;s<3;s++)B(1.8,.2,.4,conc,-w/2+1.4,.1+s*.2,d/2+.6-s*.4,0,g);B(2.8,.06,2.1,conc,-w/2+1.4,b+.03,d/2-1.05,0,g);
-    B(3.4,2.3,.85,shM,.9,b+1.5,d/2+.42,0,g);for(const k of[-1,0,1])win(.9+k*1.05,b+1.6,.85,1.4,d/2+.85);const bt=hip(3.8,1.2,.4);bt.position.set(.9,b+2.65,d/2+.45);g.add(bt);
-    win(3.6,b+1.6,.9,1.5);
+    for(let s=0;s<3;s++)B(1.8,.2,.4,brk,-w/2+1.4,.1+s*.2,d/2+.6-s*.4,0,g);B(2.8,.06,2.1,conc,-w/2+1.4,b+.03,d/2-1.05,0,g);
+    win(-.85,b+1.6,1.15,1.52);win(1.57,b+1.6,1.0,1.52);win(2.95,b+1.6,1.0,1.52);for(const [cx,ww] of[[-.85,1.7],[2.26,3.25]]){const hood=B(ww,.10,.74,rfM,cx,b+2.65,d/2+.35,0,g);hood.rotation.x=.23;}
+    for(const sd of[-1,1]){const r=B(.065,.075,1.3,outer,-3.4+sd*.87,.95,d/2+.16,0,g);r.rotation.x=.37;for(let k=0;k<3;k++)B(.045,.62,.045,outer,-3.4+sd*.87,.35+k*.15,d/2+.65-k*.40,0,g);}
+    B(2.9,.06,.20,trimW,-3.4,b+h1+.25,d/2+.66,0,g);for(let k=0;k<11;k++)B(.045,.38,.05,trimW,-4.75+k*.27,b+h1+.04,d/2+.66,0,g);
     // front garden: lawn, the concrete walk, the yellow shrub and the tall dark one
     const yard=14.4-d/2;B(w+4.4,.05,yard,lawn,-1.2,.03,d/2+yard/2,0,g);B(1.2,.07,yard,conc,-w/2+1.4,.04,d/2+yard/2,0,g);
-    const bush=(bx,bz,sx,sy,sz,c)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),std({color:c,roughness:1}));m.scale.set(sx,sy,sz);m.position.set(bx,sy*.85,bz);g.add(m);};
-    bush(-1.4,d/2+2.1,1.9,1.6,1.5,0xe8d020);bush(-.4,d/2+1.4,1.1,1.1,1,0xd8c018);bush(2.4,d/2+1.5,1.5,2.4,1.4,0x2f5a26);
+    const foliage=bushGeo(false,true),bush=(bx,bz,sx,sy,sz,c)=>{const m=new THREE.Mesh(foliage,std({color:c,vertexColors:true,side:THREE.DoubleSide,roughness:1}));m.scale.set(sx,sy,sz);m.position.set(bx,sy*.80,bz);g.add(m);};
+    bush(-1.55,d/2+1.65,1.65,1.38,1.2,0xb5bc44);bush(-.65,d/2+1.25,.82,.9,.78,0x8fa330);bush(3.5,d/2+1.1,1.2,2.05,1.0,0x38613d);bush(-5.1,d/2-.4,.6,2.35,.62,0x34523a);
     for(let k=0;k<5;k++)bush(-w/2+3+lr()*5,d/2+.6,.5,.45,.5,0x3f6a34);
     // the driveway: two concrete wheel strips with grass between, from the kerb back beside the house; the white SUV partway up it and a blue bin
-    const dx=w/2+2.4,dz0=-d/2-1,dz1=14.4,dl=dz1-dz0;for(const k of[-.78,.78])B(.62,.07,dl,conc,dx+k,.045,(dz0+dz1)/2,0,g);B(.95,.05,dl,lawn,dx,.03,(dz0+dz1)/2,0,g);
+    const dx=w/2+2.4,dz0=-d/2-1,dz1=14.4,dl=dz1-dz0;for(const k of[-.78,.78]){const n=8;for(let j=0;j<n;j++)B(.62,.07,dl/n-.025,conc,dx+k,.045,dz0+(j+.5)*dl/n,0,g);}B(.95,.05,dl,lawn,dx,.03,(dz0+dz1)/2,0,g);
     const suv=new THREE.Object3D();suv.position.set(dx,0,-1.6);suv.scale.set(1.06,1.22,1.05);g.add(suv);PLQ.push({o:suv,kind:'car',col:0});B(.62,1.05,.72,std({color:0x1f5ab8,roughness:.6}),dx+1.6,.53,1.6,0,g);B(.66,.08,.76,std({color:0x16448e,roughness:.6}),dx+1.6,1.08,1.6,0,g);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.4),new THREE.MeshBasicMaterial({map:canvas(128,64,(c)=>{c.fillStyle='#f2f0e8';c.fillRect(0,0,128,64);c.fillStyle='#2a2420';c.font='900 44px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText('1611',64,36);})}));pl.position.set(-w/2+2.65,b+2.4,d/2+.06);g.add(pl);
     g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);g.updateMatrixWorld(true);ALM.h1611={x,z,rot};
@@ -6747,13 +6745,13 @@ function partyBuild(){const g=new THREE.Group(),M=(c,r=.8)=>tpm('tp'+c+r,{color:
     PARTY.an.push({an,o,it,what,py,ph:n*1.7});});
   {/* owner 2026-12-15: better grass round the tea table: a few thousand tapering, bent blades in mixed greens, with clover and small flowers */
     const pos=[],col=[],idx=[];let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647,gc=new THREE.Color();
-    for(let n=0;n<4200;n++){const a=rn()*6.283,r=Math.sqrt(rn())*3.6,x=Math.sin(a)*r,z=Math.cos(a)*r,h=.09+rn()*.2*(r>1.8?1.5:1),w=.016+rn()*.01,lean=rn()*6.283,bend=.03+rn()*.1,base=pos.length/3;gc.setHSL(.2+rn()*.09,.45+rn()*.25,.17+rn()*.13);
+    for(let n=0;n<4200;n++){const a=rn()*6.283,r=Math.sqrt(rn())*2.35,x=Math.sin(a)*r,z=Math.cos(a)*r,h=.09+rn()*.2*(r>1.8?1.5:1),w=.016+rn()*.01,lean=rn()*6.283,bend=.03+rn()*.1,base=pos.length/3;gc.setHSL(.2+rn()*.09,.45+rn()*.25,.17+rn()*.13);
       for(let s=0;s<=3;s++){const t=s/3,ww=w*(1-t*.92),off=bend*t*t,ox=Math.cos(lean)*off,oz=Math.sin(lean)*off,px=Math.cos(lean+1.57)*ww,pz=Math.sin(lean+1.57)*ww,k=.5+.6*t;pos.push(x+ox-px,h*t,z+oz-pz,x+ox+px,h*t,z+oz+pz);col.push(gc.r*k,gc.g*k,gc.b*k,gc.r*k,gc.g*k,gc.b*k);}
       for(let s=0;s<3;s++){const i=base+s*2;idx.push(i,i+1,i+2,i+1,i+3,i+2);}}
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.setIndex(idx);bg.computeVertexNormals();
     const bl=new THREE.Mesh(bg,std({vertexColors:true,side:THREE.DoubleSide,roughness:.85}));bl.receiveShadow=true;g.add(bl);
     const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.014,6,5),std({roughness:.6}),70),M4=new THREE.Matrix4(),FC=[0xf6f1e4,0xf3d24a,0xf6f1e4,0xd9a8e0];
-    for(let n=0;n<70;n++){const a=rn()*6.283,r=1.3+rn()*2.3;M4.makeTranslation(Math.sin(a)*r,.12+rn()*.1,Math.cos(a)*r);fl.setMatrixAt(n,M4);fl.setColorAt(n,gc.setHex(FC[n%4]));}fl.instanceColor.needsUpdate=true;g.add(fl);}
+    for(let n=0;n<70;n++){const a=rn()*6.283,r=1.3+rn()*1.05;M4.makeTranslation(Math.sin(a)*r,.12+rn()*.1,Math.cos(a)*r);fl.setMatrixAt(n,M4);fl.setColorAt(n,gc.setHex(FC[n%4]));}fl.instanceColor.needsUpdate=true;g.add(fl);}
   scene.add(g);return g;}
 function partyTick(rdt,pe){const P=PARTY,H0=Z.home;if(!DRIVE||!H0||G.state!=='race'||P.done||(!P.g&&G.raceT>P.PRE+8))return;
   if(!P.g){P.an.length=0;P.g=partyBuild();}P.g.visible=true;
