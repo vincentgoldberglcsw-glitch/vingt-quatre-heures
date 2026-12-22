@@ -82,7 +82,7 @@ export function makeDesk(scene, T, ground) {
   for(const side of [-1,1]){
     boardAt(adobe,side*2.35,1.22,1.78,1.15,2.44,.48);
     // Fully volumetric horns: compound sweep in depth, oval sections, tapered tips and weathered growth bands.
-    const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.04),new V3(side*2.8,3.08,1.78),new V3(side*4.03,3.5,1.48),new V3(side*4.75,4.68+(side>0?.46:0),1.78),new V3(side*5.5,5.13+(side>0?.52:0),2.28),new V3(side*6.2,5.03+(side>0?.54:0),2.72)]);
+    const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.04),new V3(side*2.8,3.08,1.78),new V3(side*4.03,3.5,1.48),new V3(side*4.75,4.68+(side>0?.46:0),1.78),new V3(side*5.5,5.13+(side>0?.52:0),2.28),new V3(side*6.95,5.18+(side>0?.54:0),2.92)]);
     const F=curve.computeFrenetFrames(64,false),p=[],uv=[],ind=[],colors=[];
     const baseColor=new THREE.Color(0xc9b69a),tipColor=new THREE.Color(0x77634b);
     for(let i=0;i<=64;i++){const t=i/64,c=curve.getPointAt(t),r=.58*Math.pow(1-t,.82)+.008;for(let j=0;j<=24;j++){const a=j/24*Math.PI*2,rr=r*(1+.035*Math.cos(a*5)+.025*Math.sin(i*1.7));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr*.82);p.push(...q.toArray());uv.push(t*2,j/24);const col=baseColor.clone().lerp(tipColor,Math.pow(t,2.6)*.75).multiplyScalar(.94+.06*Math.cos(i*1.7)+.035*Math.cos(a*5));colors.push(col.r,col.g,col.b);if(i<64&&j<24){const k=i*25+j;ind.push(k,k+25,k+1,k+1,k+25,k+26);}}}
@@ -90,6 +90,17 @@ export function makeDesk(scene, T, ground) {
     const hornFinish=std({color:0xffffff,vertexColors:true,roughness:.83,bumpMap:pt,bumpScale:.035,side:THREE.DoubleSide});add(g,hornFinish,0,0,0);
     const boss=add(new THREE.SphereGeometry(1,20,14),bone,side*1.48,3.15,2.03);boss.scale.set(.66,.59,.53);
 
+  }
+  // Ground-hugging sand drifts bank against the walls, leaving the entry and walking route clear.
+  const sandMat=std({color:0xb99a70,roughness:1});
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+    const x=side*(2.82+.15*Math.sin(i*2)),z=-1.65+i*.61;
+    const w=root.localToWorld(new V3(x,0,z));const y=ground(w.x,w.z)-root.position.y;
+    const drift=add(new THREE.SphereGeometry(1,16,8),sandMat,x,y-.06,z);drift.scale.set(.68,.28+.08*Math.sin(i),.74);
+  }
+  for(let i=0;i<5;i++){
+    const x=-2.4+i*1.2,z=-2.03,w=root.localToWorld(new V3(x,0,z));
+    const drift=add(new THREE.SphereGeometry(1,16,8),sandMat,x,ground(w.x,w.z)-root.position.y-.08,z);drift.scale.set(.83,.31,.66);
   }
   // Hairline weathering down the forehead.
   const crack=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(.06,3.51,2.27),new V3(.02,3.22,2.27),new V3(.10,2.95,2.27),new V3(.035,2.72,2.27)]),new THREE.LineBasicMaterial({color:0x9c9382}));root.add(crack);
@@ -185,10 +196,18 @@ export function makeDesk(scene, T, ground) {
   const route=[new V3(0,0,1.08),new V3(0,0,2.75),new V3(2.0,0,3.8),new V3(4.3,0,3.6),new V3(5.0,0,.6),new V3(5.3,0,-4.8)];
   const routeCurve=new THREE.CatmullRomCurve3(route),wp=new V3(),dp=new V3();
   const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  // Lightweight windblown sand during the exterior walk; no extra textures or simulation.
+  const dustCount=100,dustPositions=new Float32Array(dustCount*3),dustGeo=new THREE.BufferGeometry();
+  dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
+  const dustCanvas=document.createElement('canvas');dustCanvas.width=dustCanvas.height=32;
+  const dc=dustCanvas.getContext('2d'),dg=dc.createRadialGradient(16,16,0,16,16,16);dg.addColorStop(0,'rgba(255,235,198,.65)');dg.addColorStop(1,'rgba(255,235,198,0)');dc.fillStyle=dg;dc.fillRect(0,0,32,32);
+  const windDust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd6b88a,map:new THREE.CanvasTexture(dustCanvas),size:.24,transparent:true,opacity:.55,depthWrite:false}));windDust.frustumCulled=false;windDust.visible=false;root.add(windDust);
   function present(time){
     const walking=time>=8&&time<21;
     boy.visible=false;host.visible=time>=8;
     const u=Math.max(0,Math.min(1,(time-8)/13));routeCurve.getPointAt(u,wp);routeCurve.getTangentAt(u,dp);
+    windDust.visible=walking;
+    if(walking){for(let i=0;i<dustCount;i++){const u=((i*.618033+time*.38)%1),x=wp.x-4+u*8,z=wp.z+2.8*Math.sin(i*2.39+time*.75)+.45*Math.sin(u*9);const w=root.localToWorld(new V3(x,0,z));dustPositions[i*3]=x;dustPositions[i*3+1]=ground(w.x,w.z)-root.position.y+.08+.65*Math.pow(Math.sin(u*Math.PI),2)*(.3+.7*Math.abs(Math.sin(i*1.7)));dustPositions[i*3+2]=z;}dustGeo.attributes.position.needsUpdate=true;}
     host.position.copy(wp);root.updateMatrixWorld(true);const w=root.localToWorld(wp.clone());host.position.y=ground(w.x,w.z)-root.position.y;if(Math.abs(wp.x)<2.9&&Math.abs(wp.z)<1.9)host.position.y=Math.max(0,host.position.y);
     const phase=(time-8)*5.5,swagger=Math.sin(phase*.5);
     host.rotation.set(walking?.022:0,walking?Math.atan2(dp.x,dp.z)+.045*swagger:.25,walking?.035*swagger:0);
