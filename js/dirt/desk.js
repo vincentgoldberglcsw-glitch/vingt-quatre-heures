@@ -186,5 +186,5 @@ export function makeDesk(scene, T, ground) {
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
   const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
-  return {cameraAt, introductionCamera,present,hostWorld,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
+  return {cameraAt, introductionCamera,present,hostWorld,hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
