@@ -444,7 +444,7 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
-cards.forEach((c, n) => { const im = document.createElement('img'); im.src = 'assets/inventory/menu/' + VEHICLES[CHOICES[n]].key + '.jpg'; im.alt = ''; im.loading = 'lazy'; c.prepend(im); });
+cards.forEach((c, n) => { const im = document.createElement('img'); im.src = 'assets/inventory/menu/' + VEHICLES[CHOICES[n]].key + '.jpg'; im.alt = ''; im.loading = 'lazy'; /* live 3D display replaces thumbnail */ });
 function allowed(i) { return Number.isInteger(i) && dirt.includes(VEHICLES[CHOICES[i]]?.key); }
 function move(step) {
   for (let i = sel + step; i >= 0 && i < cards.length; i += step) {
@@ -461,7 +461,7 @@ cards.forEach((c,i) => {
 function pick(i) {
   if (!allowed(i)) return;
   sel = clamp(i, 0, CHOICES.length - 1); cards.forEach((c, n) => c.classList.toggle('on', n === sel));
-  const c = cards[sel]; $('info').textContent = c.querySelector('b').textContent + ' — ' + c.querySelector('span').textContent;
+  if(mode==='desk'){if(vi!==CHOICES[sel]){vi=CHOICES[sel];buildCar();}const p=desk.displayPoint();car.root.position.set(p.x,ground(p.x,p.z)+.08,p.z);car.root.rotation.set(0,desk.yaw+.65,0);car.root.visible=true;} const c = cards[sel]; $('info').textContent = c.querySelector('b').textContent + ' — ' + c.querySelector('span').textContent;
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
@@ -469,7 +469,7 @@ function start(i) {
   buildCar(); car.root.visible = true; place(T.N - 30);
 }
 function toDesk() { setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
-cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); start(n); }); c.addEventListener('pointerenter', () => { if (mode === 'desk') pick(n); }); });
+cards.forEach((c, n) => { c.addEventListener('click', () => { startSound(); if(sel===n)start(n);else pick(n); }); c.addEventListener('pointerenter', () => { if (mode === 'desk') pick(n); }); });
 $('chg').addEventListener('click', toDesk);
 $('gear').addEventListener('click', () => { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); });
 
@@ -483,7 +483,7 @@ function advance(dt, t) {
   if(!paused)updateLight(dt,mode==='desk'?desk.position:P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw);
   if (mode === 'desk') {
-    desk.update(dt, t); pit.update(dt, t, 0); desk.cameraAt(camera, t); sun.target.position.set(desk.position.x, 0, desk.position.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    if(car)car.root.rotation.y=desk.yaw+.65+Math.sin(t*.35)*.25; desk.update(dt, t); pit.update(dt, t, 0); desk.cameraAt(camera, t); sun.target.position.set(desk.position.x, 0, desk.position.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   if (paused) return;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
