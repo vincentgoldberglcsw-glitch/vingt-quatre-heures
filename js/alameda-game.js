@@ -5832,7 +5832,7 @@ const PLACES=DRIVE?(()=>{const m=x=>Math.round(x/SEG);return[[0,'SAN ANTONIO AVE
 const placeOf=i=>{let p=PLACES[0];for(const q of PLACES)if(i>=q[0])p=q;return p;};
 const tmNow=()=>performance.now()/1000;
 function startDrive(){clearCrack();G.crackN=0;brkReset();fqArm();initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';for(const id of['tl','br','lf','map','bl'])$(id).classList.remove('hide');
-  setupGrid();hero.visible=true;ANN.on=false;G.state='race';first=true;PL.lapStart=0;const J=JUMPS[JUMP];if(J)jumpTo(J[0]);else homeStart();DA.zn=placeOf(PL.idx)[1];
+  setupGrid();hero.visible=true;ANN.on=false;G.state='race';first=true;PL.lapStart=0;const J=JUMPS[JUMP];if(J){OPN.t=-1;PARTY.done=1;if(PARTY.g)PARTY.g.visible=false;jumpTo(J[0]);}else homeStart();DA.zn=placeOf(PL.idx)[1];
   if(JUMP==='underwater'){startUnderwater();return;}if(J)say(J[1],J[2],4);else say('1611 SAN ANTONIO AVE','ALAMEDA · AROUND THE BAY AND HOME',4);}
 // Jump points: the Alameda drive can start partway round instead of at the house (chosen on the home screen, ?from=bb|sf|gg|i80). The car sits stopped in the right-hand lane,
 // and the distance already "driven" is counted from the house, so getting home still finishes the drive.
@@ -6270,29 +6270,24 @@ function critPile(N,R0){const g=new THREE.Group(),xm=CXM||(CXM=new THREE.SpriteM
       const yy=.26*LL[kd]+.08;for(const s of[-1,1]){const e=new THREE.Sprite(xm);e.position.set(s*.06,yy+.085,.49);e.scale.setScalar(.085);o.b.add(e);}o.g.scale.setScalar(R(1.35,1.65));crDecay(o,LL[kd],n);g.add(o.g);}}
   return g;}
 // 1611 opening: deterministic timeline; reuse vectors and models.
+// Six story beats plus a cake insert. Use deliberate match cuts instead of interpolating through walls, cars or animals.
 function openCam(rdt){
   const Y=PARTY,H=ALM.h1611,rf=ALM.rafe&&ALM.rafe[0],end=Y.PRE+BACKT+1.5,br=$('br');
   if(OPN.t<0||!H||G.state!=='race'||PL.crash){OPN.t=-1;if(br.style.visibility)br.style.visibility='';return;}
   if(!G.paused)OPN.t=Math.min(end,G.raceT);
   const t=OPN.t; br.style.visibility=t<Y.PRE?'hidden':'';
   if(t>=end){OPN.t=-1;return;}
-  const Q=OPN.shots||(OPN.shots=Array.from({length:5},()=>({p:new THREE.Vector3(),l:new THREE.Vector3(),f:45})));
-  const local=(v,x,y,z)=>v.set(H.x+Math.cos(H.rot)*x+Math.sin(H.rot)*z,y,H.z-Math.sin(H.rot)*x+Math.cos(H.rot)*z);
-  const set=(q,p,l,f)=>{q.p.copy(p);q.l.copy(l);q.f=f;};
-  local(Q[0].p,2.5,5.7,35);local(Q[0].l,.6,3.3,7);Q[0].f=46;
-  if(Y.g){Y.g.updateMatrixWorld(true);Y.g.localToWorld(Y.C.set(.3,1.48,2.7));Y.g.localToWorld(Y.L.set(0,.93,0));set(Q[1],Y.C,Y.L,40);
-    Y.g.localToWorld(Y.C.set(.72,1.13,1.65));Y.g.localToWorld(Y.L.set(0,.91,0));set(Q[2],Y.C,Y.L,33);
-  }else{set(Q[1],Q[0].p,Q[0].l,46);set(Q[2],Q[0].p,Q[0].l,46);}
-  if(rf?.R){rf.R.getWorldPosition(Y.R);local(Y.C,1,3.5,24);Y.L.copy(Y.R);Y.L.y+=1.9;set(Q[3],Y.C,Y.L,38);}else set(Q[3],Q[0].p,Q[0].l,46);
-  const L=Math.max(3.2,hero.M.CL||4.4);hero.updateMatrixWorld(true);hero.localToWorld(Y.C.set(-L*.68,2.2,-L*.86));hero.localToWorld(Y.L.set(0,.72,-L*.24));set(Q[4],Y.C,Y.L,43);
-  // Exterior rear detail until an actual model-specific luggage compartment is rigged.
-  const bounds=[0,2.5,5.1,7.2,10.1,13.5];let j=0;while(j<4&&t>=bounds[j+1])j++;
-  if(t<Y.PRE){const q=Q[j],prev=Q[Math.max(0,j-1)],u=j===0?1:sst(t,bounds[j],bounds[j]+.65);
-    camera.position.lerpVectors(prev.p,q.p,u);look.lerpVectors(prev.l,q.l,u);camera.fov=lerp(prev.f,q.f,u);
-  }else{const u=t-Y.PRE,w=1-sst(u,BACKT-.3,BACKT+1.5);camera.position.lerp(Q[4].p,w);look.lerp(Q[4].l,w);camera.fov=lerp(camera.fov,43,w);}
-  hero.canopy.visible=true;interior.visible=false;if(hero.gm)hero.gm.view(false,0);
-  if(!G.paused&&AC&&AC.state==='running'&&t<Y.PRE+1&&t>=(OPN.birdAt||0)){OPN.birdAt=t+1.4+Math.random()*1.4;
-    const a=AC.currentTime+.015,f=1450+Math.random()*900;for(let k=0;k<3;k++)tone('sine',f*(1+k*.13),a+k*.15,.11,.032,master,{to:f*(1.35+k*.13),a:.012,h:.35,lp:3400});}
+  const pos=OPN.V,target=OPN.W,c=Math.cos(H.rot),sn=Math.sin(H.rot),local=(v,x,y,z)=>v.set(H.x+c*x+sn*z,y,H.z-sn*x+c*z);
+  let fov=44;const L=Math.max(3.2,hero.M.CL||4.4);hero.updateMatrixWorld(true);const hc=(v,x,y,z)=>hero.localToWorld(v.set(x,y,z));
+  if(t<2.8){const k=sst(t,0,2.8);local(pos,lerp(1.8,.9,k),lerp(4.8,4.2,k),lerp(35,33,k));local(target,.5,3.4,7);fov=lerp(48,44,k);}
+  else if(t<5.6&&Y.g){const k=sst(t,2.8,5.6);Y.g.localToWorld(pos.set(lerp(.3,.52,k),lerp(1.48,1.40,k),lerp(2.8,2.52,k)));Y.g.localToWorld(target.set(0,.94,0));fov=lerp(43,39,k);}
+  else if(t<7.8&&Y.g){const k=sst(t,5.6,7.8);Y.g.localToWorld(pos.set(lerp(.72,.84,k),lerp(1.25,1.20,k),lerp(1.85,1.72,k)));Y.g.localToWorld(target.set(0,1.02,0));fov=lerp(35,29,k);}
+  else if(t<10.4){const k=sst(t,7.8,10.4);local(pos,lerp(1,-.5,k),3.6,24);if(rf?.R){rf.R.getWorldPosition(target);target.y+=1.9;}else local(target,-3.4,2,9);fov=lerp(42,38,k);}
+  else if(t<12.6){const k=sst(t,10.4,12.6);hc(pos,-L*lerp(.73,.62,k),lerp(2.25,1.85,k),-L*lerp(.89,.80,k));hc(target,0,.75,-L*.24);fov=lerp(45,40,k);}
+  else if(t<Y.PRE){const k=sst(t,12.6,Y.PRE),side=hero.worldToLocal(Y.C.copy(Y.P)).x<0?-1:1,half=Math.max(.9,(hero.M.CW||1.85)*.5);hc(pos,side*(half+.60),Math.max(1.35,hero.gm?.cockpit?.eye?.[1]||1.05)+.3,-L*.56);local(target,lerp(9.5,12.7,k),.6,lerp(13.3,12.1,k));fov=lerp(56,50,k); /* exterior car-relative view of existing critter piles; no invented trunk */}
+  else{const u=t-Y.PRE,k=sst(u,0,BACKT),w=1-sst(u,BACKT-.1,BACKT+1.5);hc(pos,-L*lerp(.60,0,k),lerp(2.1,3.0,k),-L*lerp(.92,1.65,k));hc(target,0,1,lerp(0,2.1,k));camera.position.lerp(pos,w);look.lerp(target,w);camera.fov=lerp(camera.fov,45,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;if(hero.gm)hero.gm.view(false,0);}return;}
+  camera.position.copy(pos);look.copy(target);camera.fov=fov;hero.canopy.visible=true;interior.visible=false;if(hero.gm)hero.gm.view(false,0);
+  if(!G.paused&&AC&&AC.state==='running'&&t<Y.PRE+1&&t>=(OPN.birdAt||0)){const n=Math.floor(t*2)%3;OPN.birdAt=t+1.6+n*.4;const a=AC.currentTime+.015,f=[2200,2850,1750][n];for(let k=0;k<3;k++)tone('sine',f*(1+k*.13),a+k*.15,.11,.04,master,{to:f*(.84+k*.13),a:.012,h:.35,lp:4400});}
 }
 /* owner 2026-12-11: a little further along San Antonio, in the park on the left, Rafe is at it again, spraying his smoke over another big pile of dead critters */
 const RF2={g:null,cl:null,said:0,N:60,R0:3.2,sc:1.45,sm:1,title:'RAFE AGAIN · ANOTHER PILE',fc:[8.9,-4.2]};
@@ -6450,7 +6445,7 @@ function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeB
   if(CAFE.ph===1){if(!(PL.auto&&PL.auto.cafe)){CAFE.ph=0;return;}if(PL.auto.t<PL.auto.T){cafeIdle(dt);return;}
     CAFE.ph=2;CAFE.t=0;const f=V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=new THREE.Vector3(f.z,0,-f.x);if(n.x*(CAFE.door.x-PL.x)+n.z*(CAFE.door.z-PL.z)<0)n.negate();CAFE.n=n;CAFE.f=f.clone();
     CAFE.win=new THREE.Vector3(PL.x+n.x*1.55+f.x*.1,0,PL.z+n.z*1.55+f.z*.1);U.cup.visible=true;CAFE.sayT=0;CAFE.said=1;}
-  if(CAFE.ph!==2){cafeIdle(dt);return;}if(PL.crash||G.state!=='race'){CAFE.ph=0;cafeDoor(0);return;}if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.home,B=CAFE.win;D.visible=true;if(t>=4.4){CAFE.ph=0;debSay('');cafeDoor(0);return;}cafeDoor(sst(t,.6,1.2)*(1-sst(t,3,3.6)));U.cup.visible=U.pastry.visible=t<1.62||!CAFE.doorReady;if(t>2.1&&!CAFE.s0){CAFE.s0=1;say('COFFEE AND A PASTRY','FROM DEBBIE',2);}if(t<.05)CAFE.s0=0;
+  if(CAFE.ph!==2){cafeIdle(dt);return;}if(PL.crash||G.state!=='race'){CAFE.ph=0;cafeDoor(0);return;}if(!G.paused)CAFE.t+=dt;const t=CAFE.t,A=CAFE.home,B=CAFE.win;D.visible=true;if(t>=4.4){CAFE.ph=0;debSay('');cafeDoor(0);return;}cafeDoor(sst(t,.6,1.2)*(1-sst(t,3,3.6)));U.cup.visible=U.pastry.visible=t<1.62||!CAFE.doorReady;if(t>2.1&&!CAFE.s0){CAFE.s0=1;if(CAFE.doorReady)say('COFFEE AND A PASTRY','FROM DEBBIE',2);}if(t<.05)CAFE.s0=0;
   let x,z,walk=0,face;const toCar=Math.atan2(-CAFE.n.x,-CAFE.n.z);
   if(t<.2){x=A.x;z=A.z;face=Math.atan2(B.x-A.x,B.z-A.z);}
   else if(t<1.4){const k=(t-.2)/1.2;x=lerp(A.x,B.x,k);z=lerp(A.z,B.z,k);walk=1;face=Math.atan2(B.x-A.x,B.z-A.z);}
@@ -6698,7 +6693,7 @@ const SKUNK={l:[],cd:4,V:new THREE.Vector3(),W:new THREE.Vector3()};
 // The tea party at 1611 (owner 2026-12-14): real-looking raccoons, a possum and a skunk sit up on stools round a clothed table, sipping tea and nibbling petit fours.
 // The opening shot starts on them, pans across to Rafe, then pulls back into the drive-away (openCam); as you go they wave.
 const TPM={},tpm=(n,o)=>TPM[n]||(TPM[n]=std(o));
-const PARTY={g:null,an:[],done:0,PRE:13.5,yaw:1.25,P:new THREE.Vector3(),D:new THREE.Vector3(),R:new THREE.Vector3(),L:new THREE.Vector3(),C:new THREE.Vector3()};
+const PARTY={g:null,an:[],done:0,PRE:15,yaw:1.25,P:new THREE.Vector3(),D:new THREE.Vector3(),R:new THREE.Vector3(),L:new THREE.Vector3(),C:new THREE.Vector3()};
 // Close-up detail is built once for each variety; clones share geometry and material.
 function petitFour(k){k%=6;const cache=petitFour.cache||(petitFour.cache=[]);if(cache[k])return cache[k].clone(true);
   const g=new THREE.Group(),M=(c,r=.55)=>tpm('pf'+c+r,{color:c,roughness:r}),add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
@@ -6753,18 +6748,18 @@ function partyBuild(){const g=new THREE.Group(),M=(c,r=.8)=>tpm('tp'+c+r,{color:
     const fl=new THREE.InstancedMesh(new THREE.SphereGeometry(.014,6,5),std({roughness:.6}),70),M4=new THREE.Matrix4(),FC=[0xf6f1e4,0xf3d24a,0xf6f1e4,0xd9a8e0];
     for(let n=0;n<70;n++){const a=rn()*6.283,r=1.3+rn()*1.05;M4.makeTranslation(Math.sin(a)*r,.12+rn()*.1,Math.cos(a)*r);fl.setMatrixAt(n,M4);fl.setColorAt(n,gc.setHex(FC[n%4]));}fl.instanceColor.needsUpdate=true;g.add(fl);}
   scene.add(g);return g;}
-function partyTick(rdt,pe){const P=PARTY,H0=Z.home;if(!DRIVE||!H0||G.state!=='race'||P.done||(!P.g&&G.raceT>P.PRE+8))return;
+function partyTick(rdt,pe){const P=PARTY,H0=Z.home;if(!DRIVE||!H0||G.state!=='race'||P.done||OPN.t<0){if(P.g)P.g.visible=false;return;}
   if(!P.g){P.an.length=0;P.g=partyBuild();}P.g.visible=true;
   const s=H0.party.s;P.g.position.set(H0.party.x,.07,H0.party.z);
   const th_=Math.atan2(sunDir.x,sunDir.z)+P.yaw,dx=Math.sin(th_),dz=Math.cos(th_);P.g.rotation.y=th_;   /* the camera looks with the sun behind it */P.P.copy(P.g.position);P.D.set(dx,0,dz).normalize();
   const wave=G.raceT>P.PRE-.35,t=G.raceT;
   for(const q of P.an){const o=q.o,c=Math.sin(t*1.25+q.ph),up=Math.max(0,c)**.6,th=1.0+.07*up*Math.sin(t*(q.what==='cake'?11:2)+q.ph),a=-th,pz=-.24;
     o.b.rotation.x=a;o.b.position.set(0,q.py-(q.py*Math.cos(a)-pz*Math.sin(a)),pz-(q.py*Math.sin(a)+pz*Math.cos(a)));
-    for(const k of[2,3]){o.legs[k].rotation.set(th-1.35,0,(k===2?-1:1)*.25);}if(o.tp)o.tp.rotation.x=th-.15;
+    for(const k of[2,3]){o.legs[k].rotation.set(th-1.35,0,(k===2?-1:1)*.25);}if(o.tp){o.tp.rotation.x=th-.15;o.tp.rotation.y=.09*Math.sin(t*1.1+q.ph);}
     o.legs[1].rotation.set(th-1.05-1.75*up,0,.18*up);
     if(wave){o.legs[0].rotation.set(th-2.7,0,-.3+Math.sin(t*9+q.ph)*.45);}else o.legs[0].rotation.set(th-1.0+Math.sin(t*.8+q.ph)*.06,0,0);
     q.it.rotation.x=-(o.legs[1].rotation.x+a)-(q.what==='tea'?.55*up*up:0);if(q.o.partyEyes)for(const e of q.o.partyEyes)e.scale.y=1-.9*Math.pow(Math.max(0,Math.sin(t*.85+q.ph)),38);}
-  if(wdiff(s-pe.s)<-60||pe.dist>200){P.g.visible=false;P.done=1;}}
+  if(G.raceT>P.PRE+BACKT+1.55||wdiff(s-pe.s)<-60||pe.dist>200){P.g.visible=false;P.done=1;}}
 /* owner 2026-12-14: as you come by Rafe spraying his black cloud, Debbie rides past on her cargo bike and tells him off */
 const DWARN={st:0,s:0,i:-1};
 function debbieWarn(pe){const D=DWARN,rf=ALM.rafe&&ALM.rafe[0],C=CARGO;if(!DRIVE||D.st>1||!rf||!rf.R||!rf.R.visible||G.state!=='race'||PL.auto||PL.crash||!Z.start)return;
@@ -12933,7 +12928,7 @@ const FILM=DRIVE?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k
   const skip=new Set([hero,...ents.map(e=>e.car),...TRAF.map(o=>o.g)]),boards=new Set(SIGNK.map(e=>e.g));
   const walk=(o,onBoard)=>{if(skip.has(o))return;const b=onBoard||boards.has(o);if(o.isMesh)for(const m of[].concat(o.material)){const t=m&&m.map;if(!t||m.transparent||t.wrapS===THREE.RepeatWrapping)continue;if(b||t.userData.txt)age(t);}for(const c of o.children)walk(c,b);};
   walk(scene,false);}
-if(DRIVE){plainFill();if(Z.home){PARTY.g=partyBuild();PARTY.g.visible=false;}}
+if(DRIVE){plainFill();if(Z.home){PARTY.g=partyBuild();PARTY.g.position.set(Z.home.party.x,.07,Z.home.party.z);PARTY.g.visible=true;}}
 await BOOT.step('WARMING UP',.95);
 /* ================= LOOP ================= */
 buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();if(!DRIVE)$('title').classList.add('lm');
@@ -13115,6 +13110,7 @@ function frame(manual){
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
 try{renderer.compile(scene,camera);}catch(e){}
+if(DRIVE&&PARTY.g)PARTY.g.visible=false;
 frame();
 await BOOT.finish();
 if(FILM&&window.TEASER&&!QS.has("render"))setTimeout(()=>TEASER.warm(QS.has("fastwarm")),800);   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
