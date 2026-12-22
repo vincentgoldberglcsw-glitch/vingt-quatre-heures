@@ -28,6 +28,20 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
  const wood=new THREE.MeshStandardMaterial({color:0x976c40,roughness:1}),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
  function signTexture(lines){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.font='bold '+(lines[0].length>9?49:100)+'px Arial';ctx.fillText(lines[0],256,116);ctx.font='bold 36px Arial';ctx.fillText(lines[1],256,205);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
+ // Desert cemetery: irregular stone-covered graves, aged wooden crosses and weathered markers.
+ const grave=(()=>{let p=null;for(const f of [.57,.66,.32,.76]){const a=T.S[Math.floor(f*T.N)];for(const side of [-1,1])for(const d of [28,35,42]){const x=a.x+a.tz*d*side,z=a.z-a.tx*d*side;if(!p&&Math.hypot(x/228,z/178)<.83&&T.dist(x,z)>HALF+12&&scenery.free(x,z,10)&&Math.hypot(x-PIT.x,z-PIT.z)>35)p={x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}}return p||spot(.58,1,HALF+22);})();
+ const cemetery=new THREE.Group();cemetery.position.set(grave.x,grave.y,grave.z);cemetery.rotation.y=grave.ry;root.add(cemetery);
+ const grain=document.createElement('canvas');grain.width=128;grain.height=512;const gc=grain.getContext('2d');gc.fillStyle='#694b32';gc.fillRect(0,0,128,512);for(let i=0;i<220;i++){gc.strokeStyle=i%2?'#49352477':'#a17d5877';gc.lineWidth=R(.5,2.2);const x=R(0,128),y=R(0,512);gc.beginPath();gc.moveTo(x,y);gc.lineTo(x+R(-4,4),y+R(40,300));gc.stroke();}
+ const gt=new THREE.CanvasTexture(grain);gt.colorSpace=THREE.SRGBColorSpace;const aged=new THREE.MeshStandardMaterial({map:gt,roughness:1}),stone=new THREE.MeshStandardMaterial({color:0x8e8776,roughness:1,flatShading:true}),pebble=new THREE.IcosahedronGeometry(1,0);
+ const gm=new THREE.InstancedMesh(pebble,stone,28*18),o=new THREE.Object3D();let n=0;cemetery.add(gm);
+ const localY=(x,z)=>{cemetery.updateMatrixWorld(true);const w=cemetery.localToWorld(V(x,0,z));return ground(w.x,w.z)-grave.y;};
+ for(let i=0;i<28;i++){const x=(i%7-3)*2.3+R(-.35,.35),z=(Math.floor(i/7)-1.5)*3.25+R(-.4,.4),g=new THREE.Group();g.position.set(x,localY(x,z),z);g.rotation.set(R(-.07,.07),R(-.23,.23),R(-.10,.10));cemetery.add(g);
+  const box=(w,h,d,x,y,z,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);};const h=R(.65,1.6);
+  if(i%3===0){box(.14,h,.11,0,h/2,0,aged);box(.78,.14,.11,0,h*.72,0,aged);}
+  else{const shape=new THREE.Shape();shape.moveTo(-.26,0);shape.lineTo(.26,0);shape.lineTo(.26,h*.77);shape.quadraticCurveTo(0,h*1.12,-.26,h*.77);shape.closePath();const m=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelThickness:.028,bevelSize:.025,bevelSegments:1,steps:1}),i%4?aged:stone);g.add(m);}
+  for(let j=0;j<18;j++){const a=j/18*TAU,xx=x+Math.cos(a)*R(.55,.77),zz=z-1.05+Math.sin(a)*R(.92,1.13);o.position.set(xx,localY(xx,zz)+.07,zz);o.scale.set(R(.09,.21),R(.05,.13),R(.10,.23));o.rotation.set(R(0,6),R(0,6),R(0,6));o.updateMatrix();gm.setMatrixAt(n++,o.matrix);}
+ }
+ gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CEMETERY'});
  const label=signTexture(['TNT','DANGER']);
  for(const [i,f] of [.15,.82].entries()){
    const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
