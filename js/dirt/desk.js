@@ -153,30 +153,35 @@ export function makeDesk(scene, T, ground) {
     const pocket=new THREE.Mesh(new THREE.SphereGeometry(1,14,8),hoodieMat);pocket.scale.set(.133,.067,.022);pocket.position.set(0,1.115,.101);g.add(pocket);
     for(const side of [-1,1]){const curve=new THREE.CatmullRomCurve3([new V3(side*.037,1.492,.088),new V3(side*.046,1.45,.117),new V3(side*.038,1.416,.123)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,.004,5,false),cordMat));}
   }
-  dressHoodie(boy);dressHoodie(host);
-  const route=[new V3(.82,0,-.8),new V3(1.17,0,.47),new V3(.18,0,1.45),new V3(0,0,2.65),new V3(3.1,0,3.6),new V3(5.1,0,1.1),new V3(7.9,0,-3.4),new V3(11.8,0,-9.2)];
+  boy.visible=false;dressHoodie(host);
+  // Exterior-only introduction. Dylan begins just inside the open skull doorway.
+  const route=[new V3(0,0,1.08),new V3(0,0,2.68),new V3(2.1,0,3.7),new V3(4.5,0,2.9),new V3(7.9,0,-3.4),new V3(11.8,0,-9.2)];
   const routeCurve=new THREE.CatmullRomCurve3(route),wp=new V3(),dp=new V3();
+  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
   function present(time){
-    const seated=time<2.1,walking=time>=2.1&&time<8.6;
-    boy.visible=seated;host.visible=!seated;
-    if(seated){hd.rotation.y=Math.sin(time*1.5)*.13;return;}
-    const u=Math.max(0,Math.min(1,(time-2.1)/6.5));routeCurve.getPointAt(u,wp);routeCurve.getTangentAt(u,dp);
-    host.position.copy(wp);root.updateMatrixWorld(true);const w=root.localToWorld(wp.clone());host.position.y=ground(w.x,w.z)-root.position.y; if(Math.abs(wp.x)<2.9&&Math.abs(wp.z)<1.9)host.position.y=Math.max(0,host.position.y);
-    host.rotation.y=walking?Math.atan2(dp.x,dp.z):.25;
-    const phase=(time-2.1)*10;
-    for(const {leg,shin,side} of legs){leg.rotation.x=walking?Math.sin(phase)*side*.55:0;shin.rotation.x=walking?Math.max(0,Math.sin(phase)*side)*.65:0;}
-    for(const {arm,side} of arms){arm.rotation.x=walking?-Math.sin(phase)*side*.35:0;arm.rotation.z=walking?side*.07:side*(side===1?1.05+.14*Math.sin(time*3):.12);}
-    standingHead.rotation.y=walking?.08*Math.sin(phase*.2):.27;
-    // Plant the lowest shoe on the local walking surface, including downhill terrain.
-    host.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs){const foot=shin.localToWorld(new V3(0,-.415,.07));const local=root.worldToLocal(foot.clone());const deck=Math.abs(local.x)<2.9&&Math.abs(local.z)<1.9;const floor=deck?Math.max(root.position.y,ground(foot.x,foot.z)):ground(foot.x,foot.z);correction=Math.min(correction,foot.y-floor);}if(Number.isFinite(correction))host.position.y-=correction;
+    const walking=time>=4.8&&time<13.4;
+    boy.visible=false;host.visible=time>=4.8;
+    const u=Math.max(0,Math.min(1,(time-4.8)/8.6));routeCurve.getPointAt(u,wp);routeCurve.getTangentAt(u,dp);
+    host.position.copy(wp);root.updateMatrixWorld(true);const w=root.localToWorld(wp.clone());host.position.y=ground(w.x,w.z)-root.position.y;if(Math.abs(wp.x)<2.9&&Math.abs(wp.z)<1.9)host.position.y=Math.max(0,host.position.y);
+    const phase=(time-4.8)*8.2, swagger=Math.sin(phase*.5);
+    host.rotation.set(walking?.035:0,walking?Math.atan2(dp.x,dp.z)+.055*swagger:.25,walking?.055*swagger:0);
+    for(const {leg,shin,side} of legs){const swing=Math.sin(phase)*side,kick=Math.pow(Math.max(0,swing),4),accent=.65+.35*Math.sin(phase*.25+side);leg.rotation.x=walking?-.57*swing-.38*kick*accent:0;leg.rotation.z=walking?side*(.075+.08*kick):0;shin.rotation.x=walking?Math.max(0,-swing)*.84:0;}
+    for(const {arm,side} of arms){arm.rotation.x=walking?Math.sin(phase)*side*.30+.08:0;arm.rotation.z=walking?side*(.13+.09*Math.sin(phase*.5+side)):side*(side===1?1.05+.14*Math.sin(time*3):.12);}
+    standingHead.rotation.y=walking?.11*Math.sin(phase*.3):.27;standingHead.rotation.z=walking?.035*swagger:0;
+    // Keep the lowest shoe on the terrain, including the raised office floor.
+    host.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs){for(const z of [-.04,.07,.14]){const foot=shin.localToWorld(new V3(0,-.43,z));const local=root.worldToLocal(foot.clone());const deck=Math.abs(local.x)<2.9&&Math.abs(local.z)<1.9;const floor=deck?Math.max(root.position.y,ground(foot.x,foot.z)):ground(foot.x,foot.z);correction=Math.min(correction,foot.y-floor);}}if(Number.isFinite(correction))host.position.y-=correction;
   }
   function hostWorld(){root.updateMatrixWorld(true);return root.localToWorld(host.position.clone());}
   function introductionCamera(camera,time){
     root.updateMatrixWorld(true);
-    const u=Math.max(0,Math.min(1,(time-2.1)/6.5)),a=routeCurve.getPointAt(u);
-    let eye,look;if(time<2.1){eye=new V3(.22,1.34,1.48);look=new V3(0,.99,-.76);}
-    else if(time<4.8){eye=new V3(0,1.35,1.48);look=a.clone().add(new V3(0,.9,0));}else{eye=a.clone().add(new V3(2.6,1.9,5.6));look=a.clone().add(new V3(0,.85,0));}
-    camera.position.copy(root.localToWorld(eye));camera.up.set(0,1,0);camera.lookAt(root.localToWorld(look));camera.fov=56;camera.updateProjectionMatrix();
+    const a=routeCurve.getPointAt(Math.max(0,Math.min(1,(time-4.8)/8.6)));
+    const wide=new V3(42,90,170),wideLook=new V3(12,0,-18),office=new V3(15,9,37),officeLook=new V3(6,2,-5);
+    let eye,look,fov;
+    if(time<3.8){const k=ease(time/3.8);eye=wide.clone().lerp(office,k);look=wideLook.clone().lerp(officeLook,k);fov=64-7*k;}
+    else if(time<6.0){eye=office.clone();look=officeLook.clone();fov=57;}
+    else{const k=ease((time-6)/1.8),close=a.clone().add(new V3(7,3.1,15));eye=office.clone().lerp(close,k);look=officeLook.clone().lerp(a.clone().add(new V3(0,.72,0)),k);fov=57-30*k;}
+    const ep=root.localToWorld(eye);ep.y=Math.max(ep.y,ground(ep.x,ep.z)+1.4);
+    camera.position.copy(ep);camera.up.set(0,1,0);camera.lookAt(root.localToWorld(look));camera.fov=fov;camera.updateProjectionMatrix();
   }
 
   // from the front of the desk, a little to one side and at the height of a standing adult's chest
@@ -188,6 +193,6 @@ export function makeDesk(scene, T, ground) {
     eyeAt.set(4.2,3.5,10.5 + Math.max(0,1-camera.aspect)*4);
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
-  const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
+  const busy = () => { boy.visible=false; };   // he looks round at you, and about
   return {cameraAt, introductionCamera,present,hostWorld,hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
