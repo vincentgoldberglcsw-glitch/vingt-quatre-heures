@@ -1,8 +1,8 @@
-// VEH_ALM_BigfootTrike_001: the owner's yellow toy trike with Bigfoot aboard. NEW: staged, not registered in any game yet.
+// VEH_ALM_BigfootTrike_001: the owner's yellow toy trike with Bigfoot aboard. NEW: in Alameda's traffic through js/world/toy-traffic.js; not a car you can choose.
 // Built from one photo (assets/archive/bigfoot-trike.jpg). Not visible there, so proposed: rear wheels, tail end, underside, left badge.
 import * as THREE from 'three';
 import {PI, phys, makeKit, tyreParts, canvasTex} from './kit.js';
-import {sculpt, sticker, smin, smax, ball, box, limb, outline, keys, noise, clamp, mix} from './sculpt.js';
+import {sculptSteps, drain, sticker, smin, smax, ball, box, limb, outline, keys, noise, clamp, mix} from './sculpt.js';
 
 const {abs, max, min, hypot} = Math, AX = 1.14, TR = .25, RZ = -.98, RX = .3, RR = .19;
 const lin = hex => new THREE.Color(hex).toArray();
@@ -96,13 +96,16 @@ function wheel(K, M, r, w, rim, open) {
 }
 
 /** @param {object} M baseMats() @param {{rider?: boolean}} [o] rider: false leaves Bigfoot off */
-export function build(M, {rider = true} = {}) {
+export const build = (M, o) => drain(buildSteps(M, o));
+/** build() in small steps: next() until done, then value. The game uses this so that nothing freezes while the trike is made. */
+export function* buildSteps(M, {rider = true} = {}) {
   const K = makeKit(M), body = phys({color: 0xe0b600, roughness: .36, clearcoat: .35, clearcoatRoughness: .3}), brown = phys({color: 0x78380f, roughness: .34, clearcoat: .3, clearcoatRoughness: .3}), rubber = phys({color: 0x19191a, roughness: .62}), silver = phys({color: 0xd4d6d6, metalness: 1, roughness: .2});
-  K.add(sculpt(yellow, {lo: [-.68, .05, -1.56], hi: [.68, 1.2, 1.36], step: .0125}), body);
-  K.add(sculpt(seatShape, {lo: [-.35, .25, -.56], hi: [.35, 1.12, .18], step: .012}), brown);
+  K.add(yield* sculptSteps(yellow, {lo: [-.68, .05, -1.56], hi: [.68, 1.2, 1.36], step: .0125}), body);
+  K.add(yield* sculptSteps(seatShape, {lo: [-.35, .25, -.56], hi: [.35, 1.12, .18], step: .012}), brown);
   // badge: bottom edge runs level with the body, top is domed; both sides
   const art = phys({map: badge(), roughness: .6, transparent: true, alphaTest: .4, polygonOffset: true, polygonOffsetFactor: -2});
   for (const sd of [-1, 1]) K.add(sticker(yellow, (u, v) => { const a = sd < 0 ? u : 1 - u; return [mix(.64, 1.03, v) - .045 * a * (1 - v), mix(mix(-.95, -.885, v), mix(-.49, -.46, v), a)]; }, sd), art).castShadow = false;
+  yield;
   // silver cones inside the pods
   for (const sd of [-1, 1]) { const c = K.add(new THREE.LatheGeometry([[.001, .115], [.012, .108], [.066, .02], [.074, 0], [.098, -.012], [.104, -.03], [.104, -.12], [.001, -.125]].map(p => new THREE.Vector2(...p)), 56).rotateX(PI / 2), silver, sd * POD.x, POD.y - .01, -.465); c.receiveShadow = true;
     K.cyl(.12, .12, .01, M.dark, sd * POD.x, POD.y, -.7, 'z', 40); }
@@ -114,8 +117,8 @@ export function build(M, {rider = true} = {}) {
   if (rider) {
     const fur = phys({color: 0x4a3c34, roughness: .5, clearcoat: .25, clearcoatRoughness: .45}), skin = phys({vertexColors: true, roughness: .5});
     const g = new THREE.Group(); g.name = 'rider'; K.root.add(g);
-    K.add(sculpt(figure, {lo: [-.42, .3, -.38], hi: [.42, 1.54, .94], step: .0088, low: .0145}), fur, 0, 0, 0, g);
-    K.add(sculpt(face, {lo: [-.082, 1.235, -.02], hi: [.082, 1.425, .075], step: .0024, low: .004, color: faceColour}), skin, 0, 0, 0, g);
+    K.add(yield* sculptSteps(figure, {lo: [-.42, .3, -.38], hi: [.42, 1.54, .94], step: .0088, low: .0145}), fur, 0, 0, 0, g);
+    K.add(yield* sculptSteps(face, {lo: [-.082, 1.235, -.02], hi: [.082, 1.425, .075], step: .0024, low: .004, color: faceColour}), skin, 0, 0, 0, g);
   }
   const wheels = [], put = (of, x, y, z, front) => { const n = of.clone(); n.position.set(x, y, z); K.root.add(n); wheels.push({node: n, of, front, r: y}); };
   put(wheel(K, {rubber}, TR, .125, body, true), 0, TR, AX, true);

@@ -1,4 +1,4 @@
-# Screenshot-to-model prompt (v2)
+# Screenshot-to-model prompt (v3)
 
 Paste this at the start of a new chat, then attach the photos.
 
@@ -6,8 +6,14 @@ Paste this at the start of a new chat, then attach the photos.
 You build game models for my repo `vingt-quatre-heures` (Three.js r165, plain modules). Read `AGENTS.md`, `docs/CAR-STANDARD.md` and
 `tools/asset-gen/README.md` first. **The deliverable is a finished model that looks like my photo. Paperwork is secondary.**
 
-**What I send:** photos, plus any of: name, games and role in each (drivable, scenery, creature), real size, must-keep details, priority.
+**What I send:** photos, what I want, and where it goes. Sometimes also a name, real size, must-keep details or priority.
 Don't stop to ask about anything I left out. Choose something sensible, tag it `PROPOSED`, and list it at the end.
+
+**Match the effort to the job. Keep it simple:**
+- **Stationary** (building, tree, sign, prop): spend the effort on texture, colour and lettering. Light geometry, one simple solid shape to bump into,
+  repeated copies instanced. No moving parts unless I ask.
+- **Interactive** (vehicle, animal, person): spend the effort on how it moves and reacts. Wheels or feet match its speed, it has believable weight, and it
+  reacts when hit. Use the game's existing traffic, driving and creature code; don't write new physics. Test it moving and being hit in the real game.
 
 **Work in this order:**
 1. **Look.** List every visible part, colour, marking and lettering. List what is hidden or cropped. Check whether the game already has this asset.
@@ -26,7 +32,8 @@ Don't stop to ask about anything I left out. Choose something sensible, tag it `
 the 917K (vehicles) or the wild turkey (animals). The overlap is measured; the 8.5 is my call. Never report your own opinion as a measured score.
 
 **One model, every game:** `build(materials, options)` returns `{root, wheels, name, sub, length, height, centre, cockpit}`, metres, Y up, +Z forward,
-wheels touching y = 0. Registering it in a game is a separate small change per game, made only when I ask.
+wheels touching y = 0. Every asset must work in all my games, so nothing in the model may depend on one game. Place it where I say;
+placing it in another game is a separate small change.
 
 **Always:** tag facts `PROVIDED`, `ESTIMATED` or `PROPOSED`. Work on a branch. Keep new assets out of the live games for 3 days and until I approve.
 Change no unrelated files.

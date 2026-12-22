@@ -26,27 +26,31 @@ export function noise(x, y, z) { const i = floor(x), j = floor(y), k = floor(z),
  * @param {{lo: number[], hi: number[], step: number, low?: number, color?: (x: number, y: number, z: number, n: number[]) => number[]}} o
  *   step is the cell size in metres; low is the size used at game detail (default 1.7 x step); color returns linear r, g, b per point
  */
-export function sculpt(f, {lo, hi, step, low = step * 1.7, color}) {
+export const sculpt = (f, o) => drain(sculptSteps(f, o));
+/** Run a step-by-step build to its end. */
+export function drain(g) { let r; do r = g.next(); while (!r.done); return r.value; }
+/** The same work in small steps, so a game can build a form over many frames: call next() until done, then take value. */
+export function* sculptSteps(f, {lo, hi, step, low = step * 1.7, color}) {
   const h = DETAIL.low ? low : step, N = [0, 1, 2].map(i => Math.ceil((hi[i] - lo[i]) / h) + 1), [nx, ny, nz] = N, B = 8, at = (i, j, k) => i + nx * (j + ny * k), D = new Float32Array(nx * ny * nz).fill(1e3), live = [];
   const reach = B * h * .5 * 1.7321 * 1.35;   // blended and stretched forms are not exact distances, so keep a margin
   for (let c = 0; c < nz - 1; c += B) for (let b = 0; b < ny - 1; b += B) for (let a = 0; a < nx - 1; a += B) {
-    if (abs(f(lo[0] + (a + B / 2) * h, lo[1] + (b + B / 2) * h, lo[2] + (c + B / 2) * h)) > reach) continue; live.push([a, b, c]);
+    if (abs(f(lo[0] + (a + B / 2) * h, lo[1] + (b + B / 2) * h, lo[2] + (c + B / 2) * h)) > reach) continue; live.push([a, b, c]); yield;
     for (let k = c; k <= min(c + B, nz - 1); k++) for (let j = b; j <= min(b + B, ny - 1); j++) for (let i = a; i <= min(a + B, nx - 1); i++) { const q = at(i, j, k); if (D[q] === 1e3) D[q] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h); }
   }
   const id = new Map(), P = [], I = [], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float64Array(8);
-  for (const [a, b, c] of live) for (let k = c; k < min(c + B, nz - 1); k++) for (let j = b; j < min(b + B, ny - 1); j++) for (let i = a; i < min(a + B, nx - 1); i++) {
+  let turn = 0; for (const [a, b, c] of live) { if (++turn % 24 === 0) yield; for (let k = c; k < min(c + B, nz - 1); k++) for (let j = b; j < min(b + B, ny - 1); j++) for (let i = a; i < min(a + B, nx - 1); i++) {
     let m = 0; for (let q = 0; q < 8; q++) { v[q] = D[at(i + (q & 1), j + (q >> 1 & 1), k + (q >> 2))]; if (v[q] < 0) m++; } if (!m || m === 8) continue;
     let x = 0, y = 0, z = 0, n = 0; for (const [p, q] of E) if (v[p] < 0 !== v[q] < 0) { const t = v[p] / (v[p] - v[q]); x += mix(p & 1, q & 1, t); y += mix(p >> 1 & 1, q >> 1 & 1, t); z += mix(p >> 2, q >> 2, t); n++; }
     id.set(at(i, j, k), P.length / 3); P.push(lo[0] + (i + x / n) * h, lo[1] + (j + y / n) * h, lo[2] + (k + z / n) * h);
-  }
+  } }
   const S = [1, nx, nx * ny];
-  for (const q of id.keys()) for (let d = 0; d < 3; d++) {
+  for (const q of id.keys()) { if (++turn % 4000 === 0) yield; for (let d = 0; d < 3; d++) {
     const s = D[q] < 0; if (s === D[q + S[d]] < 0) continue; const u = S[(d + 1) % 3], w = S[(d + 2) % 3], a = id.get(q), b = id.get(q - u), c = id.get(q - u - w), e = id.get(q - w);
     if (b === undefined || c === undefined || e === undefined) continue; s ? I.push(a, b, c, a, c, e) : I.push(a, c, b, a, e, c);
-  }
+  } }
   const n = new Float32Array(P.length), uv = new Float32Array(P.length / 3 * 2), C = color && new Float32Array(P.length), e = h * .35;
   for (let i = 0, t = 0; i < P.length; i += 3, t += 2) {
-    let x = P[i], y = P[i + 1], z = P[i + 2]; const g = () => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
+    if (t % 600 === 0) yield; let x = P[i], y = P[i + 1], z = P[i + 2]; const g = () => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
     let G = g(); const d = clamp(f(x, y, z), -h * .4, h * .4); x -= G[0] * d; y -= G[1] * d; z -= G[2] * d; G = g();   // settle each point on the true surface
     P[i] = x; P[i + 1] = y; P[i + 2] = z; n.set(G, i); uv[t] = x + z; uv[t + 1] = y; if (C) C.set(color(x, y, z, G), i);
   }
