@@ -14,6 +14,14 @@ node --test tools/asset-gen/test.mjs
 Turnaround sheet of any car already in the game, with measured size and triangle count:
 `node tools/asset-gen/render.mjs --src js/offroad/k917.js --png 917k.png`
 
+## Photo match
+`node tools/asset-gen/render.mjs --src js/offroad/bigfoottrike.js --match tools/asset-gen/briefs/bigfoottrike.json --png match.png`
+
+Works out where the photo was taken from, renders the model from the same spot, and measures how much the outlines overlap. The brief needs a `match` block:
+`{"ref": "R1", "points": [{"name": "front boss", "at": [x, y, z], "px": [u, v]}, ...], "outline": [[u, v], ...]}`. `at` is on the model in metres; `px` and
+`outline` are photo pixels. Use 8 or more points, spread front to back. It scores one view's outline only, not colour, detail or hidden sides, and the outline is hand-traced.
+`js/offroad/sculpt.js` makes one-piece sculpted forms. `PROMPT.md` is the prompt to start a new asset with.
+
 ## Rules the tool enforces
 - Every fact is `[value, TAG, source]`. `PROVIDED` must cite a reference id. Anything the brief leaves out is filled in and tagged `PROPOSED`.
 - `created` is required and starts the 3-day hold. The tool never reads the clock, so the same brief always gives the same bundle.

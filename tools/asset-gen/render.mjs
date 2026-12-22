@@ -2,6 +2,7 @@
 // Draws turnaround sheets in a headless browser and records the measured size. Needs Playwright.
 //   node tools/asset-gen/render.mjs --bundle DIR [--glb]              every stub in a bundle -> DIR/renders, DIR/exports
 //   node tools/asset-gen/render.mjs --src js/offroad/k917.js --png out.png [--paint red]
+//   node tools/asset-gen/render.mjs --src js/offroad/x.js --match tools/asset-gen/briefs/x.json --png out.png    side by side with the photo, scored
 // Offline: THREE_DIR=/path/to/node_modules/three serves three.js from disk instead of the CDN.
 import {createServer} from 'node:http';
 import {createRequire} from 'node:module';
@@ -11,7 +12,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {seal} from './gen.mjs';
 const {chromium} = createRequire(import.meta.url)('playwright');
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), {values: o} = parseArgs({options: {bundle: {type: 'string'}, src: {type: 'string'}, png: {type: 'string'}, paint: {type: 'string'}, glb: {type: 'boolean'}}});
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), {values: o} = parseArgs({options: {bundle: {type: 'string'}, src: {type: 'string'}, png: {type: 'string'}, paint: {type: 'string'}, match: {type: 'string'}, glb: {type: 'boolean'}}});
 if (!o.bundle && !(o.src && o.png)) { console.error('Give --bundle DIR, or --src FILE and --png FILE'); process.exit(2); }
 const B = o.bundle && resolve(o.bundle), TYPE = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json'};
 const inside = (root, p) => { const f = resolve(root, '.' + p); return f.startsWith(root + sep) && existsSync(f) ? f : null; };
@@ -21,13 +22,13 @@ const base = `http://127.0.0.1:${server.address().port}`, browser = await chromi
 const T = process.env.THREE_DIR; if (T) await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/**', r => r.fulfill({contentType: 'text/javascript', body: readFileSync(join(T, new URL(r.request().url()).pathname.split('three@0.165.0/')[1]))}));
 let noise = []; page.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && noise.push(m.text())); page.on('pageerror', e => noise.push(e.message));
 let lost; page.on('requestfailed', r => lost?.(Error(`could not load ${r.url()} (offline? set THREE_DIR)`)));
-async function sheet(params, png) {
-  noise = []; const gone = new Promise((_, no) => { lost = no; }); gone.catch(() => {}); await page.goto(`${base}/tools/asset-gen/turnaround.html?${new URLSearchParams(params)}`); await Promise.race([gone, page.waitForFunction(() => window.__sheet, null, {timeout: 60000})]);
+async function sheet(params, png, view = 'turnaround') {
+  noise = []; const gone = new Promise((_, no) => { lost = no; }); gone.catch(() => {}); await page.goto(`${base}/tools/asset-gen/${view}.html?${new URLSearchParams(params)}`); await Promise.race([gone, page.waitForFunction(() => window.__sheet, null, {timeout: 60000})]);
   const r = await page.evaluate(() => window.__sheet); if (r.error || noise.length) throw Error([r.error, ...noise].filter(Boolean).join('; '));
   mkdirSync(dirname(resolve(png)), {recursive: true}); writeFileSync(png, Buffer.from((await page.evaluate(() => document.querySelectorAll('canvas')[0].toDataURL('image/png'))).split(',')[1], 'base64')); return r;
 }
 try {
-  if (!B) console.log(JSON.stringify(await sheet({src: '/' + o.src.replace(/^\.?\//, ''), ...(o.paint && {paint: o.paint})}, o.png), null, 2));
+  if (!B) console.log(JSON.stringify(await sheet({src: '/' + o.src.replace(/^\.?\//, ''), ...(o.match && {brief: '/' + o.match.replace(/^\.?\//, '')}), ...(o.paint && {paint: o.paint})}, o.png, o.match ? 'match' : 'turnaround'), null, 2));
   else {
     const ip = join(B, 'images_meta/image_index.json'), idx = JSON.parse(readFileSync(ip)), done = [];
     for (const a of JSON.parse(readFileSync(join(B, 'manifests/manifest.json'))).assets) {

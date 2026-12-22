@@ -8,6 +8,7 @@ import {dirname, join, resolve as abs} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {addDays, resolve, toUnreal, validateBrief} from './lib/schema.mjs';
 import {emit} from './lib/emit.mjs';
+import {project, solve} from './lib/camera.js';
 import {gate} from './lib/gate.mjs';
 import {validate} from '../../js/wildlife/behavior.js';
 const HERE = dirname(fileURLToPath(import.meta.url)), REPO = abs(HERE, '../..'), GEN = join(HERE, 'gen.mjs');
@@ -47,4 +48,9 @@ test('a creature brief yields a preset the game accepts; a weapon brief works', 
   assert.deepEqual([...validateBrief(c), ...validateBrief(w)], []);
   const files = emit([resolve(c), resolve(w)], REPO), p = JSON.parse(files['presets/test_bird.json']);
   assert.equal(p.speciesId, 'test_bird'); assert.ok(validate(p)); assert.ok(files['specs/WPN_NEW_Test_01.txt'].includes('grip_primary'));
+});
+test('the camera solve recovers a known camera', () => {
+  const c = [-2.2, 2.1, 3.1, 2.52, -.43, -.05, 1.7], at = [[0, 0, 1.2], [0, .5, 1.2], [-.3, .4, -.3], [.3, .4, -.3], [0, 1.5, -.1], [-.5, .4, -1.4], [.2, .6, .9], [-.2, 1.1, -.9]];
+  const s = solve(at.map(p => ({at: p, px: project(c, p, 942, 910)})), 942, 910); assert.ok(s.mean_px < 3, `off by ${s.mean_px} px`); assert.ok(Math.hypot(...[0, 1, 2].map(i => s.camera[i] - c[i])) < .4);
+  assert.throws(() => solve([], 10, 10), /at least 6/);
 });

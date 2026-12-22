@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Photo match</title><style>html,body{margin:0;background:#202225;color:#ddd}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script></head><body><script type="module">
+// ?src=/js/offroad/x.js&brief=/tools/asset-gen/briefs/x.json : photo | model from the same camera | overlap. Scores go to window.__sheet.
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {solve} from './lib/camera.js';
+const q = new URLSearchParams(location.search);
+try {
+  const b = await (await fetch(q.get('brief'))).json(), m = b.match, src = new URL(q.get('src'), location.href); if (!m) throw Error('the brief has no match block'); if (src.origin !== location.origin) throw Error('src must be on this server');
+  const ref = b.refs.find(r => r.id === m.ref), img = new Image(); img.src = '/' + ref.path; await img.decode();
+  const w = img.naturalWidth, h = img.naturalHeight, sol = solve(m.points, w, h), c = sol.camera, k = 900 / Math.max(w, h), W = Math.round(w * k), H = Math.round(h * k);
+  const {baseMats} = await import('/js/offroad/kit.js'), v = (await import(src.href)).build(baseMats(), {paint: q.get('paint') || undefined});
+  const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, alpha: true}); R.setSize(W, H); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = m.exposure || .8; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(); scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .7; scene.add(v.root);
+  const s = m.sun || [-2, 5, 3], sun = new THREE.DirectionalLight(0xfff1dd, 1.7); sun.position.set(...s).multiplyScalar(2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -.0004; sun.shadow.normalBias = .01;
+  const L = new THREE.Box3().setFromObject(v.root).getSize(new THREE.Vector3()).length(); Object.assign(sun.shadow.camera, {left: -L, right: L, top: L, bottom: -L, far: L * 12}); scene.add(sun);
+  const cam = new THREE.PerspectiveCamera(2 * Math.atan(h / 2 / (c[6] * 1000)) * 180 / Math.PI, w / h, .02, 5000), D = new THREE.Vector3(Math.sin(c[3]) * Math.cos(c[4]), Math.sin(c[4]), Math.cos(c[3]) * Math.cos(c[4]));
+  cam.position.set(c[0], c[1], c[2]); cam.lookAt(cam.position.clone().add(D)); cam.rotateZ(c[5]);
+  R.render(scene, cam); const mk = () => { const e = document.createElement('canvas'); e.width = W; e.height = H; return e; }, A = mk(), a = A.getContext('2d', {willReadFrequently: true}); a.drawImage(R.domElement, 0, 0); const model = a.getImageData(0, 0, W, H).data;
+  const T = mk(), t = T.getContext('2d', {willReadFrequently: true}); t.fillStyle = '#fff'; t.beginPath(); m.outline.forEach(([x, y], i) => i ? t.lineTo(x * k, y * k) : t.moveTo(x * k, y * k)); t.closePath(); t.fill(); const want = t.getImageData(0, 0, W, H).data;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(L * 30, L * 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({color: 0xb9b4aa, roughness: .9})); floor.receiveShadow = true; scene.add(floor); scene.background = new THREE.Color(0xa8a49c); R.render(scene, cam);
+  const o = mk(), g = o.getContext('2d'); g.drawImage(img, 0, 0, W, H); const over = g.getImageData(0, 0, W, H); let both = 0, any = 0;
+  for (let i = 0; i < want.length; i += 4) { const x = want[i + 3] > 127, y = model[i + 3] > 127; if (x && y) both++; if (x || y) any++; const l = (over.data[i] + over.data[i + 1] + over.data[i + 2]) / 3; if (x !== y) { over.data[i] = x ? 255 : 30; over.data[i + 1] = x ? 40 : 130; over.data[i + 2] = x ? 60 : 255; } else over.data[i] = over.data[i + 1] = over.data[i + 2] = l * (x ? .8 : .45); }
+  g.putImageData(over, 0, 0);
+  const out = document.createElement('canvas'); out.width = W * 3; out.height = H + 40; const G = out.getContext('2d'); G.fillStyle = '#202225'; G.fillRect(0, 0, W * 3, H + 40); G.drawImage(img, 0, 40, W, H); G.drawImage(R.domElement, W, 40); G.drawImage(o, W * 2, 40);
+  const iou = both / any; G.fillStyle = '#eee'; G.font = '700 19px Arial'; ['PHOTO', 'MODEL, SAME CAMERA', `OUTLINE OVERLAP ${(iou * 100).toFixed(1)}%  red: missing, blue: extra`].forEach((n, i) => G.fillText(n, W * i + 14, 27)); document.body.prepend(out);
+  window.__sheet = {outline_overlap_pct: Math.round(iou * 1000) / 10, landmark_mean_px: Math.round(sol.mean_px * 10) / 10, points: sol.points, camera: c.map(x => Math.round(x * 1e4) / 1e4)};
+} catch (e) { window.__sheet = {error: String(e.message || e)}; document.body.textContent = 'Could not match: ' + window.__sheet.error; }
+</script></body></html>

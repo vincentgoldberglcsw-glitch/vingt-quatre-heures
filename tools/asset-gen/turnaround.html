@@ -38,5 +38,5 @@ try {
   if (v.blockout) { g.fillStyle = '#a3123d'; g.font = '700 20px Arial'; g.textAlign = 'right'; g.fillText('BLOCKOUT · NOT FINAL ART', W - 22, 34); }
   window.__glb = () => new Promise((ok, no) => new GLTFExporter().parse(v.root, b => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(new Blob([b])); }, no, {binary: true}));
   window.__sheet = {measured: m, triangles: Math.round(tris), compare, blockout: !!v.blockout};
-} catch (e) { window.__sheet = {error: String(e.message || e)}; document.body.textContent = 'Could not draw the sheet: ' + window.__sheet.error; }
+} catch (e) { window.__sheet = {error: String(e.stack || e)}; document.body.textContent = 'Could not draw the sheet: ' + window.__sheet.error; }
 </script></body></html>
