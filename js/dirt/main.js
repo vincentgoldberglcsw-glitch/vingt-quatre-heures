@@ -569,7 +569,7 @@ function start(i) {
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
   if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
-function toDesk() { stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { endGraveyard();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
@@ -583,6 +583,34 @@ const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.i
 const stuntCloud=desertCloud(scene);
 let stunt=null;
 const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
+// Staged side area; loaded only on demand.
+let graveyard=null,graveReveal=null,graveLoading=false,graveDriving=false,graveDylan=null,graveLightTime=0;
+const graveControls=document.createElement('div');
+graveControls.style.cssText='position:fixed;z-index:22;left:max(12px,env(safe-area-inset-left));bottom:max(40px,env(safe-area-inset-bottom));display:flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:80vw;color:#f5e4ca;font:700 11px Arial';
+const graveButton=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='border:1px solid #b99a70;border-radius:5px;color:#ffe9c9;background:#302419e8;padding:8px;cursor:pointer;font:inherit;touch-action:manipulation';b.onclick=fn;graveControls.append(b);return b;};
+const graveEnter=graveButton('MILLION DOLLAR GRAVEYARD',enterGraveyard);
+const graveAuto=graveButton('AUTO TOUR',()=>{if(!graveDriving||graveReveal||!graveyard)return;if(graveyard.active){graveyard.stop();graveAuto.textContent='AUTO TOUR';P.vx=P.vz=0;first=true;}else{graveyard.start();graveAuto.textContent='DRIVE MANUALLY';}graveUI();});
+const graveSpeeds=[1,2,4,12].map(n=>graveButton(n+'×',()=>graveyard?.setSpeed(n)));
+const graveSkip=graveButton('SKIP REVEAL',()=>{if(graveReveal)graveReveal.t=6;});
+const graveExit=graveButton('BACK TO COURSE',()=>{endGraveyard();place(T.N-30);car.root.visible=true;});
+graveAuto.hidden=graveSkip.hidden=graveExit.hidden=true;graveSpeeds.forEach(b=>b.hidden=true);document.body.append(graveControls);
+function graveUI(){graveEnter.hidden=graveDriving;graveAuto.hidden=!graveDriving||!!graveReveal;graveSkip.hidden=!graveReveal;graveExit.hidden=!graveDriving;graveSpeeds.forEach(b=>b.hidden=!graveDriving||!graveyard?.active);}
+function endGraveyard(){graveReveal=null;graveyard?.stop();graveDriving=false;if(graveDylan){graveDylan.removeFromParent();graveDylan=null;car?.D.seat(true);}graveAuto.textContent='AUTO TOUR';graveUI();}
+async function enterGraveyard(){
+ if(graveLoading||graveDriving)return;graveLoading=true;graveEnter.disabled=true;graveEnter.textContent='PREPARING GRAVEYARD…';
+ try{
+  if(!graveyard){const mod=await import('./graveyard-tour.js');graveyard=mod.createGraveyard({scene,T,scenery,makeManx:()=>car,camera});}
+  await graveyard.prepare();
+  if(mode==='desk'){finishIntro();start(CHOICES.indexOf(VEHICLES.findIndex(v=>v.key==='manx')));}
+  if(mode!=='drive')throw Error('Manx unavailable');
+  vi=VEHICLES.findIndex(v=>v.key==='manx');pi[vi]=0;buildCar();car.root.visible=true;car.D.seat(false);
+  graveDylan=desk.seatedDylan();graveDylan.scale.setScalar(.48);graveDylan.position.set(car.D.cockpit.eye[0],.32-.48*.9,-.34);car.body.add(graveDylan);
+  setPause(false);sw=null;stunt=null;pitLocked=false;auto.on=false;
+  const p=graveyard.site;Object.assign(P,{x:p.x,y:p.y,z:p.z,h:graveyard.heading,vx:0,vz:0,vy:0,air:0,steer:0,pitch:0,roll:0,vp:0,vr:0,sq:0,vsq:0,stuck:0});first=true;pose(0,0);
+  const bird=vultures.map(v=>v.rig.group.position).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0];graveReveal={t:0,bird:bird?.clone()};graveDriving=true;graveLightTime=0;graveUI();startSound();say('THE MILLION DOLLAR GRAVEYARD');
+ }catch(e){console.warn('Graveyard candidate unavailable',e);endGraveyard();say('GRAVEYARD UNAVAILABLE');}
+ finally{graveLoading=false;graveEnter.disabled=false;graveEnter.textContent='MILLION DOLLAR GRAVEYARD';}
+}
 function beginStunt(kind){
  if(stunt||sw)return;
  const k=T.nearest(P.x,P.z),f=Math.sin(P.h),g=Math.cos(P.h);
@@ -627,6 +655,9 @@ function advance(dt, t) {
   }
   scenery.escort?.(false,null,0,t);
   if (paused) return;
+  if(graveDriving&&graveyard){graveLightTime+=dt;sun.intensity*=.68+.32*Math.sin(graveLightTime*.45)**2;uSky.cov.value=Math.min(1.1,uSky.cov.value+.22+.12*Math.sin(graveLightTime*.2));graveyard.wildlife(dt,t,P);if(graveDylan)graveDylan.visible=cam!==2&&cam!==3;}
+  if(graveReveal){graveReveal.t+=dt;graveyard.reveal(graveReveal.t,graveReveal.bird);sun.target.position.set(P.x,P.y,P.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);dust(dt);if(graveReveal.t>=6){graveReveal=null;graveUI();first=true;cam=0;say('DYLAN’S MANX · DRIVE');}return;}
+  if(graveyard?.active){const oldX=P.x,oldZ=P.z,a=graveyard.tick(dt,t);if(a){P.x=a.pos.x;P.y=a.pos.y;P.z=a.pos.z;P.h=car.root.rotation.y;P.vx=(P.x-oldX)/Math.max(dt,.001);P.vz=(P.z-oldZ)/Math.max(dt,.001);sun.target.position.set(P.x,P.y,P.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);if(a.done){graveyard.stop();P.vx=P.vz=0;graveAuto.textContent='AUTO TOUR';graveUI();first=true;}}dust(dt);return;}
   if(stunt){stuntTick(dt);return;}
   stuntCloud.tick(dt);
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
@@ -647,7 +678,7 @@ function drawPitMap(){
  mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),228*ms,178*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
  mc.strokeStyle='#a99575';mc.lineWidth=10;mc.lineJoin='round';mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.strokeStyle='#c5b28f';mc.lineWidth=2;mc.stroke();
  for(const p of [{x:PIT.x,z:PIT.z,radius:PIT.R,label:'MONSTER PIT',type:'cliff'},{...CLIFF,label:'DANGER CLIFF',type:'cliff'}]){mc.fillStyle='#ff54252b';mc.strokeStyle='#ff7455';mc.lineWidth=1.7;mc.beginPath();mc.arc(mx(p.x),mz(p.z),p.radius*ms,0,Math.PI*2);mc.fill();mc.stroke();}
- const list=[{x:PIT.x,z:PIT.z,label:'MONSTER PIT',type:'cliff'},{x:desk.position.x,z:desk.position.z,label:'SKULL OFFICE',type:'landmark'},...encounters.sites,...scenery.powerSites(),...encounters.windSites()];
+ const list=[...(graveyard?[{x:graveyard.site.x,z:graveyard.site.z,label:'MILLION DOLLAR GRAVEYARD',type:'landmark'}]:[]),{x:PIT.x,z:PIT.z,label:'MONSTER PIT',type:'cliff'},{x:desk.position.x,z:desk.position.z,label:'SKULL OFFICE',type:'landmark'},...encounters.sites,...scenery.powerSites(),...encounters.windSites()];
  if(mapBig)list.push(...encounters.creatureSites(),...scenery.scorpions.map(p=>({...p,label:'SCORPION',type:'creature'})));
  const labels=[];
  for(const p of list){if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;const x=mx(p.x),y=mz(p.z),minor=p.type==='minor'||p.type==='creature',power=p.type==='power';mc.fillStyle=p.done?'#595959':mapPalette[p.type]||(p.label==='FAT MAN'||p.label==='LITTLE BOY'||p.label==='TNT'?'#ff935d':'#f4efdf');mc.beginPath();mc.arc(x,y,minor?1.8:power?3:4.5,0,Math.PI*2);mc.fill();
@@ -763,7 +794,7 @@ function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {enterGraveyard,get graveyard(){return graveyard;},scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
