@@ -31,7 +31,7 @@ function wheel(M, K, silver) {
 
 export function build(M) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K, glass = M.glass.clone(); glass.color.set(0x1f2a30); glass.opacity = .55;
-  const titan = phys({color: 0xc3c4c4, roughness: .3, metalness: .45, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .95}),
+  const titan = phys({color: 0xaca596, roughness: .4, metalness: .55, clearcoat: .3, clearcoatRoughness: .4, envMapIntensity: .95}),   // warm satin titanium, as in the photos
     carbon = phys({color: 0x17181a, roughness: .6, metalness: .2, map: grain('#b8b8b8', ['rgba(255,255,255,.5)', 'rgba(0,0,0,.5)'], 2600, 5, {repeat: [4, 4]})}),
     alu = phys({color: 0xcfd1d2, metalness: .95, roughness: .24}),
     led = phys({color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 1.6, roughness: .2}), tail = phys({color: 0x7a0503, emissive: 0xff1b10, emissiveIntensity: 1.1, roughness: .2});
@@ -49,36 +49,34 @@ export function build(M) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return add(g, m); };
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
 
-  // ---- the face: a rounded upright frame, its mesh below a plain panel, the four rings; the light blades; the deep intakes
-  const fz = (x, y, o = .012) => noseZ(x, y) + o, frame = [[-.37, .66], [.37, .66], [.41, .61], [.33, .36], [.24, .32], [-.24, .32], [-.33, .36], [-.41, .61]];
-  { const s = new THREE.Shape(); s.moveTo(...frame[0]); for (const p of frame.slice(1)) s.lineTo(...p); s.closePath(); const g = new THREE.ShapeGeometry(s), p = g.attributes.position; sheet((u, v) => { const y = L(.32, .66, v), hw = y < .36 ? .26 + (y - .32) * 2 : y < .61 ? .33 + (y - .36) * .32 : .41 - (y - .61) * .8, x = (u * 2 - 1) * hw; return [x, y, fz(x, y, .01)]; }, [30, 14], M.dark);
+  // ---- the face: a tall rounded upright frame, its mesh below a plain panel, the four rings; the light blades (corner intakes removed to match the photos)
+  const fz = (x, y, o = .012) => noseZ(x, y) + o, frame = [[-.37, .66], [.37, .66], [.41, .61], [.36, .3], [.27, .245], [-.27, .245], [-.36, .3], [-.41, .61]];
+  { const s = new THREE.Shape(); s.moveTo(...frame[0]); for (const p of frame.slice(1)) s.lineTo(...p); s.closePath(); const g = new THREE.ShapeGeometry(s), p = g.attributes.position; sheet((u, v) => { const y = L(.245, .66, v), hw = y < .3 ? .27 + (y - .245) * 1.6 : y < .61 ? .36 + (y - .3) * .16 : .41 - (y - .61) * .8, x = (u * 2 - 1) * hw; return [x, y, fz(x, y, .01)]; }, [30, 14], M.dark);
     tube(frame.flatMap(([x, y], i) => { const [a, b] = frame[(i + 1) % frame.length]; return Array.from({length: 6}, (_, k) => { const px = L(x, a, k / 6), py = L(y, b, k / 6); return [px, py, fz(px, py, .03)]; }); }), .019, titan, {closed: true, bend: .02});
     sheet((u, v) => { const y = L(.485, .645, v), x = (u * 2 - 1) * L(.33, .37, v); return [x, y, fz(x, y, .02)]; }, [20, 4], titan);
-    for (let k = -14; k <= 14; k++) box(.0045, .12, .004, M.iron, k * .021, .41, fz(k * .021, .41, .018), .001);
-    for (let k = 0; k < 5; k++) box(.56 + k * .025, .0045, .004, M.iron, 0, .355 + k * .026, fz(0, .355 + k * .026, .022), .001);
+    for (let k = -15; k <= 15; k++) box(.0045, .17, .004, M.iron, k * .021, .37, fz(k * .021, .37, .018), .001);
+    for (let k = 0; k < 7; k++) box(.6 + k * .017, .0045, .004, M.iron, 0, .275 + k * .027, fz(0, .275 + k * .027, .022), .001);
     for (const x of [-.099, -.033, .033, .099]) torus(.042, .0055, alu, x, .585, fz(x, .585, .034), 'z', K.root, 40); }
   for (const sd of [-1, 1]) {
     const nz = (x, y) => Math.max(noseZ(sd * x, y), NOSE - .3);
     sheet((u, v) => { const x = L(.45, .76, u), y = L(.625, .69, v) + .012 * u; return [sd * x, y, nz(x, y) + .008]; }, [12, 2], M.black);
     for (let k = 0; k < 4; k++) { const x = .50 + k * .072, y = .657 + k * .003; box(.055, .016, .012, led, sd * x, y, nz(x, y) + .016, .005); }
-    sheet((u, v) => { const x = L(.5 + .06 * (1 - v), .68, u), y = L(.3, .55, v); return [sd * x, y, nz(x, y) + .008]; }, [8, 8], M.dark);
-    // ---- the flank: straight shoulder line, the door shut, mirrors on stalks, the upright intake ahead of the rear wheel, carbon sill
+    // ---- the flank: straight shoulder line, the door shut, mirrors on stalks, a slim carbon sill (no flank intake: the photos show a clean side)
     line(run(ZF + .5, ZR - .65, 60).map(z => [sd * (sideX(z, S(z) - .035) + .002), S(z) - .035, z]), .0035, alu);
     line([[.82, .8], [.86, .5], [.76, .3], [-.5, .3], [-.62, .55], [-.6, .86]].map(([z, y]) => [sd * (sideX(z, y) + .003), y, z]));
     box(.012, .022, .16, M.dark, sd * (sideX(-.4, .74) + .002), .74, -.4, .006);
-    sheet((u, v) => { const y = L(.34, .72, v), z = L(-.72, -.84, u) + .02 * v; return [sd * (sideX(z, y) + .005), y, z]; }, [6, 14], M.dark);
     tube([[sd * .86, .9, .66], [sd * .99, .95, .62]], .018, titan); box(.17, .075, .09, titan, sd * 1.04, .965, .6, .03); box(.14, .05, .01, alu, sd * 1.04, .965, .552, .004);
-    tube(run(ZF - .43, ZR + .43, 24).map(z => [sd * (W(z) - .045), .21, z]), .052, carbon, {bend: .02});
+    tube(run(ZF - .43, ZR + .43, 24).map(z => [sd * (W(z) - .06), .2, z]), .026, carbon, {bend: .02});
     for (const [c] of [[ZF], [ZR]]) tube(run(.03, PI - .03, 40).map(t => { const z = c - .415 * Math.cos(t), p = section(z)[0].pts[0]; return [sd * (p[0] + .004), p[1] + .004, z]; }), .012, M.black, {bend: .006});
     // ---- the tail: four slim red blades each side, rising outward
     for (let k = 0; k < 4; k++) { const x = .5 + k * .09, y = .735 + k * .012; box(.075, .02 + k * .004, .02, tail, sd * x, y, tailZ(x, y) - .012, .006); }
-    sheet((u, v) => { const x = L(.62, .84, u), y = L(.36, .66, v); return [sd * x, y, Math.min(tailZ(x, y), TAIL + .25) - .008]; }, [8, 10], M.dark);
+    sheet((u, v) => { const x = L(.62, .84, u), y = L(.36, .5, v); return [sd * x, y, Math.min(tailZ(x, y), TAIL + .25) - .008]; }, [8, 10], M.dark);
   }
-  box(1.5, .025, .14, carbon, 0, .185, NOSE - .02, .006); box(1.2, .05, .1, carbon, 0, .215, NOSE - .05, .015);
+  box(1.3, .02, .06, carbon, 0, .19, NOSE - .06, .006); box(1.1, .05, .08, carbon, 0, .215, NOSE - .07, .015);
   // the thin full-width red line, the plate, the lamp under the deck, the diffuser with its strakes
   tube(run(-.5, .5, 20).map(x => [x, .775, tailZ(x, .775) - .014]), .007, tail, {bend: .02});
   box(.5, .11, .02, M.alloy, 0, .565, tailZ(0, .565) - .01, .006);
-  box(1.5, .2, .2, carbon, 0, .31, TAIL + .07, .05); for (const x of [-.5, -.2, .2, .5]) box(.02, .16, .24, carbon, x, .26, TAIL + .02, .006);
+  box(1.5, .2, .2, carbon, 0, .31, TAIL + .07, .05); for (const x of [-.5, -.2, .2, .5]) box(.02, .1, .2, carbon, x, .27, TAIL + .04, .006);
   box(.16, .028, .02, tail, 0, .34, TAIL - .04, .006);
   // ---- the deck: dark beneath, crossed by titanium slats, the small high stop lamp
   for (let k = 0; k < 6; k++) { const z = -.96 - k * .14, hw = .46 - k * .004;

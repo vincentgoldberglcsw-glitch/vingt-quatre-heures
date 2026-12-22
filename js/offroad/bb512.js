@@ -151,8 +151,8 @@ export function build(M, {paint = 'rosso'} = {}) {
     { const z = .4, y = .73, x = sideX(z, y); tube([[sd * x, y, z], [sd * (x + .07), y + .06, z - .02]], .009, M.black); const m = add(new THREE.SphereGeometry(.05, 24, 12).scale(.7, .55, 1.3), body, sd * (x + .09), y + .085, z - .03); add(new THREE.CircleGeometry(.036, 24), M.chrome, sd * (x + .09), y + .085, z - .093).rotation.y = PI; }
     // the pop-up headlamp lids, closed: shut lines round them on the bonnet
     line(onTop([[sd * .4, 1.52], [sd * .76, 1.52], [sd * .78, 1.92], [sd * .4, 1.95], [sd * .4, 1.52]], .003), .003);
-    // the amber lamps on the leading edge of the nose, wrapping round the corner, in a chrome edge
-    sheet((u, v) => { const x = sd * (.44 + .38 * u), z = 1.97 + .22 * v - .05 * u * u, zz = Math.min(z, front(x, topY(z, x)) - .004); return [x, topY(zz, x) + .004, zz]; }, [10, 4], amberC, 4);
+    // the amber lamps on the leading edge of the nose, wrapping round the corner, in a chrome edge (kept to the leading edge, not up onto the bonnet)
+    sheet((u, v) => { const x = sd * (.47 + .32 * u), z = 2.05 + .14 * v - .05 * u * u, zz = Math.min(z, front(x, topY(z, x)) - .004); return [x, topY(zz, x) + .004, zz]; }, [10, 4], amberC, 4);
     // driving lamps at the ends of the grille
     { const x = sd * .66, y = .29, z = front(x, y); box(.17, .07, .03, chr, x, y, z - .004, .012); box(.155, .056, .02, M.lens, x, y, z + .006, .01); }
     // tail: two round lamps a side in chrome rims, a small reversing lamp inboard; four pipes under the tail
