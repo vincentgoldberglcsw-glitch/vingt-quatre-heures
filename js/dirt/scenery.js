@@ -49,18 +49,32 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const sparkMesh=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd47a,size:.16,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparkMesh.frustumCulled=false;scene.add(sparkMesh);sparkGeo.setDrawRange(0,0);
   const poleMat=std({color:0x76604a}),metal=std({color:0x777970,metalness:.5}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
   const Npole=44;
-  for(let i=0;i<Npole;i++){const a=i/Npole*Math.PI*2,x=222*Math.cos(a),z=172*Math.sin(a),y=ground(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
-    const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};
-    add(new THREE.CylinderGeometry(.115,.23,8.2,8),poleMat,0,4.1,0);add(new THREE.BoxGeometry(3.3,.16,.22),poleMat,0,7.65,0);
-    for(const u of [-1.3,0,1.3])add(new THREE.CylinderGeometry(.13,.17,.28,10),insulator,u,7.9,0);
-    const tr=add(new THREE.CylinderGeometry(.45,.45,1.1,16),metal,.62,5.8,0);add(new THREE.BoxGeometry(.12,1.3,.24),metal,.22,5.8,0);for(const u of [.43,.8])add(new THREE.CylinderGeometry(.09,.12,.22,8),insulator,u,6.48,0);
-    g.rotation.y=-a;const p={x,z,y,g,tr,t:0,fallen:false,wires:[]};poles.push(p);
-    const solid=wall(x,z,.55,8);solid.onImpact=(P,sp)=>{if(p.fallen||sp<2)return false;p.fallen=true;p.t=.001;p.vx=P.vx;p.vz=P.vz;solid.hit=1;P.vx*=.78;P.vz*=.78;onHit({transformer:true},.8);return true;};
+  for(let i=0;i<Npole;i++){
+    const a=i/Npole*Math.PI*2,x=222*Math.cos(a),z=172*Math.sin(a),y=ground(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+    const equipped=i%5===0,heading=Math.atan2(-Math.sin(a),Math.cos(a)),width=equipped?2.6:0;
+    const add=(geo,mat,x,y,z,parent=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;};
+    for(const u of equipped?[-width/2,width/2]:[0]){add(new THREE.CylinderGeometry(.13,.23,8.5,9),poleMat,u,4.25,0);add(new THREE.BoxGeometry(.32,.19,.33),metal,u,1.3,0);}
+    add(new THREE.BoxGeometry(equipped?4.0:3.3,.18,.25),poleMat,0,8.04,0);
+    for(const u of [-1.3,0,1.3])for(let j=0;j<3;j++)add(new THREE.CylinderGeometry(.13-j*.016,.15-j*.016,.09,10),insulator,u,8.18+j*.10,0);
+    let tr=null;
+    if(equipped){
+      for(const h of [2.7,5.0,6.8,7.45])add(new THREE.BoxGeometry(2.9,.15,.18),metal,0,h,0);
+      for(const side of [-1,1]){const A=new V3(side*1.3,1.55,0),B=new V3(-side*1.3,4.9,0),d=B.clone().sub(A);const m=add(new THREE.CylinderGeometry(.035,.035,d.length(),7),metal,...A.clone().lerp(B,.5).toArray());m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());}
+      tr=new THREE.Group();tr.position.set(0,5.58,0);g.add(tr);
+      add(new THREE.BoxGeometry(1.54,1.07,.94),metal,0,0,0,tr);for(let j=0;j<13;j++)add(new THREE.BoxGeometry(.046,.96,.24),metal,-.68+j*.113,0,.54,tr);
+      for(const u of [-.53,0,.53]){add(new THREE.CylinderGeometry(.055,.055,.43,8),metal,u,.75,0,tr);for(let j=0;j<4;j++)add(new THREE.CylinderGeometry(.13,.13,.052,10),insulator,u,.59+j*.095,0,tr);const wire=new THREE.CatmullRomCurve3([new V3(u,1.0,0),new V3(u*.85,1.65,.10),new V3(u*1.5,2.35,0)]);add(new THREE.TubeGeometry(wire,10,.018,5,false),poleMat,0,0,0,tr);}
+      const cable=new THREE.CatmullRomCurve3([new V3(.56,5.1,0),new V3(.9,3.4,.3),new V3(.28,1.6,.3),new V3(1.14,.15,0)]);add(new THREE.TubeGeometry(cable,20,.035,6,false),metal,0,0,0);
+    }
+    g.rotation.y=heading;const p={x,z,y,g,tr,heading,t:0,fallen:false,wires:[],solids:[]};poles.push(p);
+    for(const u of equipped?[-width/2,width/2]:[0]){
+      const solid=wall(x+Math.cos(heading)*u,z-Math.sin(heading)*u,.58,8.5);p.solids.push(solid);
+      solid.onImpact=(P,sp)=>{if(p.fallen||sp<2)return false;p.fallen=true;p.t=.001;p.vx=P.vx;p.vz=P.vz;for(const q of p.solids)q.hit=1;P.vx*=.78;P.vz*=.78;onHit({pole:true},.8);return true;};
+    }
   }
-  for(let i=0;i<Npole;i++){const p=poles[i],q=poles[(i+1)%Npole];for(const u of [-1.3,0,1.3]){const pts=[];for(let j=0;j<=12;j++){const t=j/12;pts.push(new V3(p.x+(q.x-p.x)*t+u,p.y+(q.y-p.y)*t+8-.95*Math.sin(Math.PI*t),p.z+(q.z-p.z)*t));}const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat);scene.add(line);p.wires.push(line);q.wires.push(line);}}
+  for(let i=0;i<Npole;i++){const p=poles[i],q=poles[(i+1)%Npole];for(const u of [-1.3,0,1.3]){const pts=[];for(let j=0;j<=12;j++){const t=j/12;pts.push(new V3(p.x+(q.x-p.x)*t+u*(Math.cos(p.heading)*(1-t)+Math.cos(q.heading)*t),p.y+(q.y-p.y)*t+8.45-.95*Math.sin(Math.PI*t),p.z+(q.z-p.z)*t-u*(Math.sin(p.heading)*(1-t)+Math.sin(q.heading)*t)));}const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat);scene.add(line);p.wires.push(line);q.wires.push(line);}}
   const arcLight=new THREE.PointLight(0xffb85b,0,24,2);scene.add(arcLight);let flash=0;
-  function powerTick(dt,P){flash=Math.max(0,flash-dt*4);arcLight.intensity=flash*130;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,0,-p.vx/d*angle);p.wires.forEach(w=>w.visible=false);
-    if(p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},1.1);for(let j=0;j<95;j++){const a=R(0,6.28),v=R(3,17);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,16),vz:Math.sin(a)*v,t:R(.5,1.8)});}while(sparks.length>180)sparks.shift();}
+  function powerTick(dt,P){flash=Math.max(0,flash-dt*4);arcLight.intensity=flash*130;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,p.heading,-p.vx/d*angle,'XYZ');p.wires.forEach(w=>w.visible=false);
+    if(p.tr&&p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},1.1);for(let j=0;j<95;j++){const a=R(0,6.28),v=R(3,17);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,16),vz:Math.sin(a)*v,t:R(.5,1.8)});}while(sparks.length>180)sparks.shift();}
   }for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t-=dt;if(p.t<=0){sparks.splice(i,1);continue;}p.vy-=19*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<ground(p.x,p.z)){p.y=ground(p.x,p.z);p.vy=Math.abs(p.vy)*.3;}}sparks.forEach((p,i)=>sparkPositions.set([p.x,p.y,p.z],i*3));sparkGeo.attributes.position.needsUpdate=true;sparkGeo.setDrawRange(0,sparks.length);if(P.sparkThreat)P.sparkThreat.t-=dt;}
   // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
   {
