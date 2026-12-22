@@ -137,8 +137,11 @@ export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,plate}=
  // 32 dewars in four rows (plan view): a group of three behind the headboard, a gap, then five
  const _g1=K.mark();
  const D=dewarParts(),list=[];for(const x of [-.88,-.40,.40,.88]){for(const z of [.18,-.32,-.82])list.push([x,z]);for(let i=0;i<5;i++)list.push([x,-1.70-i*.56]);}
- const im=(g,m)=>{const e=new THREE.InstancedMesh(g,m,list.length),q=new THREE.Matrix4();list.forEach(([x,z],i)=>e.setMatrixAt(i,q.makeRotationY(i*1.7).setPosition(x,FY,z)));e.castShadow=true;e.receiveShadow=true;K.root.add(e);};
- im(D.body,dewarM);for(const g of D.fit)im(g,chrome);
+ const im=(g,m,tint=false)=>{const e=new THREE.InstancedMesh(g,m,list.length),q=new THREE.Matrix4(),c=new THREE.Color();list.forEach(([x,z],i)=>{q.makeRotationY(i*1.7).scale(new THREE.Vector3(.95+(i%3)*.025,.84+(i%5)*.04,.95+(i%3)*.025)).setPosition(x,FY,z);e.setMatrixAt(i,q);if(tint)e.setColorAt(i,c.set([0xffffff,0xc8d6db,0xdaccc0,0xaab6b6][i%4]));});e.castShadow=true;e.receiveShadow=true;K.root.add(e);};
+ im(D.body,dewarM,true);for(const g of D.fit)im(g,chrome);
+ // Legible individual cylinder warning labels, repeated on opposite sides.
+ const labelTex=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#e2dbcb';g.fillRect(0,0,w,h);for(let i=0;i<2;i++){const x=i*w/2;g.fillStyle='#b72d23';g.fillRect(x+8,8,w/2-16,h-16);g.strokeStyle='#f5e8cc';g.lineWidth=4;g.strokeRect(x+15,15,w/2-30,h-30);g.fillStyle='#fff6db';g.textAlign='center';g.font='bold 54px Arial';g.fillText('FLAMMABLE',x+w/4,81);g.font='bold 64px Arial';g.fillText('GAS',x+w/4,151);g.font='bold 30px Arial';g.fillText('WARNING • 2',x+w/4,211);}});
+ im(new THREE.CylinderGeometry(.2315,.2315,.26,32,1,true).translate(0,1.06,0),new THREE.MeshStandardMaterial({map:labelTex,roughness:.8}));
  // Distinct valve fittings and brushed-metal finish, preserving the approved silver cargo.
  dewarM.roughness=.38; dewarM.metalness=.78;
  K.detach(_g1,'gas cylinders');
