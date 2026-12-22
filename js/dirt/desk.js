@@ -47,6 +47,7 @@ export function makeDesk(scene, T, ground) {
   // Roadside longhorn skull office: rough adobe wings and a sculpted, hollow bone-white entrance.
   const plaster=document.createElement('canvas');plaster.width=512;plaster.height=512;const pg=plaster.getContext('2d');pg.fillStyle='#b8aa91';pg.fillRect(0,0,512,512);
   for(let i=0;i<12000;i++){const k=random(),x=random()*512,y=random()*512;pg.fillStyle=k<.5?'rgba(73,49,35,.13)':'rgba(246,232,205,.16)';pg.fillRect(x,y,.5+random()*5,.5+random()*4);}
+  for(let i=0;i<56;i++){const x=random()*512,y=random()*512;pg.strokeStyle=i%3?'rgba(78,63,44,.12)':'rgba(247,234,211,.16)';pg.lineWidth=.7+random()*1.4;pg.beginPath();pg.moveTo(x,y);pg.lineTo(x+random()*18-9,y+random()*13);pg.lineTo(x+random()*28-14,y+15+random()*12);pg.stroke();}
   const pt=new THREE.CanvasTexture(plaster);pt.colorSpace=THREE.SRGBColorSpace;
   const adobe=std({color:0xab8473,map:pt,bumpMap:pt,bumpScale:.065}),bone=std({color:0xf2eee2,map:pt,bumpMap:pt,bumpScale:.045}),horn=std({color:0xcabca2,map:pt,bumpMap:pt,bumpScale:.065}),socket=std({color:0x3a3128}),trim=std({color:0x815343});
   boardAt(wood,0,-.15,0,5.8,.22,3.8);
@@ -60,12 +61,23 @@ export function makeDesk(scene, T, ground) {
   // Eye cavities pierce the pale sculpted facade.
   for(const side of [-1,1]){const hole=new THREE.Path();hole.absellipse(side*1.28,1.94,.29,.49,0,Math.PI*2,true,side*.27);facade.holes.push(hole);}
   const faceGeo=new THREE.ExtrudeGeometry(facade,{depth:.4,bevelEnabled:true,bevelSize:.14,bevelThickness:.15,bevelSegments:4,curveSegments:24});add(faceGeo,bone,0,.02,1.72);
+  // Rounded sculpted brow and cheek ridges give the facade real depth instead of a flat sign.
+  const ridge=(points,rx,mat=bone)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new V3(...p)));return add(new THREE.TubeGeometry(curve,20,rx,10,false),mat,0,0,0);};
+  for(const side of [-1,1]){
+    ridge([[side*.70,2.59,2.24],[side*1.04,2.68,2.29],[side*1.38,2.57,2.27],[side*1.65,2.32,2.20]],.115);
+    ridge([[side*1.63,1.80,2.20],[side*1.47,1.44,2.27],[side*1.10,.94,2.26],[side*.98,.46,2.21]],.095);
+    ridge([[side*.29,3.32,2.24],[side*.40,2.95,2.26],[side*.47,2.56,2.24],[side*.55,2.19,2.23]],.075);
+  }
+  // Low adobe foundation with a walkable front threshold and no visible floating deck.
+  const footing=std({color:0x9b826a,map:pt,roughness:1});
+  for(const side of [-1,1]){const local=new V3(side*2.36,0,1.55),world=root.localToWorld(local.clone());const depth=Math.max(.22,gy-ground(world.x,world.z)+.17);boardAt(footing,side*2.36,-depth*.5,1.55,1.1,depth,.65);}
+  boardAt(footing,0,-.08,2.24,1.72,.16,.69);
   for(const side of [-1,1]){
     boardAt(adobe,side*2.35,1.22,1.78,1.15,2.44,.48);
     // Tapered sweeping horns rise at the outer ends, with slightly asymmetric natural curves.
     const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.0),new V3(side*2.8,3.08,2),new V3(side*4.03,3.5,2.03),new V3(side*4.75,4.68+(side>0?.46:0),2.03),new V3(side*5.5,5.13+(side>0?.52:0),2.03),new V3(side*6.2,5.03+(side>0?.54:0),2.0)]);
     const F=curve.computeFrenetFrames(48,false),p=[],uv=[],ind=[];
-    for(let i=0;i<=48;i++){const t=i/48,c=curve.getPointAt(t),r=.45*Math.pow(1-t,.77)+.012;for(let j=0;j<=16;j++){const a=j/16*Math.PI*2,rr=r*(1+.045*Math.sin(j*2.5+i*.4));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr);p.push(...q.toArray());uv.push(t*2,j/16);if(i<48&&j<16){const k=i*17+j;ind.push(k,k+1,k+17,k+1,k+18,k+17);}}}
+    for(let i=0;i<=48;i++){const t=i/48,c=curve.getPointAt(t),r=.45*Math.pow(1-t,.77)+.012;for(let j=0;j<=16;j++){const a=j/16*Math.PI*2,rr=r*(1+.045*Math.sin(j*2.5+i*.4));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr);p.push(...q.toArray());uv.push(t*2,j/16);if(i<48&&j<16){const k=i*17+j;ind.push(k,k+17,k+1,k+1,k+17,k+18);}}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();add(g,horn,0,0,0);
     for(let j=0;j<7;j++){const t=.015+j*.018,c=curve.getPointAt(t),q=new THREE.Mesh(new THREE.TorusGeometry(.45*Math.pow(1-t,.77),.014,6,24),horn);q.position.copy(c);q.quaternion.setFromUnitVectors(new V3(0,0,1),curve.getTangentAt(t));root.add(q);}
   }
@@ -175,7 +187,7 @@ export function makeDesk(scene, T, ground) {
     root.updateMatrixWorld(true);
     const a=routeCurve.getPointAt(Math.max(0,Math.min(1,(time-8)/13))),aspect=Math.max(.5,camera.aspect);
     // Fixed panoramic opening, then a deliberate dolly towards the entire paddock.
-    const wide=new V3(16,65,132),wideLook=new V3(0,2,-23),office=new V3(0,17,49),officeLook=new V3(0,2,-12);
+    const wide=new V3(9,58,122),wideLook=new V3(0,5,-23),office=new V3(2,13,42),officeLook=new V3(0,2.7,-10);
     if(aspect<1){wide.z*=1.35;office.z*=1.25;}
     let eye,look,fov;
     if(time<2.8){eye=wide.clone();look=wideLook.clone();fov=62;}
