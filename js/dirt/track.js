@@ -7,6 +7,8 @@ export const PIT = {x: 14, z: 6, R: 17, mouth: 3.6, floor: -9};   // the sand pi
 // The northbound kicker points straight into the sand funnel; the regular line bends left around it.
 export const PIT_JUMP={x:14,z:-30,half:8};
 export const TENT_K = -12;                    // the entry tent stands beside the start straight at this point along the track
+export const CLIFF={x:68,z:146,radius:23,lipZ:146,landingZ:163};
+export const JUMPS=[{f:.085,h:30,run:58,drop:7},{f:.24,h:10.8,run:34,drop:5},{f:.39,h:5.8,run:30,drop:5},{f:.515,h:12.6,run:40,drop:6},{f:.69,h:5.6,run:18,drop:5},{f:.93,h:12.8,run:34,drop:6}];
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
 const X0 = -240, Z0 = -190, CELL = 1.25, NX = 385, NZ = 305;
 
@@ -35,9 +37,7 @@ export function makeTrack() {
   // jumps: a ramp that ends sharply; whoops: a run of humps
   const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
   S.forEach((s, i) => {
-    for (const [f, h] of [[.24, 5.4], [.39, 5.8], [.515, 6.3], [.69, 5.6], [.93, 6.4]]) { const d = along(i, f); if (d > -18 && d <= 0) s.y += h * Math.pow(1 + d / 18, 2.1); else if (d > 0 && d < 5) s.y += h * (1 - smooth(0, 5, d)); }   // two kickers (raised 2026-12-20)
-    // the big climb: a long, steepening ramp, then the ground falls away
-    { const d = along(i, RAMP_F); if (d > -32 && d <= 0) s.y += 18 * Math.pow(1 + d / 32, 2.2); else if (d > 0 && d < 6) s.y += 18 * (1 - smooth(0, 6, d)); }
+    for(const {f,h,run,drop} of JUMPS){const d=along(i,f);if(d>-run&&d<=0)s.y+=h*Math.pow(1+d/run,2.1);else if(d>0&&d<drop)s.y+=h*(1-smooth(0,drop,d));}
     const w = along(i, .8); if (w > -28 && w < 28) s.y += .8 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
   });
 
@@ -75,9 +75,8 @@ export function makeTrack() {
     const width=1-smooth(PIT_JUMP.half-2,PIT_JUMP.half+2,jx);
     if(jz>=-20&&jz<=6){const ramp=jz<=0?5.6*Math.pow((jz+20)/20,1.6):5.6*(1-smooth(0,6,jz));h+=ramp*width;}
     // Localized sandstone escarpment outside the start straight. Approach climbs, far face drops sharply.
-    const cliffWidth=1-smooth(7,16,Math.abs(x-68)),cliffAlong=smooth(126,141,z)*(1-smooth(167,174,z));
-    const profile=z<147?12:-13;
-    h+=cliffWidth*cliffAlong*(z<147?profile:12-25*smooth(147,151,z));
+    const cliffWidth=1-smooth(9,20,Math.abs(x-CLIFF.x)),cliffAlong=smooth(118,142,z)*(1-smooth(169,177,z));
+    h+=cliffWidth*cliffAlong*(z<147?24:24-50*smooth(147,152,z));
     H[n] = h; D[n] = d;
   }
 
