@@ -66,7 +66,23 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(let i=0;i<48;i++){const a=(i-36)/12*TAU,site=i<36?spot([.08,.13,.21,.30,.38,.49,.58,.66,.76,.88,.96][i%11],i%2?1:-1,HALF+1+(i%4)*4):{x:214*Math.cos(a),z:165*Math.sin(a)},rig=createAnimal(p);rig.group.scale.setScalar(R(4.4,7));root.add(rig.group);millis.push({p,rig,site,x:site.x+R(-3,3),z:site.z+R(-3,3),h:R(0,TAU),phase:R(0,TAU),coil:0});}
  }).catch(e=>console.warn('Millipede preset unavailable',e));
  function debris(group,vx,vz,count=30){group.updateMatrixWorld(true);const parts=[];group.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&parts.length<count){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V()),size=b.getSize(V()),obj=new THREE.Group(),m=o.clone(false);obj.position.copy(c);new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(o.matrixWorld).decompose(m.position,m.quaternion,m.scale);obj.add(m);parts.push({obj,r:Math.max(.06,Math.min(.6,size.y*.3)),flat:false});}});fling(parts,vx,vz,1.3);}
- return {sites,tick(dt,P,enabled,t,car){if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+ // Taller versions of Alameda's wandering dust devils: widening rotating columns, no forced reset.
+ const dustCanvas=document.createElement('canvas');dustCanvas.width=dustCanvas.height=128;const dc=dustCanvas.getContext('2d'),grad=dc.createRadialGradient(64,64,2,64,64,63);grad.addColorStop(0,'rgba(255,255,255,.80)');grad.addColorStop(.35,'rgba(255,255,255,.48)');grad.addColorStop(1,'rgba(255,255,255,0)');dc.fillStyle=grad;dc.fillRect(0,0,128,128);const dustMap=new THREE.CanvasTexture(dustCanvas);
+ const funnels=[.18,.48,.83].map((f,i)=>{const N=240,pos=new Float32Array(N*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const mat=new THREE.PointsMaterial({color:0xc9a06b,map:dustMap,size:2.7,transparent:true,opacity:.31,depthWrite:false,blending:THREE.NormalBlending});const m=new THREE.Points(g,mat);m.frustumCulled=false;root.add(m);const seeds=Array.from({length:N},()=>({h:Math.random(),a:R(0,TAU),r:R(.35,1.05),w:R(.65,1.5)}));return{f,i,m,g,seeds,x:0,z:0,active:false};});
+ let dustCooldown=0,updraft=0;
+ function windTick(dt,P,t,enabled){
+  dustCooldown=Math.max(0,dustCooldown-dt);
+  if(!enabled){updraft=0;for(const d of funnels)d.m.visible=false;return;}
+  for(const d of funnels){const cycle=(t+d.i*13)%34,duty=Math.min(1,cycle/3,(24-cycle)/3);d.active=duty>0;d.m.visible=d.active;if(!d.active)continue;
+    const k=(Math.floor((d.f+.016*Math.sin(t*.11+d.i))*T.N)+T.N)%T.N,q=T.S[k],side=Math.sin(t*.17+d.i*2.3)*12;d.x=q.x+q.tz*side;d.z=q.z-q.tx*side;
+    const y=ground(d.x,d.z),h=25+5*Math.sin(t*.23+d.i),attr=d.g.attributes.position;d.m.material.opacity=.32*duty;
+    for(let j=0;j<d.seeds.length;j++){const b=d.seeds[j],u=(b.h+t*.052*b.w)%1,a=b.a+t*(2.9-u*1.7)*b.w,r=(1.1+u*6.8)*b.r;attr.setXYZ(j,d.x+Math.cos(a)*r+u*u*3,y+.35+u*h,d.z+Math.sin(a)*r+u*u*1.8);}
+    attr.needsUpdate=true;const dx=d.x-P.x,dz=d.z-P.z,dist=Math.hypot(dx,dz);
+    if(dist<6.0&&Math.abs(P.y-y)<3.5){P.vx+=dx*dt*.8+Math.sin(t*11)*dt*3;P.vz+=dz*dt*.8+Math.cos(t*11)*dt*3;P.vr+=Math.sin(t*18)*dt*2;if(!dustCooldown&&!P.air&&Math.random()<dt*1.3){dustCooldown=28;updraft=.85;P.air=.2;P.vy=20;P.dustBounce=true;impact(.75);}}
+  }
+  if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
+ }
+ return {sites,tick(dt,P,enabled,t,car){windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
