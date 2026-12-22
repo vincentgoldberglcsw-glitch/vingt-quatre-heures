@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
-import {HALF, PIT, PIT_JUMP, TENT_K, noise} from './track.js';
+import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
@@ -50,7 +50,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const poleMat=std({color:0x76604a}),metal=std({color:0x777970,metalness:.5}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
   const Npole=44;
   for(let i=0;i<Npole;i++){
-    const a=i/Npole*Math.PI*2,x=222*Math.cos(a),z=172*Math.sin(a),y=ground(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+    const a=i/Npole*Math.PI*2,x=(EDGE_X-6)*Math.cos(a),z=(EDGE_Z-6)*Math.sin(a),y=ground(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
     const equipped=i%5===0,heading=Math.atan2(-Math.sin(a),Math.cos(a)),width=equipped?2.6:0;
     const add=(geo,mat,x,y,z,parent=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m;};
     for(const u of equipped?[-width/2,width/2]:[0]){add(new THREE.CylinderGeometry(.13,.23,8.5,9),poleMat,u,4.25,0);add(new THREE.BoxGeometry(.32,.19,.33),metal,u,1.3,0);}
@@ -83,7 +83,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const steel=std({color:0x736b57,metalness:.36,roughness:.84});
     const timber=std({color:0x806141,roughness:1});
     for(let i=0;i<N;i++){
-      const a=i/N*Math.PI*2,x=228*Math.cos(a),z=178*Math.sin(a),y=ground(x,z);
+      const a=i/N*Math.PI*2,x=EDGE_X*Math.cos(a),z=EDGE_Z*Math.sin(a),y=ground(x,z);
       posts.push({x,y,z,a});
       const h=i%8===0?2.25:1.85;
       const g=new THREE.CylinderGeometry(i%8===0?.105:.052,i%8===0?.14:.075,h,6);
@@ -104,11 +104,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     for(const [list,mat] of [[braces,timber],[lines,steel],[markers,std({color:0xe8b754,emissive:0x6a4315,emissiveIntensity:.28})]]){const g=mergeGeometries(list);const m=new THREE.Mesh(g,mat);m.receiveShadow=true;group.add(m);list.forEach(q=>q.dispose());}
     // Warning plaques face inward, at regular intervals; the distant mountains remain unobstructed.
     const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');
-    ctx.fillStyle='#d9b65f';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#392d23';ctx.lineWidth=14;ctx.strokeRect(10,10,492,236);ctx.textAlign='center';ctx.fillStyle='#392d23';ctx.font='bold 60px Arial';ctx.fillText('COURSE LIMIT',256,100);ctx.font='bold 46px Arial';ctx.fillText('TURN BACK',256,184);
+    ctx.fillStyle='#d9b65f';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#392d23';ctx.lineWidth=14;ctx.strokeRect(10,10,492,236);ctx.textAlign='center';ctx.fillStyle='#392d23';ctx.font='bold 48px Arial';ctx.fillText('END OF GAMEPLAY',256,100);ctx.font='bold 46px Arial';ctx.fillText('TURN BACK',256,184);
     const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
     const mat=std({map:tex,side:THREE.DoubleSide,emissive:0x7b5e25,emissiveIntensity:.12});
-    const geo=new THREE.PlaneGeometry(1.8,.9);
-    for(let i=0;i<N;i+=12){const p=posts[i],m=new THREE.Mesh(geo,mat);m.position.set(p.x*.999,p.y+1.27,p.z*.999);m.rotation.y=Math.atan2(-p.x,-p.z);group.add(m);}
+    const geo=new THREE.PlaneGeometry(3.2,1.6);
+    for(let i=0;i<N;i+=8){const p=posts[i],m=new THREE.Mesh(geo,mat);m.position.set(p.x*.999,p.y+1.27,p.z*.999);m.rotation.y=Math.atan2(-p.x,-p.z);group.add(m);}
   }
 
   // ---------- the desert beyond the basin ----------
@@ -209,7 +209,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const plant = (x, z, s) => {
       if (taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 20)) return false;
       const v = rnd() * 5 | 0, p = {x, z, y: yAt(x, z) - .1, ry: R(0, 6.3), s, rz: R(-.03, .03)}; taken.push(p);
-      const close = T.dist(x, z) < HALF + 26; (close ? near : far)[v].push(p); if (Math.hypot(x / 228, z / 178) < 1.04) {
+      const close = T.dist(x, z) < HALF + 26; (close ? near : far)[v].push(p); if (Math.hypot(x / EDGE_X, z / EDGE_Z) < 1.04) {
         const height = (6 + ((101 + v * 977) * 16807 % 2147483647) / 2147483647 * 5) * s;
         knock(x, z, .52 * s, height, [p], .985).plantHeight = height;
       }
@@ -217,7 +217,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     };
     // a few big ones close to the dirt, the forest round the outside, a scattering in the infield
     for (let n = 0, k = 0; n < 45 && k < 3000; k++) { const p = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 5, HALF + 20)); if (clear(p.x, p.z, 4.5) && plant(p.x, p.z, R(.26, 1.05))) n++; }
-    for (let n = 0, k = 0; n < 300 && k < 12000; k++) { const a = R(0, 6.283), e = R(.82, 1.5), x = Math.cos(a) * 228 * e, z = Math.sin(a) * 178 * e; if (clear(x, z, 13) && plant(x, z, R(.34, 1.26))) n++; }
+    for (let n = 0, k = 0; n < 300 && k < 12000; k++) { const a = R(0, 6.283), e = R(.82, 1.5), x = Math.cos(a) * EDGE_X * e, z = Math.sin(a) * EDGE_Z * e; if (clear(x, z, 13) && plant(x, z, R(.34, 1.26))) n++; }
     for (let n = 0, k = 0; n < 115 && k < 7000; k++) { const x = R(-190, 190), z = R(-140, 140); if (clear(x, z, 9) && plant(x, z, R(.24, .95))) n++; }
     for (let v = 0; v < 5; v++) { scatter(saguaro(v, true), mat, near[v], {cast: true, cell: 90}); scatter(saguaro(v, false), mat, far[v], {cell: 200}); }
   }
@@ -266,7 +266,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         const u = rnd(); let q;
         if (u < .45) q = side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + m, HALF + 24));
         else if (u < 1 - rimShare) q = {x: R(-215, 215), z: R(-165, 165)};
-        else { const a = R(0, 6.283), e = R(.85, 1.3); q = {x: Math.cos(a) * 228 * e, z: Math.sin(a) * 178 * e}; }
+        else { const a = R(0, 6.283), e = R(.85, 1.3); q = {x: Math.cos(a) * EDGE_X * e, z: Math.sin(a) * EDGE_Z * e}; }
         if (T.dist(q.x, q.z) > HALF + m && !crowdSpot(q.x, q.z) && !tentSpot(q.x, q.z) && !pitApproach(q.x,q.z)) out.push({x: q.x, z: q.z, y: yAt(q.x, q.z) - .08, ry: R(0, 6), s: R(smin, smax), c: pick(colours)});
       }
       return out;
@@ -522,6 +522,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     };
     scorpion.live = live;
   }
+  // Breakable boulders inside the outer fence, reachable before the course limit.
+  for(let i=0;i<108;i++){
+    const a=i/108*Math.PI*2, f=R(.951,.978), x=EDGE_X*f*Math.cos(a), z=EDGE_Z*f*Math.sin(a);
+    const o=rock(x,z,R(.85,2.25),.23,true);o.edgeRock=true;
+  }
   rocks.forEach((list, v) => scatter(rockGeo(v), rockMat, list, {cast: true, cell: 110}));
 
   // ---------- tyre walls round the outside of the turns ----------
@@ -716,7 +721,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function hit(o, vx, vz) {
     if (o.hit) return;
     if (o.upper) hit(o.upper, vx, vz);
-    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>4)fractureRock(o,Math.hypot(vx,vz));
+    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>(o.edgeRock?1.2:4))fractureRock(o,Math.hypot(vx,vz));
     if(o.plantHeight){const sp=Math.hypot(vx,vz);if(o.plantHeight>2&&sp<15){o.tip=true;}else fracture(o);}
     o.hit = 1; loose.push(o); o.age = 0;
     const sp = Math.hypot(vx, vz);
@@ -755,7 +760,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
             const sp = Math.hypot(P.vx, P.vz);
             if (sp < .01) continue;
             hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag;
-            onHit(o, Math.min(.65, sp * .025)); continue;
+            onHit(o, Math.min(o.edgeRock?1.25:.65, sp * .025)); continue;
           }
           if (d < 1e-4) continue;
           const nx = dx / d, nz = dz / d;
