@@ -1,0 +1,66 @@
+// ENV_NEW_MillionDollarGraveyard_01 — staged candidate, NOT visually benchmarked.
+// Reuse game-detail vehicle prototypes; no changes to selectable cars or driving physics.
+import * as THREE from 'three';
+import {dressOffroad} from '../offroad/dress.js';
+import {canvasTex} from '../offroad/kit.js';
+import {createAnimal,poseAnimal} from '../wildlife/rig.js';
+import {noise} from './track.js';
+export const GRAVEYARD={x:-91,z:25,r:41,entry:Math.PI/2};
+const TAU=2*Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function createGraveyard({scene,T,scenery,makeManx,camera}){
+ const root=new THREE.Group();root.name='ENV_NEW_MillionDollarGraveyard_01';scene.add(root);
+ const {x:cx,z:cz,r,entry}=GRAVEYARD,ground=T.ground;
+ const at=(a,rad=r)=>{const x=cx+Math.cos(a)*rad,z=cz+Math.sin(a)*rad;return V(x,ground(x,z),z);};
+ const std=o=>new THREE.MeshStandardMaterial({roughness:.95,...o});
+ let seed=237;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+ const texture=(base,palette,count=2600)=>canvasTex(256,256,(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let j=0;j<count;j++){g.fillStyle=palette[j%palette.length];const x=rnd()*w,y=rnd()*h;g.fillRect(x,y,1+rnd()*12,1+rnd()*9);}});
+ const sandMap=texture('#c49b70',['#ac805c','#d6b38d','#97704d','#d1ab80']);
+ const roadMat=std({map:sandMap,vertexColors:true,side:THREE.DoubleSide});
+ const p=[],uv=[],c=[],idx=[];const n=180,m=8;
+ for(let i=0;i<=n;i++){const a=entry+i/n*TAU;for(let j=0;j<=m;j++){const rad=r+(j/m-.5)*6.5,b=at(a,rad);p.push(b.x,b.y+.035,b.z);uv.push(b.x/3,b.z/3);const rut=Math.exp(-Math.pow((Math.abs(j/m-.5)-.23)*17,2));const k=1-.23*rut-.08*Math.abs(j/m-.5)+.08*noise(b.x,b.z);c.push(k,k,k);if(i<n&&j<m){const h=i*(m+1)+j;idx.push(h,h+1,h+m+1,h+1,h+m+2,h+m+1);}}}
+ sandMap.wrapS=sandMap.wrapT=THREE.RepeatWrapping;
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));geo.setIndex(idx);geo.computeVertexNormals();const road=new THREE.Mesh(geo,roadMat);road.receiveShadow=true;root.add(road);
+ // A dirt spur connects the loop to the nearest existing main-course segment.
+ const gate=at(entry),k=T.nearest(gate.x,gate.z),q=T.S[k],sp=[],su=[],sc=[],si=[];
+ const dx=q.x-gate.x,dz=q.z-gate.z,len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len;
+ for(let i=0;i<=48;i++){const f=i/48;for(const s of [-1,1]){const x=gate.x+dx*f+nx*s*2.7,z=gate.z+dz*f+nz*s*2.7;sp.push(x,ground(x,z)+.04,z);su.push(x/3,z/3);sc.push(.92,.92,.92);}if(i<48){const h=i*2;si.push(h,h+1,h+2,h+1,h+3,h+2);}}
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));sg.setAttribute('uv',new THREE.Float32BufferAttribute(su,2));sg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));sg.setIndex(si);sg.computeVertexNormals();const spur=new THREE.Mesh(sg,roadMat);spur.receiveShadow=true;root.add(spur);
+ const timber=std({map:texture('#75513a',['#4b352a','#986f48','#a5815c','#654630']),color:0xffffff});
+ const iron=std({map:texture('#60463a',['#9a4b25','#b77942','#482b25','#745848']),metalness:.12});
+ function box(parent,w,h,d,mat,x,y,z){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);b.position.set(x,y,z);b.castShadow=true;b.receiveShadow=true;parent.add(b);return b;}
+ const arch=new THREE.Group();arch.position.copy(gate);arch.rotation.y=Math.atan2(-Math.sin(entry),Math.cos(entry));root.add(arch);
+ for(const s of [-1,1]){box(arch,.26,4.8,.3,timber,s*4.15,2.4,0);const b=box(arch,.22,2.0,.22,timber,s*3.5,3.45,0);b.rotation.z=-s*.72;}
+ box(arch,9.5,.26,.28,timber,0,4.4,0);box(arch,8.5,1.65,.16,iron,0,4.3,0);
+ const signMap=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#514c43';g.fillRect(0,0,w,h);g.strokeStyle='#a96d42';g.lineWidth=14;g.strokeRect(8,8,w-16,h-16);g.textAlign='center';g.fillStyle='#e8d8b1';g.font='900 61px Georgia';g.fillText('THE MILLION DOLLAR',512,82);g.font='900 105px Georgia';g.fillText('GRAVEYARD',512,190);for(let i=0;i<1300;i++){g.fillStyle=['#6d432c55','#bb875255','#39342c55'][i%3];g.fillRect(rnd()*w,rnd()*h,1+rnd()*9,1+rnd()*5);}});
+ const sign=std({map:signMap,side:THREE.DoubleSide});for(const z of [-.09,.09]){const m=new THREE.Mesh(new THREE.PlaneGeometry(8.35,1.55),sign);m.position.set(0,4.3,z);if(z<0)m.rotation.y=Math.PI;arch.add(m);}
+ const sub=canvasTex(1024,96,(g,w,h)=>{g.fillStyle='#6c4835';g.fillRect(0,0,w,h);g.fillStyle='#f4e5c5';g.font='bold 45px Arial';g.textAlign='center';g.fillText('OFF-ROAD TOUR LOOP · ENTER AT OWN RISK',512,62);});
+ const sm=new THREE.Mesh(new THREE.PlaneGeometry(6.9,.58),std({map:sub,side:THREE.DoubleSide}));sm.position.set(0,3.08,-.12);arch.add(sm);
+ // Each wreck has local material copies. Preserve the originals and their recognizable silhouette.
+ const maps=[texture('#b8ab92',['#98754d','#874c34','#d5bb94','#a18a70']),texture('#92735a',['#884222','#bc7940','#51382b','#c09c73']),texture('#85583f',['#4d3028','#a9532d','#c58e50','#735b48'])];
+ const specs=[['t50',0],['carabo',0],['c9',0],['k',0,{base:'#d4c3a5',num:'20'}],['m1',1],['b507',1],['cad66',1],['lr',2],['fury',2],['greentruck',2],['gulf',2]];
+ const wrecks=[],critters=[];
+ let built=false,building=null;
+ async function prepare(){if(built)return;if(building)return building;building=(async()=>{
+   for(let i=0;i<specs.length;i++){const [key,zone,opt={}]=specs[i],D=dressOffroad(key,opt,{shine(){},casual:false});const g=new THREE.Group();g.add(D.root);D.seat(false);for(const w of D.wheels){w.node.position.copy(w.at);g.add(w.node);}
+    const mats=new Map();g.traverse(o=>{if(!o.isMesh)return;const old=o.material;if(!old||Array.isArray(old))return;let mat=mats.get(old);if(!mat){mat=old.clone();if(mat.color){const rust=new THREE.Color(zone===0?0x9d7f62:zone===1?0x825138:0x67412f);mat.color.lerp(rust,[.24,.57,.83][zone]);}if(!old.transparent&&old.color?.getHex()>0x252525){mat.map=maps[zone];mat.roughness=.97;mat.metalness=.12;if('clearcoat'in mat)mat.clearcoat=0;}else if(old.transparent){mat.opacity=zone===2?.13:.38;mat.roughness=.86;}mats.set(old,mat);}o.material=mat;o.castShadow=true;o.receiveShadow=true;});
+    const a=entry+.29+(TAU-.63)*i/(specs.length-1),b=at(a,r+8.5+(i%2)*2);g.position.copy(b);g.position.y-=[.18,.6,1.15][zone];g.rotation.set([.22,.78,1.17][zone],a+Math.PI/2,(i%2?1:-1)*(.1+zone*.12),'YXZ');root.add(g);wrecks.push({a,g,zone});scenery.parkedSolid(b.x,b.z,2.1,4);await new Promise(requestAnimationFrame);
+   }
+   for(let i=0;i<4;i++){const g=scenery.makeGraveyardScorpion?.();if(g){root.add(g);critters.push({g,a:entry+.6+i*1.45,kind:'scorpion'});}}
+   try{const response=await fetch(new URL('../../assets/wildlife/presets/FAUNA_R1_GiantMillipede_04.json',import.meta.url));if(response.ok){const p=await response.json();for(let i=0;i<4;i++){const rig=createAnimal(p);rig.group.scale.setScalar(.42);root.add(rig.group);critters.push({g:rig.group,rig,p,a:entry+1.15+i*1.45,kind:'millipede'});}}}catch(e){console.warn('Graveyard insect asset unavailable',e);}
+   built=true;
+ })();try{await building;}finally{building=null;}}
+ const shots=[{name:'WIDE · ENTRY',fov:62,side:-7,back:11,height:4.2},{name:'TELEPHOTO · RARE EXOTICS',fov:24,side:10,back:8,height:2.4},{name:'WIDE · CLASSICS',fov:58,side:-12,back:7,height:7.5},{name:'TELEPHOTO · HEAVY DECAY',fov:20,side:10,back:8,height:2.2},{name:'WIDE · EXIT',fov:65,side:-8,back:14,height:6}];
+ let manx=null,elapsed=0,speed=1,active=false,initial=true,shotIndex=0;const total=TAU/.11,eye=V(),look=V(),smoothLook=V();
+ function start(){if(!built)throw Error('Graveyard not prepared');if(!manx)manx=makeManx();manx.root.visible=true;elapsed=0;speed=1;active=true;initial=true;}
+ function stop(){active=false;if(manx)manx.root.visible=false;}
+ function tick(dt,t){if(!active)return null;elapsed=Math.min(total,elapsed+dt*speed);const progress=elapsed/total,a=entry+.11*elapsed,pos=at(a),heading=Math.atan2(-Math.sin(a),Math.cos(a));manx.root.position.copy(pos);manx.root.rotation.set(0,heading,0);for(const w of manx.wheels)w.spin.rotation.x-=dt*speed*r*.11/w.r;
+   shotIndex=progress<.13?0:progress<.31?1:progress<.60?2:progress<.88?3:4;const s=shots[shotIndex],f=V(Math.sin(heading),0,Math.cos(heading)),side=V(Math.cos(heading),0,-Math.sin(heading));
+   eye.copy(pos).addScaledVector(f,-s.back).addScaledVector(side,s.side);eye.y=Math.max(pos.y,ground(eye.x,eye.z))+s.height;
+   if(shotIndex===1||shotIndex===3){const w=wrecks.filter(w=>w.zone===(shotIndex===1?0:2)).sort((a,b)=>a.g.position.distanceTo(pos)-b.g.position.distanceTo(pos))[0];look.copy(w?.g.position||pos);look.y+=1.2;}else{look.copy(pos).addScaledVector(f,shotIndex===0?5:3);look.y+=1.6;}
+   const blend=initial?1:1-Math.exp(-dt*3.6*Math.sqrt(speed));camera.position.lerp(eye,blend);smoothLook.lerp(look,blend);camera.fov+= (s.fov-camera.fov)*blend;camera.up.set(0,1,0);camera.lookAt(smoothLook);camera.updateProjectionMatrix();initial=false;
+   for(const c of critters){const b=at(c.a+.018*Math.sin(t*.6+c.a),r+4.5+.25*Math.sin(t+c.a));c.g.position.copy(b);c.g.rotation.y=c.a+t*.1;if(c.rig)poseAnimal(c.rig,{state:'Walk',blend:0,velocity:.12,lateral:0,phase:t*15+c.a,time:t},c.p,dt);}
+   return {pos,done:elapsed>=total,shot:s.name,progress,speed};
+ }
+ return {prepare,start,stop,tick,setSpeed(n){if([1,2,4,12].includes(n))speed=n;},get active(){return active;},site:gate};
+}
