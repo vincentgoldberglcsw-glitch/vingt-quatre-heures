@@ -242,5 +242,5 @@ export function makeDesk(scene, T, ground) {
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
   const busy = () => { boy.visible=false; };   // he looks round at you, and about
-  return {cameraAt, introductionCamera,present,hostWorld,hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
+  return {seatedDylan:()=>{const g=boy.clone(true);g.visible=true;return g;},cameraAt, introductionCamera,present,hostWorld,hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
