@@ -148,13 +148,13 @@ export function dressVehicle(key, def, o, env) {
       s.m.setMatrixAt(i,Z);s.nd.setMatrixAt(i*2,Z);s.nd.setMatrixAt(i*2+1,Z);s.m.instanceMatrix.needsUpdate=s.nd.instanceMatrix.needsUpdate=true;}
     return out;};
   // parts that can come off: put on the car as separate pieces; a hard landing takes some off (shed), each flung as one piece with its own tumble
-  const hang=[],dews=[];for(const p of P.parts||[]){const g=p.group.clone(true);root.add(g);let ins=null;g.traverse(o=>{if(o.isInstancedMesh)(ins||(ins=[])).push(o);});if(ins)dews.push({g,ins,alive:Array.from({length:ins[0].count},(_,k)=>k)});else hang.push({g,gone:0});}
+  const hang=[],dews=[];for(const p of P.parts||[]){const g=p.group.clone(true);root.add(g);let ins=null;g.traverse(o=>{if(o.isInstancedMesh)(ins||(ins=[])).push(o);});if(ins)dews.push({g,ins,explosive:p.name==='gas cylinders',alive:Array.from({length:ins[0].count},(_,k)=>k)});else hang.push({g,gone:0});}
   const piece=(g)=>{root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g),c=b.getCenter(new THREE.Vector3()),size=b.getSize(new THREE.Vector3()),n=g.clone(true),pv=new THREE.Group();pv.position.copy(c);
     new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(g.matrixWorld).decompose(n.position,n.quaternion,n.scale);pv.add(n);n.traverse(o=>{o.castShadow=true;});g.visible=false;return{obj:pv,r:Math.max(.08,size.y*.5),flat:false};};
   const dewar=(d)=>{root.updateMatrixWorld(true);const i=d.alive.splice(Math.random()*d.alive.length|0,1)[0],im=new THREE.Matrix4(),W=new THREE.Matrix4(),Z=new THREE.Matrix4().makeScale(0,0,0),pv=new THREE.Group(),box=new THREE.Box3();let first=true;
     for(const m of d.ins){m.getMatrixAt(i,im);W.multiplyMatrices(m.matrixWorld,im);if(first){first=false;W.decompose(pv.position,pv.quaternion,pv.scale);}
-      const e=new THREE.Mesh(m.geometry,m.material);e.castShadow=true;pv.add(e);m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox);m.setMatrixAt(i,Z);m.instanceMatrix.needsUpdate=true;}
-    const c=box.getCenter(new THREE.Vector3());for(const e of pv.children)e.position.sub(c);pv.position.add(c.clone().multiply(pv.scale).applyQuaternion(pv.quaternion));return{obj:pv,r:Math.max(.12,box.getSize(new THREE.Vector3()).x*.5),flat:true};};
+      const e=new THREE.Mesh(m.geometry,m.material);if(m.instanceColor){const c=new THREE.Color();m.getColorAt(i,c);e.material=m.material.clone();e.material.color.multiply(c);}e.castShadow=true;pv.add(e);m.geometry.computeBoundingBox();box.union(m.geometry.boundingBox);m.setMatrixAt(i,Z);m.instanceMatrix.needsUpdate=true;}
+    const c=box.getCenter(new THREE.Vector3());for(const e of pv.children)e.position.sub(c);pv.position.add(c.clone().multiply(pv.scale).applyQuaternion(pv.quaternion));return{obj:pv,r:Math.max(.12,box.getSize(new THREE.Vector3()).x*.5),flat:true,explosive:d.explosive};};
   // n stalks of the load, some of the gas cylinders, and (on a hard landing) a part or two, as pieces for the game to fling
   const shed=(n,hit=9)=>{const out=stalks.length?shedStalks(n):[];
     const dw=dews.filter(d=>d.alive.length);if(dw.length){const d=dw[Math.random()*dw.length|0];for(let k=0,m=1+Math.round(hit/4);k<m&&d.alive.length;k++)out.push(dewar(d));}
