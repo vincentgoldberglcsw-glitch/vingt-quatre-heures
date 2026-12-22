@@ -77,7 +77,7 @@ export function makeDesk(scene, T, ground) {
     // Tapered sweeping horns rise at the outer ends, with slightly asymmetric natural curves.
     const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.0),new V3(side*2.8,3.08,2),new V3(side*4.03,3.5,2.03),new V3(side*4.75,4.68+(side>0?.46:0),2.03),new V3(side*5.5,5.13+(side>0?.52:0),2.03),new V3(side*6.2,5.03+(side>0?.54:0),2.0)]);
     const F=curve.computeFrenetFrames(48,false),p=[],uv=[],ind=[];
-    for(let i=0;i<=48;i++){const t=i/48,c=curve.getPointAt(t),r=.45*Math.pow(1-t,.77)+.012;for(let j=0;j<=16;j++){const a=j/16*Math.PI*2,rr=r*(1+.045*Math.sin(j*2.5+i*.4));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr);p.push(...q.toArray());uv.push(t*2,j/16);if(i<48&&j<16){const k=i*17+j;ind.push(k,k+17,k+1,k+1,k+17,k+18);}}}
+    for(let i=0;i<=48;i++){const t=i/48,c=curve.getPointAt(t),r=.45*Math.pow(1-t,.77)+.012;for(let j=0;j<=16;j++){const a=j/16*Math.PI*2,rr=r*(1+.045*Math.sin(j*2.5+i*.4));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr);p.push(...q.toArray());uv.push(t*2,j/16);if(i<48&&j<16){const k=i*17+j;ind.push(k,k+1,k+17,k+1,k+18,k+17);}}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();add(g,horn,0,0,0);
     for(let j=0;j<7;j++){const t=.015+j*.018,c=curve.getPointAt(t),q=new THREE.Mesh(new THREE.TorusGeometry(.45*Math.pow(1-t,.77),.014,6,24),horn);q.position.copy(c);q.quaternion.setFromUnitVectors(new V3(0,0,1),curve.getTangentAt(t));root.add(q);}
   }
