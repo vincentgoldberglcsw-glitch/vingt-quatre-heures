@@ -68,6 +68,19 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    }
    if(cloudView){cloudView.t-=dt;if(cloudView.t<=0)cloudView=null;}
  }
+ // The former registration shack now stands empty beside the course, in separately breakable planks.
+ const shackSite=spot(.87,-1,HALF+9),shack=new THREE.Group();
+ const timberCanvas=document.createElement('canvas');timberCanvas.width=512;timberCanvas.height=64;const tg=timberCanvas.getContext('2d');tg.fillStyle='#9b8a72';tg.fillRect(0,0,512,64);
+ for(let i=0;i<180;i++){tg.strokeStyle=i%2?'rgba(62,43,29,.25)':'rgba(225,211,184,.25)';tg.lineWidth=R(.5,1.6);const x=R(0,512),y=R(0,64);tg.beginPath();tg.moveTo(x,y);tg.lineTo(x+R(25,400),y+R(-2,2));tg.stroke();}
+ const woodMap=new THREE.CanvasTexture(timberCanvas);woodMap.colorSpace=THREE.SRGBColorSpace;
+ const boards=[0xc2ae93,0x998773,0xaf9d84,0x857662].map(color=>new THREE.MeshStandardMaterial({map:woodMap,color,roughness:1}));
+ const roof=new THREE.MeshStandardMaterial({color:0x9a8874,roughness:.88,metalness:.25}),beam=new THREE.MeshStandardMaterial({color:0x68513a,roughness:1});
+ function plank(x,y,z,w,h,d,mat,rx=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.x=rx;m.castShadow=m.receiveShadow=true;shack.add(m);}
+ for(let i=0;i<19;i++)plank(0,-.025,i*.2-1.8,5.8,.05,.194,boards[i%4]);
+ for(const x of [-2.65,2.65])for(const z of [-1.65,1.65])plank(x,1.35,z,.16,2.7,.16,beam);
+ for(let j=0;j<15;j++){const y=.13+j*.166;if(j>=4&&j<=12){plank(-1.33,y,-1.72,2.7,.155,.095,boards[j%4]);plank(2.28,y,-1.72,.84,.155,.095,boards[(j+1)%4]);}else plank(0,y,-1.72,5.4,.155,.095,boards[j%4]);for(const x of [-2.69,2.69])plank(x,y,-.83,.095,.155,1.65,boards[(j+1)%4]);}
+ for(let j=0;j<25;j++)plank((j-12)*.244,2.68+.04*Math.cos(j*2.4),-.05,.248,.075,4.25,roof,-.065);
+ plank(0,2.37,1.7,5.55,.19,.15,beam);shack.position.set(shackSite.x,shackSite.y,shackSite.z);shack.rotation.y=shackSite.ry;root.add(shack);sites.push({...shackSite,label:'OLD SHACK'});let shackBroken=false;
  const label=signTexture(['TNT','DANGER']);
  for(const [i,f] of [.15,.82].entries()){
    const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
@@ -109,6 +122,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
  return {sites,cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+   if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
