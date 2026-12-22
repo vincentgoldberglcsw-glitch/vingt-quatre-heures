@@ -47,7 +47,7 @@ export function makeOpeningTV(renderer) {
       vec2 q=v; if(aspect>1.3333) q.x=.5+(q.x-.5)*1.3333/aspect;else q.y=.5+(q.y-.5)*aspect/1.3333;
       vec3 f=texture2D(feed,clamp(q,0.,1.)).rgb;float l=dot(f,vec3(.299,.587,.114));
       float n=hash(floor(v*vec2(420.,320.))+floor(t*29.));float scan=.91+.09*sin(v.y*1800.);
-      float hum=.08*exp(-pow((v.y-fract(t*.18))/.07,2.));float value=mix(.19+.65*n,l*.92+.045*(n-.5),signal)*scan+hum*(1.-signal*.8);
+      float bar=(v.y-fract(t*.18))/.07;float hum=.08*exp(-bar*bar);float value=mix(.19+.65*n,l*.92+.045*(n-.5),signal)*scan+hum*(1.-signal*.8);
       value*=1.-.16*dot(p,p);gl_FragColor=vec4(vec3(max(0.,value)*mask),1.);}`});
   const scr=mesh(screenGeo,screenMat,-.061,.36,.249);scr.castShadow=false;
   // Rotary dials: metal skirts, black radial faces and pointer marks.
