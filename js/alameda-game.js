@@ -31,6 +31,7 @@ import {loadPresets as loadWildlifePresets, STORAGE as WILDLIFE_STORAGE} from '.
 import {WildlifePopulation} from './wildlife/population.js';
 import {createAnimal,poseAnimal} from './wildlife/rig.js';
 import {createUnderwaterRoute} from './world/underwater-route.js';
+import {build as buildGasDelivery} from './offroad/gas-truck.js';
 let underwaterRoute=null;
 import {makeState as makeWildlifeState} from './wildlife/behavior.js';
 let WILDLIFE=null;
@@ -422,7 +423,7 @@ if(!DRIVE)groundAt=lmLand;
 // Merge static scenery: every plain mesh is baked into world space and grouped by material and by a 350 m square, so a huge world costs few draw calls.
 const STKM={};
 function stackSec(h,q){if(!STKM.br){let s=7331;const r=()=>(s=(s*16807)%2147483647)/2147483647;const tex=(base)=>{const t=canvas(256,256,(c,W,H_)=>{c.fillStyle='#6d625a';c.fillRect(0,0,W,H_);for(let y=0;y<H_;y+=8)for(let x=-16;x<W;x+=21){const v=r();c.fillStyle=base(v);c.fillRect(x+((y/8)%2)*10,y+1,19,7);}for(let k=0;k<60;k++){const x=r()*W,g=c.createLinearGradient(0,0,0,H_);g.addColorStop(0,'rgba(14,10,8,.34)');g.addColorStop(1,'rgba(14,10,8,0)');c.fillStyle=g;c.fillRect(x,r()*H_*.4,2+r()*9,H_);}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,2);return t;};
-    STKM.br=std({map:tex(v=>`rgb(${128+v*48|0},${68+v*26|0},${50+v*18|0})`),roughness:.95});STKM.red=std({color:0x8e2a20,roughness:.8});STKM.wht=std({color:0xcfc8b8,roughness:.8});STKM.iron=std({color:0x2a2624,roughness:.6,metalness:.6});STKM.soot=std({color:0x141110,roughness:1,side:THREE.DoubleSide});}
+    STKM.br=std({map:tex(v=>`rgb(${128+v*48|0},${68+v*26|0},${50+v*18|0})`),roughness:.95});STKM.br.bumpMap=STKM.br.map;STKM.br.bumpScale=.16;STKM.red=std({color:0x8e2a20,roughness:.8});STKM.wht=std({color:0xcfc8b8,roughness:.8});STKM.iron=std({color:0x2a2624,roughness:.6,metalness:.6});STKM.soot=std({color:0x141110,roughness:1,side:THREE.DoubleSide});}
   const M=STKM,g=new THREE.Group(),L=h/3,rad=y=>3.3-1.35*(y/h),y0=q*L,A=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o;},
     tube=(a,b,m,e=0)=>A(new THREE.CylinderGeometry(rad(y0+b)+e,rad(y0+a)+e,b-a,24,1,true),m,0,(a+b)/2-L/2,0),ring=(y,th,m,e=0)=>A(new THREE.TorusGeometry(rad(y0+y)+e,th,8,28).rotateX(Math.PI/2),m,0,y-L/2,0);
   tube(0,L,M.br);for(let k=0;k<4;k++)ring(L*(k+.5)/4,.09,M.iron,.04);
@@ -3471,7 +3472,7 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
     for(let k=0;k<8;k++){gpos(Z.refinery-m(260)+k*m(20),rr(38,58),V);if(!farFromRoad(V.x,V.z,20))continue;const h=rr(30,55);   // the stacks stand right behind the houses along the road (38-58 m out)
       if(DSTK.length<2&&k%3===0){const i0=Z.refinery-m(260)+k*m(20),c=off(i0,0,0,new THREE.Vector3()),g=new THREE.Group(),secs=[],hs=[];let dx=V.x-c.x,dz=V.z-c.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;   // one the grandpa beetle can topple: in three sections, pivoting at its foot; two houses stand beyond it, away from the road
         g.position.set(V.x,0,V.z);for(let q=0;q<3;q++){const s=stackSec(h,q);s.position.y=h/6+q*h/3;g.add(s);secs.push(s);}scene.add(g);STK.push({x:V.x,z:V.z,h,i:i0,d:DSTK.length});
-        for(const f of[.6,.92]){const j=rr(-3,3),x=V.x+dx*h*f-dz*j,z=V.z+dz*h*f+dx*j;ranch(x,groundAt(x,z),z,Math.atan2(-dx,-dz),RC[n++%RC.length],'');hs.push(scene.children[scene.children.length-1]);}
+        for(const f of[.6,.92]){const j=rr(-3,3),x=V.x+dx*h*f-dz*j,z=V.z+dz*h*f+dx*j;ranch(x,groundNear(x,z),z,Math.atan2(-dx,-dz),RC[n++%RC.length],'');hs.push(scene.children[scene.children.length-1]);}
         DSTK.push({g,secs,hs,h,i:i0,d:new THREE.Vector3(dx,0,dz),ax:new THREE.Vector3(dz,0,-dx),st:0,t:0,th:0,w:0,kick:0,br:secs.map(()=>({x:R(-1.5,1.5),y:0,rx:R(-.35,.35),rz:R(-.35,.35)}))});continue;}
       const tw=new THREE.Group();for(let q=0;q<3;q++){const s=stackSec(h,q);s.position.y=h/6+q*h/3;tw.add(s);}tw.position.set(V.x,0,V.z);scene.add(tw);STK.push({x:V.x,z:V.z,h,i:Z.refinery-m(260)+k*m(20),d:-1});}
     // owner 2026-12-06: a second set of older brick stacks a little further down the road, pouring thick black smoke and crumbling as you drive by: bricks rain down
@@ -3496,7 +3497,7 @@ await BOOT.step('RICHMOND · SHANE DRIVE',.68);
     // pipe racks, and flare stacks burning off gas, their flames visible from the far end of the bridge. Oil tankers lie at anchor either side of the bridge.
     {let rs=5;const rq=()=>{rs=(rs*16807)%2147483647;return rs/2147483647;},onLand=(x,z)=>Terrain.landAt(x,z)>.2;
      const cand=[];for(let i=Z.rb1-m(700);i<Z.rb1+m(600);i+=m(46))for(const sd of[-1,1])for(let o=160;o<760;o+=46){gpos(i,sd*(o+rq()*20),V);if(onLand(V.x,V.z)&&farFromRoad(V.x,V.z,70))cand.push([V.x,V.y,V.z,o]);}
-     const tankW=std({color:0xe4e2da,roughness:.6,metalness:.2}),tankG=std({color:0xb8bcb8,roughness:.6,metalness:.3}),rust=std({color:0x8a6a4a,roughness:.8,metalness:.3}),N=Math.min(cand.length,90);
+     const tankW=std({color:0xe4e2da,roughness:.6,metalness:.2}),tankG=std({color:0xb8bcb8,roughness:.6,metalness:.3}),rust=std({color:0x8a6a4a,roughness:.8,metalness:.3,map:quickSidingTex(),bumpMap:quickSidingTex(),bumpScale:.12}),N=Math.min(cand.length,90);
      const tanks=new THREE.InstancedMesh(cyl(1,1,1,20).translate(0,.5,0),tankW,N),domes=new THREE.InstancedMesh(new THREE.SphereGeometry(1,16,6,0,6.283,0,.5),tankG,N),cols=new THREE.InstancedMesh(cyl(1,1,1,10).translate(0,.5,0),rust,N),
        lights=new THREE.InstancedMesh(new THREE.SphereGeometry(.6,6,5),lampMat,N*6);let nt=0,nc=0,nl=0;const M=new THREE.Matrix4(),Sc=new THREE.Vector3(),Pp=new THREE.Vector3(),Qi=new THREE.Quaternion();
      const flareSites=[];
@@ -8195,16 +8196,16 @@ function sweepForce(){const pe=ents.find(e=>e.player);if(!pe||!DUSTD.l.length)re
   const[o,k]=b,d=DUSTD.l.find(q=>!q.on)||DUSTD.l[0];let s=pe.s,l=0,best=1e9;for(let j=-60;j<=200;j++){const ss=pe.s+j*SEG;for(const lt of[-30,-20,-14,-9,-5,0,5,9,14,20,30]){at(ss,lt,0,SWP.V);const e=Math.hypot(SWP.V.x-o.position.x,SWP.V.z-o.position.z);if(e<best){best=e;s=ss;l=lt;}}}
   Object.assign(d,{on:1,s,lat:l,tl:l,vl:0,zn:2,k:1,gt:9,aim:1,hit:0});d.g.visible=true;o.userData.swR=-99;SWP.force=1;at(s,l,0,SWP.V);return{dist:bd,err:best,oy:o.position.y,dy:SWP.V.y,vis:o.visible,par:o.parent===scene};}
 // a real-looking dome bush (owner 2026-12-04, Wilma Chan Way): a lumpy dark heart inside a few hundred small leaves, uneven round the outline, darker underneath; flowers=true gives only the blossom specks to lay over it
-function bushGeo(flowers,full){const q=gfRng(flowers?77:31),pos=[],nor=[],col=[],V3=THREE.Vector3,d=new V3(),a=new V3(),b=new V3(),p=new V3();
+function bushGeo(flowers,full,compact=false){const q=gfRng(flowers?77:31),pos=[],nor=[],col=[],V3=THREE.Vector3,d=new V3(),a=new V3(),b=new V3(),p=new V3();
   const lump=v=>1+.2*Math.sin(v.x*4.3+1)*Math.sin(v.z*3.7+2)+.13*Math.sin(v.y*7+v.x*5)+.09*Math.sin(v.z*9-v.y*4);
   const push=(v,n,c)=>{pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c,c,c);};
-  if(!flowers){const g=new THREE.IcosahedronGeometry(1,3),P0=g.attributes.position;for(let k=0;k<P0.count;k++){p.fromBufferAttribute(P0,k).normalize();d.copy(p);p.multiplyScalar(.7*lump(d));push(p,d,.3+.25*Math.max(0,d.y));}g.dispose();}
-  for(let k=0;k<(flowers?110:full?460:340);k++){const y=flowers?.05+q()*.95:full?-1+q()*2:-.25+q()*1.25,an=q()*6.283,r=Math.sqrt(Math.max(0,1-y*y));d.set(Math.cos(an)*r,y,Math.sin(an)*r);
+  if(!flowers){const g=new THREE.IcosahedronGeometry(1,compact?1:3),P0=g.attributes.position;for(let k=0;k<P0.count;k++){p.fromBufferAttribute(P0,k).normalize();d.copy(p);p.multiplyScalar(.7*lump(d));push(p,d,.3+.25*Math.max(0,d.y));}g.dispose();}
+  for(let k=0;k<(flowers?110:compact?145:full?460:340);k++){const y=flowers?.05+q()*.95:full?-1+q()*2:-.25+q()*1.25,an=q()*6.283,r=Math.sqrt(Math.max(0,1-y*y));d.set(Math.cos(an)*r,y,Math.sin(an)*r);
     const R_=(flowers?1+q()*.14:.72+q()*.38)*lump(d),s=flowers?.035+q()*.03:.09+q()*.09;a.set(q()-.5,q()-.5,q()-.5).cross(d).normalize();b.crossVectors(d,a).addScaledVector(d,(q()-.5)*1.4).normalize();p.copy(d).multiplyScalar(R_);
     const c=flowers?.85+q()*.4:(.55+q()*.55)*(.65+.55*Math.max(0,d.y))*(q()<.07?1.6:1),n=d.clone().addScaledVector(b,.35).normalize();
     for(const[u,w]of[[-1,0],[0,-.6],[1,0],[-1,0],[1,0],[0,.6]])push(p.clone().addScaledVector(a,u*s*(flowers?1:1.25)).addScaledVector(b,w*s*1.2),n,c);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g;}
-function quickBushGeo(){return quickBushGeo.g||(quickBushGeo.g=bushGeo(false,false));}
+function quickBushGeo(){return quickBushGeo.g||(quickBushGeo.g=bushGeo(false,false,true));}
 function quickBushMat(m){const cache=quickBushMat.cache||(quickBushMat.cache=new WeakMap());if(!cache.has(m)){const q=m.clone();q.vertexColors=true;q.side=THREE.DoubleSide;cache.set(m,q);}return cache.get(m);}
 function quickSidingTex(){return quickSidingTex.t||(quickSidingTex.t=canvas(256,256,(c,w,h)=>{const q=gfRng(90);c.fillStyle='#d8d3ca';c.fillRect(0,0,w,h);for(let y=0;y<h;y+=16){c.fillStyle='rgba(38,30,20,.23)';c.fillRect(0,y,w,1.7);c.fillStyle='rgba(255,255,255,.32)';c.fillRect(0,y+2,w,1);}for(let k=0;k<620;k++){c.strokeStyle='rgba(76,63,46,.095)';const x=q()*w,y=q()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+4+q()*22,y);c.stroke();}}));}
 function quickGrassTex(){return quickGrassTex.t||(quickGrassTex.t=canvas(256,256,(c,w,h)=>{const q=gfRng(73);c.fillStyle='#c2bda5';c.fillRect(0,0,w,h);for(let k=0;k<5200;k++){c.strokeStyle=['#a09a77','#d5d1ac','#8f8867','#e1dbbd'][k%4];const x=q()*w,y=q()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+q()*3-1.5,y-1-q()*4);c.stroke();}}));}
@@ -8259,22 +8260,18 @@ function quakeEnd(){for(const o of CONES.list)o.visible=false;for(const t of TRA
 // ---- the log truck in the Marin redwoods: a cab pulling a trailer stacked with logs. Bump it (below 175 mph it's rubbery, like all traffic) and the load spills:
 // the logs tumble off, bounce, roll and settle on the road, and can be shoved about. All put back on the truck once you're well away.
 const LOGT={g:null,logs:[],act:false,spill:0,s:0,lat:0,v:0,bt:0,wob:0,s0:0,kc:0};
-if(DRIVE){const g=new THREE.Group(),bx=(sx,sy,sz,c,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),c);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
-  const cab=std({color:0x2f5a3a,roughness:.45,metalness:.35}),blk=std({color:0x1c1c1e,roughness:.8}),gl=std({color:0x1b2328,roughness:.1}),stl=std({color:0x9a9ea2,roughness:.35,metalness:.8}),tyr=std({color:0x141414,roughness:.9});
-  bx(2.4,2.3,2.4,cab,0,1.85,6.2);bx(2.2,.8,.1,gl,0,2.4,7.42);bx(2.2,1.1,1.8,cab,0,1.25,8.3);bx(1.6,.9,.06,stl,0,1.25,9.22);bx(2.5,.25,.2,stl,0,.6,9.25);   // cab, bonnet and grille
-  bx(.9,.35,14,blk,0,.95,1.6);g.wh=[];for(const z of[8.4,4.6,3.4,-3.4,-4.6])for(const x of[-1.05,1.05]){const w=new THREE.Mesh(cyl(.5,.5,.35,12).rotateZ(Math.PI/2),tyr);w.position.set(x,.5,z);g.add(w);g.wh.push(w);}
-  {const sk=new THREE.Mesh(cyl(.11,.13,3.6,8),stl);sk.position.set(1.3,2.7,4.9);g.add(sk);}
-  for(const z of[3.2,-.6,-4.2]){bx(2.5,.2,.3,blk,0,1.15,z);for(const x of[-1.2,1.2])bx(.14,2.3,.14,blk,x,2.2,z);}   // bunks and stakes
-  const bark=std({color:0x5a3624,roughness:1}),end=std({color:0xc89a62,roughness:.9}),lg=cyl(1,1,1,12).rotateX(Math.PI/2);
-  let k=0;for(const[n,y]of[[4,1.62],[3,2.2],[2,2.76]])for(let j=0;j<n;j++){const r=.29+((k*37)%7)*.01,L=9+((k*53)%5)*.25,m=new THREE.Mesh(lg,[bark,end,end]);m.scale.set(r,r,L);m.position.set((j-(n-1)/2)*.62,y,-.6+((k*29)%3-1)*.2);m.castShadow=true;g.add(m);
-    LOGT.logs.push({m,r,L,home:m.position.clone(),s:0,lat:0,y:0,vs:0,vl:0,vy:0,ya:0,pi:0,ro:0,wy:0,wp:0,wr:0});k++;}
+if(DRIVE){const low=KITD.low;KITD.low=true;let truck;try{truck=buildGasDelivery(kitMats());}finally{KITD.low=low;}const g=truck.root,cargo=g.getObjectByName('detach:gas cylinders');g.wh=truck.wheels.map(w=>w.node);LOGT.len=truck.length;LOGT.cargo=cargo;
+  if(cargo){const parts=cargo.children.filter(o=>o.isInstancedMesh),ids=[0,3,7,10,15,20,24,29],mat=new THREE.Matrix4(),p=new THREE.Vector3(),q=new THREE.Quaternion(),scale=new THREE.Vector3(),c=new THREE.Color();
+    for(const idx of ids){const m=new THREE.Group(),inner=new THREE.Group(),saved=[];m.add(inner);parts[0].getMatrixAt(idx,mat);mat.decompose(p,q,scale);const h=.84*scale.y,home=p.clone().add(new THREE.Vector3(0,h,0));inner.rotation.x=Math.PI/2; // horizontal cylinder centred for the reused debris solver
+      for(const part of parts){part.getMatrixAt(idx,mat);saved.push([part,mat.clone()]);const mesh=new THREE.Mesh(part.geometry,part.material);mat.decompose(mesh.position,mesh.quaternion,mesh.scale);mesh.position.sub(home);if(part.instanceColor){part.getColorAt(idx,c);mesh.material=part.material.clone();mesh.material.color.multiply(c);}mesh.castShadow=true;mesh.receiveShadow=true;inner.add(mesh);}
+      m.position.copy(home);m.visible=false;g.add(m);LOGT.logs.push({m,r:.23,L:h*2,home,saved,slot:idx,s:0,lat:0,y:0,vs:0,vl:0,vy:0,ya:0,pi:0,ro:0,wy:0,wp:0,wr:0});}}
   g.visible=false;scene.add(g);LOGT.g=g;}
 function logSpill(sd,rear){const L=LOGT,i=wrapI(Math.floor(L.s/SEG)),xs=Math.sign(T[i].z*Nn[i].x-T[i].x*Nn[i].z)||1;L.spill=1;L.s0=L.s;
-  for(const o of L.logs){L.g.remove(o.m);scene.add(o.m);o.m.rotation.order='YXZ';o.s=L.s+o.home.z;o.lat=L.lat+xs*o.home.x;o.y=o.home.y;o.ya=o.pi=o.ro=0;
+  for(const o of L.logs){for(const [part] of o.saved){part.setMatrixAt(o.slot,new THREE.Matrix4().makeScale(0,0,0));part.instanceMatrix.needsUpdate=true;}L.g.remove(o.m);scene.add(o.m);o.m.visible=true;o.exploded=false;o.m.rotation.order='YXZ';o.s=L.s+o.home.z;o.lat=L.lat+xs*o.home.x;o.y=o.home.y;o.ya=o.pi=o.ro=0;
     o.vs=L.v*.8+R(-1,3);o.vl=(rear?(Math.random()<.5?-1:1):-sd)*R(1.5,6.5)+R(-1,1);o.vy=R(1.5,4.5)+o.home.y-1.6;o.wp=R(-1.6,1.6);o.wy=R(-.8,.8);o.wr=R(-4,4);}
-  sfxCrunch(.5);say('LOGS ON THE ROAD','',2);}
+  sfxCrunch(.5);say('GAS CYLINDERS ON THE ROAD','',2);}
 function logTick(dt,pe){const L=LOGT;if(!L.g)return;const m_=x=>Math.round(x/SEG),i0=PL.idx;
-  if(L.spill&&Math.abs(wdiff(pe.s-L.s0))>600){for(const o of L.logs){scene.remove(o.m);L.g.add(o.m);o.m.rotation.order='XYZ';o.m.rotation.set(0,0,0);o.m.position.copy(o.home);}L.spill=0;L.act=false;L.g.visible=false;}   // well away: load it back up
+  if(L.spill&&Math.abs(wdiff(pe.s-L.s0))>600){for(const o of L.logs){scene.remove(o.m);L.g.add(o.m);o.m.visible=false;o.exploded=false;for(const [part,mat] of o.saved){part.setMatrixAt(o.slot,mat);part.instanceMatrix.needsUpdate=true;}o.m.rotation.order='XYZ';o.m.rotation.set(0,0,0);o.m.position.copy(o.home);}L.spill=0;L.act=false;L.g.visible=false;}   // well away: load it back up
   if(i0<Z.gg1||i0>Z.sq)L.n1=0;   // the first log truck of each pass comes straight away (Bigfoot is waiting for it)
   if(!L.act&&!L.spill&&i0>Z.gg1+m_(150)&&i0<Z.sq-m_(300)&&(!L.n1||Math.random()<dt*.6)){const s=wrapS(pe.s+R(260,420)),i=wrapI(Math.floor(s/SEG));if(i<Z.sq-m_(80)){L.act=true;L.s=s;L.lat=-.25*(RW+XW[i]);L.v=15;L.g.visible=true;L.fst=!L.n1;L.n1=1;L.sw=0;}}
   if(L.act){let i=wrapI(Math.floor(L.s/SEG));const ds=wdiff(L.s-pe.s);
@@ -8282,24 +8279,24 @@ function logTick(dt,pe){const L=LOGT;if(!L.g)return;const m_=x=>Math.round(x/SEG
     else{let v=L.spill?0:15;const dp=wdiff(pe.s-L.s);if(dp>0&&dp<24&&Math.abs(pe.lat-L.lat)<2.6)v=Math.min(v,Math.max(0,pe.v-2));
       L.v+=clamp(v-L.v,-7*dt,2.5*dt);L.s=wrapS(L.s+L.v*dt);i=wrapI(Math.floor(L.s/SEG));
       let yw=0;if(L.sw>0){L.sw=Math.max(0,L.sw-dt);const u=L.sw/1.6,w=RW+XW[i]-1.4;L.lat=clamp(L.lat+L.swd*7*u*dt,-w,w);yw=Math.sin((1.6-L.sw)*8)*.32*u;}   // shoved by Bigfoot: swerves across, snaking
-      at(L.s,L.lat,0,L.g.position);const sl=(H[wrapI(i+1)]-H[wrapI(i-1)])/(2*SEG);L.g.rotation.set(-Math.atan(sl),yaw(i)+yw,0);
-      for(const w of L.g.wh)w.rotation.x+=L.v*dt/.5;if(L.bt>0)L.bt-=dt;
+      at(L.s,L.lat,0,L.g.position);const yF=at(L.s+2.4,L.lat,0,new THREE.Vector3()).y,yR=at(L.s-2.4,L.lat,0,new THREE.Vector3()).y;L.g.position.y=(yF+yR)*.5;L.g.rotation.set(-Math.atan((yF-yR)/4.8),yaw(i)+yw,0,'YXZ');
+      for(const w of L.g.wh)w.rotateX(L.v*dt/.525);if(L.bt>0)L.bt-=dt;
       if(L.wob>0){L.wob=Math.max(0,L.wob-dt*1.6);const q=Math.sin(L.wob*34)*L.wob*.12;L.g.scale.set(1+q,1-q,1+q*.4);if(!L.wob)L.g.scale.set(1,1,1);}
-      const dc=wdiff(pe.s-(L.s+1.95)),dl=pe.lat-L.lat;
-      if(Math.abs(dc)<8.6&&Math.abs(dl)<2.25&&!PL.crash&&G.state==='race'){
+      const dc=wdiff(pe.s-(L.s-.61)),dl=pe.lat-L.lat,reach=(L.len||8.22)/2+.9;
+      if(Math.abs(dc)<reach&&Math.abs(dl)<2.25&&!PL.crash&&G.state==='race'){
         if(pe.v>78.2&&PL.safe<=0)crashPlayer(Math.max(Math.abs(pe.v-L.v),20)*.4,false);   // over 175 mph it's a crash, as with any vehicle
         else{const n=Nn[i],tg=T[i],sd=Math.sign(dl)||1,rear=Math.abs(dl)<1.2;
-          if(rear){const ov=8.6-Math.abs(dc),sg=Math.sign(dc);PL.x+=tg.x*sg*ov;PL.z+=tg.z*sg*ov;}else{const ov=2.25-Math.abs(dl);PL.x+=n.x*sd*ov;PL.z+=n.z*sd*ov;}
+          if(rear){const ov=reach-Math.abs(dc),sg=Math.sign(dc);PL.x+=tg.x*sg*ov;PL.z+=tg.z*sg*ov;}else{const ov=2.25-Math.abs(dl);PL.x+=n.x*sd*ov;PL.z+=n.z*sd*ov;}
           if(!(L.bt>0)){L.bt=.7;L.wob=1;PL.vx*=rear?.8:.93;PL.vz*=rear?.8:.93;G.shake=Math.max(G.shake,.25);sfxBoing(clamp(Math.abs(pe.v-L.v)/20+.45,.45,1));if(!L.spill)logSpill(sd,rear);}}}}}
   if(!L.spill)return;if(L.kc>0)L.kc-=dt;
-  for(const o of L.logs){const i=wrapI(Math.floor(o.s/SEG)),xs=Math.sign(T[i].z*Nn[i].x-T[i].x*Nn[i].z)||1,as=Math.cos(o.ya),al=xs*Math.sin(o.ya);
+  for(const o of L.logs){if(o.exploded)continue;const i=wrapI(Math.floor(o.s/SEG)),xs=Math.sign(T[i].z*Nn[i].x-T[i].x*Nn[i].z)||1,as=Math.cos(o.ya),al=xs*Math.sin(o.ya);
     // the player shoves a log aside: soft, never a crash
     const rs=wdiff(pe.s-o.s),rl=pe.lat-o.lat,tt=clamp(rs*as+rl*al,-o.L/2,o.L/2),dS=rs-as*tt,dL=rl-al*tt,d=Math.hypot(dS,dL);
     if(d<o.r+1.1&&o.y<2.5&&d>.01&&G.state==='race'){const imp=clamp(pe.v*.5,3,30);o.vs+=-dS/d*imp*.6+pe.v*.35;o.vl+=-dL/d*imp;o.vy+=imp*.12;o.wy+=R(-1,1);
       const ov=o.r+1.1-d,n=Nn[i],tg=T[i];PL.x+=(tg.x*dS/d+n.x*dL/d)*ov*.5;PL.z+=(tg.z*dS/d+n.z*dL/d)*ov*.5;PL.vx*=.97;PL.vz*=.97;if(!(L.kc>0)){L.kc=.35;sfxBoing(.5);}}
     o.vy-=20*dt;o.s=wrapS(o.s+o.vs*dt);o.lat+=o.vl*dt;o.y+=o.vy*dt;o.pi+=o.wp*dt;o.ya+=o.wy*dt;
     const fl=o.r+Math.abs(Math.sin(o.pi))*o.L/2;
-    if(o.y<=fl+.02){if(o.y<fl){o.y=fl;if(o.vy<-2.5){o.vy*=-.3;o.wp*=-.5;o.wy*=.6;sfxBoing(.25);}else o.vy=0;}
+    if(o.y<=fl+.02){if(o.y<fl){o.y=fl;if(o.vy<-3.5&&Math.abs(H[wrapI(i+1)]-H[wrapI(i-1)])>.2){at(o.s,o.lat,o.y,o.m.position);const p=o.m.position;o.exploded=true;o.m.visible=false;NOGY=1;for(let k=0;k<12;k++){flame(new THREE.Vector3(p.x,p.y,p.z),R(-4,4),R(2,7),R(-4,4),.5,2.5,R(.5,1),0xff9b32);puff(new THREE.Vector3(p.x,p.y,p.z),R(-2,2),R(2,5),R(-2,2),.7,4,R(1,3),.65,0x38312c);}NOGY=0;sfxBoom();G.shake=Math.max(G.shake,.3);continue;}if(o.vy<-2.5){o.vy*=-.3;o.wp*=-.5;o.wy*=.6;sfxBoing(.25);}else o.vy=0;}
       o.pi-=Math.round(o.pi/Math.PI)*Math.PI;o.pi*=Math.exp(-5*dt);o.wp*=Math.exp(-5*dt);o.wy*=Math.exp(-2.5*dt);
       const ps=-al,pl=as,va=o.vs*as+o.vl*al,vp=o.vs*ps+o.vl*pl,va2=va*Math.exp(-3.5*dt),vp2=vp*Math.exp(-.9*dt);o.vs=va2*as+vp2*ps;o.vl=va2*al+vp2*pl;o.wr=-vp2/o.r;}
     o.ro+=o.wr*dt;const wl=wallAt[i]-.6;if(Math.abs(o.lat)>wl){o.lat=Math.sign(o.lat)*wl;o.vl*=-.3;}
@@ -10543,7 +10540,7 @@ function bigfootTick(rdt){const B=BIGF;if(!DRIVE||!Z.sq)return;const pe=ents.fin
       if((B.lat<=-.4&&B.t2>1)||dT<26){B.st=7;B.t2=0;B.bang=0;}}}
   if(B.st===7){   // both huge hands on the side of the truck and a mighty shove: it swerves away across the road and the logs spill off
     lean=.6;if(!B.bang){B.s=L.s+1;for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[-1.45,-sx*.3];}
-      if(B.t2>.4){B.bang=1;if(L.act&&!L.spill){L.bt=.7;L.wob=1;L.sw=1.6;L.swd=-B.sd;logSpill(B.sd,false);}sfxThump(clamp(kd*2,.4,1.4));sfxBigStomp(kd);G.shake=Math.max(G.shake,.5*kd);say('BIGFOOT SHOVES THE LOG TRUCK!','LOGS ON THE ROAD',2.6);}}
+      if(B.t2>.4){B.bang=1;if(L.act&&!L.spill){L.bt=.7;L.wob=1;L.sw=1.6;L.swd=-B.sd;logSpill(B.sd,false);}sfxThump(clamp(kd*2,.4,1.4));sfxBigStomp(kd);G.shake=Math.max(G.shake,.5*kd);say('BIGFOOT SHOVES THE GAS TRUCK!','GAS CYLINDERS ON THE ROAD',2.6);}}
     else{for(let k=0;k<2;k++){const sx=k?1:-1;A[k]=[-1.2,-sx*.45];}if(B.t2>1.2){B.st=1;B.t=B.t2=0;B.bang=0;sfxBigfootRoar(clamp(kd*1.8,.3,1));}}}   // then he turns to wait for the car at the edge of the road (owner 2026-11-29: he smacks the roof as you go by)
   if(B.st===1){   // stepping out from between the trees, right to the edge of the road
     B.lat=Math.max(.6,B.lat-rdt*8);run=B.lat>.6?.5:0;
