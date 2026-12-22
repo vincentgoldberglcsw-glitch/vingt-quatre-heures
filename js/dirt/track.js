@@ -4,13 +4,15 @@ import * as THREE from 'three';
 
 export const HALF = 13;                      // half the width of the dirt
 export const PIT = {x: 14, z: 6, R: 17, mouth: 3.6, floor: -9};   // the sand pit in the middle of the course
+// The northbound kicker points straight into the sand funnel; the regular line bends left around it.
+export const PIT_JUMP={x:14,z:-30,half:8};
 export const TENT_K = -12;                    // the entry tent stands beside the start straight at this point along the track
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
 const X0 = -240, Z0 = -190, CELL = 1.25, NX = 385, NZ = 305;
 
 // [x, z, height]: once round, starting on the straight and heading +x
 const CTRL = [[0, 112, 0], [70, 114, 0], [134, 92, 1], [168, 40, -5], [146, -14, 3], [158, -76, 6], [112, -118, 0],
-  [58, -92, -6.5], [12, -50, -2.5], [-40, -80, 1], [-88, -124, 7.5], [-142, -102, -3.5], [-176, -40, 0], [-170, 12, 3],
+  [58, -92, -6.5], [25, -53, -1], [14, -30, 0], [7, -16, 0], [-22, -32, 0], [-40, -80, 1], [-88, -124, 7.5], [-142, -102, -3.5], [-176, -40, 0], [-170, 12, 3],
   [-186, 64, 1], [-162, 108, -1], [-122, 126, -1.5], [-70, 117, 0]];
 
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -65,6 +67,13 @@ export function makeTrack() {
       const outside = lat * s.k < 0 ? smooth(.008, .025, Math.abs(s.k)) : 0;                                     // a berm round the outside of the turns
       h += outside * 1.7 * Math.exp(-(((d - HALF - 1.6) / 1.7) ** 2));
     }
+    // Shape the pit last, so road blending can never fill its funnel. The main road grazes the lip.
+    const pr=Math.hypot(x-PIT.x,z-PIT.z);
+    const crater=-.65+PIT.floor*Math.pow(Math.max(0,1-pr/PIT.R),1.35);
+    h=h+(crater-h)*(1-smooth(PIT.R-1,PIT.R+3,pr));
+    const jx=Math.abs(x-PIT_JUMP.x),jz=z-PIT_JUMP.z;
+    const width=1-smooth(PIT_JUMP.half-2,PIT_JUMP.half+2,jx);
+    if(jz>=-20&&jz<=6){const ramp=jz<=0?5.6*Math.pow((jz+20)/20,1.6):5.6*(1-smooth(0,6,jz));h+=ramp*width;}
     H[n] = h; D[n] = d;
   }
 
