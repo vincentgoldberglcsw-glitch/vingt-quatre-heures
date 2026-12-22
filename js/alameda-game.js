@@ -50,7 +50,7 @@ function lotClear(...L){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().make
 const HERD=[],HDV=new THREE.Vector3(),HDW=new THREE.Vector3();
 const ALM={u:{value:0},an:[],cat:null,dust:null,dn:0};
 const ELE=[];   // owner 2026-12-15: giant tinplate circus elephants on brass scooters, patrolling the roadside (js/elephant.js)
-const SFQ={k:0,t:0,cl:null,ry:null};const BACKT=3,K_={T:new THREE.Vector3(),V:new THREE.Vector3(),W:new THREE.Vector3()},OPN={t:-1,V:new THREE.Vector3(),W:new THREE.Vector3()},CAFE={i:0,done:0,ph:0,t:0,g:null,deb:null};const GAS={i:0,g:null,p:null,o:[],at:null,boom:0,t:9,cam:new THREE.Vector3(),look:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3()};   // owner 2026-12-11: the opening camera sweep (openCam) and the coffee stop at Debbie's Bakery (cafeTick)   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
+const SFQ={k:0,t:0,cl:null,ry:null};const BACKT=3,K_={T:new THREE.Vector3(),V:new THREE.Vector3(),W:new THREE.Vector3()},OPN={t:-1,V:new THREE.Vector3(),W:new THREE.Vector3()},CAFE={i:0,done:0,ph:0,t:0,g:null,deb:null};const makeStationState=brand=>({brand,i:0,g:null,p:null,o:[],at:null,boom:0,t:9,cam:new THREE.Vector3(),look:new THREE.Vector3(),A:new THREE.Vector3(),B:new THREE.Vector3()});const VINCE_GAS=makeStationState("UNCLE VINCE'S"),THEO_GAS=makeStationState("THEO'S");let GAS=VINCE_GAS;   // owner 2026-12-11: the opening camera sweep (openCam) and the coffee stop at Debbie's Bakery (cafeTick)   // Alameda scenery: sway clock, wandering animals, the caterpillar, dust
 const rr=(a,b)=>a+rnd()*(b-a), pick=a=>a[rnd()*a.length|0], R=(a,b)=>a+Math.random()*(b-a);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
@@ -3036,10 +3036,8 @@ await BOOT.step('SAN FRANCISCO',.55);
         lit=(w,h,fn)=>new THREE.MeshBasicMaterial({map:canvas(w,h,fn),side:THREE.DoubleSide}),
         site=(i,sd,fn)=>{const g=new THREE.Group();off(i,sd*(RW+XW[i]+18),0,V);g.position.set(V.x,H[i]-.05,V.z);g.rotation.y=faceRoad(i,sd);fn(g);g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});scene.add(g);};   // local +z faces the road; the building stands behind a paved forecourt (Shane Drive, before the I-80 ramp)
       const i0=Z.shane+m(260);
-      site(i0,1,g=>{g.position.y=groundNear(g.position.x,g.position.z);quickStreamlineStation(g,"THEO'S",B,asp,stl,glw);
-        const red=std({color:0xc8241c,roughness:.45}),white=std({color:0xf0ece0,roughness:.6}),black=std({color:0x141414,roughness:.7});
-        B(9,.18,1.6,stl,2,.12,4,0,g);for(const x of[-1,2,5]){B(.8,1.6,.55,red,x,1.0,4,0,g);B(.9,.3,.65,white,x,1.95,4,0,g);for(const z of[3.71,4.29]){B(.56,.4,.03,white,x,1.4,z,0,g);B(.4,.14,.04,black,x,1.48,z,0,g);}}
-        g.updateMatrixWorld(true);for(const[x,z,r]of[[.5,4,.4],[3.5,4,.4],[15,10,.6],[-1,4,.45],[2,4,.45],[5,4,.45]]){const p=g.localToWorld(new THREE.Vector3(x,0,z));OBST.push({x:p.x,z:p.z,r});}});
+      site(i0,1,g=>{g.position.y=groundNear(g.position.x,g.position.z);quickStreamlineStation(g,"THEO'S",B,asp,stl,glw);THEO_GAS.i=i0;THEO_GAS.g=g;
+        g.updateMatrixWorld(true);for(const[x,z,r]of[[.5,4,.4],[3.5,4,.4],[15,10,.6]]){const p=g.localToWorld(new THREE.Vector3(x,0,z));OBST.push({x:p.x,z:p.z,r});}});
       site(Z.shane+m(500),1,g=>{B(70,.06,34,asp,0,.03,-6,0,g);B(40,7.5,22,wal,0,3.75,-26,0,g);B(40.6,.8,22.6,wal2,0,7.9,-26,0,g);B(16,3.2,.1,glw,-8,2,-14.95,0,g);B(8,3.6,.2,glw,12,2,-14.95,0,g);   // a supermarket: a low box with a big lit sign and a car park
         const sg=new THREE.Mesh(new THREE.PlaneGeometry(26,6),lit(1024,240,(c,w,h)=>{c.fillStyle='#1f6a3a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='900 130px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('ANDRONICOS',w/2,h/2+6,980);}));sg.position.set(0,11.5,-14.8);g.add(sg);B(.4,4.5,.4,stl,-12,9.3,-15,0,g);B(.4,4.5,.4,stl,12,9.3,-15,0,g);
         for(let k=-3;k<=3;k++)B(.15,.02,5,std({color:0xe8e4d6}),k*5,.08,2,0,g);});
@@ -6327,7 +6325,7 @@ function gasBuild(){const g=new THREE.Group();g.position.copy(GAS.g.position);g.
   GAS.p=[-1,2,5].map(x=>{const q=new THREE.Group();q.position.set(x,.2,4);box(q,.8,1.6,.55,red,0,.8,0);box(q,.9,.3,.65,wht,0,1.75,0);
     for(const z of[-.29,.29]){box(q,.56,.4,.03,wht,0,1.2,z);box(q,.4,.14,.04,blk,0,1.28,z*1.02);box(q,.09,.3,.12,blk,.28,.8,z);}
     const h=new THREE.Mesh(new THREE.TorusGeometry(.34,.035,6,16,Math.PI*1.3),blk);h.position.set(.44,.8,0);h.rotation.set(0,Math.PI/2,-.6);q.add(h);g.add(q);
-    const lamp=canvas(256,256,(c,w,h_)=>{c.fillStyle='#b8121e';c.fillRect(0,0,w,h_);c.strokeStyle='#f4f2ea';c.lineWidth=12;c.beginPath();c.arc(128,128,112,0,7);c.stroke();c.fillStyle='#f4f2ea';c.textAlign='center';c.textBaseline='middle';c.font='italic 900 48px Georgia,serif';c.fillText("VINCE'S",128,92,190);c.fillText('GAS',128,164,150);});
+    const lamp=canvas(256,256,(c,w,h_)=>{c.fillStyle='#b8121e';c.fillRect(0,0,w,h_);c.strokeStyle='#f4f2ea';c.lineWidth=12;c.beginPath();c.arc(128,128,112,0,7);c.stroke();c.fillStyle='#f4f2ea';c.textAlign='center';c.textBaseline='middle';c.font='italic 900 48px Georgia,serif';c.fillText(GAS===THEO_GAS?"THEO'S":"VINCE'S",128,92,190);c.fillText('GAS',128,164,150);});
     box(q,.12,.55,.12,blk,0,2.15,0);const lm=new THREE.MeshBasicMaterial({map:lamp,color:0xdedede}),top=new THREE.Mesh(new THREE.CylinderGeometry(.46,.46,.22,32).rotateX(Math.PI/2),[red,lm,lm]);top.position.set(0,2.62,0);for(const z of[-.112,.112]){const d=new THREE.Mesh(new THREE.CircleGeometry(.45,32),lm);d.position.set(0,2.62,z);d.rotation.y=z<0?Math.PI:0;q.add(d);}top.material=red;q.add(top);q.scale.setScalar(1.6);
     const w=g.localToWorld(new THREE.Vector3(x,0,4)),o={x:w.x,z:w.z,r:1.1,x0:w.x};OBST.push(o);GAS.o.push(o);return q;});
   GAS.at=g.localToWorld(new THREE.Vector3(5,0,2));
@@ -6354,7 +6352,7 @@ function gasHand(){if(GAS.hand)return GAS.hand;const g=new THREE.Group(),M=(geo,
 // the toss and the fuse: the butt flies out of the driver's window, lands in the petrol, and the fire runs back along the hose to the pumps
 function gasFuse(dt,pe){const g=GAS.g,c=GAS.cig;
   if(GAS.spill.visible&&!GAS.boom){const near=Math.abs(wdiff((PL.idx-GAS.i)*SEG))<320;if(near){const a=GAS.spray.geometry.attributes.position,q=a.array,t=tmNow();for(let k=0;k<q.length/3;k++){const u=(t*1.6+k/140*7.3)%1,sx=((k*37)%19-9)/19,sz=((k*53)%23)/23;q[k*3]=5.1+sx*2.6*u;q[k*3+1]=Math.max(.12,.95+u*4.2-u*u*5.1);q[k*3+2]=17.4+u*(1.6+sz*2.6);}a.needsUpdate=true;}}
-  if(!GAS.st2){const d=wdiff(pe.s-GAS.i*SEG);if(G.state==='race'&&!PL.crash&&d>-85&&d<-10&&Math.abs(pe.v)>3){GAS.st2=1;GAS.u=0;GAS.struck=0;say('CIGARETTE BREAK',"AT UNCLE VINCE'S",2);}return;}
+  if(!GAS.st2){const d=wdiff(pe.s-GAS.i*SEG);if(G.state==='race'&&!PL.crash&&d>-85&&d<-10&&Math.abs(pe.v)>3){GAS.st2=1;GAS.u=0;GAS.struck=0;say('CIGARETTE BREAK','AT '+GAS.brand,2);}return;}
   if(GAS.st2===1){GAS.u=Math.min(1,GAS.u+dt/4.4);const u=GAS.u,H_=gasHand(),F_=gasFace(),yw=PL.h,rx=-Math.cos(yw),rz=Math.sin(yw),fx=Math.sin(yw),fz=Math.cos(yw);
     if(Math.abs(pe.v)>7&&!G.paused){const k=Math.exp(-1.6*dt);PL.vx*=k;PL.vz*=k;}
     const y=PL.cy||GAS.at.y,drag=sst(u,.08,.18)*(1-sst(u,.36,.46))+sst(u,.72,.8)*(1-sst(u,.88,.93)),flick=sst(u,.93,1),mo=GAS.mouth;
@@ -6386,8 +6384,18 @@ function gasBoom(){const x=GAS.at.x,y=GAS.at.y,z=GAS.at.z;GAS.boom=1;GAS.t=0;for
   for(let k=0;k<22;k++){const a=R(0,6.283),sp=R(1,7);puff(V.set(x,y+6,z),Math.cos(a)*sp,R(12,26),Math.sin(a)*sp,R(6,10),R(24,40),R(3,5.5),.8,0x151311);}
   for(let k=0;k<26;k++){const a=R(0,6.283),sp=R(8,24);flame(V.set(x,y+2,z),Math.cos(a)*sp,R(8,20),Math.sin(a)*sp,R(1,2.5),R(3,6),R(1,1.8),0xff8a2a);spark(V.set(x,y+1,z),R(-16,16),R(6,20),R(-16,16));}NOGY=0;
   TNK.v=TNK.v||new THREE.Vector3();if(!TNK.mc)tnkCloudBuild();const M=TNK.mc;M.on=1;M.t=0;M.ld=0;M.pa=0;M.near=1;M.x=x;M.z=z;M.base=y;M.sc=.6;M.wd=R(0,6.283);for(const o of M.all)o.visible=false;
-  sfxMushroom(1);sfxThump(2.2);G.shake=Math.max(G.shake,1.3);$('flash').style.opacity=.8;say('KABOOM !',"UNCLE VINCE'S GOES UP",1.6);}
-function gasTick(dt,pe){if(!DRIVE||!GAS.g)return;if(!GAS.p)gasBuild();gasFuse(dt,pe);
+  sfxMushroom(1);sfxThump(2.2);G.shake=Math.max(G.shake,1.3);$('flash').style.opacity=.8;say('KABOOM !',GAS.brand+' GOES UP',1.6);}
+function gasTick(dt,pe){if(!DRIVE||!VINCE_GAS.g)return;
+  // The two sites keep their own pumps, fuse, props and reset state. Only one may run a cinematic.
+  if(!gasTick.built){gasTick.built=true;for(const S of [VINCE_GAS,THEO_GAS])if(S.g&&!S.p){GAS=S;gasBuild();}GAS=VINCE_GAS;}
+  const nearest=THEO_GAS.g&&Math.abs(wdiff(pe.s-THEO_GAS.i*SEG))<Math.abs(wdiff(pe.s-VINCE_GAS.i*SEG))?THEO_GAS:VINCE_GAS;
+  const busy=GAS.st2>0&&!GAS.boom||GAS.boom&&GAS.t<4;
+  if(nearest!==GAS&&!busy){if(GAS.st){GAS.st=0;G.autoSt=null;}if(GAS.hand)GAS.hand.g.visible=false;if(GAS.face)GAS.face.g.visible=false;
+    // Restore a spent site once out of sight before handing control to the other.
+    if(GAS.boom&&Math.abs(wdiff(pe.s-GAS.i*SEG))>600){GAS.boom=0;GAS.st2=0;for(const q of GAS.p)q.visible=true;for(const o of GAS.o)o.x=o.x0;GAS.spill.visible=true;}
+    GAS=nearest;
+  }
+  if(!GAS.g||!GAS.p)return;gasFuse(dt,pe);
   if(GAS.st2&&!GAS.boom&&Math.abs(wdiff((PL.idx-GAS.i)*SEG))>600){GAS.st2=0;hero.visible=true;GAS.cig.visible=false;for(const o of GAS.tr||[])o.visible=false;GAS.fl=false;if(GAS.hand)GAS.hand.g.visible=false;if(GAS.face)GAS.face.g.visible=false;if(GAS.st){GAS.st=0;G.autoSt=null;}}
   if(!GAS.boom&&GAS.st2&&!PL.crash&&!PL.auto&&!(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)){const lk=wrapI(PL.idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG)),w=RW+XW[lk],la=clamp(pe.lat,-(w-2.5),w-2.5),tx=P[lk].x+Nn[lk].x*la-PL.x,tz=P[lk].z+Nn[lk].z*la-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;G.autoSt=clamp(dh*3,-1,1);GAS.st=1;}
   if(!GAS.boom){if(G.state==='race'&&Math.hypot(pe.v)>1.5)for(const o of GAS.o)if((PL.x-o.x)**2+(PL.z-o.z)**2<2.9*2.9&&Math.abs(PL.cy-GAS.at.y)<4){gasBoom();break;}return;}
@@ -6397,7 +6405,7 @@ function gasTick(dt,pe){if(!DRIVE||!GAS.g)return;if(!GAS.p)gasBuild();gasFuse(dt
   else if(GAS.st){GAS.st=0;G.autoSt=null;}
   if(GAS.t>60&&Math.abs(wdiff((PL.idx-GAS.i)*SEG))>600){GAS.boom=0;for(const q of GAS.p)q.visible=true;for(const o of GAS.o)o.x=o.x0;GAS.spill.visible=true;GAS.st2=0;}}   // all put back once you are well away
 function gasCam(rdt){if(PL.crash)return;if(!GAS.boom&&GAS.st2===3&&GAS.fp){const c=GAS.fp,dx=PL.x-c.x,dz=PL.z-c.z,dl=Math.hypot(dx,dz)||1;GAS.cam.set(c.x+dx/dl*6.5,c.y+2.6,c.z+dz/dl*6.5);GAS.look.set(c.x,c.y+.6,c.z);camera.position.lerp(GAS.cam,.85);look.lerp(GAS.look,.9);camera.fov=lerp(camera.fov,50,.5);return;}if(!GAS.boom&&GAS.st2===2&&GAS.u>=.2&&GAS.fl){const c=GAS.cig.position,dx=GAS.B.x-GAS.A.x,dz=GAS.B.z-GAS.A.z,dl=Math.hypot(dx,dz)||1,w=sst(GAS.u,.2,.34);let sx=-dz/dl,sz=dx/dl;if(sx*(PL.x-GAS.B.x)+sz*(PL.z-GAS.B.z)<0){sx=-sx;sz=-sz;}GAS.cam.set(c.x+sx*4.6-dx/dl*2.2,c.y+.5,c.z+sz*4.6-dz/dl*2.2);GAS.look.copy(c);camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,46,w);return;}if(!GAS.boom&&(GAS.st2===1||GAS.st2===2&&GAS.u<.2)){const st=gasSeat(),w=GAS.st2===1?sst(GAS.u,0,.25):1;hero.canopy.visible=false;interior.visible=false;if(hero.gm)hero.gm.view(true,0);hero.updateMatrixWorld(true);hero.localToWorld(GAS.cam.set(-2.75,st.h+.5,st.z+1.55));hero.localToWorld(GAS.look.set(-.8,st.h-.08,st.z));camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,34,w);if(w>.5){interior.visible=false;}if(GAS.face){GAS.face.g.visible=true;GAS.face.hg.visible=true;}hero.visible=true;return;}if(!GAS.boom||GAS.t>4)return;const pe=ents.find(e=>e.player),w=sst(GAS.t,.1,.8)*(1-sst(GAS.t,3,4));if(w<=0)return;
-  at(Math.min(pe.s+80,Z.tu0*SEG-30),0,26,GAS.cam);GAS.B.set(PL.x,PL.cy||GAS.at.y,PL.z);GAS.look.set(GAS.at.x,GAS.at.y+46,GAS.at.z).lerp(GAS.B,.3);
+  at(GAS===THEO_GAS?wrapS(pe.s+80):Math.min(pe.s+80,Z.tu0*SEG-30),0,26,GAS.cam);GAS.B.set(PL.x,PL.cy||GAS.at.y,PL.z);GAS.look.set(GAS.at.x,GAS.at.y+46,GAS.at.z).lerp(GAS.B,.3);
   camera.position.lerp(GAS.cam,w);look.lerp(GAS.look,w);camera.fov=lerp(camera.fov,74,w);if(w>.5){hero.canopy.visible=true;interior.visible=false;}}
 function cafeTick(dt,pe){if(!DRIVE||!Z.central||!ALM.deb)return;if(!CAFE.g)cafeBuild();const S=CAFE.i*SEG;
   if(!CAFE.done&&G.state==='race'&&!PL.crash&&!PL.auto&&!PL.air){const ahead=wdiff(S-pe.s);if(ahead<5&&ahead>-60)CAFE.done=1;
@@ -8219,10 +8227,22 @@ function dustZone(i){const m_=x=>Math.round(x/SEG);if(i>=Z.rb1-m_(120)&&i<=Z.i80
 function sfxDustGust(){if(!AC)return;const t=AC.currentTime,s=AC.createBufferSource();s.buffer=noiseBuf(1.7);const fl=AC.createBiquadFilter();fl.type='bandpass';fl.Q.value=1.3;fl.frequency.setValueAtTime(300,t);fl.frequency.linearRampToValueAtTime(1500,t+.45);fl.frequency.linearRampToValueAtTime(700,t+.8);fl.frequency.linearRampToValueAtTime(1200,t+1.05);fl.frequency.linearRampToValueAtTime(400,t+1.6);
   const g=AC.createGain();g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.5,t+.25);g.gain.linearRampToValueAtTime(.28,t+.65);g.gain.linearRampToValueAtTime(.42,t+.95);g.gain.exponentialRampToValueAtTime(.001,t+1.65);s.connect(fl);fl.connect(g);g.connect(master);s.start(t);s.stop(t+1.7);}
 // the whirl's ragged shape: every grain circles its own way; the column leans and kinks, bulges here and pinches there, throws out streamers, and never looks the same twice
+// Lightweight local dust residue: clone only eligible vehicle surface materials, never shared scenery, glass or lights.
+function richmondResidue(root,amount){if(!root)return;const U=root.userData,D=U.richmondResidue||(U.richmondResidue={m:new Map(),amount:0});D.amount=amount;
+  if(amount<.003&&!D.m.size)return;
+  const tint=new THREE.Color(0xb39a72),eligible=m=>m&&(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial)&&m.color&&!m.transparent&&!(m.transmission>0)&&!m.userData?.driver&&!(m.emissive?.getHex()>0)&&m.metalness<.83&&!(m.roughness<.18&&m.color.r+m.color.g+m.color.b<.45);
+  const coat=m=>{if(!eligible(m)||m.userData.richmondCoat)return m;if(!D.m.has(m)){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.userData.richmondCoat=true;D.m.set(m,c);}return D.m.get(m);};
+  if(amount>.003)root.traverseVisible(o=>{if(!o.isMesh||!o.material)return;const m=o.material;if(Array.isArray(m)){const q=m.map(coat);if(q.some((x,k)=>x!==m[k]))o.material=q;}else{const q=coat(m);if(q!==m){o.material=q;if(root.bodyMat===m)root.bodyMat=q;}}});
+  for(const [src,m]of D.m){m.color.copy(src.color).lerp(tint,amount*.38);m.roughness=THREE.MathUtils.lerp(src.roughness,Math.max(.82,src.roughness),amount*.72);if(m.isMeshPhysicalMaterial)m.clearcoat=src.clearcoat*(1-amount*.65);}
+}
+function richmondResidueTick(dt){if(G.state!=='race')return;const D=DUSTD;D.residueClock=(D.residueClock||0)+dt;if(D.residueClock<.25)return;const step=Math.min(.5,D.residueClock);D.residueClock=0;
+  const apply=(root,i)=>{if(!root)return;const old=root.userData.richmondResidue?.amount||0,rich=i>Z.rb1&&i<Z.i80,cloud=rich&&D.l.some(d=>d.on&&d.zn===1&&Math.hypot(d.g.position.x-root.position.x,d.g.position.z-root.position.z)<5*d.k+2);const amount=clamp(old+step*(cloud?.32:rich?.016:-.012),0,1);if(amount>.003||old>.003)richmondResidue(root,amount);};
+  apply(hero,PL.idx);for(const t of TRAF)if(t.act&&t.g.visible&&(t.kind==='car'||t.kind==='pickup'||t.kind==='police')&&Math.abs(wdiff(t.s-PL.idx*SEG))<400)apply(t.g,wrapI(Math.floor(wrapS(t.s)/SEG)));
+}
 function dustShape(d,t){const ph=d.ph;for(const c of d.cs){const A=c.pt.geometry.attributes.position,a_=A.array;let n=0;for(const g of c.p){const h=(g.h+t*.07*g.w)%1,y=h*20,a=g.a+t*(4.2-h*2.4)*g.w;
       const bulge=1+.45*Math.sin(h*11-t*2.1+ph)+.25*Math.sin(h*23+t*3.3+ph*2),lobe=1+.5*Math.max(0,Math.sin(a*2+h*9-t*1.7+ph))-.25*Math.sin(a*3-h*5+t),R_=(.7+h*4.2+(h<.08?(.08-h)*38:0))*Math.max(.25,bulge)*lobe*g.r;
       a_[n++]=Math.cos(a)*R_+Math.sin(h*4.5+t*1.2+ph)*(h*3.4)+Math.sin(t*5+g.j)*.25;a_[n++]=y+Math.sin(t*2.6+g.j)*.7+(g.r>1.4?Math.sin(g.j+t)*1.5:0);a_[n++]=Math.sin(a)*R_+Math.cos(h*3.7+t*.9+ph*1.7)*(h*2.8)+Math.cos(t*4.3+g.j)*.25;}A.needsUpdate=true;}}
-function dustTick(rdt){if(!DRIVE)return;PL.dustW=Math.max(0,(PL.dustW||0)-rdt*.9);if(DUSTD.hz)DUSTD.hz.style.opacity=(PL.dustW*.8).toFixed(3);if(PL.dustW>0)G.shake=Math.max(G.shake,.3*PL.dustW);if(G.state!=='race')return;
+function dustTick(rdt){if(!DRIVE)return;richmondResidueTick(rdt);PL.dustW=Math.max(0,(PL.dustW||0)-rdt*.9);if(DUSTD.hz)DUSTD.hz.style.opacity=(PL.dustW*.8).toFixed(3);if(PL.dustW>0)G.shake=Math.max(G.shake,.3*PL.dustW);if(G.state!=='race')return;
   const pe=ents.find(e=>e.player);if(!pe)return;const zn=dustZone(PL.idx);if(!zn&&!DUSTD.init)return;
   if(!DUSTD.init){DUSTD.init=1;const mt=new THREE.MeshBasicMaterial({color:0xc9a866,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}),cg=[],pg=new THREE.PlaneGeometry(.45,.32),
       pm=[0xe8e2cc,0xa8823e,0x7d7a34,0xd6ccb0].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));   /* papers and dry leaves */
