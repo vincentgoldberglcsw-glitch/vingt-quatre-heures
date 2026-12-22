@@ -13,6 +13,7 @@ import {makeDesk} from './desk.js';
 import {makePit} from './pit.js';
 import {gulp as gulpSound} from './gulp.js';
 import {makeToxicFauna} from './toxic-fauna.js';
+import {createWinged,poseWinged} from '../wildlife/avian.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a);
@@ -133,6 +134,19 @@ sandstone(scene);
 const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
 const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => bump(v)});
 const toxicFauna=makeToxicFauna(scene,T,scenery);
+// Reuse the exact Realm I corbeaux preset and articulated feather rig.
+const vultures=[];
+fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('vulture preset');return r.json();}).then(p=>{
+  for(let i=0;i<6;i++){const rig=createWinged(p),center=T.S[Math.floor(T.N*(i<3?.33:.69))];scene.add(rig.group);vultures.push({rig,p,center,phase:i*2.39996,period:23+i*1.7,age:0});}
+}).catch(e=>console.warn('Realm I vulture asset unavailable',e));
+function flyVultures(dt,t){
+  for(const v of vultures){v.age+=dt;const q=v.rig.group,cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
+    const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+4*Math.sin(v.phase))*(1-blend)+Math.sin(a*2)*.7;
+    const yaw=Math.atan2(-Math.sin(a),Math.cos(a));q.position.set(x,y,z);q.rotation.set(-.17*Math.sin(cycle*1.1)*blend,yaw,-.30*(1-blend)+.16*Math.sin(a*3),'YXZ');
+    v.flightPhase=(v.flightPhase||0)+dt*(low?7:.9);
+    poseWinged(v.rig,{flying:true,height:20,state:'Flight',blend:0,flightPhase:v.flightPhase,phase:v.age,time:t},v.p,dt);
+  }
+}
 
 // ---------- vehicles ----------
 // top in m/s (the owner's figures: Sherp 120 mph, Defender 150 mph); acc and grip in m/s2; lift lets the body ride over its wheels
@@ -176,7 +190,7 @@ function setGear(on) { hiGear = on;
   const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 function makeRig(index,seated) {
-  const V = VEHICLES[index], [pname, opt] = V.paints[pi[index]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true});
+  const V = VEHICLES[index], [pname, opt] = V.paints[pi[index]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true, dirtDamage:true});
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
   const wheels = D.wheels.map(w => { const pivot = new THREE.Group(), spin = new THREE.Group(); const ws = V.ws || 1, at = w.at.clone(); at.y *= ws; at.x += Math.sign(at.x) * (V.ws ? .06 : 0); pivot.position.copy(at); if (V.ws) spin.scale.set(V.ww, ws, ws); spin.add(w.node); pivot.add(spin); root.add(pivot); return {pivot, spin, at, front: w.front, r: w.r * ws}; });
   root.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -286,7 +300,7 @@ function step(dt) {
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
+    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit,true); thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; }
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
@@ -337,6 +351,7 @@ toast.style.cssText = 'position:fixed;left:0;right:0;top:64px;text-align:center;
 document.body.appendChild(toast); let toastT = 0;
 function say(t) { toast.textContent = t; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toast.style.opacity = 0, 900); }
 function view(dt) {
+  if(car.D.cabGone&&(cam===2||cam===3))cam=1;
   const inside = cam === 2 || cam === 3, driver = cam === 3;
   car.D.view(inside, P.steer * 1.5);
   if (first) camH = P.h;
@@ -525,6 +540,7 @@ const H = 1 / 120;
 function advance(dt, t) {
   if(!paused)updateLight(dt,mode==='desk'?(parked.get(sel)?.root.position||desk.position):P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw);
+  if(!paused)flyVultures(dt,t);
   if (mode === 'desk') {
     desk.update(dt,t);pit.update(dt,t,0);lineupCamera(dt);const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
@@ -682,7 +698,15 @@ function canisterBlast(p){
   while(LOOSE.length>260)dropLoose(LOOSE.shift());
   const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<45){impactShake=Math.max(impactShake,1.8*(1-d/45));thump(1-d/50);}
 }
-function damageImpact(hit){if(!progressiveDamage||!car?.D.shed||hit<.65)return;car.damage=(car.damage||0)+hit; if(car.damage<3)return;const h=Math.min(9,car.damage);fling(car.D.shed(Math.min(5,Math.ceil(h/3)),h),P.vx,P.vz,.55+hit/15);car.damage=Math.max(0,car.damage-3);}
+function damageImpact(hit,landing=false){
+  if(!progressiveDamage||!car||hit<.65)return;
+  car.damage=(car.damage||0)+hit;
+  if(landing&&car.V.truck){
+    if(car.V.key==='cane'&&hit>=4){const spilled=car.D.spillLoad(hit);fling(spilled,P.vx,P.vz,.7+hit/12);}
+    if(hit>=10&&!car.D.cabGone){const pieces=car.D.loseCab();if(pieces.length){fling(pieces,P.vx,P.vz,1.4);cam=1;impactShake=Math.max(impactShake,2);say('CAB BROKEN OFF');P.vx*=.75;P.vz*=.75;}}
+  }
+  if(car.damage>=3&&car.D.shed){const h=Math.min(9,car.damage);fling(car.D.shed(Math.min(5,Math.ceil(h/3)),h),P.vx,P.vz,.55+hit/15);car.damage=Math.max(0,car.damage-3);}
+}
 // hitting something solid: a dull thud, a short jolt of the body and a puff of dust, nothing springs back
 function bump(v) {
   if(mode==='drive'&&!sw&&v>.15)damageImpact(v*3);
