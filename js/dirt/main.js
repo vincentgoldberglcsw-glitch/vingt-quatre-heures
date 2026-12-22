@@ -189,7 +189,7 @@ function buildCar(){clearLoose();if(car)scene.remove(car.root);car=makeRig(vi,tr
 // ---------- driving ----------
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
 let first = true;
-function place(k) { P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
+function place(k) { pitLocked=false; P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
 const keys = {};
 let sensitivity=1;
 try {const saved=Number(localStorage.getItem('vqh-sens'));if(saved>=.1 && saved<=1)sensitivity=saved;} catch {}
@@ -213,7 +213,8 @@ function input() {
 }
 const GRAV = 22;                              // heavier than life, so a jump is short and lands hard
 // the sand-pit: swallowed, then back on the dirt where you left off
-let sw = null, lastK = 0, lastTick = 0;
+let sw = null, lastK = 0, lastTick = 0, pitCaptures=0, pitLocked=false;
+const pitExitK=T.nearest(-27,-42);
 const fade = document.createElement('div'); fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:4;transition:opacity .7s'; document.body.appendChild(fade);
 function swallowStep(dt) {
   sw.t += dt; const k = Math.min(1, dt * 2.4), floor = ground(PIT.x, PIT.z);
@@ -221,10 +222,10 @@ function swallowStep(dt) {
   P.y += (floor + .9 - Math.max(0, sw.t - .8) * 5 - P.y) * Math.min(1, dt * 5);
   if (sw.t < 2.2 && Math.random() < dt * 40) puff(P.x + R(-2, 2), P.y + .6, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1.5, 3), R(.9, 1.6), .45);
   if (sw.t > 1.9 && !sw.black) { sw.black = 1; fade.style.opacity = 1; }
-  if (sw.t > 2.9) { sw = null; place(lastK); const s = T.S[lastK]; P.vx = s.tx * 7; P.vz = s.tz * 7; fade.style.opacity = 0; }
+  if (sw.t > 2.9) { sw = null; place(pitExitK); const s = T.S[pitExitK]; P.vx = s.tx * 7; P.vz = s.tz * 7; fade.style.opacity = 0; }
 }
 function swallow() {
-  if (sw) return; sw = {t: 0}; gulpSound(AC, thump);
+  if (sw) return; pitCaptures++; pitLocked=false; sw = {t: 0}; gulpSound(AC, thump);
 }
 function step(dt) {
   if (sw) { swallowStep(dt); return; }
@@ -259,8 +260,10 @@ function step(dt) {
   if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (228 * 228), nz = P.z / (178 * 178); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.2; P.vz -= nz * out * 1.2; } }
   // the sand slides towards the mouth of the pit; a vehicle near the rim has the power to climb out, one in the throat does not
   { const mx = P.x - PIT.x, mz = P.z - PIT.z, md = Math.hypot(mx, mz) || 1;
-    if (md < PIT.R * 1.35 && !P.air) { const k = 1 - md / (PIT.R * 1.35), pull = 24 * k * k * dt; P.vx -= mx / md * pull; P.vz -= mz / md * pull; }
-    if (md < PIT.mouth && P.y < ground(P.x, P.z) + 1.5) { swallow(); return; } }
+    if(md<PIT.R && P.y<ground(P.x,P.z)+2.8){if(!pitLocked){pitLocked=true;say('SINKING SAND');} }
+    if(pitLocked){const nx=-mx/md,nz=-mz/md,spd=Math.min(19,7+(PIT.R-md)*.9),a=1-Math.exp(-dt*4.8);P.vx+=(nx*spd-P.vx)*a;P.vz+=(nz*spd-P.vz)*a;P.h+=Math.atan2(Math.sin(Math.atan2(nx,nz)-P.h),Math.cos(Math.atan2(nx,nz)-P.h))*dt*2;P.stuck=0;if(Math.random()<dt*40)puff(P.x+R(-1,1),ground(P.x,P.z)+.3,P.z+R(-1,1),R(-2,2),R(-2,2),R(1,2),R(.5,1.2),.6);if(md<PIT.mouth+1.2){swallow();return;}}
+    else if(md<PIT.R*1.65){const pull=52*(1-md/(PIT.R*1.65))*dt;P.vx-=mx/md*pull;P.vz-=mz/md*pull;}
+    if(md<PIT.mouth&&P.y<ground(P.x,P.z)+2.8){swallow();return;} }
   if (!(++lastTick % 24) && T.dist(P.x, P.z) < HALF && Math.hypot(P.x - PIT.x, P.z - PIT.z) > PIT.R + 4) lastK = T.nearest(P.x, P.z);
 
   scenery.collide(P, car);
@@ -270,7 +273,7 @@ function step(dt) {
   if (!pulling || P.air || !P.stuck || Math.hypot(P.x-P.anchorX, P.z-P.anchorZ) > .75) {
     P.anchorX = P.x; P.anchorZ = P.z; P.stuck = 0;
   }
-  if (pulling && !P.air && (P.stuck += dt) > 1.65) {
+  if (!pitLocked && pulling && !P.air && (P.stuck += dt) > 1.65) {
     const k = T.nearest(P.x, P.z);
     const reverse = Math.sin(P.h)*T.S[k].tx + Math.cos(P.h)*T.S[k].tz < 0;
     place(k);
@@ -528,7 +531,7 @@ function advance(dt, t) {
   if (paused) return;
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
-  pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : 0);
+  pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
   looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
 }
 const pitMap=document.createElement('canvas');pitMap.width=220;pitMap.height=240;pitMap.style.cssText='position:fixed;top:12px;right:12px;width:132px;height:144px;background:#16120bd9;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer';document.body.append(pitMap);let mapBig=false;pitMap.onclick=()=>{mapBig=!mapBig;pitMap.style.width=mapBig?'min(75vw,360px)':'132px';pitMap.style.height=mapBig?'min(82vw,393px)':'144px';};const mc=pitMap.getContext('2d'),minX=Math.min(...T.S.map(p=>p.x),PIT.x)-12,maxX=Math.max(...T.S.map(p=>p.x),PIT.x)+12,minZ=Math.min(...T.S.map(p=>p.z),PIT.z)-12,maxZ=Math.max(...T.S.map(p=>p.z),PIT.z)+12,ms=Math.min(196/(maxX-minX),190/(maxZ-minZ)),mx=x=>110+(x-(minX+maxX)/2)*ms,mz=z=>104+(z-(minZ+maxZ)/2)*ms;function drawPitMap(){pitMap.style.display=mode==='drive'?'block':'none';if(mode!=='drive')return;mc.clearRect(0,0,220,240);mc.strokeStyle='#ad9472';mc.lineWidth=5;mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.fillStyle='#ed583d';mc.beginPath();mc.arc(mx(PIT.x),mz(PIT.z),Math.max(5,PIT.R*ms),0,Math.PI*2);mc.fill();mc.strokeStyle='#ffcb70';mc.setLineDash([4,4]);mc.beginPath();mc.moveTo(mx(P.x),mz(P.z));mc.lineTo(mx(PIT.x),mz(PIT.z));mc.stroke();mc.setLineDash([]);mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,7);mc.lineTo(-5,-5);mc.lineTo(5,-5);mc.closePath();mc.fill();mc.restore();mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText('MONSTER PIT',110,211);mc.fillText(Math.round(Math.hypot(P.x-PIT.x,P.z-PIT.z))+' m · tap map',110,230);}
@@ -636,7 +639,7 @@ function swRing(g,r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}
 function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=wd*1.2;g.shadowOffsetX=wd*.7;g.shadowOffsetY=wd*.9;g.fillStyle=c;g.beginPath();g.moveTo(-wd/2,0);g.lineTo(-wd*.12,-len);g.lineTo(wd*.12,-len);g.lineTo(wd/2,0);g.lineTo(wd*.3,tail);g.lineTo(-wd*.3,tail);g.closePath();g.fill();if(tail>wd*3){g.beginPath();g.arc(0,tail,wd*.95,0,7);g.fill();}g.restore();}
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
