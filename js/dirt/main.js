@@ -6,8 +6,9 @@ import {resolution, sizeInstrument} from '../resolution.js';
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
+import {build as build917} from '../offroad/k917.js';
 import {DIRT_MODELS} from '../offroad/dirt-models.js';
-import {makeTrack, noise, HALF, PIT, CLIFF} from './track.js';
+import {makeTrack, noise, HALF, PIT, CLIFF, EDGE_X, EDGE_Z} from './track.js';
 import {makeScenery} from './scenery.js';
 import {makeDesk} from './desk.js';
 import {makePit} from './pit.js';
@@ -194,6 +195,57 @@ function setGear(on) { hiGear = on;
   const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 const burgers=makeBurgerSystem(scene,ground);
+const released917=[];
+function clear917(){for(const a of released917)scene.remove(a.root);released917.length=0;}
+function load917(D){
+  const C=dressVehicle('k',{build:build917,paint:()=> 'gulf',lamp:[.7,.35,2]}, {},{shine(){},casual:true});
+  const root=new THREE.Group(), wheels=C.wheels.map(w=>{const p=new THREE.Group();p.position.copy(w.at);p.add(w.node);root.add(p);return {p,r:w.r};});
+  C.seat(false);root.add(C.root);root.position.set(0,1.15,-2.95);D.root.add(root);
+  return {root,wheels,t:-1,done:false,vy:0};
+}
+function transporterTick(dt){
+  const a=car?.gulfCargo;
+  if(a&&a.t>=0&&!a.done){
+    a.t+=dt;car.D.openTransporter(clamp(a.t/.55,0,1),clamp((a.t-.45)/.5,0,1));
+    if(a.t>1.0){
+      const roll=Math.min(8.0,(a.t-1)*4.6),z=-2.95-roll;
+      a.root.position.z=z;const rear=z-1.24,front=z+1.06;
+      const rampHeight=q=>1.15*clamp((q+8.45)/3.08,0,1);
+      const yr=rampHeight(rear),yf=rampHeight(front);
+      a.root.position.y=(yr+yf)*.5;a.root.rotation.x=-Math.atan2(yf-yr,2.30);
+      for(const w of a.wheels)w.p.rotation.x-=4.6*dt/w.r;
+      if(roll>=8){scene.attach(a.root);a.done=true;
+        a.vx=P.vx-Math.sin(P.h)*5.5;a.vz=P.vz-Math.cos(P.h)*5.5;a.h=P.h;a.vy=0;released917.push(a);}
+    }
+  }
+  for(const b of released917){
+    const sp=Math.hypot(b.vx,b.vz);if(sp<.08&&b.rest)continue;
+    b.root.position.x+=b.vx*dt;b.root.position.z+=b.vz*dt;
+    const x=b.root.position.x,z=b.root.position.z,fx=Math.sin(b.h),fz=Math.cos(b.h);
+    const rear=ground(x-fx*1.24,z-fz*1.24),front=ground(x+fx*1.06,z+fz*1.06),gy=(rear+front)*.5+.03;
+    b.vy-=18*dt;b.root.position.y+=b.vy*dt;
+    if(b.root.position.y<=gy){b.root.position.y=gy;b.vy=0;b.rest=true;b.root.rotation.set(-Math.atan2(front-rear,2.3),b.h,0,'YXZ');const k=Math.exp(-1.15*dt);b.vx*=k;b.vz*=k;}
+    for(const w of b.wheels)w.p.rotation.x+=(b.vx*fx+b.vz*fz)*dt/w.r;
+  }
+}
+let houseShot=0;
+const houseCaption=document.createElement('div');houseCaption.textContent='DYLAN: “WHAT THE HECK!”';
+houseCaption.style.cssText='display:none;position:fixed;bottom:19%;left:0;right:0;text-align:center;font:bold 18px Arial;color:#fff1d5;text-shadow:0 2px 5px #000;z-index:5;pointer-events:none';document.body.append(houseCaption);
+function houseReaction(dt){
+  if(!sw&&desk.smash(P,car,fling)){houseShot=3.8;impactShake=Math.max(impactShake,1.1);P.vx*=.88;P.vz*=.88;
+    try{const voice=new SpeechSynthesisUtterance('What the heck!');voice.pitch=1.35;voice.rate=1.0;window.speechSynthesis.speak(voice);}catch{}
+  }
+  houseShot=desk.reactionTick(dt,P);
+  houseCaption.style.display=houseShot>1.0&&houseShot<3.55?'block':'none';
+}
+function houseCamera(){
+  if(houseShot<=0)return;
+  const blend=clamp(Math.min((3.8-houseShot)/.35,houseShot/.65),0,1),h=desk.hostWorld(),target=h.clone().lerp(new THREE.Vector3(P.x,P.y+.9,P.z),.5);
+  const d=Math.hypot(P.x-h.x,P.z-h.z),fx=Math.sin(P.h),fz=Math.cos(P.h),r=Math.max(10,d*.7+7);
+  const eye=target.clone().add(new THREE.Vector3(fz*r-fx*5,Math.max(4,d*.22),-fx*r-fz*5));
+  eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.5);
+  const q=camera.quaternion.clone();camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(target);camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,66,blend);camera.updateProjectionMatrix();
+}
 function makeRig(index,seated,food=true) {
   const V = VEHICLES[index], [pname, opt] = V.paints[pi[index]], D = dressVehicle(V.key, DIRT_MODELS[V.key], opt, {shine() {}, casual: true, dirtDamage:true});
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.add(D.root);
@@ -203,7 +255,7 @@ function makeRig(index,seated,food=true) {
   root.updateMatrixWorld(true); const bounds = new THREE.Box3().setFromObject(D.root), front = Math.max(1.15, bounds.max.z);   // the nose, for the bonnet and bumper views
   return {V,D,root,body,wheels,burgerLoad,inside:false,front,length:front-bounds.min.z,collisionHalf:(bounds.max.z-bounds.min.z)*.5,collisionCenter:(bounds.max.z+bounds.min.z)*.5,collisionWidth:Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))+.12,collisionHeight:bounds.max.y+.3,camY:Math.max(1.75,bounds.max.y+.55+(V.lift||0)),pname};
 }
-function buildCar(keepDebris=false){if(!keepDebris){clearLoose();burgers.clear();}if(car)scene.remove(car.root);car=makeRig(vi,true);$('veh').textContent=car.V.name+' · '+car.pname;}
+function buildCar(keepDebris=false){if(!keepDebris){clearLoose();burgers.clear();clear917();}if(car)scene.remove(car.root);car=makeRig(vi,true);if(car.V.key==='gulf')car.gulfCargo=load917(car.D);$('veh').textContent=car.V.name+' · '+car.pname;}
 
 // ---------- driving ----------
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
@@ -277,8 +329,8 @@ function step(dt) {
     const gx = Math.sin(P.h), gz = Math.cos(P.h); P.vx = gx * f + gz * l; P.vz = gz * f - gx * l;
   }
   P.x += P.vx * dt; P.z += P.vz * dt;
-  const e = Math.hypot(P.x / 228, P.z / 178);                                   // the far edge of the basin: it takes away only the speed that is carrying you out
-  if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (228 * 228), nz = P.z / (178 * 178); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.2; P.vz -= nz * out * 1.2; } }
+  const e = Math.hypot(P.x / EDGE_X, P.z / EDGE_Z);                                   // the far edge of the basin: it takes away only the speed that is carrying you out
+  if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (EDGE_X * EDGE_X), nz = P.z / (EDGE_Z * EDGE_Z); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.2; P.vz -= nz * out * 1.2; } }
   // the sand slides towards the mouth of the pit; a vehicle near the rim has the power to climb out, one in the throat does not
   { const mx = P.x - PIT.x, mz = P.z - PIT.z, md = Math.hypot(mx, mz) || 1;
     if(md<PIT.R && P.y<ground(P.x,P.z)+2.8){if(!pitLocked){pitLocked=true;say('SINKING SAND');} }
@@ -569,7 +621,7 @@ function start(i) {
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
   if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
-function toDesk() { stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { desk.resetDamage();houseShot=0;houseCaption.style.display='none';clear917();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
@@ -632,19 +684,19 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
-  looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
+  looseStep(dt); pose(dt, t); transporterTick(dt); if(!sw)houseReaction(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);houseCamera();const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
 pitMap.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:145px;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';document.body.append(pitMap);
 let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;pitMap.style.width=mapBig?'min(91vw,78vh,650px)':'145px';pitMap.style.top=mapBig?'50%':'max(12px,env(safe-area-inset-top))';pitMap.style.right=mapBig?'50%':'max(12px,env(safe-area-inset-right))';pitMap.style.transform=mapBig?'translate(50%,-50%)':'none';pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
 pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
-const mc=pitMap.getContext('2d'),ms=.75,mx=x=>220+x*ms,mz=z=>164+z*ms;
+const mc=pitMap.getContext('2d'),ms=.72,mx=x=>220+x*ms,mz=z=>164+z*ms;
 const mapPalette={jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
  if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;pitMap.style.width='145px';pitMap.style.top='12px';pitMap.style.right='12px';pitMap.style.transform='none';}pitMap.style.display='none';return;}
  pitMap.style.display='block';mc.clearRect(0,0,440,420);mc.textAlign='left';mc.fillStyle='#ffdfac';mc.font='bold 17px sans-serif';mc.fillText('DYLAN’S COURSE MAP',16,24);
- mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),228*ms,178*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
+ mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),EDGE_X*ms,EDGE_Z*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
  mc.strokeStyle='#a99575';mc.lineWidth=10;mc.lineJoin='round';mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.strokeStyle='#c5b28f';mc.lineWidth=2;mc.stroke();
  for(const p of [{x:PIT.x,z:PIT.z,radius:PIT.R,label:'MONSTER PIT',type:'cliff'},{...CLIFF,label:'DANGER CLIFF',type:'cliff'}]){mc.fillStyle='#ff54252b';mc.strokeStyle='#ff7455';mc.lineWidth=1.7;mc.beginPath();mc.arc(mx(p.x),mz(p.z),p.radius*ms,0,Math.PI*2);mc.fill();mc.stroke();}
  const list=[{x:PIT.x,z:PIT.z,label:'MONSTER PIT',type:'cliff'},{x:desk.position.x,z:desk.position.z,label:'SKULL OFFICE',type:'landmark'},...encounters.sites,...scenery.powerSites(),...encounters.windSites()];
@@ -808,6 +860,10 @@ function canisterBlast(p){
 }
 function damageImpact(hit,landing=false){
   if(!progressiveDamage||!car||hit<.65)return;
+  const cargo=car.gulfCargo;
+  if(cargo&&cargo.t<0&&(landing?hit>=4.2:hit>=1.8)){
+    cargo.t=0;say('GULF TRANSPORTER · CARGO RELEASE');impactShake=Math.max(impactShake,.8);
+  }
   car.damage=(car.damage||0)+hit;
   // Hard impacts are counted separately from cosmetic shedding. A single collision cannot count repeatedly.
   const now=performance.now()/1000;
