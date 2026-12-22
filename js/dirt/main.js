@@ -163,7 +163,7 @@ const VEHICLES = [
     paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}]]},
   // Meyers Manx: ~1,350 lb, 95-105 mph, tail-happy and nimble (owner's spec sheet, 2026-12-15)
   {key: 'manx', name: 'MEYERS MANX', top: 45.5, acc: 20, grip: 15, turn: 2.0, skid: false, spring: 70, damp: 5.5, pitch: 1.55, low: .5, travel: 1.4, exh: [[.6, .42, -1.9]],
-    paints: [['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]},
+    paints: [["DYLAN’S LIVERY", {mp: 'dylan'}], ['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]},
   // Existing photo-based model, new driving rig. Handling is provisional, not a measured specification.
   {key:'firetruck',name:'LAND ROVER · CHESHIRE FIRE BRIGADE',top:27,acc:5.5,grip:8,turn:1.25,skid:false,spring:70,damp:8,pitch:1.15,low:.48,exh:[[.48,.42,-2.55]],paints:[['CHESHIRE FIRE BRIGADE RED',{base:'#c4130c'}]]},
   // JMD 728: provisional heavy commercial road-vehicle driving tune, not verified factory data.
