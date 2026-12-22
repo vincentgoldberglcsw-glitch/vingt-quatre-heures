@@ -79,6 +79,7 @@ export function makeDesk(scene, T, ground) {
   const footing=std({color:0x9b826a,map:pt,roughness:1});
   for(const side of [-1,1]){const local=new V3(side*2.36,0,1.55),world=root.localToWorld(local.clone());const depth=Math.max(.22,gy-ground(world.x,world.z)+.17);boardAt(footing,side*2.36,-depth*.5,1.55,1.1,depth,.65);}
   boardAt(footing,0,-.08,2.24,1.72,.16,.69);
+  const horns=[];
   for(const side of [-1,1]){
     boardAt(adobe,side*2.35,1.22,1.78,1.15,2.44,.48);
     // Fully volumetric horns: compound sweep in depth, oval sections, tapered tips and weathered growth bands.
@@ -87,7 +88,7 @@ export function makeDesk(scene, T, ground) {
     const baseColor=new THREE.Color(0xc9b69a),tipColor=new THREE.Color(0x77634b);
     for(let i=0;i<=64;i++){const t=i/64,c=curve.getPointAt(t),r=.58*Math.pow(1-t,.82)+.008;for(let j=0;j<=24;j++){const a=j/24*Math.PI*2,rr=r*(1+.035*Math.cos(a*5)+.025*Math.sin(i*1.7));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr*.82);p.push(...q.toArray());uv.push(t*2,j/24);const col=baseColor.clone().lerp(tipColor,Math.pow(t,2.6)*.75).multiplyScalar(.94+.06*Math.cos(i*1.7)+.035*Math.cos(a*5));colors.push(col.r,col.g,col.b);if(i<64&&j<24){const k=i*25+j;ind.push(k,k+25,k+1,k+1,k+25,k+26);}}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(ind);g.computeVertexNormals();
-    const hornFinish=std({color:0xffffff,vertexColors:true,roughness:.83,bumpMap:pt,bumpScale:.035,side:THREE.DoubleSide});add(g,hornFinish,0,0,0);
+    const hornFinish=std({color:0xffffff,vertexColors:true,roughness:.83,bumpMap:pt,bumpScale:.035,side:THREE.DoubleSide});horns.push({mesh:add(g,hornFinish,0,0,0),side});
     const boss=add(new THREE.SphereGeometry(1,20,14),bone,side*1.48,3.15,2.03);boss.scale.set(.66,.59,.53);
 
   }
@@ -142,6 +143,8 @@ export function makeDesk(scene, T, ground) {
   const chair = std({color: 0x5a4a38}); add(new THREE.BoxGeometry(.42, .04, .4), chair, 0, .29, -.76); add(new THREE.BoxGeometry(.42, .5, .03), chair, 0, .55, -.97);
   for (const [x, z] of [[-.18, -.6], [.18, -.6], [-.18, -.93], [.18, -.93]]) add(new THREE.CylinderGeometry(.02, .02, .3, 6), chair, x, .15, z);
 
+  // The original house geometry is retained until impact; horns and banked sand are independent.
+  const housePieces=root.children.filter(o=>!horns.some(h=>h.mesh===o)&&o.material!==sandMat);
   // Dylan: the crowd's build at 0.77 of an adult's, seated, fair hair, a red shirt and khaki shorts
   const skin = 0xc4906c, shirt = 0x191a1c, shorts = 0x9c8a62, shoe = 0xe0dccf, sock = 0xe9e5da, wide = .86;
   const T_ = [[.90, .140, .09, .11], [1.0, .165, .105, .11], [1.1, .150, .10, .09], [1.22, .165, .118, .10], [1.36, .195, .128, .112], [1.45, .19, .10, .10], [1.50, .10, .07, .07]].map(([y, w, f, b]) => [y, w * wide * 1.10, f * wide * 1.08, b * wide * 1.08]);
@@ -241,6 +244,40 @@ export function makeDesk(scene, T, ground) {
     eyeAt.set(4.2,3.5,10.5 + Math.max(0,1-camera.aspect)*4);
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
+  let broken=false,reaction=0;
+  const rubbleGeo=new THREE.IcosahedronGeometry(1,1);
+  function smash(P,car,fling){
+    if(broken||Math.hypot(P.vx,P.vz)<2.5||Math.abs(P.y-root.position.y)>3)return false;
+    const q=root.worldToLocal(new V3(P.x,P.y,P.z)),a=P.h-root.rotation.y,
+      w=car.collisionWidth||1.3,l=car.collisionHalf||2;
+    const wx=Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*l,wz=Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*l;
+    if(Math.abs(q.x)>2.9+wx||Math.abs(q.z)>2.5+wz)return false;
+    broken=true;reaction=3.8;root.updateMatrixWorld(true);
+    const parts=[];
+    for(const o of housePieces)o.visible=false;
+    for(let i=0;i<62;i++){
+      const x=(random()-.5)*5.6,z=(random()-.5)*3.9,y=.25+random()*3.1,s=.15+random()*.46;
+      const m=new THREE.Mesh(rubbleGeo,i%4===0?bone:adobe);m.position.copy(root.localToWorld(new V3(x,y,z)));
+      m.scale.set(s*(.8+random()),s*.7,s*(.7+random()));m.rotation.set(random()*3,random()*3,random()*3);m.castShadow=m.receiveShadow=true;
+      parts.push({obj:m,r:s*.55,flat:false});
+    }
+    for(const h of horns){
+      const p=root.localToWorld(new V3(h.side*1.45,0,2.04));
+      h.mesh.position.y=ground(p.x,p.z)-root.position.y-3.36;
+    }
+    fling(parts,P.vx,P.vz,.75);
+    return true;
+  }
+  function reactionTick(dt,P){
+    if(reaction<=0)return 0;reaction=Math.max(0,reaction-dt);
+    const local=root.worldToLocal(new V3(P.x,P.y,P.z));
+    host.visible=true;host.rotation.y=Math.atan2(local.x-host.position.x,local.z-host.position.z);
+    standingHead.rotation.y=Math.sin((3.8-reaction)*17)*.48;
+    standingHead.rotation.z=Math.sin((3.8-reaction)*12)*.10;
+    for(const {arm,side} of arms){arm.rotation.x=-.35;arm.rotation.z=side*.56;}
+    return reaction;
+  }
+  function resetDamage(){broken=false;reaction=0;housePieces.forEach(o=>o.visible=true);horns.forEach(h=>h.mesh.position.y=0);}
   const busy = () => { boy.visible=false; };   // he looks round at you, and about
-  return {cameraAt, introductionCamera,present,hostWorld,hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
+  return {cameraAt, introductionCamera,present,hostWorld,smash,reactionTick,resetDamage,get reaction(){return reaction;},hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
