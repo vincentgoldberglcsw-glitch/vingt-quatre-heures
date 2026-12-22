@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
 import {DIRT_MODELS} from '../offroad/dirt-models.js';
-import {makeTrack, noise, HALF, PIT, CLIFF} from './track.js';
+import {makeTrack, noise, HALF, PIT, CLIFF, GRAV, stepHeight} from './track.js';
 import {makeScenery} from './scenery.js';
 import {makeDesk} from './desk.js';
 import {makePit} from './pit.js';
@@ -231,7 +231,6 @@ function input() {
   return {st: sensitivity * (T_ && T_.active ? T_.st : (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0)),
     gas: keys.ArrowUp || keys.KeyW ? 1 : 0, brk: keys.ArrowDown || keys.KeyS || keys.Space ? 1 : 0, rev: keys.KeyX ? 1 : 0};
 }
-const GRAV = 22;                              // heavier than life, so a jump is short and lands hard
 // the sand-pit: swallowed, then back on the dirt where you left off
 let sw = null, lastK = 0, lastTick = 0, pitCaptures=0, pitLocked=false;
 const pitExitK=T.nearest(-27,-42);
@@ -304,15 +303,10 @@ function step(dt) {
   }
 
   // height: follow the ground, and fly off a crest when it drops away faster than the vehicle can fall
-  const gy = ground(P.x, P.z), speed = Math.hypot(P.vx, P.vz);
+  const gy = ground(P.x, P.z);
   if (first) { P.y = gy; P.vy = 0; }
-  else if (P.air) {
-    P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
-    if (P.y <= gy) { const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit,true); if(hit>6){impactShake=Math.max(impactShake,hit*.13);for(let j=0;j<8;j++){const m=new THREE.Mesh(blastRock,blastRockMat),r=R(.05,.16);m.scale.setScalar(r);m.position.set(P.x+R(-1.3,1.3),gy+.2,P.z+R(-1.3,1.3));scene.add(m);LOOSE.push({m,rad:r,flat:false,vx:R(-5,5),vy:R(2,7),vz:R(-5,5),wx:R(-5,5),wy:R(-5,5),wz:R(-5,5),rest:0,bounces:0});}while(LOOSE.length>260)dropLoose(LOOSE.shift());} thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; if(P.dustBounce){P.dustBounce=false;P.air=.025;P.vy=Math.min(6,hit*.45);P.y=gy+.08;} }
-  } else {
-    const vg = (gy - P.y) / dt;
-    const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
-    if (speed > 11 && ground(P.x + P.vx * soon, P.z + P.vz * soon) < P.y + P.vy * soon - GRAV * soon * soon / 2 - .22) { P.air = dt; P.vy -= GRAV * dt; P.y += P.vy * dt; } else { P.vy = clamp(vg, -25, 14); P.y = gy; }
+  else if (stepHeight(P, ground, gy, dt)) {
+    const hit = clamp(-P.vy - 2, 0, 16); P.y = gy; P.vy = 0; if (P.air > .18) { P.vsq -= hit * .22 * (car.V.truck ? 2 : 1); damageImpact(hit,true); if(hit>6){impactShake=Math.max(impactShake,hit*.13);for(let j=0;j<8;j++){const m=new THREE.Mesh(blastRock,blastRockMat),r=R(.05,.16);m.scale.setScalar(r);m.position.set(P.x+R(-1.3,1.3),gy+.2,P.z+R(-1.3,1.3));scene.add(m);LOOSE.push({m,rad:r,flat:false,vx:R(-5,5),vy:R(2,7),vz:R(-5,5),wx:R(-5,5),wy:R(-5,5),wz:R(-5,5),rest:0,bounces:0});}while(LOOSE.length>260)dropLoose(LOOSE.shift());} thump(hit / 10); for (let i = 0; i < 6; i++) puff(P.x + R(-2, 2), gy + .3, P.z + R(-2, 2), R(-3, 3), R(-3, 3), R(1, 1.8), R(.6, 1.1), .38); } P.air = 0; if(P.dustBounce){P.dustBounce=false;P.air=.025;P.vy=Math.min(6,hit*.45);P.y=gy+.08;}
   }
 }
 

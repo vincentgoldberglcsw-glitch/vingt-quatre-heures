@@ -10,6 +10,13 @@
     "OFFROAD"
   ],
   "created": "2026-12-22",
+  "review": {
+    "evidence": [
+      "docs/screenshots/bigfoot/match.png",
+      "docs/screenshots/bigfoot/turnaround.png",
+      "tests/cw311-bigfoot.mjs"
+    ]
+  },
   "refs": [
     {
       "id": "R1",

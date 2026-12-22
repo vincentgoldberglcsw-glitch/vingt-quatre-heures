@@ -1,3 +1,4 @@
+import {vehicleSelection} from './vehicle-selection.js';
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
 import {resolution, sizeInstrument} from './resolution.js';
 import * as THREE from 'three';
@@ -5803,10 +5804,22 @@ function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))ret
   MKEYS.forEach((m,k)=>{const s=S0-6-k*7.5,lat=RW-2.2,i=wrapI(Math.floor(s/SEG));
     if(m===G.model){pe.s=s;pe.dist=s-S0;at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-GRID_A;G.camH=yaw(PL.idx);hero.position.set(V.x,V.y,V.z);hero.rotation.set(0,PL.h,0);return;}
     let c=SHOWC[m];if(!c){c=SHOWC[m]=mk({...LIVS[m][0],model:m});c.showM=m;if(MODELS[m].hs)c.scale.setScalar(MODELS[m].hs);}c.visible=true;at(s,lat,0,c.position);c.rotation.set(0,yaw(i)-GRID_A,0);});}
-/* 2026-12-22: the CW311's body is fetched the first time it is wanted; START waits for it */
-function fetchCar(m){const was=G.ready;G.ready=false;loadCar(m).then(()=>{G.ready=was;pickModel(m);},e=>{G.ready=was;console.warn('car not loaded',m,e);refreshTitle();});}
-function pickModel(m){if(G.state!=='title'||!MKEYS.includes(m))return;if(carWaits(m)){if(G.ready)fetchCar(m);return;}G.model=m;G.liv=0;buildHero(m);setupGrid();titleGrid();resetStarter();refreshTitle();G.titleClose=7;if(!DRIVE)G.blipAt=tm+.9;else{clearTimeout(pickModel.rv);pickModel.rv=setTimeout(()=>{if(G.state==='title')sfxBlip((ENG[G.model]||[0,6])[1]);},140);}}   /* owner 2026-12-04: picking a car in Alameda revs its engine */
-function stepModel(d){const i=MKEYS.indexOf(G.model);pickModel(MKEYS[(i+d+MKEYS.length)%MKEYS.length]);heroAhead(d);}
+function carLoadError(error){
+  console.warn('Car loading failed',error);
+  refreshTitle();
+  say('COULD NOT LOAD CAR','CHECK YOUR CONNECTION AND TRY AGAIN');
+}
+const selection=vehicleSelection(G,DRIVE,(m,group)=>{
+  MKEYS=group;G.model=m;G.liv=0;buildHero(m);setupGrid();titleGrid();resetStarter();refreshTitle();G.titleClose=7;
+  if(!DRIVE)G.blipAt=tm+.9;
+  else{clearTimeout(pickModel.rv);pickModel.rv=setTimeout(()=>{if(G.state==='title')sfxBlip((ENG[G.model]||[0,6])[1]);},140);}
+},carLoadError,$('simpleStart'));
+function pickModel(m,group=MKEYS){selection.pick(m,group);}
+function stepModel(d){
+  const {model,group}=selection.pending||{model:G.model,group:MKEYS};
+  pickModel(group[(group.indexOf(model)+d+group.length)%group.length],group);
+  if(!selection.pending)heroAhead(d);
+}
 function pickLiv(j){if(G.state!=='title')return;G.liv=j;buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();G.titleClose=7;}
 // a cold start on the grid: the starter grinds, the engine catches, revs once and settles to idle (pitch from the car's cylinder count)
 function sfxBlip(cy){if(!AC)return;const t=AC.currentTime+.02,f=r=>r/60*cy*.5;if(G.model==='t87'||G.model==='e24'){const v=(G.model==='e24'?soundE24:soundT87)(AC,master,noiseBuf(2));[[580,1500,.1],[780,6200,1],[1030,5000,.3],[1350,1200,0],[3000,1000,0]].forEach(([ms,r,th],i,a)=>setTimeout(()=>v(i<a.length-1,r,th),ms));}for(let i=0;i<5;i++){hit(t+i*.11,.07,.22,R(500,800),'bandpass',master);tone('square',36,t+i*.11,.08,.1,master,{lp:500});}
@@ -8646,7 +8659,7 @@ function oilBoom(t){const p=t.g.position.clone(),x=p.x,y=p.y,z=p.z,i=wrapI(Math.
 let TRIKE=null;
 function trikeTick(dt,pe){if(!DRIVE||G.state!=='race'||!pe)return;const m_=x=>Math.round(x/SEG);
   TRIKE||(TRIKE=toyTrikes({THREE,scene,TRAF,OBST,materials:kitMats,detail:KITD,roar:sfxBigfootRoar,say,spots:[[Z.start+m_(240),9],[Z.tu1+m_(420),21],[Z.i80+m_(420),21],[Z.richmond+m_(170),9]].filter(([i])=>Number.isFinite(i)),
-    ahead:s=>wdiff(s-pe.s),dist:i=>wrapS(i*SEG),lane:i=>-(twoWay(i)||zoneArr[i]===1?.45:.25)*(RW+XW[i])}));
+    wdiff,dist:i=>wrapS(i*SEG),lane:i=>-(twoWay(i)||zoneArr[i]===1?.45:.25)*(RW+XW[i])}));
   TRIKE.tick(dt,pe);}
 /* owner 2026-12-12: some of the cars you can choose also drive about in the traffic. Each copy is built like yours, then its body is merged by material so it is cheap to draw */
 const HTR={q:null,t:2};
@@ -12481,7 +12494,7 @@ if(TEST_SPORTS.includes(G.model))MKEYS=TEST_SPORTS;else if(MISC.includes(G.model
 if(DRIVE){const select=$('simpleVehicle'),loc=$('simpleLocation');const groups=[['Racing',RACERS],['Classics',CLASSICS],['Concepts',FICTION],['Utility',MISC]];const seen=new Set();for(const [name,ids] of groups){const opt=document.createElement('optgroup');opt.label=name;for(const id of ids)if(MODELS[id]&&!seen.has(id)&&seen.add(id))opt.append(new Option(MODELS[id].name,id));select.append(opt);}
   const held=document.createElement('optgroup');held.label=development;
   for(const id of UNDER_DEV){const item=new Option(MODELS[id].name+' · '+development,id);item.disabled=true;held.append(item);}
-  select.append(held);select.value=G.model;loc.value=JUMP;select.onchange=()=>{const id=select.value;if(!road.includes(id)){select.value=G.model;return;}MKEYS=groups.find(g=>g[1].includes(id))[1];pickModel(id);select.blur();};loc.onchange=()=>{JUMP=loc.value;showHome();loc.blur();};$('simpleStart').onclick=()=>{if(G.ready&&G.state==='title'){document.activeElement?.blur();startDrive();}};}
+  select.append(held);select.value=G.model;loc.value=JUMP;select.onchange=()=>{const id=select.value;if(!road.includes(id)){select.value=G.model;return;}pickModel(id,groups.find(g=>g[1].includes(id))[1]);select.blur();};loc.onchange=()=>{JUMP=loc.value;showHome();loc.blur();};$('simpleStart').onclick=()=>{if(G.ready&&G.state==='title'){document.activeElement?.blur();startDrive();}};}
 
 function setSens(d){G.sens=clamp(Math.round((G.sens+d)*10)/10,.1,1);try{localStorage.setItem('vqh-sens',G.sens);}catch(e){}$('oSens').textContent=Math.round(G.sens*100)+'%';say('STEERING '+Math.round(G.sens*100)+'%','[ LESS SENSITIVE · MORE SENSITIVE ]',1.4);}
 addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)return;const c=codeOf(e);keys[c]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c))e.preventDefault();if(e.repeat)return;
@@ -12492,7 +12505,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
     if(HOME){if(c==='ArrowRight'||c==='ArrowLeft'||c==='ArrowUp'||c==='ArrowDown'){trkSel=1-trkSel;showHome();}if(c==='Enter'||c==='Space')pickTrack(trkSel===1);if(e.key==='1')pickTrack(false);if(e.key==='2')pickTrack(true);if(c in JKEY)pickTrack(true,JKEY[c]);return;}
     if(DRIVE&&c in JKEY){JUMP=JKEY[c];showHome();return;}
     if(c==='Escape'||c==='Backspace'){location.search='';return;}
-    if(c==='KeyV'){MKEYS=MKEYS===RACERS?CLASSICS:MKEYS===CLASSICS?FICTION:MKEYS===FICTION?MISC:RACERS;pickModel(MKEYS[0]);}   // racing cars / classic cars
+    if(c==='KeyV'){const current=selection.pending?.group||MKEYS,next=current===RACERS?CLASSICS:current===CLASSICS?FICTION:current===FICTION?MISC:RACERS;pickModel(next[0],next);}   // racing cars / classic cars
     if(c==='ArrowRight'||c==='ArrowLeft')stepModel(c==='ArrowRight'?1:-1);
     if(c==='KeyD'||c==='KeyA'){const n=LIVS[G.model].length;pickLiv((G.liv%n+(c==='KeyD'?1:n-1))%n);}
     if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:WKEYS.length-1))%WKEYS.length];refreshTitle();}
@@ -12521,14 +12534,14 @@ addEventListener('pointerdown',()=>{window.focus();initAudio();if(AC&&AC.state==
 if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown',e=>{if(G.state!=='title'||HOME)return;PTR.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);RAYC.setFromCamera(PTR,camera);const h=RAYC.intersectObjects([hero,...MKEYS.map(m=>SHOWC[m]).filter(c=>c&&c.visible)],true)[0];if(!h)return;
     let o=h.object;while(o&&!o.showM&&o!==hero)o=o.parent;if(o&&o.showM)pickModel(o.showM);else if(o===hero)G.blipAt=tm+.05;});
-  document.querySelectorAll('[data-carclass]').forEach(b=>b.onclick=()=>{if(G.state!=='title')return;MKEYS=b.dataset.carclass==='misc'?MISC:b.dataset.carclass==='fiction'?FICTION:b.dataset.carclass==='classic'?CLASSICS:RACERS;b.blur();pickModel(MKEYS[0]);});
+  document.querySelectorAll('[data-carclass]').forEach(b=>b.onclick=()=>{if(G.state!=='title')return;const group=b.dataset.carclass==='misc'?MISC:b.dataset.carclass==='fiction'?FICTION:b.dataset.carclass==='classic'?CLASSICS:RACERS;b.blur();pickModel(group[0],group);});
   const gd=$('garageDialog'),gl=$('garageList'),gs=$('garageStatus');
   if(gd){$('garageOpen').onclick=()=>{gl.replaceChildren();for(const id of CLASSIC_POOL){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=favourites.includes(id);label.append(input,document.createTextNode(' '+MODELS[id].name));gl.append(label);}const heading=document.createElement('h3');heading.textContent='IN DEVELOPMENT';gl.append(heading);for(const id of RESERVE_CLASSICS){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.disabled=true;label.append(input,document.createTextNode(' '+MODELS[id].name));label.style.opacity='.65';gl.append(label);}gs.textContent='Checked classics appear first. Workshop cars are view only.';gd.showModal();};
   gl.addEventListener('change',e=>{const n=gl.querySelectorAll(':checked').length;gs.textContent=n+' / '+CLASSIC_POOL.length+' available selected';});
-  $('garageCancel').onclick=()=>gd.close();$('garageSave').onclick=()=>{const chosen=[...gl.querySelectorAll(':checked:not(:disabled)')].map(x=>x.value).filter(id=>CLASSIC_POOL.includes(id));if(!chosen.length){gs.textContent='Choose at least one car.';return;}favourites=chosen;CLASSICS.splice(0,CLASSICS.length,...chosen,...classic.filter(id=>!chosen.includes(id)));try{localStorage.setItem('vqh-classics10g',JSON.stringify(chosen));}catch(_){}gd.close();MKEYS=CLASSICS;pickModel(chosen.includes(G.model)?G.model:chosen[0]);};
+  $('garageCancel').onclick=()=>gd.close();$('garageSave').onclick=()=>{const chosen=[...gl.querySelectorAll(':checked:not(:disabled)')].map(x=>x.value).filter(id=>CLASSIC_POOL.includes(id));if(!chosen.length){gs.textContent='Choose at least one car.';return;}favourites=chosen;CLASSICS.splice(0,CLASSICS.length,...chosen,...classic.filter(id=>!chosen.includes(id)));try{localStorage.setItem('vqh-classics10g',JSON.stringify(chosen));}catch(_){}gd.close();pickModel(chosen.includes(G.model)?G.model:chosen[0],CLASSICS);};
   $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if((MKEYS===MISC||MKEYS===TEST_SPORTS))startRace();else startIntro();}};}   // merge: the garage and race button exist only on the Le Mans page
   /* owner 2026-12-19: the garage (js/garage.js): every car by group, with pictures */
-  window.VQH_GARAGE={groups:()=>[['race','LE MANS RACERS','the grid',RACERS],['classic','CLASSIC ROAD CARS','pre-war to the eighties',CLASSICS],['fiction','CONCEPTS & SPORTS','new and one-off',FICTION],['misc','OFF-ROAD & UTILITY','solo drive round the circuit',MISC],['dev',development,'View only',UNDER_DEV]].map(([id,t,s,l])=>({id,t,s,cars:l.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*3.6)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l={race:RACERS,classic:CLASSICS,fiction:FICTION,misc:MISC}[id];if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
+  window.VQH_GARAGE={groups:()=>[['race','LE MANS RACERS','the grid',RACERS],['classic','CLASSIC ROAD CARS','pre-war to the eighties',CLASSICS],['fiction','CONCEPTS & SPORTS','new and one-off',FICTION],['misc','OFF-ROAD & UTILITY','solo drive round the circuit',MISC],['dev',development,'View only',UNDER_DEV]].map(([id,t,s,l])=>({id,t,s,cars:l.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*3.6)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l={race:RACERS,classic:CLASSICS,fiction:FICTION,misc:MISC}[id];if(G.state!=='title'||!l||!l.includes(k))return;pickModel(k,l);}};
   $('cPrev').onclick=()=>{$('cPrev').blur();stepModel(-1);};$('cNext').onclick=()=>{$('cNext').blur();stepModel(1);};}
 addEventListener('resize',()=>{if(!innerWidth||!innerHeight)return;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();grade.uniforms.res.value.set(innerWidth,innerHeight);});
 $('map').width=$('map').height=300;const mapC=$('map').getContext('2d');mapC.setTransform(2,0,0,2,0,0);let mb;{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z);}const sc=130/Math.max(b-a,d-c);mb=p=>[10+(p.x-a)*sc,10+(p.z-c)*sc];}
@@ -12900,7 +12913,9 @@ const FILM=DRIVE?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k
 if(DRIVE)plainFill();
 await BOOT.step('WARMING UP',.95);
 /* ================= LOOP ================= */
-if(carWaits(G.model))await loadCar(G.model).catch(()=>{G.model='k';G.liv=0;});buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();if(!DRIVE)$('title').classList.add('lm');
+try { await selection.prepare(G.model,MKEYS); }
+catch(error){MKEYS=RACERS;G.model='k';G.liv=0;carLoadError(error);}
+buildHero(G.model);setupGrid();titleGrid();resetStarter();refreshTitle();if(!DRIVE)$('title').classList.add('lm');
 if(DRIVE){document.querySelector('#title h1').innerHTML='ALAMEDA<br>AROUND THE BAY';showHome();document.querySelector('#title .go').textContent='PRESS ENTER TO DRIVE';
   document.querySelector('#title .keys').innerHTML='ESC — BACK TO TITLE<br>Paru St, the Posey Tube, the port, the Bay Bridge, Hyde St, the Golden Gate, the redwoods, Richmond, I-80 and home.';$('of').textContent='';}
 if(QS.has('render')){$('title').classList.add('hide');}
@@ -12957,7 +12972,7 @@ function swingTick(rdt,pe){const rig=hero&&hero.rig;
 {const rc=new THREE.Raycaster(),pt=new THREE.Vector2(),over=e=>{const rig=hero&&hero.rig;if(!rig||!rig.group.visible)return false;pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);rc.setFromCamera(pt,camera);return rc.intersectObject(rig.hit,false).length>0;};
   renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0&&over(e)){e.stopImmediatePropagation();swingRadio();}},true);
   renderer.domElement.addEventListener('pointermove',e=>{renderer.domElement.style.cursor=over(e)?'pointer':'';});}
-window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.ready||(typeof HOME!=='undefined'&&HOME))return false;if(!MISC.includes('swing'))return false;MKEYS=MISC;pickModel('swing');
+window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.ready||(typeof HOME!=='undefined'&&HOME))return false;if(!MISC.includes('swing'))return false;pickModel('swing',MISC);
     SWR.ap=!!auto;SWR.camT=0;SWR.camI=0;if(radio&&!(SWR.radio&&SWR.radio.on))swingRadio();if(auto)say('AUTOPILOT','ONE LAP OF LE MANS · SIT BACK',3);startRace();return true;},
   radio:()=>swingRadio(),state:()=>SWR.radio?SWR.radio.state:'off'};
 function startUnderwater(){if(underwaterRoute)return;underwaterRoute=createUnderwaterRoute({hero,renderer,presets:wildlifeReady,readInput,keys,paused:()=>G.paused,cameraMode:()=>G.cam,audio:updateAudio,onExit:complete=>{underwaterRoute=null;G.paused=false;jumpTo(complete?Z.rb1+Math.round(30/SEG):Z.detour-Math.round(180/SEG));say(complete?'RICHMOND':'I-880','BACK ON THE SURFACE',2.5);}});}

@@ -2,6 +2,29 @@
 // jump, whoops and banked turns. The whole ground is one height grid, used both for the mesh and for the wheels.
 import * as THREE from 'three';
 
+export const GRAV = 22; // heavier than life, so a jump is short and lands hard
+
+// Shared by the player and Bigfoot. A landing is reported before clearing
+// air time and vertical speed so each rider can handle its own impact.
+export function stepHeight(body, ground, gy, dt) {
+  if (!body.air) {
+    const soon = .16;
+    const fast = Math.hypot(body.vx, body.vz) > 11;
+    const drop = fast && ground(body.x + body.vx * soon, body.z + body.vz * soon)
+      < body.y + body.vy * soon - GRAV * soon * soon / 2 - .22;
+    if (!drop) {
+      body.vy = THREE.MathUtils.clamp((gy - body.y) / dt, -25, 14);
+      body.y = gy;
+      return false;
+    }
+  }
+  const flying = body.air > 0;
+  body.vy -= GRAV * dt;
+  body.y += body.vy * dt;
+  body.air += dt;
+  return flying && body.y <= gy;
+}
+
 export const HALF = 13;                      // half the width of the dirt
 export const PIT = {x: 14, z: 6, R: 17, mouth: 3.6, floor: -9};   // the sand pit in the middle of the course
 // The northbound kicker points straight into the sand funnel; the regular line bends left around it.
