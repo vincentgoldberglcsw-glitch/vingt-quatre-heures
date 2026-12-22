@@ -81,12 +81,15 @@ export function makeDesk(scene, T, ground) {
   boardAt(footing,0,-.08,2.24,1.72,.16,.69);
   for(const side of [-1,1]){
     boardAt(adobe,side*2.35,1.22,1.78,1.15,2.44,.48);
-    // Tapered sweeping horns rise at the outer ends, with slightly asymmetric natural curves.
-    const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.0),new V3(side*2.8,3.08,2),new V3(side*4.03,3.5,2.03),new V3(side*4.75,4.68+(side>0?.46:0),2.03),new V3(side*5.5,5.13+(side>0?.52:0),2.03),new V3(side*6.2,5.03+(side>0?.54:0),2.0)]);
-    const F=curve.computeFrenetFrames(48,false),p=[],uv=[],ind=[];
-    for(let i=0;i<=48;i++){const t=i/48,c=curve.getPointAt(t),r=.45*Math.pow(1-t,.77)+.012;for(let j=0;j<=16;j++){const a=j/16*Math.PI*2,rr=r*(1+.045*Math.sin(j*2.5+i*.4));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr);p.push(...q.toArray());uv.push(t*2,j/16);if(i<48&&j<16){const k=i*17+j;ind.push(k,k+1,k+17,k+1,k+18,k+17);}}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();add(g,horn,0,0,0);
-    for(let j=0;j<7;j++){const t=.015+j*.018,c=curve.getPointAt(t),q=new THREE.Mesh(new THREE.TorusGeometry(.45*Math.pow(1-t,.77),.014,6,24),horn);q.position.copy(c);q.quaternion.setFromUnitVectors(new V3(0,0,1),curve.getTangentAt(t));root.add(q);}
+    // Fully volumetric horns: compound sweep in depth, oval sections, tapered tips and weathered growth bands.
+    const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.04),new V3(side*2.8,3.08,1.78),new V3(side*4.03,3.5,1.48),new V3(side*4.75,4.68+(side>0?.46:0),1.78),new V3(side*5.5,5.13+(side>0?.52:0),2.28),new V3(side*6.2,5.03+(side>0?.54:0),2.72)]);
+    const F=curve.computeFrenetFrames(64,false),p=[],uv=[],ind=[],colors=[];
+    const baseColor=new THREE.Color(0xc9b69a),tipColor=new THREE.Color(0x77634b);
+    for(let i=0;i<=64;i++){const t=i/64,c=curve.getPointAt(t),r=.58*Math.pow(1-t,.82)+.008;for(let j=0;j<=24;j++){const a=j/24*Math.PI*2,rr=r*(1+.035*Math.cos(a*5)+.025*Math.sin(i*1.7));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr*.82);p.push(...q.toArray());uv.push(t*2,j/24);const col=baseColor.clone().lerp(tipColor,Math.pow(t,2.6)*.75).multiplyScalar(.94+.06*Math.cos(i*1.7)+.035*Math.cos(a*5));colors.push(col.r,col.g,col.b);if(i<64&&j<24){const k=i*25+j;ind.push(k,k+25,k+1,k+1,k+25,k+26);}}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(ind);g.computeVertexNormals();
+    const hornFinish=std({color:0xffffff,vertexColors:true,roughness:.83,bumpMap:pt,bumpScale:.035,side:THREE.DoubleSide});add(g,hornFinish,0,0,0);
+    const boss=add(new THREE.SphereGeometry(1,20,14),bone,side*1.48,3.15,2.03);boss.scale.set(.66,.59,.53);
+
   }
   // Hairline weathering down the forehead.
   const crack=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(.06,3.51,2.27),new V3(.02,3.22,2.27),new V3(.10,2.95,2.27),new V3(.035,2.72,2.27)]),new THREE.LineBasicMaterial({color:0x9c9382}));root.add(crack);
