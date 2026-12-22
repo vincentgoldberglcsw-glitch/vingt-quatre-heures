@@ -278,12 +278,19 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       q.fromBufferAttribute(p, i);
       const f = .68 + noise(q.x * 1.6 + v * 9, q.y * 1.6 + q.z * 1.3) * .55 + noise(q.z * 4.1 + v, q.x * 4.1 + q.y * 3) * .18;
       q.multiplyScalar(f); q.y = Math.round(q.y * 5) / 5 * .5 + q.y * .5;                            // broken in layers
-      p.setXYZ(i, q.x, q.y * .8, q.z);
-      c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.82 + noise(q.x * 5, q.z * 5 + q.y * 7) * .36); C.push(c.r, c.g, c.b);
+      const seam=.032*Math.sin(q.y*36+noise(q.x*6,q.z*6)*3);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
+      c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.80 + noise(q.x*5,q.z*5+q.y*7)*.36+.12*Math.sin(q.y*38+noise(q.x*3,q.z*3)*2)); C.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
   };
-  const rockMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .95, flatShading: true, envMapIntensity: .3});
+  // Fine sediment grain and fissures, in addition to the existing irregular sandstone geometry.
+  const rockCanvas=document.createElement('canvas');rockCanvas.width=rockCanvas.height=256;const rc=rockCanvas.getContext('2d');rc.fillStyle='#888';rc.fillRect(0,0,256,256);
+  let rs=991;const rr=()=>((rs=rs*16807%2147483647)/2147483647);
+  for(let i=0;i<6500;i++){const g=65+Math.floor(rr()*120);rc.fillStyle='rgb('+g+','+g+','+g+')';rc.fillRect(rr()*256,rr()*256,1+rr()*3,1+rr()*2);}
+  for(let j=0;j<24;j++){let y=rr()*256;rc.strokeStyle=j%3?'#686868':'#444';rc.lineWidth=.7+rr()*1.6;rc.beginPath();rc.moveTo(0,y);for(let x=0;x<=256;x+=8){y+=rr()*4-2;rc.lineTo(x,y);}rc.stroke();}
+  const rockBump=new THREE.CanvasTexture(rockCanvas);rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(2,2);
+  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true,envMapIntensity:.3,bumpMap:rockBump,bumpScale:.12});
+  const fractureGeos=[rockGeo(11),rockGeo(17),rockGeo(23)];
   const rocks = [[], [], []];
   const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
     list.push(p);
@@ -654,9 +661,20 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       place(part); return part;
     });
   }
+  function fractureRock(o,sp){
+    const p=o.parts[0];if(!p?.mesh||p.s<.65||o.gravel)return;
+    o.original=p;p.mesh.setMatrixAt(p.i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;
+    const count=sp>13?11:7;
+    o.parts=Array.from({length:count},(_,i)=>{
+      const a=i*2.39996,s=p.s*R(.20,.46),off=p.s*R(.06,.48),x=p.x+Math.cos(a)*off,z=p.z+Math.sin(a)*off,y=Math.max(ground(x,z)+s*.55,p.y+R(-.2,.6)*p.s);
+      const obj=new THREE.Mesh(fractureGeos[i%3],rockMat);obj.scale.set(s,s*R(.65,1.05),s*R(.8,1.18));obj.castShadow=obj.receiveShadow=true;scene.add(obj);
+      return{obj,x,y,z,radius:s*.57,rx:R(-.5,.5),ry:a,rz:R(-.5,.5)};
+    });
+  }
   function hit(o, vx, vz) {
     if (o.hit) return;
     if (o.upper) hit(o.upper, vx, vz);
+    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>4)fractureRock(o,Math.hypot(vx,vz));
     if(o.plantHeight){const sp=Math.hypot(vx,vz);if(o.plantHeight>2&&sp<15){o.tip=true;}else fracture(o);}
     o.hit = 1; loose.push(o); o.age = 0;
     const sp = Math.hypot(vx, vz);
