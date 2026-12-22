@@ -470,7 +470,11 @@ const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
 function allowed(i) { return Number.isInteger(i) && dirt.includes(VEHICLES[CHOICES[i]]?.key); }
 // The complete release-approved fleet is physically parked beside the registration deck.
 const parked=new Map(), parkForward=new THREE.Vector3(Math.sin(desk.yaw),0,Math.cos(desk.yaw)), parkAcross=new THREE.Vector3(Math.cos(desk.yaw),0,-Math.sin(desk.yaw));
-let parkCursor=7, parkedActive=-1;
+let parkedActive=-1, introTime=0;
+const parkCenter=desk.position.clone().addScaledVector(parkAcross,14).addScaledVector(parkForward,-11);
+const introCaption=document.createElement('div');introCaption.style.cssText='position:fixed;z-index:30;left:0;right:0;bottom:8%;text-align:center;color:#fff4d5;text-shadow:0 2px 5px #000;font:700 18px Arial;pointer-events:none';document.body.append(introCaption);
+const introSkip=document.createElement('button');introSkip.textContent='SKIP INTRO';introSkip.style.cssText='position:fixed;z-index:31;right:15px;bottom:15px;border:1px solid #e5bd85;color:#fff0d2;background:#29180dcc;padding:10px;border-radius:5px';document.body.append(introSkip);
+function finishIntro(){introTime=11.5;desk.present(11.5);introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';showroomReady=false;}introSkip.onclick=finishIntro;
 const showroomEye=new THREE.Vector3(), showroomLook=new THREE.Vector3(), goalEye=new THREE.Vector3(), goalLook=new THREE.Vector3();
 let showroomReady=false;
 function setParking(i){
@@ -478,25 +482,39 @@ function setParking(i){
   rig.root.visible=true;for(const c of rig.colliders)c.hit=0;
 }
 function buildLineup(){
-  let previousHalf=0;
-  for(let i=0;i<CHOICES.length;i++){if(!allowed(i))continue;
+  const choices=CHOICES.map((_,i)=>i).filter(allowed),rad=Math.max(26,choices.length*2.9);
+  for(const [j,i] of choices.entries()){
     const rig=makeRig(CHOICES[i],false);rig.root.updateMatrixWorld(true);
     const bounds=new THREE.Box3().setFromObject(rig.root),half=Math.max(1.35,(bounds.max.x-bounds.min.x)/2);
-    parkCursor+=previousHalf+half+1.8;previousHalf=half;
-    const p=desk.position.clone().addScaledVector(parkAcross,parkCursor).addScaledVector(parkForward,-5);
-    const heights=rig.wheels.map(w=>ground(p.x+parkAcross.x*w.at.x+parkForward.x*w.at.z,p.z+parkAcross.z*w.at.x+parkForward.z*w.at.z));
+    const theta=-1.30+2.60*j/Math.max(1,choices.length-1);
+    const p=parkCenter.clone().addScaledVector(parkAcross,Math.sin(theta)*rad).addScaledVector(parkForward,-Math.cos(theta)*rad);
+    const yaw=desk.yaw-theta,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),across=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const heights=rig.wheels.map(w=>ground(p.x+across.x*w.at.x+forward.x*w.at.z,p.z+across.z*w.at.x+forward.z*w.at.z));
     const avg=heights.reduce((a,b)=>a+b,0)/Math.max(1,heights.length);p.y=Number.isFinite(avg)?avg:ground(p.x,p.z);
-    rig.root.position.copy(p);rig.root.rotation.y=desk.yaw;rig.root.updateMatrixWorld(true);
-    rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(parkForward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
+    rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
+    rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
     parked.set(i,rig);
   }
 }
+function paddockIntro(dt){
+  introTime=Math.min(11.5,introTime+dt);desk.present(introTime);
+  menu.style.visibility='hidden';
+  introCaption.style.display='block';
+  introCaption.textContent=introTime<2.1?'DYLAN: Welcome to my off-road track!':introTime<8.6?'Come outside — I’ll show you the cars.':'Here they are! Pick whichever one you want.';
+  if(introTime<8.6){desk.introductionCamera(camera,introTime);}
+  else{
+    const eye=parkCenter.clone().addScaledVector(parkForward,14);eye.y=ground(eye.x,eye.z)+15;
+    const target=parkCenter.clone().addScaledVector(parkForward,-12);target.y=ground(target.x,target.z)+1.5;
+    camera.position.lerp(eye,1-Math.exp(-dt*2.4));camera.up.set(0,1,0);camera.lookAt(target);camera.fov=72;camera.updateProjectionMatrix();
+  }
+  if(introTime>=11.5)finishIntro();
+}
 function lineupCamera(dt){
   const rig=parked.get(sel);if(!rig)return;
   const p=rig.root.position,dist=Math.max(9,rig.length*1.25)*Math.max(1,.78/camera.aspect);
-  goalEye.copy(p).addScaledVector(parkForward,dist).addScaledVector(parkAcross,dist*.62);goalEye.y=Math.max(p.y,ground(goalEye.x,goalEye.z))+Math.max(3,rig.camY*1.55);
-  goalLook.copy(p).addScaledVector(parkAcross,-1.4);goalLook.y+=rig.camY*.48;
+  const yaw=rig.root.rotation.y,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),across=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));goalEye.copy(p).addScaledVector(forward,dist).addScaledVector(across,dist*.5);goalEye.y=Math.max(p.y,ground(goalEye.x,goalEye.z))+Math.max(3,rig.camY*1.55);
+  goalLook.copy(p).addScaledVector(across,-.65);goalLook.y+=rig.camY*.48;
   if(!showroomReady){showroomEye.copy(goalEye);showroomLook.copy(goalLook);showroomReady=true;}
   const a=1-Math.exp(-Math.max(0,dt)*2.8);showroomEye.lerp(goalEye,a);showroomLook.lerp(goalLook,a);
   camera.position.copy(showroomEye);camera.up.set(0,1,0);camera.lookAt(showroomLook);camera.fov=62;camera.updateProjectionMatrix();
@@ -520,11 +538,11 @@ function pick(i) {
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
-  if (mode !== 'desk' || !allowed(i)) return; pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
+  if (mode !== 'desk' || !allowed(i)) return;if(introTime<11.5){finishIntro();return;} pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
-  if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=desk.yaw;lastK=T.nearest(P.x,P.z);}
+  if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
-function toDesk() { stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;setParking(parkedActive);parkedActive=-1;showroomReady=false; document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;setParking(parkedActive);parkedActive=-1;showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
@@ -568,7 +586,7 @@ function stuntTick(dt){
  looseStep(dt);dust(dt);stuntCloud.tick(dt);
  if(s.land&&s.t-s.land>(s.kind==='cliff'?5.8:2.6)){const k=s.k,old=s.prev;stunt=null;buildCar(true);place(k);cam=old;car.root.visible=true;say('BACK ON TRACK');}
 }
-buildLineup();buildCar(); place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
+buildLineup();buildCar();menu.style.visibility='hidden'; place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
 if (q.get('go')) start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
@@ -577,7 +595,7 @@ function advance(dt, t) {
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw);
   if(!paused)flyVultures(dt,t);
   if (mode === 'desk') {
-    desk.update(dt,t);pit.update(dt,t,0);lineupCamera(dt);const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    desk.update(dt,t);pit.update(dt,t,0);if(introTime<11.5)paddockIntro(dt);else{desk.present(11.5);lineupCamera(dt);}const focus=parked.get(sel)?.root.position||desk.position;sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   if (paused) return;
   if(stunt){stuntTick(dt);return;}
