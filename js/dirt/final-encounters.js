@@ -111,11 +111,13 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  function queueGround(p,collection,count,giant){
    for(let i=0;i<count;i++)spawnQueue.push({p,collection,i,giant});
  }
+ // Twenty-four extra large millipedes, distributed along the first ascent.
+ queueGround(millipedePreset,millis,24,'hill');
  queueGround(millipedePreset,millis,48,true);queueGround(iguanaPreset,lizards,22,false);
  function spawnNext(limit=2){
    for(let n=0;n<limit&&spawnQueue.length;n++){const {p,collection,i,giant}=spawnQueue.shift();
-     try{const f=(.045+i*.61803398875)%1,site=giant&&i>=36?{x:214*Math.cos(i/12*TAU),z:165*Math.sin(i/12*TAU)}:spot(f,i%2?1:-1,i%3===0?HALF*.55:HALF+1+(i%3)*2);
-       const rig=createAnimal(p),scale=giant?R(4.5,7.3):R(1.15,1.75);rig.group.scale.setScalar(scale);
+     try{const hill=giant==='hill',f=(.045+i*.61803398875)%1,j=JUMPS[0],s=T.S[(Math.floor(j.f*T.N)-Math.round((j.run-3)*(1-i/23)/T.ds)+T.N*2)%T.N],off=(i%2?1:-1)*(2+(i%5)*2.1),site=hill?{x:s.x+s.tz*off,z:s.z-s.tx*off}:giant&&i>=36?{x:214*Math.cos(i/12*TAU),z:165*Math.sin(i/12*TAU)}:spot(f,i%2?1:-1,i%3===0?HALF*.55:HALF+1+(i%3)*2);
+       const rig=createAnimal(p),scale=hill?R(8.5,13):giant?R(4.5,7.3):R(1.15,1.75);rig.group.scale.setScalar(scale);
        const x=site.x+R(-1.4,1.4),z=site.z+R(-1.4,1.4);rig.group.position.set(x,ground(x,z)+.03,z);root.add(rig.group);
        collection.push({p,rig,site,x,z,h:R(0,TAU),phase:R(0,TAU),coil:0,whirl:null,cool:0,baseScale:scale,giant});
      }catch(e){console.warn('Wildlife spawn error:',p.name,e);}
@@ -175,7 +177,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      const safe=outsideVehicle(P,car,a.x,a.z,(a.p.body.length+(a.giant?0:a.p.body.tailLength*.4))*a.baseScale*.6,ground(a.x,a.z)+.15);a.x=safe.x;a.z=safe.z;
      if(safe.hit&&speed>2){a.coil=1.8;if(!a.giant){a.h+=Math.PI*.7;a.coil=.25;}}
      a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);a.rig.group.rotation.set(0,a.h,0);
-     poseAnimal(a.rig,{state:a.coil&&a.giant?'Ragdoll':'Walk',blend:a.coil&&a.giant?1:0,velocity:v,lateral:0,phase:t*(a.giant?18:25)+a.phase,time:t},a.p,dt);
+     if(d<65||a.whirl)poseAnimal(a.rig,{state:a.coil&&a.giant?'Ragdoll':'Walk',blend:a.coil&&a.giant?1:0,velocity:v,lateral:0,phase:t*(a.giant?18:25)+a.phase,time:t},a.p,dt);
    }
  }};
 }
