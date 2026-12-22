@@ -103,27 +103,38 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    const tongue=new THREE.Group(),red=new THREE.MeshStandardMaterial({color:0x9b2527});for(const side of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(.022,.018,.36),red);m.position.set(side*.065,-.07,.68);m.rotation.y=side*.27;tongue.add(m);}head.add(tongue);root.add(head);
    snakes.push({p,m,head,tongue,x:p.x,z:p.z,h:p.ry,phase:i*2,cd:0});sites.push({...p,label:'SNAKE'});
  }
- fetch(new URL('../../assets/wildlife/presets/FAUNA_R1_GiantMillipede_04.json',import.meta.url)).then(r=>r.json()).then(p=>{
-   for(let i=0;i<48;i++){const a=(i-36)/12*TAU,site=i<36?spot([.08,.13,.21,.30,.38,.49,.58,.66,.76,.88,.96][i%11],i%2?1:-1,HALF+1+(i%4)*4):{x:214*Math.cos(a),z:165*Math.sin(a)},rig=createAnimal(p);rig.group.scale.setScalar(R(4.4,7));root.add(rig.group);millis.push({p,rig,site,x:site.x+R(-3,3),z:site.z+R(-3,3),h:R(0,TAU),phase:R(0,TAU),coil:0});}
- }).catch(e=>console.warn('Millipede preset unavailable',e));
+ // Embedded copies of the existing wildlife presets avoid network-dependent spawning.
+ const millipedePreset={"speciesId":"FAUNA_R1_GiantMillipede_04","name":"Giant millipede","realm":"R1","category":"FAUNA","bodyClass":"segmented_spline_chain","meshRigProfile":"segmented_spline_chain","massKg":0.08,"body":{"length":0.46,"height":0.07,"width":0.07,"tailLength":0.02,"headReach":0.25,"legFraction":0.3,"coat":"48332b","light":"85604b","accent":"251b18","style":"millipede","specialRig":"millipede","segments":24},"moveSpeed":{"walk":0.12,"sprint":0.34},"spawn":{"zones":["r1_damp_undergrowth","r1_forest_edge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,2]},"roadAI":{"detectCarMeters":4,"reactionType":"freeze","reactionDelaySec":0.25,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":0.1,"upwardLiftFactor":0.08,"spineStiffness":0.95,"vehicleMassTransfer":0,"onHitEvent":"spiral_coil","jointLimitDeg":18,"tier":"light","coilOnImpact":true},"rigTuning":{"referenceRow":4,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.46,"legM":0.021,"tailM":0.02},"capsuleRadiiM":{"torso":0.0322,"head":0.0161,"leg":0.0053,"tail":0.0063},"jointLimitsDeg":{"spine":18,"neck":18,"leg":18,"tail":18}}};
+ const iguanaPreset={"speciesId":"FAUNA_R1_RoadsideIguana_03","name":"Roadside iguana","realm":"R1","category":"FAUNA","bodyClass":"sprawl_lizard_small","meshRigProfile":"sprawl_lizard_small","massKg":1.8,"body":{"length":0.36,"height":0.18,"width":0.15,"tailLength":0.48,"headReach":0.25,"legFraction":0.3,"coat":"6b7940","light":"a7a45e","accent":"40512f","style":"iguana","specialRig":"iguana"},"moveSpeed":{"walk":0.75,"sprint":4.2},"spawn":{"zones":["r1_drainage_edge","r1_village_edge","r1_coastal_verge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,3]},"roadAI":{"detectCarMeters":10,"reactionType":"flee","reactionDelaySec":0.18,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":5,"upwardLiftFactor":0.19,"spineStiffness":0.6,"vehicleMassTransfer":0.003,"onHitEvent":"tail_curl","jointLimitDeg":55,"tier":"light"},"rigTuning":{"referenceRow":3,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.36,"legM":0.054,"tailM":0.48},"capsuleRadiiM":{"torso":0.069,"head":0.0345,"leg":0.0112,"tail":0.0135},"jointLimitsDeg":{"spine":55,"neck":55,"leg":55,"tail":55}}};
+ const lizards=[];
+ function spawnGround(p,collection,count,giant){
+   for(let i=0;i<count;i++){
+     const f=(.045+i*.61803398875)%1,site=giant&&i>=36?{x:214*Math.cos(i/12*TAU),z:165*Math.sin(i/12*TAU)}:spot(f,i%2?1:-1,i%3===0?HALF*.55:HALF+1+(i%3)*2);
+     const rig=createAnimal(p),scale=giant?R(4.5,7.3):R(1.15,1.75);rig.group.scale.setScalar(scale);
+     const x=site.x+R(-1.4,1.4),z=site.z+R(-1.4,1.4);rig.group.position.set(x,ground(x,z)+.03,z);root.add(rig.group);
+     collection.push({p,rig,site,x,z,h:R(0,TAU),phase:R(0,TAU),coil:0,whirl:null,cool:0,baseScale:scale,giant});
+   }
+ }
+ try{spawnGround(millipedePreset,millis,48,true);}catch(e){console.warn('Millipede spawn error',e);}
+ try{spawnGround(iguanaPreset,lizards,22,false);}catch(e){console.warn('Iguana spawn error',e);}
  function debris(group,vx,vz,count=30){group.updateMatrixWorld(true);const parts=[];group.traverse(o=>{if(o.isMesh&&o.visible&&!o.isInstancedMesh&&parts.length<count){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V()),size=b.getSize(V()),obj=new THREE.Group(),m=o.clone(false);obj.position.copy(c);new THREE.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(o.matrixWorld).decompose(m.position,m.quaternion,m.scale);obj.add(m);parts.push({obj,r:Math.max(.06,Math.min(.6,size.y*.3)),flat:false});}});fling(parts,vx,vz,1.3);}
  // Taller versions of Alameda's wandering dust devils: widening rotating columns, no forced reset.
  const dustCanvas=document.createElement('canvas');dustCanvas.width=dustCanvas.height=128;const dc=dustCanvas.getContext('2d'),grad=dc.createRadialGradient(64,64,2,64,64,63);grad.addColorStop(0,'rgba(255,255,255,.80)');grad.addColorStop(.35,'rgba(255,255,255,.48)');grad.addColorStop(1,'rgba(255,255,255,0)');dc.fillStyle=grad;dc.fillRect(0,0,128,128);const dustMap=new THREE.CanvasTexture(dustCanvas);
- const funnels=[.18,.48,.83].map((f,i)=>{const N=240,pos=new Float32Array(N*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const mat=new THREE.PointsMaterial({color:0xc9a06b,map:dustMap,size:2.7,transparent:true,opacity:.31,depthWrite:false,blending:THREE.NormalBlending});const m=new THREE.Points(g,mat);m.frustumCulled=false;root.add(m);const seeds=Array.from({length:N},()=>({h:Math.random(),a:R(0,TAU),r:R(.35,1.05),w:R(.65,1.5)}));return{f,i,m,g,seeds,x:0,z:0,active:false};});
+ const funnels=[.12,.32,.48,.64,.83,.96].map((f,i)=>{const N=i%2?120:240,pos=new Float32Array(N*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const mat=new THREE.PointsMaterial({color:0xc9a06b,map:dustMap,size:2.7,transparent:true,opacity:.31,depthWrite:false,blending:THREE.NormalBlending});const m=new THREE.Points(g,mat);m.frustumCulled=false;root.add(m);const seeds=Array.from({length:N},()=>({h:Math.random(),a:R(0,TAU),r:R(.35,1.05),w:R(.65,1.5)}));return{f,i,m,g,seeds,x:0,z:0,active:false};});
  let dustCooldown=0,updraft=0;
  function windTick(dt,P,t,enabled){
   dustCooldown=Math.max(0,dustCooldown-dt);
   if(!enabled){updraft=0;for(const d of funnels)d.m.visible=false;return;}
   for(const d of funnels){const cycle=(t+d.i*13)%34,duty=Math.min(1,cycle/3,(24-cycle)/3);d.active=duty>0;d.m.visible=d.active;if(!d.active)continue;
     const k=(Math.floor((d.f+.016*Math.sin(t*.11+d.i))*T.N)+T.N)%T.N,q=T.S[k],side=Math.sin(t*.17+d.i*2.3)*12;d.x=q.x+q.tz*side;d.z=q.z-q.tx*side;
-    const y=ground(d.x,d.z),h=25+5*Math.sin(t*.23+d.i),attr=d.g.attributes.position;d.m.material.opacity=.32*duty;
-    for(let j=0;j<d.seeds.length;j++){const b=d.seeds[j],u=(b.h+t*.052*b.w)%1,a=b.a+t*(2.9-u*1.7)*b.w,r=(1.1+u*6.8)*b.r;attr.setXYZ(j,d.x+Math.cos(a)*r+u*u*3,y+.35+u*h,d.z+Math.sin(a)*r+u*u*1.8);}
+    const y=ground(d.x,d.z),h=(d.i%2?9:25)+4*Math.sin(t*.23+d.i),attr=d.g.attributes.position;d.m.material.opacity=.32*duty;
+    for(let j=0;j<d.seeds.length;j++){const b=d.seeds[j],u=(b.h+t*.052*b.w)%1,a=b.a+t*(2.9-u*1.7)*b.w,r=(1.1+u*(d.i%2?3.4:6.8))*b.r;attr.setXYZ(j,d.x+Math.cos(a)*r+u*u*3,y+.35+u*h,d.z+Math.sin(a)*r+u*u*1.8);}
     attr.needsUpdate=true;const dx=d.x-P.x,dz=d.z-P.z,dist=Math.hypot(dx,dz);
-    if(dist<6.0&&Math.abs(P.y-y)<3.5){P.vx+=dx*dt*.8+Math.sin(t*11)*dt*3;P.vz+=dz*dt*.8+Math.cos(t*11)*dt*3;P.vr+=Math.sin(t*18)*dt*2;if(!dustCooldown&&!P.air&&Math.random()<dt*1.3){dustCooldown=28;updraft=.85;P.air=.2;P.vy=20;P.dustBounce=true;impact(.75);}}
+    if(dist<6.0&&Math.abs(P.y-y)<3.5){P.vx+=dx*dt*.8+Math.sin(t*11)*dt*3;P.vz+=dz*dt*.8+Math.cos(t*11)*dt*3;P.vr+=Math.sin(t*18)*dt*2;if(d.i%2===0&&!dustCooldown&&!P.air&&Math.random()<dt*1.3){dustCooldown=28;updraft=.85;P.air=.2;P.vy=20;P.dustBounce=true;impact(.75);}}
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
+ return {sites,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;const speed=Math.hypot(P.vx,P.vz);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
@@ -138,6 +149,29 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(const s of snakes){const d=Math.hypot(P.x-s.x,P.z-s.z),active=d<16;s.cd=Math.max(0,s.cd-dt);let want=active?Math.atan2(P.x+Math.sin(P.h)*5+Math.cos(P.h)*Math.sin(t*.7+s.phase)*6-s.x,P.z+Math.cos(P.h)*5-Math.sin(P.h)*Math.sin(t*.7+s.phase)*6-s.z):s.p.ry+Math.sin(t*.4+s.phase)*1.2;s.h+=Math.atan2(Math.sin(want-s.h),Math.cos(want-s.h))*Math.min(1,dt*3);const v=active?(d>3?6.2:1.1):1.6;s.x+=Math.sin(s.h)*v*dt;s.z+=Math.cos(s.h)*v*dt;if(Math.hypot(s.x-s.p.x,s.z-s.p.z)>28){s.x=s.p.x;s.z=s.p.z;}const bodySafe=outsideVehicle(P,car,s.x,s.z,.55,ground(s.x,s.z)+.5);s.x=bodySafe.x;s.z=bodySafe.z;if(bodySafe.hit&&speed>4){s.squash=2.4;s.cd=3;impact(.45);}s.squash=Math.max(0,(s.squash||0)-dt);const strike=active&&d<6?Math.max(0,Math.sin(t*4+s.phase))**4:0,fx=Math.sin(s.h),fz=Math.cos(s.h),hx=s.x+fx*strike*Math.max(0,Math.min(1.7,d-3.4)),hz=s.z+fz*strike*Math.max(0,Math.min(1.7,d-3.4)),h=active?1.05+strike*.55:.29;
       const headSafe=outsideVehicle(P,car,hx,hz,.68,ground(hx,hz)+h);const arr=s.m.geometry.attributes.position;for(let j=0;j<=48;j++){const u=j/48,back=u*8,w=Math.sin(t*5-u*16+s.phase)*.68*Math.min(1,u*8),x=headSafe.x-fx*back+fz*w,z=headSafe.z-fz*back-fx*w,y=ground(x,z)+.23+h*Math.exp(-u*12),r=.34*(1-u)**.55+.025,safe=outsideVehicle(P,car,x,z,r+.12,y);for(let k=0;k<10;k++){const a=k/10*TAU;arr.setXYZ(j*10+k,safe.x+fz*Math.cos(a)*r,(s.squash?ground(safe.x,safe.z)+.065+(y-ground(x,z)+Math.sin(a)*r)*.12:y+Math.sin(a)*r),safe.z-fx*Math.cos(a)*r);}}arr.needsUpdate=true;s.m.geometry.computeVertexNormals();s.head.position.set(headSafe.x,ground(headSafe.x,headSafe.z)+.23+h,headSafe.z);s.head.rotation.y=s.h;s.head.scale.y=s.squash?.14:1;if(s.squash)s.head.position.y=ground(headSafe.x,headSafe.z)+.12;s.tongue.visible=Math.sin(t*13)>0;if(strike>.8&&d<5&&!s.cd&&Math.abs(P.y-ground(s.x,s.z))<2){s.cd=1.5;P.vx+=fx*3;P.vz+=fz*3;impact(.8);}
    }
-   for(const a of millis){const d=Math.hypot(a.x-P.x,a.z-P.z);a.coil=Math.max(0,a.coil-dt);if(d<1.5&&speed>2)a.coil=1.8;const threat=P.sparkThreat,scared=threat?.t>0&&Math.hypot(a.x-threat.x,a.z-threat.z)<35;const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):d<10?Math.atan2(a.x-P.x,a.z-P.z):a.phase+Math.sin(t*.6+a.phase);a.h+=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h))*Math.min(1,dt*5);const v=a.coil?0:scared?6.5:d<10?3.2:1.3;a.x+=Math.sin(a.h)*v*dt;a.z+=Math.cos(a.h)*v*dt;if(!scared&&Math.hypot(a.x-a.site.x,a.z-a.site.z)>22){a.x=a.site.x;a.z=a.site.z;}const safe=outsideVehicle(P,car,a.x,a.z,a.p.body.length*a.rig.group.scale.x*.6,ground(a.x,a.z));a.x=safe.x;a.z=safe.z;if(safe.hit&&speed>2)a.coil=1.8;a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);a.rig.group.rotation.y=a.h;poseAnimal(a.rig,{state:a.coil?'Ragdoll':'Walk',blend:a.coil?1:0,velocity:v,lateral:0,phase:t*18+a.phase,time:t},a.p,dt);}
+   // The small whirlwinds pick up the actual moving wildlife, spin it aloft, and release it safely.
+   for(const a of [...millis,...lizards]){
+     a.cool=Math.max(0,a.cool-dt);
+     if(a.whirl){
+       const w=a.whirl;w.t+=dt;const d=w.d;
+       if(w.t<2.2&&d.active){w.angle+=dt*4;const lift=Math.min(1,w.t/.9),r=1.1+lift*1.8;a.x=d.x+Math.cos(w.angle)*r;a.z=d.z+Math.sin(w.angle)*r;const y=ground(d.x,d.z)+.4+lift*(a.giant?5:7);const safe=outsideVehicle(P,car,a.x,a.z,.4,y);a.x=safe.x;a.z=safe.z;a.rig.group.position.set(a.x,y,a.z);a.rig.group.rotation.set(Math.sin(w.t*5)*.6,w.angle+1.57,w.t*2);poseAnimal(a.rig,{state:'Walk',blend:0,velocity:3,lateral:0,phase:t*22+a.phase,time:t},a.p,dt);continue;}
+       if(!w.fall){w.fall=true;w.y=a.rig.group.position.y;w.vy=1;w.vx=Math.cos(w.angle)*4;w.vz=Math.sin(w.angle)*4;}
+       w.vy-=18*dt;w.y+=w.vy*dt;a.x+=w.vx*dt;a.z+=w.vz*dt;const safe=outsideVehicle(P,car,a.x,a.z,.4,w.y);a.x=safe.x;a.z=safe.z;
+       if(w.y>ground(a.x,a.z)+.05){a.rig.group.position.set(a.x,w.y,a.z);a.rig.group.rotation.x+=dt*3;continue;}
+       a.whirl=null;a.cool=9;a.rig.group.rotation.set(0,a.h,0);
+     }
+     if(!a.cool){const d=funnels.find(d=>d.active&&Math.hypot(a.x-d.x,a.z-d.z)<(d.i%2?4.6:6.4));if(d){a.whirl={d,t:0,angle:Math.atan2(a.z-d.z,a.x-d.x)};continue;}}
+     const d=Math.hypot(a.x-P.x,a.z-P.z);a.coil=Math.max(0,a.coil-dt);
+     const threat=P.sparkThreat,scared=threat?.t>0&&Math.hypot(a.x-threat.x,a.z-threat.z)<35;
+     const fleeing=d<(a.giant?8:15);
+     const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):a.phase+Math.sin(t*.6+a.phase);
+     a.h+=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h))*Math.min(1,dt*(a.giant?5:9));
+     const v=a.coil?0:scared?6.5:fleeing?(a.giant?2.5:7.5):(a.giant?.85:1.8);
+     a.x+=Math.sin(a.h)*v*dt;a.z+=Math.cos(a.h)*v*dt;if(!scared&&!fleeing&&Math.hypot(a.x-a.site.x,a.z-a.site.z)>24){a.h=Math.atan2(a.site.x-a.x,a.site.z-a.z);}
+     const safe=outsideVehicle(P,car,a.x,a.z,(a.p.body.length+(a.giant?0:a.p.body.tailLength*.4))*a.baseScale*.6,ground(a.x,a.z)+.15);a.x=safe.x;a.z=safe.z;
+     if(safe.hit&&speed>2){a.coil=1.8;if(!a.giant){a.h+=Math.PI*.7;a.coil=.25;}}
+     a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);a.rig.group.rotation.set(0,a.h,0);
+     poseAnimal(a.rig,{state:a.coil&&a.giant?'Ragdoll':'Walk',blend:a.coil&&a.giant?1:0,velocity:v,lateral:0,phase:t*(a.giant?18:25)+a.phase,time:t},a.p,dt);
+   }
  }};
 }
