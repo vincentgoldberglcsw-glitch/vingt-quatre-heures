@@ -36,7 +36,7 @@ export function makeDesk(scene, T, ground) {
     geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),D.normalize()));
     place(geo,m,...A.lerp(B,.5).toArray());
   }
-  // Open-air registration deck: no roof or enclosing walls.
+  // Weathered open-front desert registration shack, with an unobstructed exit beside the desk.
   boardAt(wood,0,-.15,0,5.8,.22,3.8);
   for(let i=0;i<19;i++)boardAt(blue[i%4],0,-.025,i*.2-1.8,5.8,.05,.194);
   for(const side of [-1,1]){
@@ -45,6 +45,13 @@ export function makeDesk(scene, T, ground) {
     rod([side*2.65,.8,-1.6],[side*2.65,.8,1.6],.035,wood);
   }
   for(let i=0;i<24;i++){const x=(random()-.5)*5.5,z=(random()-.5)*3.6;boardAt(wood,x,.004,z,.15+random()*.35,.008,.018);}
+  const roofMat=std({color:0xa18a6c,metalness:.25,roughness:.88});
+  for(const x of [-2.65,2.65])for(const z of [-1.65,1.65])boardAt(wood,x,1.35,z,.16,2.7,.16);
+  for(let j=0;j<15;j++){const y=.13+j*.166;boardAt(blue[j%4],0,y,-1.72,5.4,.16,.095);for(const x of [-2.69,2.69])boardAt(blue[(j+1)%4],x,y,-.83,.095,.16,1.65);}
+  for(let j=0;j<25;j++){const x=(j-12)*.244;boardAt(roofMat,x,2.68+.04*Math.cos(j*2.4),-.05,.248,.075,4.25,-.065);}
+  for(const x of [-2.6,0,2.6])rod([x,2.59,-1.84],[x,2.59,1.84],.06,wood);
+  boardAt(wood,0,2.37,1.7,5.55,.19,.15);
+  const hutSign=document.createElement('canvas');hutSign.width=512;hutSign.height=128;const hx=hutSign.getContext('2d');hx.fillStyle='#e9d5ac';hx.fillRect(0,0,512,128);hx.strokeStyle='#763b25';hx.lineWidth=6;hx.strokeRect(7,7,498,114);hx.fillStyle='#763b25';hx.font='bold 45px Arial';hx.textAlign='center';hx.fillText('DYLAN’S SHACK',256,82);const ht=new THREE.CanvasTexture(hutSign);ht.colorSpace=THREE.SRGBColorSpace;add(new THREE.PlaneGeometry(2.8,.70),std({map:ht}),0,2.36,1.79);
   // The candy is inside clear glass, with separate coloured gummies and curved worms.
   const candy=[0xe33b23,0xfcb424,0x76ad20,0xc91654,0xff8127].map(color=>std({color,roughness:.26}));
   const glass=std({color:0xbfeaff,roughness:.11,transparent:true,opacity:.2,depthWrite:false});
@@ -95,6 +102,44 @@ export function makeDesk(scene, T, ground) {
   const body = new THREE.Mesh(join(list), new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, flatShading: true})); body.castShadow = true; boy.add(body);
   const hd = head('dylan',true); hd.position.set(0, 1.655, .005); boy.add(hd);
 
+  // Standing host uses the identical sculpted head and child proportions; articulated limbs walk and gesture.
+  const host=new THREE.Group();root.add(host);host.scale.setScalar(.77);host.visible=false;
+  const sm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
+  function segment(parent,geo){const m=new THREE.Mesh(geo,sm);m.castShadow=true;parent.add(m);return m;}
+  segment(host,join([trunkGeo(T_,i=>i<1?shorts:i===1?0x3a3026:shirt),limbGeo([[0,1.47,0,.046],[0,1.58,.005,.04]],()=>skin)]));
+  const standingHead=head('dylan',true);standingHead.position.set(0,1.655,.005);host.add(standingHead);
+  const legs=[],arms=[];
+  for(const side of [-1,1]){
+    const leg=new THREE.Group();leg.position.set(side*.085,.94,0);host.add(leg);
+    segment(leg,limbGeo([[0,0,0,.075],[0,-.23,.015,.065],[0,-.44,.025,.045]],()=>shorts));
+    const shin=new THREE.Group();shin.position.set(0,-.44,.025);leg.add(shin);
+    segment(shin,join([limbGeo([[0,0,0,.045],[0,-.22,0,.04],[0,-.36,0,.03]],i=>i?sock:skin),limbGeo([[0,-.37,-.04,.045,.04],[0,-.40,.045,.055,.04],[0,-.41,.14,.04,.024]],()=>shoe,7)]));legs.push({leg,shin,side});
+    const arm=new THREE.Group();arm.position.set(side*.17,1.40,0);host.add(arm);
+    segment(arm,join([limbGeo([[0,0,0,.06],[side*.06,-.18,0,.048],[side*.075,-.29,.025,.036]],()=>shirt,7),limbGeo([[side*.075,-.29,.025,.035],[side*.065,-.44,.035,.026],[side*.055,-.53,.05,.021]],()=>skin,7),limbGeo([[side*.055,-.53,.05,.025],[side*.055,-.61,.08,.013]],()=>skin,7)]));arms.push({arm,side});
+  }
+  const route=[new V3(.82,0,-.8),new V3(1.65,0,.42),new V3(3.2,0,2.3),new V3(5.1,0,1.1),new V3(7.9,0,-3.4),new V3(11.8,0,-9.2)];
+  const routeCurve=new THREE.CatmullRomCurve3(route),wp=new V3(),dp=new V3();
+  function present(time){
+    const seated=time<2.1,walking=time>=2.1&&time<8.6;
+    boy.visible=seated;host.visible=!seated;
+    if(seated){hd.rotation.y=Math.sin(time*1.5)*.13;return;}
+    const u=Math.max(0,Math.min(1,(time-2.1)/6.5));routeCurve.getPointAt(u,wp);routeCurve.getTangentAt(u,dp);
+    host.position.copy(wp);root.updateMatrixWorld(true);const w=root.localToWorld(wp.clone());host.position.y=Math.max(0,ground(w.x,w.z)-root.position.y)+.02;
+    host.rotation.y=walking?Math.atan2(dp.x,dp.z):.25;
+    const phase=(time-2.1)*10;
+    for(const {leg,shin,side} of legs){leg.rotation.x=walking?Math.sin(phase)*side*.55:0;shin.rotation.x=walking?Math.max(0,Math.sin(phase)*side)*.65:0;}
+    for(const {arm,side} of arms){arm.rotation.x=walking?-Math.sin(phase)*side*.35:0;arm.rotation.z=walking?side*.07:side*(side===1?1.05+.14*Math.sin(time*3):.12);}
+    standingHead.rotation.y=walking?.08*Math.sin(phase*.2):.27;
+  }
+  function hostWorld(){root.updateMatrixWorld(true);return root.localToWorld(host.position.clone());}
+  function introductionCamera(camera,time){
+    root.updateMatrixWorld(true);
+    const u=Math.max(0,Math.min(1,(time-2.1)/6.5)),a=routeCurve.getPointAt(u);
+    let eye,look;if(time<2.1){eye=new V3(.22,1.34,1.53);look=new V3(0,.99,-.76);}
+    else{eye=a.clone().add(new V3(2.6,1.9,4.6));look=a.clone().add(new V3(0,.85,0));}
+    camera.position.copy(root.localToWorld(eye));camera.up.set(0,1,0);camera.lookAt(root.localToWorld(look));camera.fov=56;camera.updateProjectionMatrix();
+  }
+
   // from the front of the desk, a little to one side and at the height of a standing adult's chest
   const eyeAt = new V3(.31, 1.16, 2.32), lookAt = new V3(0, .93, -.72);
   function cameraAt(camera, t) {
@@ -105,5 +150,5 @@ export function makeDesk(scene, T, ground) {
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
   const busy = t => { hd.rotation.y = Math.sin(t * .5) * .28 * (Math.sin(t * .17) > -.3 ? 1 : .2) + .12; hd.rotation.x = Math.sin(t * .8) * .02; };   // he looks round at you, and about
-  return {cameraAt, update: busy, position: root.position, displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)), yaw:ry};
+  return {cameraAt, introductionCamera,present,hostWorld,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
