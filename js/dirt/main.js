@@ -469,7 +469,8 @@ const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
 
-function allowed(i) { return Number.isInteger(i) && dirt.includes(VEHICLES[CHOICES[i]]?.key); }
+// Owner-approved temporary test drives: keep the release list unchanged for the other games.
+function allowed(i) { return Number.isInteger(i) && i>=0 && i<CHOICES.length && !!DIRT_MODELS[VEHICLES[CHOICES[i]]?.key]; }
 // The complete release-approved fleet is physically parked beside the registration deck.
 const parked=new Map(), parkForward=new THREE.Vector3(Math.sin(desk.yaw),0,Math.cos(desk.yaw)), parkAcross=new THREE.Vector3(Math.cos(desk.yaw),0,-Math.sin(desk.yaw));
 let parkedActive=-1, introTime=0;
@@ -527,10 +528,10 @@ function move(step) {
   }
 }
 cards.forEach((c,i) => {
-  if (allowed(i)) return;
-  c.disabled = true;
+  if (dirt.includes(VEHICLES[CHOICES[i]]?.key)) return;
+  c.disabled = !allowed(i);
   const badge = document.createElement('strong');
-  badge.textContent = development;
+  badge.textContent = allowed(i) ? development + ' · TEST DRIVE' : development;
   c.append(badge);
 });
 function pick(i) {
