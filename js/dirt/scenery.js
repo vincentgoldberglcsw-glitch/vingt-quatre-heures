@@ -321,7 +321,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     });
     scorpion.spots = spots;
     // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
-    const NC = 16, CS = .43, W = HALF + 7, live = [];
+    const NC = 16, CS = .62, W = HALF + 7, live = [];
+    function strikeCar(c,P,x,z,force){const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz)||1;const nx=dx/d,nz=dz/d;P.vx=P.vx*.72+nx*force;P.vz=P.vz*.72+nz*force;P.h+=Math.max(-.36,Math.min(.36,(nx*Math.cos(P.h)-nz*Math.sin(P.h))*.30));P.vr=(P.vr||0)+force*.2;onHit({creature:'scorpion'},Math.min(1.6,force*.18));}
     function instances(geometry, material, count) {
       const mesh = new THREE.InstancedMesh(geometry, material, count);
       mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
@@ -353,10 +354,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const target = new V3(P.x+sx*fz+sz*fx, P.y+1.08, P.z-sx*fx+sz*fz);
       const base = local(1.55,-2.3), tip = local(4.25,-1.08);
       const high = local(5.6,-2.5), back = local(2.85,-4.3);
-      const reach = base.distanceTo(target);
-      if (!c.fly && gap > clearance && reach < 4.25*scale) {
-        c.attackTime = ((c.attackTime || 0) + dt) % 1.35;
-        const snap = Math.min(1,(4.25-reach/scale)/1.05) * clamp01((.38-c.attackTime)/.22);
+      const reach = base.distanceTo(target);c.hitCooldown=Math.max(0,(c.hitCooldown||0)-dt);
+      if (!c.fly && reach < 6.2*scale && Math.abs(P.y-ground(P.x,P.z))<3) {
+        c.attackTime = ((c.attackTime || 0) + dt) % 1.15;
+        const phase=c.attackTime,snap=phase<.22?0:phase<.37?clamp01((phase-.22)/.15):phase<.54?1:clamp01((.94-phase)/.40);
+        if(snap>.88&&!c.hitCooldown&&reach<5.8*scale){c.hitCooldown=1.1;strikeCar(c,P,mx.elements[12],mx.elements[14],scale>2?8:5);}
+
         c.strike = Math.max(snap,(c.strike||0)-dt*7);
         tip.lerp(target,c.strike);
         high.lerp(base.clone().lerp(target,.75).addScaledVector(axis,1.16*scale),c.strike);
@@ -391,17 +394,17 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           x = f.x; y = f.y + (f.down ? .25 : 0); z = f.z; ry = f.ry; rx = f.rx; rz = f.rz + (f.down ? Math.sin(f.t * 30) * .15 : 0);   // on its back, legs going
         } else {
           let q = side(c.k, c.o); const d = Math.hypot(q.x - P.x, q.z - P.z), sp = Math.hypot(P.vx, P.vz);
-          if (d < 2.6 && sp > 3) { c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
-          if (d < 24 && !c.fly) { c.wait = 0; c.run = .8; const left=side(c.k,c.o-1),right=side(c.k,c.o+1); c.dir=Math.hypot(right.x-P.x,right.z-P.z)<Math.hypot(left.x-P.x,left.z-P.z)?1:-1; const ahead=side(c.k+1,c.o),behind=side(c.k-1,c.o); if(d>3&&rnd()<dt*12)c.k+=Math.hypot(ahead.x-P.x,ahead.z-P.z)<Math.hypot(behind.x-P.x,behind.z-P.z)?1:-1; }                                    // something big is coming: run
+          if (d < 2.6 && sp > 3) { if(!c.fly)strikeCar(c,P,q.x,q.z,Math.min(8,3+sp*.12)); c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
+          if (d < 32 && !c.fly) { c.wait = 0; c.run = .8; const left=side(c.k,c.o-1),right=side(c.k,c.o+1); c.dir=Math.hypot(right.x-P.x,right.z-P.z)<Math.hypot(left.x-P.x,left.z-P.z)?1:-1; const ahead=side(c.k+1,c.o),behind=side(c.k-1,c.o); if(d>3&&rnd()<dt*12)c.k+=Math.hypot(ahead.x-P.x,ahead.z-P.z)<Math.hypot(behind.x-P.x,behind.z-P.z)?1:-1; }                                    // something big is coming: run
           if (c.wait > 0) c.wait -= dt;
           else {
-            const v = c.run > 0 ? 13 : c.v; c.run -= dt; c.o += c.dir * v * dt;
+            const v = c.run > 0 ? 18 : c.v; c.run -= dt; c.o += c.dir * v * dt;
             if (!c.mid && Math.abs(c.o) < 1.5 && c.run <= 0 && rnd() < .5) { c.mid = true; c.wait = R(.6, 1.8); }
             if (Math.abs(c.o) > W) { c.o = Math.sign(c.o) * W; c.dir = -c.dir; c.mid = false; c.wait = R(1.2, 5); c.v = R(2.6, 4.2);
               if (d > 140) c.k = newK(P); else c.k += R(-6, 6) | 0; }
           }
           q = side(c.k, c.o); const moving = c.wait <= 0;
-          x = q.x; z = q.z; y = yAt(x, z) + (moving ? Math.abs(Math.sin(t * 28 + i)) * .03 : 0);
+          x = q.x; z = q.z; y = yAt(x, z) + (moving ? Math.abs(Math.sin(t * 28 + i)) * .12 : 0); if(!c.fly&&d<6){const lunge=Math.max(0,Math.sin(t*7+i));const dx=P.x-x,dz=P.z-z,dd=Math.hypot(dx,dz)||1;x+=dx/dd*lunge*1.4;z+=dz/dd*lunge*1.4;y+=lunge*.85;rx=-lunge*.24;}
           ry = q.ry + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + (moving ? Math.sin(t * 24 + i * 2) * .1 : Math.sin(t * 2 + i) * .05);
         }
         if (!c.fly && Math.hypot(P.x-x,P.z-z) < 10) ry = Math.atan2(P.x-x,P.z-z);
