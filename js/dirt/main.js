@@ -17,6 +17,7 @@ import {createWinged,poseWinged} from '../wildlife/avian.js';
 import {makeBurgerSystem,outsideVehicle} from './burger-cargo.js';
 import {finalEncounters} from './final-encounters.js';
 import {desertCloud} from './mushroom-cloud.js';
+import {bigfootRider} from './bigfoot.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a);
@@ -583,6 +584,7 @@ const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.i
 const stuntCloud=desertCloud(scene);
 let stunt=null;
 const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
+const bigfoot=bigfootRider({scene,T,ground,bump,say});   // owner 2026-12-22: the toy trike, riding laps
 function beginStunt(kind){
  if(stunt||sw)return;
  const k=T.nearest(P.x,P.z),f=Math.sin(P.h),g=Math.cos(P.h);
@@ -632,7 +634,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
-  looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
+  looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);bigfoot.tick(dt,P,car,!sw&&!pitLocked);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
@@ -648,7 +650,7 @@ function drawPitMap(){
  mc.strokeStyle='#a99575';mc.lineWidth=10;mc.lineJoin='round';mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.strokeStyle='#c5b28f';mc.lineWidth=2;mc.stroke();
  for(const p of [{x:PIT.x,z:PIT.z,radius:PIT.R,label:'MONSTER PIT',type:'cliff'},{...CLIFF,label:'DANGER CLIFF',type:'cliff'}]){mc.fillStyle='#ff54252b';mc.strokeStyle='#ff7455';mc.lineWidth=1.7;mc.beginPath();mc.arc(mx(p.x),mz(p.z),p.radius*ms,0,Math.PI*2);mc.fill();mc.stroke();}
  const list=[{x:PIT.x,z:PIT.z,label:'MONSTER PIT',type:'cliff'},{x:desk.position.x,z:desk.position.z,label:'SKULL OFFICE',type:'landmark'},...encounters.sites,...scenery.powerSites(),...encounters.windSites()];
- if(mapBig)list.push(...encounters.creatureSites(),...scenery.scorpions.map(p=>({...p,label:'SCORPION',type:'creature'})));
+ if(mapBig)list.push(...encounters.creatureSites(),...(bigfoot.ready?[{x:bigfoot.x,z:bigfoot.z,label:'BIGFOOT',type:'creature'}]:[]),...scenery.scorpions.map(p=>({...p,label:'SCORPION',type:'creature'})));
  const labels=[];
  for(const p of list){if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;const x=mx(p.x),y=mz(p.z),minor=p.type==='minor'||p.type==='creature',power=p.type==='power';mc.fillStyle=p.done?'#595959':mapPalette[p.type]||(p.label==='FAT MAN'||p.label==='LITTLE BOY'||p.label==='TNT'?'#ff935d':'#f4efdf');mc.beginPath();mc.arc(x,y,minor?1.8:power?3:4.5,0,Math.PI*2);mc.fill();
    if(mapBig&&!minor&&!power&&p.type!=='wind'&&p.label!=='SNAKE'){labels.push({x,y,label:p.label});}}
@@ -763,7 +765,7 @@ function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {bigfoot, scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------

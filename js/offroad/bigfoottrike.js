@@ -1,4 +1,4 @@
-// VEH_ALM_BigfootTrike_001: the owner's yellow toy trike with Bigfoot aboard. NEW: in Alameda's traffic through js/world/toy-traffic.js; not a car you can choose.
+// VEH_ALM_BigfootTrike_001: the owner's yellow toy trike with Bigfoot aboard. NEW: in Alameda's traffic (js/world/toy-traffic.js) and riding laps at Dylan's (js/dirt/bigfoot.js); not a car you can choose.
 // Built from one photo (assets/archive/bigfoot-trike.jpg). Not visible there, so proposed: rear wheels, tail end, underside, left badge.
 import * as THREE from 'three';
 import {PI, phys, makeKit, tyreParts, canvasTex} from './kit.js';
