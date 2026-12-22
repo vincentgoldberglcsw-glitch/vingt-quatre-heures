@@ -69,7 +69,7 @@ function dewarParts(){const body=new THREE.LatheGeometry([[0,0],[.2,0],[.225,.03
  const ring=new THREE.TorusGeometry(.16,.012,6,DETAIL.low?16:28).rotateX(PI/2).translate(0,1.68,0),post=new THREE.CylinderGeometry(.01,.01,.24,5),posts=[0,1,2].map(i=>post.clone().translate(.155*Math.cos(i*2*PI/3),1.56,.155*Math.sin(i*2*PI/3)));
  const valve=new THREE.CylinderGeometry(.025,.025,.08,8).rotateZ(PI/2).translate(.05,1.62,0),gauge=new THREE.CylinderGeometry(.03,.03,.02,12).rotateX(PI/2).translate(-.02,1.64,.05);
  return {body,fit:[ring,...posts,valve,gauge]};}
-export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,plate}=K;
+export function build(M,opts={}){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,plate}=K;
  const cabM=phys({color:0xe9e8e2,metalness:.15,roughness:.36,clearcoat:.6,clearcoatRoughness:.18});
  const galv=M.galv,deck=phys({color:0xb7b9b4,metalness:.8,roughness:.38}),chrome=phys({color:0xdfe1dd,metalness:1,roughness:.12}),rub=phys({color:0x141515,roughness:.9}),black=phys({color:0x1a1b1b,roughness:.55,metalness:.3});
  const dewarM=phys({color:0xc8ccce,metalness:.88,roughness:.24});
@@ -137,7 +137,8 @@ export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,plate}=
  // 32 dewars in four rows (plan view): a group of three behind the headboard, a gap, then five
  const _g1=K.mark();
  const D=dewarParts(),list=[];for(const x of [-.88,-.40,.40,.88]){for(const z of [.18,-.32,-.82])list.push([x,z]);for(let i=0;i<5;i++)list.push([x,-1.70-i*.56]);}
- const im=(g,m,tint=false)=>{const e=new THREE.InstancedMesh(g,m,list.length),q=new THREE.Matrix4(),c=new THREE.Color();list.forEach(([x,z],i)=>{q.makeRotationY(i*1.7).scale(new THREE.Vector3(.95+(i%3)*.025,.84+(i%5)*.04,.95+(i%3)*.025)).setPosition(x,FY,z);e.setMatrixAt(i,q);if(tint)e.setColorAt(i,c.set([0xffffff,0xc8d6db,0xdaccc0,0xaab6b6][i%4]));});e.castShadow=true;e.receiveShadow=true;K.root.add(e);};
+ const cargo=opts.detachableCargo?new THREE.Group():K.root;if(opts.detachableCargo){cargo.name='detach:gas cylinders';K.root.add(cargo);}
+ const im=(g,m,tint=false)=>{const e=new THREE.InstancedMesh(g,m,list.length),q=new THREE.Matrix4(),c=new THREE.Color();list.forEach(([x,z],i)=>{q.makeRotationY(i*1.7).scale(new THREE.Vector3(.95+(i%3)*.025,.84+(i%5)*.04,.95+(i%3)*.025)).setPosition(x,FY,z);e.setMatrixAt(i,q);if(tint)e.setColorAt(i,c.set([0xffffff,0xc8d6db,0xdaccc0,0xaab6b6][i%4]));});e.castShadow=true;e.receiveShadow=true;cargo.add(e);};
  im(D.body,dewarM,true);for(const g of D.fit)im(g,chrome);
  // Legible individual cylinder warning labels, repeated on opposite sides.
  const labelTex=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#e2dbcb';g.fillRect(0,0,w,h);for(let i=0;i<2;i++){const x=i*w/2;g.fillStyle='#b72d23';g.fillRect(x+8,8,w/2-16,h-16);g.strokeStyle='#f5e8cc';g.lineWidth=4;g.strokeRect(x+15,15,w/2-30,h-30);g.fillStyle='#fff6db';g.textAlign='center';g.font='bold 54px Arial';g.fillText('FLAMMABLE',x+w/4,81);g.font='bold 64px Arial';g.fillText('GAS',x+w/4,151);g.font='bold 30px Arial';g.fillText('WARNING • 2',x+w/4,211);}});
