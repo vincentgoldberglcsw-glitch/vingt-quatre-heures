@@ -9,7 +9,7 @@ export function makePit(scene, ground) {
   const root = new THREE.Group(); root.position.set(PIT.x, 0, PIT.z); scene.add(root);
   const yAt = r => ground(PIT.x + r, PIT.z);                                   // the funnel is round, so any one radius will do
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const hide = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .78, flatShading: true, envMapIntensity: .4});
+  const hide = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .46, flatShading: false, envMapIntensity: .7});
 
   // the throat: black, so that what goes down is lost
   { const m = new THREE.Mesh(new THREE.CircleGeometry(PIT.mouth * .62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x050302})); m.position.y = floor + .15; root.add(m); }
@@ -49,12 +49,12 @@ export function makePit(scene, ground) {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(idx); g.computeVertexNormals();
       const m = new THREE.Mesh(g, hide); m.castShadow = true; const grp = new THREE.Group(); grp.add(m);
-      grp.position.set(Math.cos(a) * r0, yAt(r0) - .2, Math.sin(a) * r0); grp.rotation.y = -a; root.add(grp); tent.push({grp, phase: rnd() * 6.3, base: 0});
+      grp.position.set(Math.cos(a) * r0, yAt(r0) - .2, Math.sin(a) * r0); grp.rotation.y = -a; root.add(grp); tent.push({grp, mesh:m, original:g.attributes.position.array.slice(), phase: rnd() * 6.3, base: 0});
     }
   }
   // grab: 0 asleep and swaying, 1 closed over the mouth
   function update(dt, t, grab) {
-    for (const k of tent) { const sway = Math.sin(t * .9 + k.phase) * .08 + Math.sin(t * 2.3 + k.phase * 2) * .025, lean = -.12 + grab * 1.0; k.grp.rotation.z = lean + sway * (1 + grab * 4); k.grp.rotation.x = Math.sin(t * .7 + k.phase * 3) * .06 * (1 - grab); }
+    for (const k of tent) { const sway = Math.sin(t * .9 + k.phase) * .08 + Math.sin(t * 2.3 + k.phase * 2) * .025, lean = -.12 + grab * 1.0; k.grp.rotation.z = lean + sway * (1 + grab * 4); k.grp.rotation.x = Math.sin(t * .7 + k.phase * 3) * .06 * (1 - grab); const p=k.mesh.geometry.attributes.position; for(let i=0;i<p.count;i++){const x=k.original[i*3],y=k.original[i*3+1],z=k.original[i*3+2],u=Math.floor(i/9)/30,w=u*u; p.setXYZ(i,x+w*(.65*Math.sin(t*1.8-u*5+k.phase)-grab*2.8*u),y-w*grab*1.2,z+w*(.9*Math.sin(t*1.45-u*4+k.phase)+grab*.7*Math.sin(u*5+k.phase)));}p.needsUpdate=true;k.mesh.geometry.computeVertexNormals();k.mesh.frustumCulled=false; }
   }
   return {update, root};
 }
