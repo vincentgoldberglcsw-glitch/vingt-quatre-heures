@@ -135,7 +135,7 @@ function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u =
 // ---------- scenery ----------
 sandstone(scene);
 const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
-const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => bump(v)});
+const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => {if(o.blast)canisterBlast(o.blast);bump(v);}});
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 // Reuse the exact Realm I corbeaux preset and articulated feather rig.
 const vultures=[];
