@@ -43,6 +43,25 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const pitApproach=(x,z)=>Math.abs(x-PIT_JUMP.x)<12&&z>-57&&z<6;
   const clear = (x, z, m) => !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
+  // The perimeter power network is inside the physical limit so the vehicle can strike its poles.
+  const poles=[],sparks=[],sparkPositions=new Float32Array(180*3),sparkGeo=new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position',new THREE.BufferAttribute(sparkPositions,3));
+  const sparkMesh=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd47a,size:.16,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparkMesh.frustumCulled=false;scene.add(sparkMesh);sparkGeo.setDrawRange(0,0);
+  const poleMat=std({color:0x76604a}),metal=std({color:0x777970,metalness:.5}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
+  const Npole=44;
+  for(let i=0;i<Npole;i++){const a=i/Npole*Math.PI*2,x=222*Math.cos(a),z=172*Math.sin(a),y=ground(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
+    const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m;};
+    add(new THREE.CylinderGeometry(.115,.23,8.2,8),poleMat,0,4.1,0);add(new THREE.BoxGeometry(3.3,.16,.22),poleMat,0,7.65,0);
+    for(const u of [-1.3,0,1.3])add(new THREE.CylinderGeometry(.13,.17,.28,10),insulator,u,7.9,0);
+    const tr=add(new THREE.CylinderGeometry(.45,.45,1.1,16),metal,.62,5.8,0);add(new THREE.BoxGeometry(.12,1.3,.24),metal,.22,5.8,0);for(const u of [.43,.8])add(new THREE.CylinderGeometry(.09,.12,.22,8),insulator,u,6.48,0);
+    g.rotation.y=-a;const p={x,z,y,g,tr,t:0,fallen:false,wires:[]};poles.push(p);
+    const solid=wall(x,z,.55,8);solid.onImpact=(P,sp)=>{if(p.fallen||sp<2)return false;p.fallen=true;p.t=.001;p.vx=P.vx;p.vz=P.vz;solid.hit=1;P.vx*=.78;P.vz*=.78;onHit({transformer:true},.8);return true;};
+  }
+  for(let i=0;i<Npole;i++){const p=poles[i],q=poles[(i+1)%Npole];for(const u of [-1.3,0,1.3]){const pts=[];for(let j=0;j<=12;j++){const t=j/12;pts.push(new V3(p.x+(q.x-p.x)*t+u,p.y+(q.y-p.y)*t+8-.95*Math.sin(Math.PI*t),p.z+(q.z-p.z)*t));}const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat);scene.add(line);p.wires.push(line);q.wires.push(line);}}
+  const arcLight=new THREE.PointLight(0xffb85b,0,24,2);scene.add(arcLight);let flash=0;
+  function powerTick(dt,P){flash=Math.max(0,flash-dt*4);arcLight.intensity=flash*130;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,0,-p.vx/d*angle);p.wires.forEach(w=>w.visible=false);
+    if(p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true},1.1);for(let j=0;j<95;j++){const a=R(0,6.28),v=R(3,17);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,16),vz:Math.sin(a)*v,t:R(.5,1.8)});}while(sparks.length>180)sparks.shift();}
+  }for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t-=dt;if(p.t<=0){sparks.splice(i,1);continue;}p.vy-=19*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<ground(p.x,p.z)){p.y=ground(p.x,p.z);p.vy=Math.abs(p.vy)*.3;}}sparks.forEach((p,i)=>sparkPositions.set([p.x,p.y,p.z],i*3));sparkGeo.attributes.position.needsUpdate=true;sparkGeo.setDrawRange(0,sparks.length);if(P.sparkThreat)P.sparkThreat.t-=dt;}
   // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
   {
     const group=new THREE.Group();group.name='DESERT COURSE PERIMETER';scene.add(group);
@@ -355,6 +374,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       sets.get(o.material).push(part);
     });
     const forms = [...sets].map(([mat, list]) => ({geo: mergeGeometries(list), mat}));
+    const escorts=[];for(const side of [-1,1]){const g=new THREE.Group();forms.forEach(f=>g.add(new THREE.Mesh(f.geo,f.mat)));const tail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0,1.4,-2.4),new V3(0,3,-3),new V3(0,5,-2),new V3(0,5.4,.1),new V3(0,4.6,1.4)]),18,.32,8,false),shell);g.add(tail);g.scale.setScalar(.10);g.visible=false;scene.add(g);escorts.push({g,side,tail});}scorpion.escort=(show,p,h,t)=>{for(const e of escorts){e.g.visible=show;if(!show)continue;const x=p.x+Math.cos(h)*e.side*.95-Math.sin(h)*.45,z=p.z-Math.sin(h)*e.side*.95-Math.cos(h)*.45;e.g.position.set(x,ground(x,z)+Math.abs(Math.sin(t*12+e.side))*.025,z);e.g.rotation.y=h+Math.sin(t*8)*.09;e.tail.rotation.x=Math.sin(t*4)*.09;}};
     const SC = 1.72, spots = [];
     const sk = T.S.map(s => Math.abs(s.k)), signKs = [-96, -64, -30, 34, 66, TENT_K].map(k => (k + T.N) % T.N);
     const busy = k => signKs.some(b => { const d = Math.abs(k - b); return Math.min(d, T.N - d) < 14; }) || [.17, .3, .43, .57, .7, .84].some(f => Math.abs(k - Math.round(f * T.N)) < 12) || Math.min(k, T.N - k) < 36;
@@ -475,6 +495,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           x = q.x; z = q.z; y = yAt(x, z) + (moving ? Math.abs(Math.sin(t * 28 + i)) * .12 : 0); if(!c.fly&&d<6){const lunge=Math.max(0,Math.sin(t*7+i));const dx=P.x-x,dz=P.z-z,dd=Math.hypot(dx,dz)||1;x+=dx/dd*lunge*1.4;z+=dz/dd*lunge*1.4;y+=lunge*.85;rx=-lunge*.24;}
           ry = q.ry + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + (moving ? Math.sin(t * 24 + i * 2) * .1 : Math.sin(t * 2 + i) * .05);
         }
+        c.grabCool=Math.max(0,(c.grabCool||0)-dt);if(!c.fly&&Math.hypot(P.x-x,P.z-z)<creatureR+bodyWidth+1.2&&Math.hypot(P.vx,P.vz)<12&&!c.grabCool&&rnd()<dt*.65){c.grab=1.7;c.grabCool=8;c.grabSide=Math.sign((x-P.x)*Math.cos(P.h)-(z-P.z)*Math.sin(P.h))||1;}if(c.grab>0&&!c.fly){c.grab-=dt;const f=Math.sin(P.h),g=Math.cos(P.h),r=bodyWidth+creatureR;x=P.x+g*r*c.grabSide;z=P.z-f*r*c.grabSide;y=yAt(x,z);P.vx*=Math.exp(-dt*1.5);P.vz*=Math.exp(-dt*1.5);P.vr+=Math.sin(t*35)*dt*13;P.vsq+=Math.sin(t*42)*dt*3;}
         if (!c.fly && Math.hypot(P.x-x,P.z-z) < 10) ry = Math.atan2(P.x-x,P.z-z);
         if(y<P.y+bodyHeight+2&&y+3>P.y){
           const q=outside(x,z,P,creatureR);
@@ -715,6 +736,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           if (o.hit || P.y > o.top) continue;
           const dx = P.x + fx * end - o.x, dz = P.z + fz * end - o.z, d = Math.hypot(dx, dz), over = r + o.r - d;
           if (over <= 0) continue;
+          if(o.onImpact&&o.onImpact(P,Math.hypot(P.vx,P.vz)))continue;
           if (o.plantHeight || o.boulder) {
             const sp = Math.hypot(P.vx, P.vz);
             if (sp < .01) continue;
@@ -731,6 +753,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     }
   }
   function update(dt, P, t) {
+    powerTick(dt,P);
     if (scorpion.tick && P) scorpion.tick(Math.min(dt, .05), P, t);
     for (let n = loose.length - 1; n >= 0; n--) {
       const o = loose[n]; o.age += dt;
@@ -756,7 +779,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, parkedSolid:wall, scorpions: scorpion.spots, crawlers: scorpion.live};
+  return {collide, update, free, parkedSolid:wall, escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
