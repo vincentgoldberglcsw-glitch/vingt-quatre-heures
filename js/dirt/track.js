@@ -37,7 +37,7 @@ export function makeTrack() {
   S.forEach((s, i) => {
     for (const [f, h] of [[.515, 2.8], [.93, 3.2]]) { const d = along(i, f); if (d > -22 && d <= 0) s.y += h * Math.pow(1 + d / 22, 1.9); else if (d > 0 && d < 6) s.y += h * (1 - smooth(0, 6, d)); }   // two kickers (raised 2026-12-20)
     // the big climb: a long, steepening ramp, then the ground falls away
-    { const d = along(i, RAMP_F); if (d > -40 && d <= 0) s.y += 13 * Math.pow(1 + d / 40, 2.1); else if (d > 0 && d < 7) s.y += 13 * (1 - smooth(0, 7, d)); }
+    { const d = along(i, RAMP_F); if (d > -32 && d <= 0) s.y += 18 * Math.pow(1 + d / 32, 2.2); else if (d > 0 && d < 6) s.y += 18 * (1 - smooth(0, 6, d)); }
     const w = along(i, .8); if (w > -28 && w < 28) s.y += .8 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
   });
 
@@ -74,6 +74,10 @@ export function makeTrack() {
     const jx=Math.abs(x-PIT_JUMP.x),jz=z-PIT_JUMP.z;
     const width=1-smooth(PIT_JUMP.half-2,PIT_JUMP.half+2,jx);
     if(jz>=-20&&jz<=6){const ramp=jz<=0?5.6*Math.pow((jz+20)/20,1.6):5.6*(1-smooth(0,6,jz));h+=ramp*width;}
+    // Localized sandstone escarpment outside the start straight. Approach climbs, far face drops sharply.
+    const cliffWidth=1-smooth(7,16,Math.abs(x-68)),cliffAlong=smooth(126,141,z)*(1-smooth(167,174,z));
+    const profile=z<147?12:-13;
+    h+=cliffWidth*cliffAlong*(z<147?profile:12-25*smooth(147,151,z));
     H[n] = h; D[n] = d;
   }
 
