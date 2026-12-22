@@ -9559,14 +9559,60 @@ function chopMk(){const g=new THREE.Group(),C=std({color:0xd8dade,roughness:.15,
     for(const s of[-1,1]){bx(.14,.14,.5,jn,s*.12,.92,-.05,rd);rod(V(s*.12,.9,.2),V(s*.14,.5,.55),.05,jn);bx(.11,.09,.24,K,s*.14,.46,.62,rd);}}   // jeans, legs out to the forward pegs, boots
   for(const s of[-1,1])rod(V(s*.2,1.4,-.28),V(s*.32,1.63,.4),.045,lj);   // arms up to the bars
   g.visible=false;scene.add(g);return{g,wr,wf};}
-function chopTick(rdt){if(!DRIVE||!hero||!Z.tu1)return;const pe=ents.find(e=>e.player);if(!pe)return;const S=chopTick.S||(chopTick.S={k:null,st:0,cd:3,said:0,V:new THREE.Vector3()});
-  const i0=PL.idx,on=G.state==='race'&&i0>Z.tu1+Math.round(150/SEG)&&i0<Z.b0-Math.round(250/SEG);if(!S.k)S.k=chopMk();const k=S.k;
-  if(!S.st){k.g.visible=false;if(!on)return;S.cd-=rdt;if(S.cd>0)return;const s=wrapS(pe.s+R(140,260)),w=RW+XW[wrapI(Math.floor(s/SEG))];Object.assign(S,{st:1,s,lat:(Math.random()<.5?-.25:.25)*w,v:Math.max(26,Math.abs(pe.v)*.8),kv:0,wb:0});k.g.visible=true;}
-  const ds=wdiff(S.s-pe.s);if(!on||ds<-150||ds>700){S.st=0;S.said=0;k.g.visible=false;S.cd=R(5,12);return;}
-  S.s+=S.v*rdt;S.lat+=S.kv*rdt;S.kv*=1-Math.min(1,rdt*2);const j=wrapI(Math.floor(S.s/SEG)),w=RW+XW[j];S.lat=clamp(S.lat,-(w-1),w-1);if(S.wb>0)S.wb-=rdt;
-  at(S.s,S.lat,0,S.V);k.g.position.copy(S.V);k.g.rotation.set(0,yaw(j),Math.sin(performance.now()/260)*.03+(S.wb>0?Math.sin(S.wb*25)*.2*S.wb:0)-S.kv*.04);k.wr.rotation.x+=S.v*rdt/.36;k.wf.rotation.x+=S.v*rdt/.38;
-  const dx=S.V.x-PL.x,dz=S.V.z-PL.z;if(!S.said&&dx*dx+dz*dz<900){S.said=1;say('RAFE','EASY RIDING UP I-880',1.8);}
-  if(dx*dx+dz*dz<5&&!PL.crash&&!(S.bt>0)){S.bt=.8;const sd=Math.sign(S.lat-pe.lat)||1;S.kv=sd*R(4,7);S.wb=1;S.v=Math.max(S.v,Math.abs(pe.v)+4);PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBoing(.6);}if(S.bt>0)S.bt-=rdt;}   // a soft bump: he wobbles away and opens the throttle
+// Recurring oversized Rafe only: ordinary chopper traffic retains its original size.
+// Original late-60s biker-rock underscore (not the recording or melody of any existing song).
+function rafeRock(S,proximity,dt){
+  if(!AC||!master)return;
+  if(!S.rock){S.rock=AC.createGain();S.rock.gain.value=0;S.rock.connect(master);S.note=0;S.next=AC.currentTime+.03;}
+  const t=AC.currentTime;S.rock.gain.setTargetAtTime(proximity*.28,t,.24);
+  if(!proximity||G.paused||AC.state!=='running'){S.next=t+.04;S.note=0;return;}
+  if(S.next<t-.1)S.next=t+.025;
+  const roots=[40,40,43,45,40,47,43,38,40,40,43,45,47,45,43,38];
+  while(S.next<t+.15){const i=S.note++%16,n=roots[i],q=S.next;
+    tone('sawtooth',mtof(n+12),q,.18,.12,S.rock,{lp:1700,h:.25});
+    tone('square',mtof(n+19),q,.17,.045,S.rock,{lp:1250,h:.25});
+    if(i%2===0)tone('triangle',mtof(n),q,.28,.16,S.rock,{lp:450,h:.35});
+    if(i%4===0)tone('sine',105,q,.15,.18,S.rock,{to:42,h:.1});
+    if(i%4===2)tone('triangle',175,q,.09,.08,S.rock,{to:75,h:.1,lp:950});
+    S.next+=.22;
+  }
+}
+function chopTick(rdt){
+  if(!DRIVE||!hero)return;const pe=ents.find(e=>e.player);if(!pe)return;
+  const S=chopTick.S||(chopTick.S={k:null,st:0,cd:2,said:0,V:new THREE.Vector3(),ex:new THREE.Vector3(),sm:0,kv:0,wb:0,bt:0});
+  const after=CAFE.i>0?wrapS(pe.s-CAFE.i*SEG):0,finish=Z.home&&CAFE.i>0?wrapS(Z.home.s-CAFE.i*SEG):LEN;
+  const on=G.state==='race'&&CAFE.done&&!CAFE.ph&&!(PL.auto&&PL.auto.cafe)&&!PL.crash&&after>28&&after<finish-45;
+  if(!on){if(S.k)S.k.g.visible=false;S.st=0;S.said=0;S.cd=2;S.sm=0;if(S.rock)rafeRock(S,0,rdt);return;}
+  if(!S.k){S.k=chopMk();S.k.g.scale.setScalar(3);}
+  const k=S.k;
+  if(!S.st){k.g.visible=false;rafeRock(S,0,rdt);S.cd-=rdt;if(S.cd>0)return;
+    const s=wrapS(pe.s-65),j=wrapI(Math.floor(s/SEG)),w=RW+XW[j];
+    const lane=clamp(pe.lat+(pe.lat>0?-1:1)*Math.min(3.2,w*.7),-Math.max(.1,w-1.6),Math.max(.1,w-1.6));
+    Object.assign(S,{st:1,s,lat:lane,v:Math.max(17,Math.abs(pe.v)+9),kv:0,wb:0,bt:0,said:0,sm:0});k.g.visible=true;}
+  let ds=wdiff(S.s-pe.s);
+  if(ds>180||ds<-160){S.st=0;S.said=0;k.g.visible=false;S.cd=R(18,30);rafeRock(S,0,rdt);return;}
+  const desired=Math.max(15,Math.abs(pe.v)+(ds<24?8:5));S.v+=clamp(desired-S.v,-10*rdt,12*rdt);
+  S.s+=S.v*rdt;S.lat+=S.kv*rdt;S.kv*=Math.max(0,1-rdt*2);
+  const j=wrapI(Math.floor(S.s/SEG)),w=RW+XW[j],lim=Math.max(.1,w-1.6);S.lat=clamp(S.lat,-lim,lim);
+  S.wb=Math.max(0,S.wb-rdt);S.bt=Math.max(0,S.bt-rdt);
+  at(S.s,S.lat,0,S.V);k.g.position.copy(S.V);k.g.rotation.set(0,yaw(j),Math.sin(tmNow()*4)*.035+(S.wb>0?Math.sin(S.wb*25)*.16*S.wb:0)-S.kv*.035);
+  k.wr.rotation.x+=S.v*rdt/1.08;k.wf.rotation.x+=S.v*rdt/1.14;
+  const dx=S.V.x-PL.x,dz=S.V.z-PL.z,d2=dx*dx+dz*dz,dist=Math.sqrt(d2);
+  rafeRock(S,clamp(1-dist/88,0,1),rdt);
+  if(!S.said&&dist<43){S.said=1;say('HERE COMES RAFE AND HIS CHOPPER','“HEY EVERYBODY!”',3.1);speakLow('Hey everybody!');}
+  // World-space exhaust tips; bounded emission uses the existing shared smoke pool.
+  S.sm=Math.min(S.sm+rdt*(dist<110?12:0),3);
+  k.g.updateMatrixWorld(true);
+  while(S.sm>=1){S.sm--;S.ex.set(.2,R(.38,.48),-1.05);k.g.localToWorld(S.ex);const a=k.g.rotation.y;
+    puff(S.ex,-Math.sin(a)*R(5,9)+R(-.8,.8),R(.7,1.9),-Math.cos(a)*R(5,9)+R(-.8,.8),R(.45,.8),R(2.8,4.3),R(1.8,3.2),.68,Math.random()<.65?0x393632:0x60574f);}
+  // Soft capsule along the enlarged motorcycle; never add this rider to crashable traffic.
+  const a=k.g.rotation.y,fx=Math.sin(a),fz=Math.cos(a),rx=PL.x-S.V.x,rz=PL.z-S.V.z;
+  const along=clamp(rx*fx+rz*fz,-3.2,5.25),qx=rx-fx*along,qz=rz-fz*along;
+  if(qx*qx+qz*qz<2.5*2.5&&!PL.air&&Math.abs((PL.cy||0)-S.V.y)<3&&!S.bt){
+    S.bt=1;const side=Math.sign(S.lat-pe.lat)||1;S.kv=side*R(3,5);S.wb=1;S.v=Math.max(S.v,Math.abs(pe.v)+5);
+    PL.vx*=.98;PL.vz*=.98;G.shake=Math.max(G.shake,.12);sfxBoing(.6);
+  }
+}
 // a millipede on the tube's rounded wall: it travels along the tunnel while winding round the oval, belly to the surface, its body bent to the curve
 function tubeCrawl(k,S,dt){const A=7.9,Bb=5,CY=2.2;k.s+=k.dir*k.v*.8*dt;k.th+=k.tv*(1+.35*Math.sin(k.t*.7+k.ph*.01))*dt;if(k.th>3.35){k.th=3.35;k.tv=-Math.abs(k.tv);}if(k.th<-.2){k.th=-.2;k.tv=Math.abs(k.tv);}
   const j=wrapI(Math.floor(k.s/SEG)),c=Math.cos(k.th),sn=Math.sin(k.th),nx=-c/A,ny=-sn/Bb,nl=Math.hypot(nx,ny),Y=S.Y||(S.Y=new THREE.Vector3()),F=S.F||(S.F=new THREE.Vector3()),X=S.X||(S.X=new THREE.Vector3()),Mx=S.M||(S.M=new THREE.Matrix4());
