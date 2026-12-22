@@ -14,7 +14,7 @@ import {makePit} from './pit.js';
 import {gulp as gulpSound} from './gulp.js';
 import {makeToxicFauna} from './toxic-fauna.js';
 import {createWinged,poseWinged} from '../wildlife/avian.js';
-import {makeBurgerSystem} from './burger-cargo.js';
+import {makeBurgerSystem,outsideVehicle} from './burger-cargo.js';
 import {finalEncounters} from './final-encounters.js';
 import {desertCloud} from './mushroom-cloud.js';
 
@@ -145,7 +145,7 @@ fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',im
 function flyVultures(dt,t){
   for(const v of vultures){v.age+=dt;const q=v.rig.group,cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
     const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+4*Math.sin(v.phase))*(1-blend)+Math.sin(a*2)*.7;
-    const yaw=Math.atan2(-Math.sin(a),Math.cos(a));q.position.set(x,y,z);q.rotation.set(-.17*Math.sin(cycle*1.1)*blend,yaw,-.30*(1-blend)+.16*Math.sin(a*3),'YXZ');
+    const yaw=Math.atan2(-Math.sin(a),Math.cos(a));const safe=outsideVehicle(P,car,x,z,v.p.body.wingspan*.55,y);q.position.set(safe.x,y,safe.z);q.rotation.set(-.17*Math.sin(cycle*1.1)*blend,yaw,-.30*(1-blend)+.16*Math.sin(a*3),'YXZ');
     v.flightPhase=(v.flightPhase||0)+dt*(low?7:.9);
     poseWinged(v.rig,{flying:true,height:20,state:'Flight',blend:0,flightPhase:v.flightPhase,phase:v.age,time:t},v.p,dt);
   }
