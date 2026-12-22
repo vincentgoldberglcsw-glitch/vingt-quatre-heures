@@ -44,31 +44,34 @@ export function makeDesk(scene, T, ground) {
     geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),D.normalize()));
     place(geo,m,...A.lerp(B,.5).toArray());
   }
-  // Weathered open-front desert registration shack, with an unobstructed exit beside the desk.
+  // Roadside longhorn skull office: rough adobe wings and a sculpted, hollow bone-white entrance.
+  const plaster=document.createElement('canvas');plaster.width=512;plaster.height=512;const pg=plaster.getContext('2d');pg.fillStyle='#b8aa91';pg.fillRect(0,0,512,512);
+  for(let i=0;i<12000;i++){const k=random(),x=random()*512,y=random()*512;pg.fillStyle=k<.5?'rgba(73,49,35,.13)':'rgba(246,232,205,.16)';pg.fillRect(x,y,.5+random()*5,.5+random()*4);}
+  const pt=new THREE.CanvasTexture(plaster);pt.colorSpace=THREE.SRGBColorSpace;
+  const adobe=std({color:0xab8473,map:pt,bumpMap:pt,bumpScale:.065}),bone=std({color:0xf2eee2,map:pt,bumpMap:pt,bumpScale:.045}),horn=std({color:0xcabca2,map:pt,bumpMap:pt,bumpScale:.065}),socket=std({color:0x3a3128}),trim=std({color:0x815343});
   boardAt(wood,0,-.15,0,5.8,.22,3.8);
   for(let i=0;i<19;i++)boardAt(planks[i%4],0,-.025,i*.2-1.8,5.8,.05,.194);
+  // Rear opening remains genuine geometry for the desert view from Dylan's desk.
+  boardAt(adobe,-1.83,1.4,-1.85,2.15,2.8,.32);boardAt(adobe,2.45,1.4,-1.85,.85,2.8,.32);boardAt(adobe,.7,.37,-1.85,2.9,.74,.32);boardAt(adobe,.7,2.5,-1.85,2.9,.6,.32);
+  for(const x of [-2.75,2.75])boardAt(adobe,x,1.42,-.1,.35,2.84,3.75);
+  boardAt(adobe,0,2.88,-.05,5.8,.28,3.9);
+  // Building frontage follows the reference's elongated nasal arch, with an open walk-through rather than a black painted door.
+  const facade=new THREE.Shape();facade.moveTo(-1.58,0);facade.lineTo(-1.75,1.12);facade.quadraticCurveTo(-2.04,1.62,-1.84,2.22);facade.quadraticCurveTo(-1.54,2.85,-1.64,3.25);facade.quadraticCurveTo(-.75,3.74,0,3.58);facade.quadraticCurveTo(.83,3.76,1.64,3.25);facade.quadraticCurveTo(1.53,2.85,1.84,2.22);facade.quadraticCurveTo(2.04,1.62,1.75,1.12);facade.lineTo(1.58,0);facade.lineTo(.88,0);facade.lineTo(.76,1.28);facade.quadraticCurveTo(.65,2.0,0,2.08);facade.quadraticCurveTo(-.65,2.0,-.76,1.28);facade.lineTo(-.88,0);facade.closePath();
+  // Eye cavities pierce the pale sculpted facade.
+  for(const side of [-1,1]){const hole=new THREE.Path();hole.absellipse(side*1.28,1.94,.29,.49,0,Math.PI*2,true,side*.27);facade.holes.push(hole);}
+  const faceGeo=new THREE.ExtrudeGeometry(facade,{depth:.4,bevelEnabled:true,bevelSize:.14,bevelThickness:.15,bevelSegments:4,curveSegments:24});add(faceGeo,bone,0,.02,1.72);
   for(const side of [-1,1]){
-    boardAt(wood,side*2.65,.48,-1.6,.14,1,.14);
-    boardAt(wood,side*2.65,.48,1.6,.14,1,.14);
-    rod([side*2.65,.8,-1.6],[side*2.65,.8,1.6],.035,wood);
+    boardAt(adobe,side*2.35,1.22,1.78,1.15,2.44,.48);
+    // Tapered sweeping horns rise at the outer ends, with slightly asymmetric natural curves.
+    const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.0),new V3(side*2.8,3.08,2),new V3(side*4.03,3.5,2.03),new V3(side*4.75,4.68+(side>0?.46:0),2.03),new V3(side*5.5,5.13+(side>0?.52:0),2.03),new V3(side*6.2,5.03+(side>0?.54:0),2.0)]);
+    const F=curve.computeFrenetFrames(48,false),p=[],uv=[],ind=[];
+    for(let i=0;i<=48;i++){const t=i/48,c=curve.getPointAt(t),r=.45*Math.pow(1-t,.77)+.012;for(let j=0;j<=16;j++){const a=j/16*Math.PI*2,rr=r*(1+.045*Math.sin(j*2.5+i*.4));const q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rr).addScaledVector(F.binormals[i],Math.sin(a)*rr);p.push(...q.toArray());uv.push(t*2,j/16);if(i<48&&j<16){const k=i*17+j;ind.push(k,k+1,k+17,k+1,k+18,k+17);}}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ind);g.computeVertexNormals();add(g,horn,0,0,0);
+    for(let j=0;j<7;j++){const t=.015+j*.018,c=curve.getPointAt(t),q=new THREE.Mesh(new THREE.TorusGeometry(.45*Math.pow(1-t,.77),.014,6,24),horn);q.position.copy(c);q.quaternion.setFromUnitVectors(new V3(0,0,1),curve.getTangentAt(t));root.add(q);}
   }
-  for(let i=0;i<24;i++){const x=(random()-.5)*5.5,z=(random()-.5)*3.6;boardAt(wood,x,.004,z,.15+random()*.35,.008,.018);}
-  const roofMat=std({color:0xa18a6c,metalness:.25,roughness:.88});
-  for(const x of [-2.65,2.65])for(const z of [-1.65,1.65])boardAt(wood,x,1.35,z,.16,2.7,.16);
-  for(let j=0;j<15;j++){
-    const y=.13+j*.166;
-    // Actual missing lengths of board, not a painted window: daylight and desert visible beyond.
-    if(j>=4&&j<=12){
-      const l=.05+.09*Math.sin(j*2.3),rr=1.86+.13*Math.cos(j*1.7),left=-2.70,right=2.70;
-      boardAt(planks[j%4],(left+l)*.5,y,-1.72,l-left,.156,.095);
-      boardAt(planks[(j+1)%4],(rr+right)*.5,y-.004,-1.72,right-rr,.156,.095);
-    }else boardAt(planks[j%4],0,y,-1.72,5.4,.156,.095);
-    for(const x of [-2.69,2.69])boardAt(planks[(j+1)%4],x,y,-.83,.095,.156,1.65);
-  }
-  for(let j=0;j<25;j++){const x=(j-12)*.244;boardAt(roofMat,x,2.68+.04*Math.cos(j*2.4),-.05,.248,.075,4.25,-.065);}
-  for(const x of [-2.6,0,2.6])rod([x,2.59,-1.84],[x,2.59,1.84],.06,wood);
-  boardAt(wood,0,2.37,1.7,5.55,.19,.15);
-  const hutSign=document.createElement('canvas');hutSign.width=512;hutSign.height=128;const hx=hutSign.getContext('2d');hx.fillStyle='#e9d5ac';hx.fillRect(0,0,512,128);hx.strokeStyle='#763b25';hx.lineWidth=6;hx.strokeRect(7,7,498,114);hx.fillStyle='#763b25';hx.font='bold 45px Arial';hx.textAlign='center';hx.fillText('DYLAN’S SHACK',256,82);const ht=new THREE.CanvasTexture(hutSign);ht.colorSpace=THREE.SRGBColorSpace;add(new THREE.PlaneGeometry(2.8,.70),std({map:ht}),0,2.36,1.79);
+  // Hairline weathering down the forehead.
+  const crack=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(.06,3.51,2.27),new V3(.02,3.22,2.27),new V3(.10,2.95,2.27),new V3(.035,2.72,2.27)]),new THREE.LineBasicMaterial({color:0x9c9382}));root.add(crack);
+  const hutSign=document.createElement('canvas');hutSign.width=512;hutSign.height=256;const hx=hutSign.getContext('2d');hx.fillStyle='#ac8270';hx.fillRect(0,0,512,256);hx.fillStyle='#3b2b22';hx.font='bold 46px Georgia';hx.textAlign='center';hx.fillText('DYLAN’S',256,92);hx.fillText('OFF-ROAD',256,164);hx.font='26px Georgia';hx.fillText('ENTRIES',256,217);const ht=new THREE.CanvasTexture(hutSign);ht.colorSpace=THREE.SRGBColorSpace;add(new THREE.PlaneGeometry(1.06,.65),std({map:ht}),2.35,1.64,2.04);
   // The candy is inside clear glass, with separate coloured gummies and curved worms.
   const candy=[0xe33b23,0xfcb424,0x76ad20,0xc91654,0xff8127].map(color=>std({color,roughness:.26}));
   const glass=std({color:0xbfeaff,roughness:.11,transparent:true,opacity:.2,depthWrite:false});
@@ -151,7 +154,7 @@ export function makeDesk(scene, T, ground) {
     for(const side of [-1,1]){const curve=new THREE.CatmullRomCurve3([new V3(side*.037,1.492,.088),new V3(side*.046,1.45,.117),new V3(side*.038,1.416,.123)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,.004,5,false),cordMat));}
   }
   dressHoodie(boy);dressHoodie(host);
-  const route=[new V3(.82,0,-.8),new V3(1.65,0,.42),new V3(3.2,0,2.3),new V3(5.1,0,1.1),new V3(7.9,0,-3.4),new V3(11.8,0,-9.2)];
+  const route=[new V3(.82,0,-.8),new V3(1.17,0,.47),new V3(.18,0,1.45),new V3(0,0,2.65),new V3(3.1,0,3.6),new V3(5.1,0,1.1),new V3(7.9,0,-3.4),new V3(11.8,0,-9.2)];
   const routeCurve=new THREE.CatmullRomCurve3(route),wp=new V3(),dp=new V3();
   function present(time){
     const seated=time<2.1,walking=time>=2.1&&time<8.6;
@@ -171,8 +174,8 @@ export function makeDesk(scene, T, ground) {
   function introductionCamera(camera,time){
     root.updateMatrixWorld(true);
     const u=Math.max(0,Math.min(1,(time-2.1)/6.5)),a=routeCurve.getPointAt(u);
-    let eye,look;if(time<2.1){eye=new V3(.22,1.34,1.53);look=new V3(0,.99,-.76);}
-    else{eye=a.clone().add(new V3(2.6,1.9,4.6));look=a.clone().add(new V3(0,.85,0));}
+    let eye,look;if(time<2.1){eye=new V3(.22,1.34,1.48);look=new V3(0,.99,-.76);}
+    else if(time<4.8){eye=new V3(0,1.35,1.48);look=a.clone().add(new V3(0,.9,0));}else{eye=a.clone().add(new V3(2.6,1.9,5.6));look=a.clone().add(new V3(0,.85,0));}
     camera.position.copy(root.localToWorld(eye));camera.up.set(0,1,0);camera.lookAt(root.localToWorld(look));camera.fov=56;camera.updateProjectionMatrix();
   }
 
