@@ -47,7 +47,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
    void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hz,zn,pow(y,.42));
    float s=max(dot(v,sun),0.);c+=vec3(1.,.72,.42)*(pow(s,6.)*.18+pow(s,60.)*.8+pow(s,1500.)*30.)*dayk*(1.-cov*.9);
-   c+=step(.9972,h(floor(v.xz/(max(v.y,0.)+.25)*150.)))*night*(1.-cov)*smoothstep(0.,.15,v.y)*1.4;
+   c+=step(.9945,h(floor(v.xz/(max(v.y,0.)+.25)*150.)))*night*(1.-cov)*smoothstep(0.,.15,v.y)*1.4;
    vec2 q=v.xz/(max(v.y,0.)+.19)*1.75+vec2(drift,drift*.4);
    vec2 warp=vec2(n(q*.73+vec2(12.,3.)),n(q*.69+vec2(-4.,9.)))-.5;
    q+=warp*.82;float cover=clamp(cov,0.,1.2);float edge=.63-cover*.27;
@@ -259,7 +259,7 @@ function step(dt) {
   if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (228 * 228), nz = P.z / (178 * 178); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.2; P.vz -= nz * out * 1.2; } }
   // the sand slides towards the mouth of the pit; a vehicle near the rim has the power to climb out, one in the throat does not
   { const mx = P.x - PIT.x, mz = P.z - PIT.z, md = Math.hypot(mx, mz) || 1;
-    if (md < PIT.R && !P.air) { const k = 1 - md / PIT.R, pull = 12 * k * k * dt; P.vx -= mx / md * pull; P.vz -= mz / md * pull; }
+    if (md < PIT.R * 1.35 && !P.air) { const k = 1 - md / (PIT.R * 1.35), pull = 24 * k * k * dt; P.vx -= mx / md * pull; P.vz -= mz / md * pull; }
     if (md < PIT.mouth && P.y < ground(P.x, P.z) + 1.5) { swallow(); return; } }
   if (!(++lastTick % 24) && T.dist(P.x, P.z) < HALF && Math.hypot(P.x - PIT.x, P.z - PIT.z) > PIT.R + 4) lastK = T.nearest(P.x, P.z);
 
@@ -490,7 +490,8 @@ function advance(dt, t) {
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : 0);
   looseStep(dt); pose(dt, t); dust(dt); scenery.update(dt, P, t); view(dt); glare(); first = false;
 }
-function frame(now) {
+const pitMap=document.createElement('canvas');pitMap.width=220;pitMap.height=240;pitMap.style.cssText='position:fixed;top:12px;right:12px;width:132px;height:144px;background:#16120bd9;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer';document.body.append(pitMap);let mapBig=false;pitMap.onclick=()=>{mapBig=!mapBig;pitMap.style.width=mapBig?'min(75vw,360px)':'132px';pitMap.style.height=mapBig?'min(82vw,393px)':'144px';};const mc=pitMap.getContext('2d'),minX=Math.min(...T.S.map(p=>p.x),PIT.x)-12,maxX=Math.max(...T.S.map(p=>p.x),PIT.x)+12,minZ=Math.min(...T.S.map(p=>p.z),PIT.z)-12,maxZ=Math.max(...T.S.map(p=>p.z),PIT.z)+12,ms=Math.min(196/(maxX-minX),190/(maxZ-minZ)),mx=x=>110+(x-(minX+maxX)/2)*ms,mz=z=>104+(z-(minZ+maxZ)/2)*ms;function drawPitMap(){pitMap.style.display=mode==='drive'?'block':'none';if(mode!=='drive')return;mc.clearRect(0,0,220,240);mc.strokeStyle='#ad9472';mc.lineWidth=5;mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.fillStyle='#ed583d';mc.beginPath();mc.arc(mx(PIT.x),mz(PIT.z),Math.max(5,PIT.R*ms),0,Math.PI*2);mc.fill();mc.strokeStyle='#ffcb70';mc.setLineDash([4,4]);mc.beginPath();mc.moveTo(mx(P.x),mz(P.z));mc.lineTo(mx(PIT.x),mz(PIT.z));mc.stroke();mc.setLineDash([]);mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.beginPath();mc.moveTo(0,7);mc.lineTo(-5,-5);mc.lineTo(5,-5);mc.closePath();mc.fill();mc.restore();mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText('MONSTER PIT',110,211);mc.fillText(Math.round(Math.hypot(P.x-PIT.x,P.z-PIT.z))+' m · tap map',110,230);}
+function frame(now) {drawPitMap();
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   advance(dt, now / 1000); if (!paused) sound(input().gas);
   sky.position.copy(camera.position);
