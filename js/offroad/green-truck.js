@@ -60,7 +60,7 @@ function wheel(M,K,rear){const g=new THREE.Group(),w=.255,h=w/2,b=.267,face=h*.8
  for(let i=0;i<8;i++){const a=i*PI/4;K.cyl(.014,.014,.022,M.alloy,face-.006,.102*Math.cos(a),.102*Math.sin(a),'x',6,g);}
  for(const q of [-.50,0,.50]){K.torus(R-.001,.0022,M.dark,q*h,0,0,'x',g,72);if(rear)K.torus(R-.001,.0022,M.dark,q*h-.264,0,0,'x',g,72);}
  return g;}
-export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,label}=K,tex=weather();
+export function build(M,{dirtDamage=false}={}){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,label}=K,tex=weather();
  const green=phys({color:0x225b39,metalness:.24,roughness:.43,clearcoat:.50,clearcoatRoughness:.27,map:tex}),silver=phys({color:0xc3c2b8,metalness:.67,roughness:.34,map:tex}),stripe=phys({color:0xd1cbb8,metalness:.39,roughness:.48,map:tex}),rub=phys({color:0x161b18,roughness:.88}),metal=phys({color:0xb8b6a8,metalness:.9,roughness:.29});
  M.glass.color.set(0x52636a);M.glass.opacity=.48;M.glass.roughness=.075;
  const mat={green,silver,stripe,glass:M.glass,cap:green,under:M.iron};
@@ -72,6 +72,7 @@ export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,label}=
  for(const [k,src] of Object.entries(S.geo)){
    const g=src.index?src.toNonIndexed():src,p=g.attributes.position,n=g.attributes.normal,parts={};
    for(let i=0;i<p.count;i+=3){const a=new THREE.Vector3().fromBufferAttribute(p,i),b=new THREE.Vector3().fromBufferAttribute(p,i+1),c=new THREE.Vector3().fromBufferAttribute(p,i+2);if(b.clone().sub(a).cross(c.clone().sub(a)).lengthSq()<1e-18)continue;
+     if(dirtDamage&&k==='cap'&&Math.max(a.z,b.z,c.z)<BZ0+.12)continue;
      const y=(a.y+b.y+c.y)/3,id=k==='cap'?(y>3.34?'silver':y>=2.02&&y<=2.42?'stripe':'green'):k,q=parts[id]||=( {p:[],n:[]} );
      for(let j=i;j<i+3;j++){q.p.push(p.getX(j),p.getY(j),p.getZ(j));q.n.push(n.getX(j),n.getY(j),n.getZ(j));}}
    for(const [id,q] of Object.entries(parts)){const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));out.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));add(uv(out),mat[id]||green);}
@@ -108,7 +109,7 @@ export function build(M){const K=makeKit(M),{add,box,cyl,tube,torus,lamp,label}=
  tube([[-1.04,.72,2.99],[-.85,.72,3.21],[.85,.72,3.21],[1.04,.72,2.99]],.065,green,{bend:.16});tube([[-.98,.735,3.075],[-.83,.735,3.255],[.83,.735,3.255],[.98,.735,3.075]],.023,metal,{bend:.13});
  label(.57,.15,(g,w,h)=>{g.fillStyle='#151716';g.fillRect(0,0,w,h);g.strokeStyle='#c9c7b7';g.lineWidth=5;g.strokeRect(4,4,w-8,h-8);g.fillStyle='#e7e4d7';g.textAlign='center';g.textBaseline='middle';g.font=`bold ${h*.72}px Arial`;g.fillText('JMD 728',w/2,h/2);},0,.58,3.24);
  // Provisional rear doors (not visible in supplied reference), recessed seams and hardware.
- const rearZ=BZ0-.070;for(const s of [-1,1]){const x=s*.56;box(1.04,2.55,.035,green,x,2.02,rearZ,.035);box(1.04,.40,.023,stripe,x,2.22,rearZ-.022,.01);tube([[s*.04,.81,rearZ-.027],[s*.04,3.23,rearZ-.027],[s*1.06,3.23,rearZ-.027],[s*1.06,.81,rearZ-.027]],.008,rub,{closed:true,bend:.03});for(const y of [1.01,2.02,3.03])box(.12,.048,.045,metal,s*.97,y,rearZ-.044,.008);tube([[s*.18,.96,rearZ-.06],[s*.18,3.08,rearZ-.06]],.016,metal,{cap:true});box(.22,.035,.045,metal,s*.27,1.35,rearZ-.076,.009);box(.15,.12,.045,M.red,s*.91,.72,rearZ-.05,.026);box(.13,.065,.04,M.amber,s*.70,.72,rearZ-.05,.012);}
+ const rearZ=BZ0-.070;for(const s of [-1,1]){const x=s*.56;if(dirtDamage){const door=new THREE.Group();door.position.set(s*1.07,0,rearZ);door.rotation.y=s*1.40;K.root.add(door);box(1.04,2.55,.035,green,-s*.52,2.02,0,.035,door);box(1.04,.40,.023,stripe,-s*.52,2.22,-.027,.01,door);box(.15,.12,.045,M.red,s*.91,.72,rearZ-.05,.026);box(.13,.065,.04,M.amber,s*.70,.72,rearZ-.05,.012);continue;}box(1.04,2.55,.035,green,x,2.02,rearZ,.035);box(1.04,.40,.023,stripe,x,2.22,rearZ-.022,.01);tube([[s*.04,.81,rearZ-.027],[s*.04,3.23,rearZ-.027],[s*1.06,3.23,rearZ-.027],[s*1.06,.81,rearZ-.027]],.008,rub,{closed:true,bend:.03});for(const y of [1.01,2.02,3.03])box(.12,.048,.045,metal,s*.97,y,rearZ-.044,.008);tube([[s*.18,.96,rearZ-.06],[s*.18,3.08,rearZ-.06]],.016,metal,{cap:true});box(.22,.035,.045,metal,s*.27,1.35,rearZ-.076,.009);box(.15,.12,.045,M.red,s*.91,.72,rearZ-.05,.026);box(.13,.065,.04,M.amber,s*.70,.72,rearZ-.05,.012);}
  box(2.24,.13,.14,M.iron,0,.57,-3.58,.025);for(const c of [ZF,ZR])cyl(.077,.077,1.65,M.iron,0,R,c,'x',24);box(.30,.30,.42,M.iron,0,R,ZR,.055);box(.035,.035,3.94,M.iron,0,.53,-.09,.01);
  // Cab interior visible through glazing, period gauges, bench seating and steering.
  const seat=phys({color:0x463d2c,roughness:.82}),dash=phys({color:0x263b32,roughness:.58,metalness:.18});
