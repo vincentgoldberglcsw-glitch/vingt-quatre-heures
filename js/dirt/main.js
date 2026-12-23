@@ -24,7 +24,8 @@ import {desertCloud} from './mushroom-cloud.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a);
-const T = makeTrack(), ground = T.ground;
+const T=makeTrack(),baseGround=T.ground,parkingPads=[];
+const ground=(x,z)=>{let y=baseGround(x,z);for(const p of parkingPads){const dx=x-p.x,dz=z-p.z,u=Math.abs(dx*p.cos-dz*p.sin),v=Math.abs(dx*p.sin+dz*p.cos);if(u>p.w+1||v>p.l+1)continue;const f=1-clamp(Math.max(u-p.w,v-p.l,0),0,1);y=Math.max(y,baseGround(x,z)+(p.top-baseGround(x,z))*f);}return y;};
 
 const mobileDirt=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 const renderer = new THREE.WebGLRenderer({antialias: !mobileDirt,powerPreference:'high-performance'});
@@ -273,6 +274,7 @@ function buildCar(keepDebris=false){if(!keepDebris){clearLoose();burgers.clear()
 const P = {x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0, stuck: 0};
 let first = true;
 function place(k) { P.dustBounce=false;pitLocked=false; P.stuck = 0; lastK = k; const s = T.S[k]; Object.assign(P, {x: s.x, z: s.z, y: ground(s.x, s.z), h: Math.atan2(s.tx, s.tz), vx: 0, vz: 0, vy: 0, air: 0, steer: 0, pitch: 0, roll: 0, vp: 0, vr: 0, sq: 0, vsq: 0}); first = true; }
+function recoverRoad(){const k0=T.nearest(P.x,P.z),r=Math.max(2,car.collisionHalf||2,car.collisionWidth||1)+.75;let best=-1;for(let j=0;j<100;j+=2){for(const sign of [1,-1]){const k=(k0+sign*j+T.N)%T.N,s=T.S[k];if(Math.hypot(s.x-PIT.x,s.z-PIT.z)>PIT.R*1.65+5&&scenery.free(s.x,s.z,r)){best=k;break;}}if(best>=0)break;}if(best<0)best=lastK;const s=T.S[best],rev=Math.sin(P.h)*s.tx+Math.cos(P.h)*s.tz<0;place(best);if(rev)P.h+=Math.PI;P.anchorX=P.x;P.anchorZ=P.z;say('BACK ON TRACK');}
 const keys = {};
 let sensitivity=1;
 try {const saved=Number(localStorage.getItem('vqh-sens'));if(saved>=.1 && saved<=1)sensitivity=saved;} catch {}
@@ -356,16 +358,10 @@ function step(dt) {
 
   // Time actual displacement, not wheel speed: opposing contacts can leave the engine running in place.
   const pulling = !!I.gas !== !!(I.rev || I.brk);
-  if (!pulling || P.air || !P.stuck || Math.hypot(P.x-P.anchorX, P.z-P.anchorZ) > .75) {
-    P.anchorX = P.x; P.anchorZ = P.z; P.stuck = 0;
-  }
-  if (!pitLocked && !encounters.cliffPull && pulling && !P.air && (P.stuck += dt) > 1.65) {
-    const k = T.nearest(P.x, P.z);
-    const reverse = Math.sin(P.h)*T.S[k].tx + Math.cos(P.h)*T.S[k].tz < 0;
-    place(k);
-    if (reverse) P.h += Math.PI;
-    return;
-  }
+  if(!pulling||pitLocked||encounters.cliffPull){P.stuck=0;P.anchorX=P.x;P.anchorZ=P.z;}
+  else if(!Number.isFinite(P.anchorX)||Math.hypot(P.x-P.anchorX,P.z-P.anchorZ)>1.05){P.anchorX=P.x;P.anchorZ=P.z;P.stuck=0;}
+  else if(!P.air||Math.abs(P.y-ground(P.x,P.z))<.8){P.stuck+=dt;if(P.stuck>1.6){recoverRoad();return;}}
+  else if(P.air>4&&Math.hypot(P.vx,P.vz)<1){recoverRoad();return;}
 
   // height: follow the ground, and fly off a crest when it drops away faster than the vehicle can fall
   const gy = ground(P.x, P.z), speed = Math.hypot(P.vx, P.vz);
@@ -535,7 +531,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyP') setPause(!paused);
   else if(e.code==='KeyJ')setDamageMode(!progressiveDamage);
   else if (e.code === 'KeyG') { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); }
-  else if (e.code === 'KeyR') place(T.nearest(P.x, P.z));
+  else if (e.code === 'KeyR') {if(!sw&&!pitLocked)recoverRoad();}
   else if (e.code === 'Escape') location.href = './';
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -571,8 +567,11 @@ function buildLineup(){
     const theta=-1.30+2.60*j/Math.max(1,choices.length-1);
     const p=parkCenter.clone().addScaledVector(parkAcross,Math.sin(theta)*rad).addScaledVector(parkForward,-Math.cos(theta)*rad);
     const yaw=desk.yaw-theta,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),across=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-    const heights=rig.wheels.map(w=>ground(p.x+across.x*w.at.x+forward.x*w.at.z,p.z+across.z*w.at.x+forward.z*w.at.z));
-    const avg=heights.reduce((a,b)=>a+b,0)/Math.max(1,heights.length);p.y=Number.isFinite(avg)?avg:ground(p.x,p.z);
+    const w=Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))+.45,l=Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z))+.65;
+    const heights=[];for(const u of [-w,0,w])for(const v of [-l,0,l])heights.push(baseGround(p.x+across.x*u+forward.x*v,p.z+across.z*u+forward.z*v));
+    const top=Math.max(...heights)+.16,bot=Math.min(...heights)-.12;
+    parkingPads.push({x:p.x,z:p.z,w,l,top,cos:Math.cos(yaw),sin:Math.sin(yaw)});
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(w*2,top-bot,l*2),new THREE.MeshStandardMaterial({color:0xa6977f,roughness:1}));slab.position.set(p.x,(top+bot)/2,p.z);slab.rotation.y=yaw;slab.receiveShadow=true;scene.add(slab);p.y=top-Math.min(0,bounds.min.y);
     rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
     rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
@@ -614,9 +613,7 @@ function lineupCamera(dt){
   camera.position.copy(showroomEye);camera.up.set(0,1,0);camera.lookAt(showroomLook);camera.fov=62;camera.updateProjectionMatrix();
 }
 function move(step) {
-  for (let i = sel + step; i >= 0 && i < cards.length; i += step) {
-    if (allowed(i)) { pick(i); break; }
-  }
+  for(let n=1;n<=cards.length;n++){const i=(sel+n*step+cards.length*2)%cards.length;if(allowed(i)){pick(i);break;}}
 }
 cards.forEach((c,i) => {
   if (dirt.includes(VEHICLES[CHOICES[i]]?.key)) return;
@@ -632,7 +629,7 @@ function pick(i) {
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
-  if (mode !== 'desk' || !allowed(i)) return;if(introTime<24){finishIntro();return;} pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
+  if (mode !== 'desk' || !allowed(i)) return;if(introTime<24)finishIntro(); pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
   if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
@@ -640,6 +637,7 @@ function toDesk() { if(cemeteryFilm)endCemeteryFilm();desk.resetDamage();houseSh
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
+let swipe=null;renderer.domElement.addEventListener('pointerdown',e=>{if(mode==='desk'&&!cemeteryFilm&&e.isPrimary){swipe={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}}});renderer.domElement.addEventListener('pointerup',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(mode==='desk'&&!cemeteryFilm&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.25){if(introTime<24)finishIntro();move(dx<0?1:-1);}});renderer.domElement.addEventListener('pointercancel',()=>swipe=null);
 $('chg').addEventListener('click', toDesk);
 $('gear').addEventListener('click', () => { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); });
 function setDamageMode(on){progressiveDamage=on;$('damageMode').textContent=on?'DAMAGE · ON':'DAMAGE · OFF';$('damageMode').setAttribute('aria-pressed',String(on));if(mode==='drive')say(on?'PROGRESSIVE DAMAGE ON':'PROGRESSIVE DAMAGE OFF');}
