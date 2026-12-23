@@ -154,10 +154,10 @@ fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',im
 function flyVultures(dt,t){
   for(const [i,v] of vultures.entries()){v.age+=dt;const q=v.rig.group;
     const grave=encounters.cemeteryScene,near=i<3;
-    if(near){const shot=cemeteryFilm?.t??-1,r=grave.ridge,dx=grave.grave.x-r.x,dz=grave.grave.z-r.z,len=Math.hypot(dx,dz)||1,off=(i-1)*.86,px=r.x+dz/len*off,pz=r.z-dx/len*off,perch=cemeteryFilm?{x:px,z:pz,y:Math.max(ground(px,pz)+.1,r.y-Math.abs(off)*.10)}:grave.perches[i%grave.perches.length],dist=Math.hypot(P.x-perch.x,P.z-perch.z),rest=(!perch.rig||perch.rig.root.visible)&&(shot>=0?shot<4.2:mode==='desk'||dist>11)&&(shot>=0||v.age%28<19);
+    if(near){const shot=cemeteryFilm?.t??-1,r=grave.ridge,dx=grave.grave.x-r.x,dz=grave.grave.z-r.z,len=Math.hypot(dx,dz)||1,off=(i-1)*1.16,px=r.x+dz/len*off,pz=r.z-dx/len*off,perch=cemeteryFilm?{x:px,z:pz,y:Math.max(ground(px,pz)+.1,r.y-Math.abs(off)*.10)}:grave.perches[i%grave.perches.length],dist=Math.hypot(P.x-perch.x,P.z-perch.z),rest=(!perch.rig||perch.rig.root.visible)&&(shot>=0?shot<5.4:mode==='desk'||dist>11)&&(shot>=0||v.age%28<19);
       if(rest){q.position.set(perch.x,perch.y,perch.z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+(cemeteryFilm?[-.34,.12,.46][i]:0),0);poseWinged(v.rig,{flying:false,height:0,state:'Perched',blend:0,phase:i*.12,time:t},v.p,dt);continue;}
       v.center=grave.grave;
-      if(shot>=4.2&&shot<7.8){const u=Math.min(1,(shot-4.2)/3.6),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
+      if(shot>=5.4&&shot<9.0){const u=Math.min(1,(shot-5.4)/3.6),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
     }
     const cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
     const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+4*Math.sin(v.phase))*(1-blend)+Math.sin(a*2)*.7;
@@ -686,39 +686,54 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
 const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // A location-triggered cutaway; the existing paddock intro and driving state are preserved.
-let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.has('go')&&q.get('intro')!=='0';
+let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=false;
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
 const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
 const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>endCemeteryFilm();graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
 const graveReplay=document.createElement('button');graveReplay.textContent='CAR GRAVEYARD';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const graveWalker=desk.cinematicWalker();
 function beginCemeteryFilm(opening=false){
  if(cemeteryFilm)return;document.body.classList.add('grave-film');
  if(!opening)cemeterySeen=true;cemeteryFilm={opening,t:0,eye:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov,state:window.VQH.state,menuVis:menu.style.visibility,skipDisplay:introSkip.style.display,captionDisplay:introCaption.style.display};
  for(const k in keys)keys[k]=false;window.VQH.state='cinematic';menu.style.visibility='hidden';introSkip.style.display='none';introCaption.style.display='none';graveOverlay.style.display='block';graveReplay.style.display='none';acc=0;
 }
 function endCemeteryFilm(){
- const s=cemeteryFilm;if(!s)return;document.body.classList.remove('grave-film');cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
+ const s=cemeteryFilm;if(!s)return;document.body.classList.remove('grave-film');graveWalker.hide();cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
  camera.position.copy(s.eye);camera.quaternion.copy(s.rot);camera.fov=s.fov;camera.updateProjectionMatrix();uSky.fl.value=0;updateLight(0,mode==='desk'?desk.position:P);for(const k in keys)keys[k]=false;acc=0;
 }
 function cemeteryCamera(dt,t){
- const s=cemeteryFilm,g=encounters.cemeteryScene,grave=g.grave,ridge=g.ridge;s.t+=dt;const u=s.t,dir=new THREE.Vector3(grave.x-ridge.x,0,grave.z-ridge.z).normalize();if(dir.lengthSq()<.1)dir.set(0,0,1);const side=new THREE.Vector3(dir.z,0,-dir.x);
- const target=new THREE.Vector3(grave.x,grave.y+1.2,grave.z),eye=new THREE.Vector3(),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
- // First: a low telephoto shot over a perched vulture toward the cemetery.
- if(u<2.8){eye.set(ridge.x,ridge.y+.48,ridge.z).addScaledVector(dir,7.5-u*.35).addScaledVector(side,.35);target.set(ridge.x,ridge.y+.45,ridge.z);camera.fov=23;}
-  else if(u<4.2){const k=smooth((u-2.8)/1.4),a=k*Math.PI;eye.set(ridge.x,ridge.y+.65+k*2.4,ridge.z).addScaledVector(dir,6.55*Math.cos(a)).addScaledVector(side,6.55*Math.sin(a)+.35);target.set(ridge.x,ridge.y+.45,ridge.z).lerp(new THREE.Vector3(grave.x,grave.y+1.2,grave.z),k*.85);camera.fov=23+24*k;}
- // Second: drift high over the ridge, descend as the startled birds take flight.
- else if(u<8.1){const k=smooth((u-4.2)/3.9);eye.set(ridge.x-dir.x*6.55,ridge.y+3.05,ridge.z-dir.z*6.55).lerp(new THREE.Vector3(grave.x-dir.x*19,grave.y+6.7,grave.z-dir.z*19),k);eye.addScaledVector(side,6*Math.sin(Math.PI*k));camera.fov=47+12*k;}
- // Third: low tracking past the markers and wrecks; dust remains grounded.
- else{const k=smooth((u-8.1)/3.4);eye.set(grave.x-dir.x*17,grave.y+4.1,grave.z-dir.z*17).addScaledVector(side,-19+38*k);camera.fov=60;}
- eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.05);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.updateProjectionMatrix();
- updateLight(dt,target);sun.target.position.copy(target);sun.position.copy(target).addScaledVector(SUNDIR,120);
- uSky.cov.value=.82;uSky.dayk.value*=.65;sun.intensity*=u<4.2?.95:.65;hemi.intensity*=u<4.2?1.2:.95;scene.fog.near=42;scene.fog.far=470;
- // Single soft distant lightning pulse, disabled for reduced-motion preference.
- const flash=calm?0:Math.max(0,1-Math.abs(u-4.18)/.22);uSky.fl.value=flash*.55;sun.intensity+=flash*1.5;
- g.wind(t);if(u>2.7&&Math.floor(u*14)!==Math.floor((u-dt)*14)){const x=grave.x+R(-13,13),z=grave.z+R(-9,9);puff(x,ground(x,z)+.12,z,2.4,.45,R(.8,1.9),1.9,.17,0xc7aa7e);}dust(dt);
- graveTitle.style.opacity=String(Math.min(1,u*.9,Math.max(0,(11.5-u)*1.5)));
- if(u>=11.5)endCemeteryFilm();
+ const s=cemeteryFilm,g=encounters.cemeteryScene,grave=g.grave,ridge=g.ridge;s.t+=dt;const u=s.t;
+ const dir=new THREE.Vector3(grave.x-ridge.x,0,grave.z-ridge.z).normalize();if(dir.lengthSq()<.1)dir.set(0,0,1);
+ const side=new THREE.Vector3(dir.z,0,-dir.x),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ const aisle=g.aisle,travel=aisle.dir,yaw=Math.atan2(travel.x,travel.z),cross=new THREE.Vector3(travel.z,0,-travel.x);
+ const start=aisle.start.clone().addScaledVector(travel,Math.max(0,(u-6.2))*.78);
+ const actor=graveWalker.walk(start.x,start.z,yaw,Math.max(0,u-6.2));
+ const actorLook=actor.clone().add(new THREE.Vector3(0,.87,0)),eye=new THREE.Vector3(),target=new THREE.Vector3();
+ // Backlit backs of the birds, with a straight path through the gap to the right of the centre bird.
+ const behind=new THREE.Vector3(ridge.x,ridge.y+.53,ridge.z).addScaledVector(dir,-8.3).addScaledVector(side,.58);
+ const gate=new THREE.Vector3(ridge.x,ridge.y+.61,ridge.z).addScaledVector(dir,1.8).addScaledVector(side,.58);
+ const trackEye=actor.clone().addScaledVector(travel,9.4).addScaledVector(cross,2.25);trackEye.y=ground(trackEye.x,trackEye.z)+1.22;
+ if(u<4.2){
+   const k=smooth(u/4.2);eye.copy(behind).lerp(gate,k);
+   target.copy(eye).addScaledVector(dir,16);target.y=eye.y-.05-.6*k;camera.fov=26+10*k;
+ }else if(u<9.0){
+   const k=smooth((u-4.2)/4.8),p0=gate.clone(),p1=gate.clone().addScaledVector(dir,12),p2=trackEye.clone().addScaledVector(dir,-9);
+   p1.y=Math.max(p1.y,ground(p1.x,p1.z)+2.8);p2.y=Math.max(p2.y,ground(p2.x,p2.z)+1.6);
+   const m=1-k;eye.copy(p0).multiplyScalar(m*m*m).addScaledVector(p1,3*m*m*k).addScaledVector(p2,3*m*k*k).addScaledVector(trackEye,k*k*k);
+   target.copy(eye).addScaledVector(dir,16);target.y=eye.y-.4;target.lerp(actorLook,smooth((u-4.2)/2.8));camera.fov=36-14*smooth((u-6)/3);
+ }else{
+   const k=smooth((u-9)/7);eye.copy(trackEye).addScaledVector(travel,-2.8*k).addScaledVector(cross,1.5*k);
+   eye.y=ground(eye.x,eye.z)+1.2;target.copy(actorLook).addScaledVector(cross,.34*k).addScaledVector(travel,-.12*k);camera.fov=22+3*k;
+ }
+ eye.y=Math.max(eye.y,ground(eye.x,eye.z)+.38);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.updateProjectionMatrix();
+ updateLight(dt,target);sun.target.position.copy(target);
+ const backlight=1-smooth((u-4.2)/4);sun.position.copy(target).addScaledVector(SUNDIR,120).lerp(target.clone().addScaledVector(dir,110).add(new THREE.Vector3(0,38,0)),backlight);
+ uSky.cov.value=.66;uSky.dayk.value*=.86;sun.intensity*=.82;hemi.intensity*=.25+.75*(1-backlight);scene.fog.near=75;scene.fog.far=520;
+ const flash=calm?0:Math.max(0,1-Math.abs(u-5.38)/.22);uSky.fl.value=flash*.55;sun.intensity+=flash*1.5;
+ g.wind(t);if(u>4&&Math.floor(u*12)!==Math.floor((u-dt)*12)){const x=actor.x+R(-6,6),z=actor.z+R(-5,5);puff(x,ground(x,z)+.12,z,2.4,.45,R(.8,1.9),1.9,.17,0xc7aa7e);}dust(dt);
+ graveTitle.style.opacity=String(smooth((u-10)/2)*(1-smooth((u-14.5)/1.5)));
+ if(u>=16)endCemeteryFilm();
 }
 function beginStunt(kind){
  if(stunt||sw)return;
