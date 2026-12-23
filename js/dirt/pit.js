@@ -42,7 +42,7 @@ export function makePit(scene, ground) {
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), P = [], C = [], idx = [], c = new THREE.Color(), q = new V3(), t = new V3(), nz = new V3(0, 0, 1), bx = new V3();
       for (let i = 0; i <= SEG; i++) {
         const u = i / SEG; curve.getPointAt(u, q); curve.getTangentAt(u, t); bx.crossVectors(t, nz).normalize();
-        const r = (.46 * (1 - u) ** .8 + .06) * (1 + .12 * Math.sin(u * 60) * (1 - u));      // ringed
+        const r = (.79 * (1 - u) ** .72 + .095) * (1 + .12 * Math.sin(u * 60) * (1 - u));      // ringed
         for (let j = 0; j < SIDES; j++) { const b = j / SIDES * Math.PI * 2, s = Math.cos(b), z = Math.sin(b);
           P.push(q.x + bx.x * s * r, q.y + bx.y * s * r, z * r); c.set(0x4a3626).lerp(c.clone().set(0x9a7e58), (z > .3 ? 0 : .55) * (.4 + u * .6) * (i % 3 ? .6 : 1)); if (u > .93) c.set(0x7a5a46); C.push(c.r, c.g, c.b); }
         if (i < SEG) for (let j = 0; j < SIDES; j++) { const a0 = i * SIDES + j, b0 = i * SIDES + (j + 1) % SIDES; idx.push(a0, a0 + SIDES, b0, b0, a0 + SIDES, b0 + SIDES); }
@@ -53,8 +53,27 @@ export function makePit(scene, ground) {
     }
   }
   // grab: 0 asleep and swaying, 1 closed over the mouth
-  function update(dt, t, grab) {
-    for (const k of tent) { const sway = Math.sin(t * .9 + k.phase) * .08 + Math.sin(t * 2.3 + k.phase * 2) * .025, lean = -.12 + grab * 1.0; k.grp.rotation.z = lean + sway * (1 + grab * 4); k.grp.rotation.x = Math.sin(t * .7 + k.phase * 3) * .06 * (1 - grab); const p=k.mesh.geometry.attributes.position; for(let i=0;i<p.count;i++){const x=k.original[i*3],y=k.original[i*3+1],z=k.original[i*3+2],u=Math.floor(i/9)/30,w=u*u; p.setXYZ(i,x+w*(.65*Math.sin(t*1.8-u*5+k.phase)-grab*2.8*u),y-w*grab*1.2,z+w*(.9*Math.sin(t*1.45-u*4+k.phase)+grab*.7*Math.sin(u*5+k.phase)));}p.needsUpdate=true;k.mesh.geometry.computeVertexNormals();k.mesh.frustumCulled=false; }
+  function update(dt, t, grab, vehicle, car) {
+    const near=vehicle?Math.hypot(vehicle.x-PIT.x,vehicle.z-PIT.z):Infinity;
+    const reach=vehicle?Math.max(grab,THREE.MathUtils.smoothstep(PIT.R*1.55-near,0,PIT.R*.55)*.7):0;
+    for (let n=0;n<tent.length;n++) {
+      const k=tent[n], p=k.mesh.geometry.attributes.position, a=-k.grp.rotation.y;
+      k.grp.rotation.set(0,-a,0);
+      const dx=vehicle?vehicle.x-PIT.x-k.grp.position.x:0,dz=vehicle?vehicle.z-PIT.z-k.grp.position.z:0;
+      const angle=Math.atan2(dz,dx), align=Math.max(0,Math.cos(angle-a)), active=reach*(.2+.8*align);
+      const target=vehicle?new V3(vehicle.x,vehicle.y+Math.min(1.4,(car?.collisionHeight||1.5)*.7),vehicle.z):new V3();
+      if(vehicle){root.updateMatrixWorld(true);k.grp.worldToLocal(target);}
+      const width=Math.max(1.25,(car?.collisionWidth||1.25)+.22),half=Math.max(1.8,(car?.collisionHalf||2)+.18);
+      for(let i=0;i<p.count;i++){const x=k.original[i*3],y=k.original[i*3+1],z=k.original[i*3+2],u=Math.floor(i/9)/30,w=u*u;
+        const wave=1.5*Math.sin(t*1.6-u*7+k.phase)*w, curl=.9*Math.sin(t*1.1-u*5+k.phase)*w;
+        let xx=x+wave, yy=y, zz=z+curl;
+        if(active>.01){const q=THREE.MathUtils.smoothstep(u,.22,.70)*active,theta=(u-.62)*Math.PI*3.1+n*.63,ring=Math.max(0,(u-.58)/.42),cx=target.x+Math.cos(theta)*width,cz=target.z+Math.sin(theta)*half,cy=target.y+.45*Math.sin(theta*.8);
+          const tx=THREE.MathUtils.lerp(target.x*.65,cx,ring),tz=THREE.MathUtils.lerp(target.z*.65,cz,ring);
+          xx=THREE.MathUtils.lerp(xx,tx+(x-.6)*.13,q); yy=THREE.MathUtils.lerp(yy,cy+(y%1)*.15,q); zz=THREE.MathUtils.lerp(zz,tz+z*.5,q);}
+        p.setXYZ(i,xx,yy,zz);
+      }
+      p.needsUpdate=true;k.mesh.geometry.computeVertexNormals();k.mesh.frustumCulled=false;
+    }
   }
   return {update, root};
 }
