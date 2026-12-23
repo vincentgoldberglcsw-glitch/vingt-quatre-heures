@@ -29,7 +29,7 @@ function bake(group) {
 
 // ---------- wheel detail, added to every road and racing car's wheel before it is baked ----------
 // the make moulded into the sidewall, by car; race cars in white paint, road cars in the faint grey of the rubber itself
-const TYRE = {f512m: 'FIRESTONE', o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLOP', p904: 'DUNLOP', p906: 'DUNLOP', carabo: 'PIRELLI', c9: 'MICHELIN', b507: 'CONTINENTAL', m1: 'PIRELLI', manx: 'BFGOODRICH', cw311: 'PIRELLI', bb: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
+const TYRE = {lp400:'PIRELLI',f512m: 'FIRESTONE', o: 'FIRESTONE', lh: 'FIRESTONE', lhs: 'FIRESTONE', f512: 'FIRESTONE', gt40: 'FIRESTONE', k: 'FIRESTONE', lm250: 'DUNLOP', p904: 'DUNLOP', p906: 'DUNLOP', carabo: 'PIRELLI', c9: 'MICHELIN', b507: 'CONTINENTAL', m1: 'PIRELLI', manx: 'BFGOODRICH', cw311: 'PIRELLI', bb: 'PIRELLI', ghibli: 'PIRELLI', bz: 'PIRELLI', f400: 'PIRELLI'};
 const RACE = {k: 1, o: 1, lh: 1, lhs: 1, f512: 1, f512m: 1, gt40: 1, lm250: 1, p904: 1, p906: 1, c9: 1};
 const WORDS = {};
 // a ring of lettering facing +x, reading twice round the tyre

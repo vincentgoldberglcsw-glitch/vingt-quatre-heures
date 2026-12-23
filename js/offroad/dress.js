@@ -2,6 +2,7 @@
 import {dressVehicle} from './dress-core.js';
 import {DIRT_MODELS} from './dirt-models.js';
 export {tyreLettering} from './dress-core.js';
+import {build as lp400} from './lp400.js';
 import {build as m1} from './m1.js';
 import {build as lm002} from './lm002.js';
 import {build as manx} from './manx.js';
@@ -41,6 +42,7 @@ import {build as m6gt} from './m6gt.js';
 const livery = o => JSON.stringify({base: o.base, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip});   // the racers carry the whole colour scheme
 export const OFFROAD = {
   ...DIRT_MODELS,
+  lp400:{build:lp400,paint:o=>o.mp||'giallo',lamp:[.55,.32,1.98]},
   t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
   genesis:{build:genesis,paint:()=>'livery',lamp:[.62,.40,2.1]},
   xkss:{build:xkss,paint:o=>o.base||'brg',lamp:[.58,.585,1.86]},
