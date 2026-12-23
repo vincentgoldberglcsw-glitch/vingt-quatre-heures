@@ -68,6 +68,20 @@ export function makeTrack() {
       const outside = lat * s.k < 0 ? smooth(.008, .025, Math.abs(s.k)) : 0;                                     // a berm round the outside of the turns
       h += outside * 1.7 * Math.exp(-(((d - HALF - 1.6) / 1.7) ** 2));
     }
+    // Broad alluvial fans and eroded ribs in the OPEN desert, not on the approved course.
+    const roadFade=smooth(HALF+8,HALF+24,d);
+    const paddockFade=smooth(0,18,Math.max(Math.abs(x+12)-88,Math.abs(z-143)-38));
+    const pitFade=smooth(34,48,Math.hypot(x-PIT.x,z-PIT.z));
+    const cliffFade=smooth(25,45,Math.hypot(x-CLIFF.x,z-CLIFF.z));
+    const runoffFade=Math.min(...[[-132,56,30],[-196,68,30],[-150,138,32],[-110,140,22]].map(([a,b,r])=>smooth(r,r+15,Math.hypot(x-a,z-b))));
+    const edgeFade=1-smooth(.85,1.02,Math.hypot(x/EDGE_X,z/EDGE_Z));
+    const mask=roadFade*paddockFade*pitFade*cliffFade*runoffFade*edgeFade;
+    if(mask>0){
+      const a=x*.034+z*.015,b=z*.038-x*.012;
+      const broad=noise(a,b),rib=1-Math.abs(2*noise(a*1.8+3,b*.8+7)-1);
+      const wash=Math.abs(Math.sin((x+.42*z)/13+3*noise(x/51,z/48)));
+      h+=mask*(5.4*Math.pow(broad,1.8)+2.2*rib*rib-1.2-1.8*Math.pow(1-wash,7)+.34*(noise(x/4.6,z/4.6)-.5));
+    }
     // Shape the pit last, so road blending can never fill its funnel. The main road grazes the lip.
     const pr=Math.hypot(x-PIT.x,z-PIT.z);
     const crater=-.65+PIT.floor*Math.pow(Math.max(0,1-pr/PIT.R),1.35);

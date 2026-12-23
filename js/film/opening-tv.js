@@ -69,8 +69,14 @@ export function makeOpeningTV(renderer) {
   box(.47,.045,.37,wood,ax,top-.022,az,.008);
   for(const x of [-.19,.19])for(const z of [-.14,.14])rod([ax+x,.004,az+z],[ax+x,top-.035,az+z],.015,.018,wood,10);
   const ashtrayProfile=[[0,0],[.073,0],[.084,.009],[.09,.026],[.08,.032],[.067,.026],[.052,.012],[0,.012]].map(([x,y])=>new T.Vector2(x,y));
-  mesh(new T.LatheGeometry(ashtrayProfile,32),trim,ax,top,az);
-  mesh(new T.CylinderGeometry(.052,.052,.005,20),ashMat,ax,top+.016,az);
+  // Period ashtray: sculpt cigarette rests into the rim, and uneven ash rather than a flat disc.
+  const trayGeo=new T.LatheGeometry(ashtrayProfile,64),trayPos=trayGeo.attributes.position;
+  for(let i=0;i<trayPos.count;i++){const a=Math.atan2(trayPos.getZ(i),trayPos.getX(i)),u=Math.abs(Math.sin(a*2));if(trayPos.getY(i)>.024&&u<.16)trayPos.setY(i,trayPos.getY(i)-.007*(1-u/.16));}trayGeo.computeVertexNormals();
+  mesh(trayGeo,trim,ax,top,az);
+  const ashGeo=new T.CylinderGeometry(.052,.052,.006,32,2),ashPos=ashGeo.attributes.position;
+  for(let i=0;i<ashPos.count;i++){const x=ashPos.getX(i),z=ashPos.getZ(i);if(ashPos.getY(i)>0)ashPos.setY(i,ashPos.getY(i)+.003*(1+Math.sin(x*370+z*220)*Math.cos(z*310)));}ashGeo.computeVertexNormals();
+  const ac=document.createElement('canvas');ac.width=ac.height=128;const ag=ac.getContext('2d');ag.fillStyle='#777777';ag.fillRect(0,0,128,128);let as=183;const ar=()=>((as=as*16807%2147483647)/2147483647);for(let i=0;i<1500;i++){const v=Math.round(58+ar()*103);ag.fillStyle='rgb('+v+','+v+','+v+')';ag.fillRect(ar()*128,ar()*128,.6+ar()*2,.5+ar()*2);}const at=new T.CanvasTexture(ac);at.colorSpace=T.SRGBColorSpace;ashMat.map=at;ashMat.needsUpdate=true;
+  mesh(ashGeo,ashMat,ax,top+.016,az);
   for(let j=0;j<13;j++){const a=rnd()*Math.PI*2,l=.035+rnd()*.035,x=ax+(rnd()-.5)*.09,z=az+(rnd()-.5)*.09,y=top+.024+rnd()*.013;
     const e=[Math.cos(a),Math.sin(a)];rod([x,y,z],[x+e[0]*l*.7,y+.003,z+e[1]*l*.7],.004,.004,paperMat,8);
     rod([x+e[0]*l*.7,y+.003,z+e[1]*l*.7],[x+e[0]*l,y+.004,z+e[1]*l],.004,.004,filterMat,8);

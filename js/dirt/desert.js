@@ -5,53 +5,79 @@ import {noise, HALF} from './track.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
-export function sandstone(scene){
+export function sandstone(scene,track,mobile=false){
   let seed=2156;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide});
-  const strata=[0x743826,0xb95935,0xc46e49,0xa45336,0xe99463,0x984630,0xd28052,0xc16b42].map(c=>new T.Color(c));
+  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide,bumpMap:terrainMaps().relief,bumpScale:.36,envMapIntensity:.18});
+  const strata=[0x8c553c,0xaf7955,0xc18d67,0x986346,0xcd9b73,0x80503d,0xb88762,0x9d6c50].map(c=>new T.Color(c));
   // Slightly dipping sedimentary bands; different heights of the same bed share a colour.
   function outcrop(x,z,rx,rz,h,shape){
-    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],cols=64,rows=65;
+    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],uv=[],cols=mobile?22:36,rows=mobile?24:40;
     const phase=rand()*TAU,lean=(rand()-.5)*.35;
     for(let j=0;j<=rows;j++){
       const f=j/rows;
       const profile=shape==='spire'?
         .74+Math.exp(-f*7)*.75-.28*f+.08*Math.cos(f*16+phase):
-        shape==='ledge'?1.1-Math.floor(f*4)*.145:Math.sqrt(1-f*f)*1.14;
-      const band=shape==='dome'?1:1-.055*Math.pow(.5+.5*Math.cos(j*1.43+phase),5);
+        shape==='ledge'?1.08-.49*f-.12*Math.floor(f*4)/4+.035*Math.sin(f*27+phase):Math.sqrt(Math.max(0,1-f*f))*1.14;
+      const band=1-.065*Math.pow(.5+.5*Math.cos(f*53+phase),5);
       for(let i=0;i<cols;i++){
         const a=i*TAU/cols,u=Math.cos(a),v=Math.sin(a);
         const crack=1-.21*Math.pow(.5+.5*Math.cos(7*a+phase),9);
         const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*(j===rows?0:1);
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
-        const y=6+h*f+Math.sin(X*.093+phase)*1.7+Math.cos(Z*.085)*1.65;
+        const base=track.ground(X,Z)-3.5;const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
         const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
-        const c=strata[Math.floor((y+Math.sin(X*.065)*2+Z*.12+80)*.51)%strata.length].clone();
+        const bed=(y+Math.sin(X*.065)*2+Z*.12+180)*.22,k=Math.floor(bed),t=bed-k;const c=strata[((k%strata.length)+strata.length)%strata.length].clone().lerp(strata[((k+1)%strata.length+strata.length)%strata.length],T.MathUtils.smoothstep(t,.72,1));
         c.multiplyScalar(shade*band**5*(.62+.38*Math.min(1,f*4)));
-        verts.push(X,y,Z);colors.push(c.r,c.g,c.b);
+        verts.push(X,y,Z);colors.push(c.r,c.g,c.b);uv.push((a*rx)/6,y/6);
         if(j<rows){const n=j*cols+i,m=j*cols+(i+1)%cols;indices.push(n,n+cols,m,m,n+cols,m+cols);}
       }
     }
     geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
     return geo;
   }
   for(let i=0;i<13;i++){
-    const a=TAU*i/13, x=Math.cos(a)*293,z=Math.sin(a)*246,parts=[];
+    const a=TAU*i/13, x=Math.cos(a)*370,z=Math.sin(a)*320,parts=[];
     const tall=i%3!==2;
     parts.push(outcrop(x,z,51,40,28+rand()*27,tall?'ledge':'dome'));
     if(tall)for(let j=-2;j<=2;j++){
       parts.push(outcrop(x-j*17*Math.sin(a),z+j*17*Math.cos(a),11+rand()*14,15+rand()*9,
         (1.2-Math.abs(j)*.19)*(62+rand()*46),'spire'));
     }
-    for(let j=-3;j<=3;j++)parts.push(outcrop(x*.87-j*15*Math.sin(a),z*.88+j*15*Math.cos(a),16+rand()*13,15+rand()*13,10+rand()*18,j%2?'ledge':'dome'));
+    for(let j=-3;j<=3;j++)parts.push(outcrop(x*.91-j*15*Math.sin(a),z*.92+j*15*Math.cos(a),16+rand()*13,15+rand()*13,10+rand()*18,j%2?'ledge':'dome'));
     const m=new T.Mesh(mergeGeometries(parts),rock);m.name='Sandstone rim '+i;scene.add(m);
     parts.forEach(g=>g.dispose());
   }
 }
 
 // Fine wind ripples, grit and scattered angular fragments at tyre scale.
+// Independent colour and height textures at six metres per tile: compacted gravel, broken crust and mineral flecks.
+export function terrainMaps(){
+ const N=512,can=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c;};
+ const colour=can(),height=can(),cg=colour.getContext('2d'),hg=height.getContext('2d');
+ const ci=cg.createImageData(N,N),hi=hg.createImageData(N,N);
+ let seed=8971;const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const a=x*TAU/N,b=y*TAU/N;
+  const bed=Math.sin(5*a+2*b+1.6*Math.sin(3*b))+Math.cos(7*b-2*a+Math.sin(3*a));
+  const rip=Math.sin(31*b+3*Math.sin(2*a)+2*Math.cos(4*b));
+  const grit=(rand()-.5)*27,crust=13*bed+3*rip+grit;
+  const k=(y*N+x)*4,v=Math.max(0,Math.min(255,224+crust*.49)),h=Math.max(0,Math.min(255,128+crust));
+  ci.data.set([v,v*.982,v*.954,255],k);hi.data.set([h,h,h,255],k);
+ }
+ cg.putImageData(ci,0,0);hg.putImageData(hi,0,0);
+ for(let i=0;i<5400;i++){
+  const x=rand()*N,y=rand()*N,r=.45+rand()**7*3.8,a=rand()*TAU;
+  for(const dx of [-N,0,N])for(const dy of [-N,0,N]){
+   if(x+dx<-5||x+dx>N+5||y+dy<-5||y+dy>N+5)continue;
+   cg.fillStyle=i%3?'rgba(91,71,53,.27)':'rgba(255,245,216,.34)';cg.beginPath();cg.ellipse(x+dx,y+dy,r,r*.62,a,0,TAU);cg.fill();
+   hg.fillStyle=i%3?'#b4b4b4':'#555555';hg.beginPath();hg.ellipse(x+dx,y+dy,r,r*.62,a,0,TAU);hg.fill();
+  }
+ }
+ const make=(c,srgb)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;};
+ return {albedo:make(colour,true),relief:make(height,false)};
+}
 export function washTexture(){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(512,512);
