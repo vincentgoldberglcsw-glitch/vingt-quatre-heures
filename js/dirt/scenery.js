@@ -15,8 +15,28 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // ---------- instancing in tiles ----------
   const dummy = new THREE.Object3D();
+  // Small plants retain their roots; nearby contact bends only the touched instances.
+  const plantGrid = new Map(), pressedPlants = new Set(), plantCell=4;
+  const plantKey=(x,z)=>Math.floor(x/plantCell)+','+Math.floor(z/plantCell);
+  function registerPlants(items){for(const p of items){const k=plantKey(p.x,p.z);if(!plantGrid.has(k))plantGrid.set(k,[]);plantGrid.get(k).push(p);}}
+  function bendPlants(x,z,r,force,dx=0,dz=0){const n=Math.ceil((r+1.2)/plantCell),gx=Math.floor(x/plantCell),gz=Math.floor(z/plantCell);
+    for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const list=plantGrid.get((gx+i)+','+(gz+j));if(!list)continue;
+      for(const p of list){const px=p.x-x,pz=p.z-z,d=Math.hypot(px,pz),reach=r+.35*p.s;if(d>=reach)continue;
+        const press=force*(1-d/reach);if(press<.05||press<(p.press||0)*.8)continue;
+        if(!pressedPlants.has(p)&&pressedPlants.size>=180)continue;
+        const len=Math.hypot(px,pz),v=Math.hypot(dx,dz),nx=len>.05?px/len:v>.01?dx/v:1,nz=len>.05?pz/len:v>.01?dz/v:0;
+        p.press=Math.max(p.press||0,press);p.bendX=nx;p.bendZ=nz;pressedPlants.add(p);
+      }
+    }
+  }
+  function recoverPlants(dt){const changed=new Set();for(const p of pressedPlants){p.press*=Math.exp(-Math.min(dt,.1)*1.65);const a=p.press*1.12,c=Math.cos(p.ry),s=Math.sin(p.ry);
+      p.rx=(p.bendX*s+p.bendZ*c)*a;p.rz=-(p.bendX*c-p.bendZ*s)*a;p.sy=1-p.press*.38;
+      if(p.press<.015){p.rx=p.rz=0;p.sy=1;p.press=0;pressedPlants.delete(p);}
+      p.mesh.setMatrixAt(p.i,matrixOf(p));changed.add(p.mesh);
+    }for(const m of changed)m.instanceMatrix.needsUpdate=true;
+  }
   const matrixOf = p => { dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ'); const s = p.s || 1; dummy.scale.set(s * (p.sx || 1), s * (p.sy || 1), s * (p.sz || 1)); dummy.updateMatrix(); return dummy.matrix; };
-  function scatter(geo, mat, items, {cast = false, cell = 120} = {}) {
+  function scatter(geo, mat, items, {cast = false, cell = 120, reactive = false} = {}) {
     const tiles = new Map();
     for (const p of items) { const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); }
     for (const list of tiles.values()) {
@@ -24,6 +44,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       list.forEach((p, i) => { m.setMatrixAt(i, matrixOf(p)); if (p.c !== undefined) m.setColorAt(i, COL.set(p.c)); p.mesh = m; p.i = i; });
       m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 12; scene.add(m);
     }
+    if(reactive)registerPlants(items);
   }
 
   // ---------- what can be bumped into ----------
@@ -276,9 +297,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       }
       return out;
     };
-    scatter(bush(9, .075), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90});
-    scatter(bush(6, .065), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120});
-    scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90});
+    scatter(bush(9, .075), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90, reactive:true});
+    scatter(bush(6, .065), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120, reactive:true});
+    scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90, reactive:true});
   }
 
   // Low prickly pear colonies and spiky agave rosettes, separately instanced.
@@ -288,7 +309,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const ap=[],ac=[],color=new THREE.Color();for(let j=0;j<24;j++){const a=j*2.39996,L=.45+(j%5)*.17,w=.065+(j%3)*.02,dx=Math.cos(a),dz=Math.sin(a),tip=[dx*L*.95,L*(j%3===0?.9:.43),dz*L*.95];const pts=[[0,.03,0],[dx*L*.38-dz*w,L*.33,dz*L*.38+dx*w],tip,[dx*L*.38+dz*w,L*.33,dz*L*.38-dx*w]];for(const [n,k] of [[0,1],[1,2],[2,0],[0,2],[2,3],[3,0]]){ap.push(...pts[n]);color.set(k%2?0x879e72:0x526d4b);ac.push(color.r,color.g,color.b);}}
     const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.Float32BufferAttribute(ap,3));ag.setAttribute('color',new THREE.Float32BufferAttribute(ac,3));ag.computeVertexNormals();
     const ags=[];for(let i=0;i<900&&ags.length<180;i++){const q=side(rnd()*T.N|0,pick([-1,1])*R(HALF+4,HALF+29));if(!clear(q.x,q.z,3.5))continue;const y=ground(q.x,q.z);if(ags.length%2===0)for(let k=0;k<7;k++){const a=k*2.4,r=.16+.09*k; pads.push({x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,y:y+.27+.08*k,ry:a,rz:R(-.65,.65),s:R(.65,1.15),sx:.23,sy:.37,sz:.065});}ags.push({x:q.x,z:q.z,y:y-.03,ry:R(0,6.28),s:R(.45,1.35)});}
-    scatter(padGeo,padMat,pads,{cell:90});scatter(ag,agaveMat,ags,{cell:90});
+    scatter(padGeo,padMat,pads,{cell:90});scatter(ag,agaveMat,ags,{cell:90,reactive:true});
   }
   // Desert mesquite: tapered crooked limbs, bark ridges and individual leaflets, batched per tree.
   {
@@ -662,7 +683,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // Large warning boards at the approach and around the sand-pit lip.
   {
-    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#c6a356':'#e0d7bf',caution?'#2b261c':'#6c211a',caution?'#332b1d':'#8d3829');m.position.y=3.35;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);};
+    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#c6a356':'#e0d7bf',caution?'#2b261c':'#6c211a',caution?'#332b1d':'#8d3829');m.position.y=3.35;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);knock(x,z,1.9,3.7,[{obj:g,x,y:g.position.y,z,rx:0,ry:yaw,rz:0,flat:true}],.97);};
     warning(PIT_JUMP.x-11,-52,Math.PI,['DANGER · MONSTER PIT','JUMP AHEAD →']);
     warning(PIT_JUMP.x+11,-34,Math.PI,['WARNING','SINKING SAND']);
     for(const a of [.15,2.25,4.35]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER: PHILIP','DEEP MONSTER PIT']);}
@@ -816,6 +837,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const reach=Math.max(half,bodyHalf-bodyWidth*.7),steps=Math.max(2,Math.ceil(2*reach/Math.max(.6,bodyWidth))); const ends=Array.from({length:steps+1},(_,i)=>bodyCenter-reach+2*reach*i/steps);
     for (const end of ends) {
       const cx = P.x + fx * end, cz = P.z + fz * end, gx = Math.floor(cx / GRID), gz = Math.floor(cz / GRID);
+      if(P.y<ground(cx,cz)+1.25&&Math.hypot(P.vx,P.vz)>.35)bendPlants(cx,cz,Math.max(r,bodyWidth),1,P.vx,P.vz);
       const search=Math.ceil((Math.max(r,bodyWidth)+5)/GRID);
       for (let i = -search; i <= search; i++) for (let j = -search; j <= search; j++) {
         const list = solid.get((gx + i) * 1000 + gz + j); if (!list) continue;
@@ -842,6 +864,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
   function update(dt, P, t) {
     powerTick(dt,P);
+    recoverPlants(dt);
     if (scorpion.tick && P) scorpion.tick(Math.min(dt, .05), P, t);
     for (let n = loose.length - 1; n >= 0; n--) {
       const o = loose[n]; o.age += dt;
@@ -869,7 +892,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, bendPlants, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
