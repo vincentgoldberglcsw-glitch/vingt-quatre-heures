@@ -6712,6 +6712,9 @@ function petitFour(k){k%=6;const cache=petitFour.cache||(petitFour.cache=[]);if(
   if(k%3===0){for(let n=0;n<5;n++){const a=n*6.283/5,o=add(new THREE.SphereGeometry(.0065,8,5),M(0xe57992,.45),Math.cos(a)*.006,.062,Math.sin(a)*.006);o.scale.set(1,.6,.8);}add(new THREE.SphereGeometry(.003,8,5),M(0xf5d8a0),0,.067,0);}
   else if(k%3===1){const berry=add(new THREE.SphereGeometry(.008,14,10),M(0xc8213d,.32),0,.065,0);berry.scale.set(1,1.25,.92);for(let n=0;n<12;n++){const a=n*2.39996,y=-.006+n*.00105,r=.0075*Math.sqrt(Math.max(.1,1-(y/.010)**2));add(new THREE.SphereGeometry(.00075,5,4),M(0xf4d39b,.8),Math.cos(a)*r,.065+y,Math.sin(a)*r);}for(let n=0;n<4;n++){const a=n*Math.PI/2,o=add(new THREE.SphereGeometry(.0035,6,4),M(0x55783d,.75),Math.cos(a)*.003,.075,Math.sin(a)*.003);o.scale.set(1,.25,.55);o.rotation.y=-a;}}
   else{const o=add(new THREE.SphereGeometry(.01,12,7),M(0xf7f0db,.5),0,.064,0);o.scale.set(1,.55,.9);add(new THREE.SphereGeometry(.003,8,5),M(0x578048),.007,.069,.002);}
+  // Piped icing beads and fine sponge crumbs: the six cached varieties share these meshes across the table.
+  for(let n=0;n<20;n++){const a=n*6.2831853/20,rr=.027/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),o=add(new THREE.SphereGeometry(.0036,7,5),M(k===3?0xf0dfc9:ic,.38),Math.cos(a)*rr,.0585,Math.sin(a)*rr);o.scale.set(1,.72,1);}
+  for(let n=0;n<18;n++){const a=q()*6.2831853,rr=.031/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),o=add(new THREE.SphereGeometry(.00135,5,4),M(n%3?0xe6ba78:0xbd894b,.9),Math.cos(a)*rr,.014+q()*.025,Math.sin(a)*rr);o.scale.y=.65;}
   const sets=new Map();g.updateMatrixWorld(true);for(const o of g.children){let a=sets.get(o.material);if(!a)sets.set(o.material,a=[]);const z=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();z.applyMatrix4(o.matrix);a.push(z);}const out=new THREE.Group();
   for(const [m,a] of sets){const z=mergeGeometries(a,false);if(z){const o=new THREE.Mesh(z,m);o.castShadow=true;out.add(o);}for(const h of a)h.dispose();}for(const o of g.children)o.geometry.dispose();cache[k]=out;return out.clone(true);
 }
@@ -9645,10 +9648,10 @@ function chopTick(rdt){
   rafeRock(S,clamp(1-dist/88,0,1),rdt);
   if(!S.said&&dist<43){S.said=1;say('HERE COMES RAFE AND HIS CHOPPER','“HEY EVERYBODY!”',3.1);speakLow('Hey everybody!');}
   // World-space exhaust tips; bounded emission uses the existing shared smoke pool.
-  S.sm=Math.min(S.sm+rdt*(dist<110?12:0),3);
+  S.sm=Math.min(S.sm+rdt*(dist<110?18:0),4);
   k.g.updateMatrixWorld(true);
   while(S.sm>=1){S.sm--;S.ex.set(.2,R(.38,.48),-1.05);k.g.localToWorld(S.ex);const a=k.g.rotation.y;
-    puff(S.ex,-Math.sin(a)*R(5,9)+R(-.8,.8),R(.7,1.9),-Math.cos(a)*R(5,9)+R(-.8,.8),R(.45,.8),R(2.8,4.3),R(1.8,3.2),.68,Math.random()<.65?0x393632:0x60574f);}
+    puff(S.ex,-Math.sin(a)*R(5,9)+R(-.8,.8),R(.7,1.9),-Math.cos(a)*R(5,9)+R(-.8,.8),R(.55,.95),R(3.6,5.1),R(2.35,4.0),.72,Math.random()<.65?0x393632:0x60574f);}
   // Soft capsule along the enlarged motorcycle; never add this rider to crashable traffic.
   const a=k.g.rotation.y,fx=Math.sin(a),fz=Math.cos(a),rx=PL.x-S.V.x,rz=PL.z-S.V.z;
   const along=clamp(rx*fx+rz*fz,-3.2,5.25),qx=rx-fx*along,qz=rz-fz*along;
