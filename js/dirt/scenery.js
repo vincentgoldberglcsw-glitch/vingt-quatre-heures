@@ -381,8 +381,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   let bodyHalf=2.5,bodyWidth=1.25,bodyHeight=2.4,bodyCenter=0;
   const scorpion = {claws: []};
   {
-    const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
-    const joint = std({color: 0x24160f, roughness: .45}), red = new THREE.MeshPhysicalMaterial({color: 0xb3120a, roughness: .22, clearcoat: 1, emissive: 0x2a0000});
+    const shell = new THREE.MeshPhysicalMaterial({color: 0x302a24, roughness: .76, clearcoat: .08, clearcoatRoughness: .78, envMapIntensity: .32});
+    const joint = std({color: 0x584536, roughness: .87}), red = new THREE.MeshPhysicalMaterial({color: 0x75402b, roughness: .73, clearcoat: .06, clearcoatRoughness: .8, envMapIntensity: .25});
     const root = new THREE.Group(), walkLegs=[];
     const add = (par, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
     const orb = new THREE.SphereGeometry(1, 24, 16);
@@ -474,8 +474,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const links=instances(new THREE.SphereGeometry(1,12,8),liveShell,count*6);
     const bulbs=instances(orb,tinted(red),count);
     const barbs=instances(new THREE.ConeGeometry(1,1,10),tinted(red),count);
-    const palettes=[[0x171716,0x392a20,0x562418],[0xc79a54,0x896036,0xa35824],[0x786047,0x493325,0x70401e]];
-    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x0b0908,0x24160f,0xb3120a];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
+    // Natural dry chitin: dark charcoal/brown, ochre, and umber, distinct against the red desert.
+    const palettes=[[0x302e29,0x645145,0x75402b],[0xbca06e,0x76603e,0x8b5d36],[0x65513d,0x937857,0x6f4732]];
+    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x302a24,0x584536,0x75402b];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
     for(const mesh of [...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4();
     const mist=[],mistPos=new Float32Array(180*3),mistGeo=new THREE.BufferGeometry();
