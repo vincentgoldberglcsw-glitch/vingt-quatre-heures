@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCG Boot · photo-to-geometry pilot</title>
+<style>body{margin:0;background:#1c2025;color:#f0f0f0;font:15px system-ui}header{padding:14px;max-width:1000px;margin:auto}h1{font-size:21px;margin:0 0 8px}p{margin:6px 0;color:#c5c8ce}button{background:#353e47;color:white;padding:8px;margin:3px;border:1px solid #68717a;border-radius:5px}#stage{width:100%;height:min(62vh,600px);min-height:260px}#stage canvas{display:block}#stats{white-space:pre-wrap}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<header><h1>SCG Boot — geometry pilot 01</h1><p>Red/black Matchbox-inspired two-door. Actual procedural prototype, not certified fidelity or a playable release. Wheelbase 2.946 m; target width 2.133 m, length 4.622 m, 37-inch tires. Height, track, cockpit and underside provisional.</p><div id="buttons"></div><button id="finish">Toggle neutral gray</button><p id="stats"></p></header><div id="stage"></div>
+<script type="module">
+import * as T from 'three';
+import {baseMats,makeKit,phys,tyreParts,DETAIL} from './js/offroad/kit.js';
+DETAIL.low=true;
+const M=baseMats(),K=makeKit(M),root=K.root;
+const red=phys({color:0xc51c16,metalness:.25,roughness:.35,clearcoat:.65}), black=phys({color:0x202224,roughness:.7}), steel=phys({color:0x53595b,metalness:.7,roughness:.38}), rubber=phys({color:0x191919,roughness:.9}), rim=phys({color:0x24282c,metalness:.5,roughness:.44}), glass=phys({color:0x536674,transparent:true,opacity:.38,depthWrite:false,roughness:.12}), lamp=phys({color:0xdadfe0,metalness:.1,roughness:.22}), tail=phys({color:0x990e0c,roughness:.25});
+const wb=2.946,zf=wb/2,zr=-wb/2,R=.4699,track=1.815,half=track/2,outer=1.0665;
+const box=(w,h,d,m,x,y,z,r=.02,p)=>K.box(w,h,d,m,x,y,z,r,p);
+const tube=(pts,r,m)=>K.tube(pts,r,m,{bend:.045});
+function slab(points,thick,x,m){const sh=new T.Shape();points.forEach(([z,y],i)=>i?sh.lineTo(-z,y):sh.moveTo(-z,y));sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:2,steps:1});g.rotateY(Math.PI/2);g.translate(x-thick/2,0,0);return K.add(g,m);}
+function quad(a,b,c,d,m){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));g.computeVertexNormals();return K.add(g,m);}
+box(1.18,.15,3.35,black,0,.43,0,.035);
+box(1.43,.28,2.02,red,0,.74,.08,.055);
+box(1.30,.18,1.03,red,0,.97,1.08,.045);
+box(1.30,.13,.73,red,0,.78,1.70,.045);
+box(1.25,.39,.89,black,0,.80,-1.49,.055);
+for(const s of [-1,1]){
+slab([[-.98,.59],[.86,.59],[1.0,.87],[.82,1.12],[-.97,1.13]],.09,s*.735,red);
+box(.035,.095,.12,black,s*.795,1.02,-.53,.006);
+tube([[s*.80,.56,-.98],[s*.83,.53,-.65],[s*.83,.53,.65],[s*.80,.56,.95]],.038,black);
+for(const z of [zf,zr]){
+const points=[];for(let i=0;i<=24;i++){const a=Math.PI*i/24;points.push([z+.55*Math.cos(a),R+.55*Math.sin(a)]);}for(let i=24;i>=0;i--){const a=Math.PI*i/24;points.push([z+.486*Math.cos(a),R+.486*Math.sin(a)]);}slab(points,.27,s*(outer-.149),black);
+}
+tube([[s*.69,1.10,.78],[s*.64,1.72,.38],[s*.64,1.72,-.72],[s*.72,1.10,-1.16]],.043,black);
+tube([[s*.63,1.72,-.69],[s*.68,1.17,-1.72],[s*.68,.91,-1.92]],.04,black);
+box(.10,.09,.16,black,s*.82,1.27,.66,.02);
+for(const z of [zf,zr]){tube([[s*.32,.53,z-.17],[s*.68,.48,z],[s*.39,.70,z+.18]],.027,steel);tube([[s*.47,.90,z],[s*.76,.52,z]],.043,steel);}
+}
+quad([-.64,1.72,.38],[.64,1.72,.38],[.70,1.11,.78],[-.70,1.11,.78],glass);
+quad([-.64,1.72,.38],[-.64,1.72,-.72],[-.70,1.10,-1.08],[-.70,1.10,.78],glass);
+quad([.64,1.72,.38],[.64,1.72,-.72],[.70,1.10,-1.08],[.70,1.10,.78],glass);
+box(1.39,.085,1.18,black,0,1.76,-.18,.035);
+box(1.32,.08,.12,black,0,1.81,.39,.02);
+for(let i=0;i<15;i++)box(.072,.044,.017,lamp,(i-7)*.084,1.81,.46,.005);
+box(1.33,.13,.22,red,0,1.11,.85,.025);
+for(const x of [-.51,-.32,.32,.51]){K.cyl(.077,.077,.058,black,x,1.13,.96,'z',24);K.cyl(.063,.063,.015,lamp,x,1.13,1.00,'z',24);}
+box(.79,.25,.12,black,0,.78,1.98,.025);for(let i=0;i<3;i++)box(.65,.023,.05,steel,0,.70+i*.067,2.05,.005);
+tube([[-.94,.56,1.99],[-.91,.58,2.23],[0,.59,2.27],[.91,.58,2.23],[.94,.56,1.99]],.039,steel);
+tube([[-.89,.58,-1.98],[-.83,.61,-2.25],[.83,.61,-2.25],[.89,.58,-1.98]],.045,black);
+for(const s of [-1,1])box(.21,.075,.085,tail,s*.78,.87,-1.99,.02);
+for(const x of [-.32,.32]){box(.36,.13,.42,black,x,.91,-.05,.055);const b=box(.36,.48,.13,black,x,1.17,-.26,.055);b.rotation.x=-.12;}
+box(1.12,.12,.29,black,0,1.09,.61,.03);
+K.torus(.125,.017,black,-.32,1.25,.48,'z');
+const tire=tyreParts([[-.10,.23],[-.15,.27],[-.158,.37],[-.134,.43],[-.08,.45],[0,.4519],[.08,.45],[.134,.43],[.158,.37],[.15,.27],[.10,.23]]);
+const blocks=[];for(let i=0;i<34;i++){let a=2*Math.PI*i/34;for(let s=0;s<2;s++){let b=a+s*.07,lo=.32+s*.18,hi=lo+.18;blocks.push(tire.block([[b,lo],[b+.11,lo+.025],[b+.15,hi],[b+.035,hi-.025]],.018,{nu:2,nv:2}));}}
+const tread=tire.merge(blocks);
+function wheel(x,y,z){const g=new T.Group();g.position.set(x,y,z);root.add(g);K.add(tire.carcass,rubber,0,0,0,g);K.add(tread,rubber,0,0,0,g);K.cyl(.216,.216,.22,rim,0,0,0,'x',24,g);for(const s of [-1,1]){K.cyl(.11,.11,.025,steel,s*.123,0,0,'x',24,g);for(let i=0;i<6;i++){let a=i*Math.PI/3;K.cyl(.019,.019,.014,steel,s*.145,Math.cos(a)*.14,Math.sin(a)*.14,'x',10,g);}}return g;}
+for(const z of [zf,zr])for(const s of [-1,1])wheel(s*half,R,z);
+const spare=wheel(0,1.17,-1.51);spare.rotation.z=Math.PI/2;
+const stage=document.querySelector('#stage'),scene=new T.Scene();scene.background=new T.Color(0x353d43);scene.add(root,new T.HemisphereLight(0xf7f4e9,0x655447,2.2));const sun=new T.DirectionalLight(0xffffff,3.0);sun.position.set(4,6,5);scene.add(sun);const fill=new T.DirectionalLight(0xb3c9ed,1.3);fill.position.set(-4,2,-3);scene.add(fill);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.toneMapping=T.ACESFilmicToneMapping;stage.appendChild(renderer.domElement);
+const camera=new T.OrthographicCamera(-3,3,2,-2,.01,100);let view='Front 3/4';
+const views={'Front 3/4':[5,3,6],'Rear 3/4':[5,3,-6],'Left':[8,0,0],'Right':[-8,0,0],'Front':[0,0,8],'Rear':[0,0,-8],'Top':[0,8,0],'Underside':[0,-8,0]};
+function render(){const w=stage.clientWidth,h=stage.clientHeight,a=w/h;renderer.setSize(w,h,false);let halfH=Math.max(1.38,2.65/a);camera.left=-halfH*a;camera.right=halfH*a;camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix();const [x,y,z]=views[view];camera.position.set(x,y+0.88,z);camera.up.set(0,Math.abs(y)===8?0:1,Math.abs(y)===8?-1:0);camera.lookAt(0,.88,0);renderer.render(scene,camera);}
+for(const k of Object.keys(views)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{view=k;render()};document.querySelector('#buttons').append(b);}
+let gray=false;document.querySelector('#finish').onclick=()=>{gray=!gray;red.color.setHex(gray?0x989898:0xc51c16);render();};
+const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3());document.querySelector('#stats').textContent='Nominal axle separation: '+wb.toFixed(3)+' m | Mesh envelope (m): '+[size.z,size.x,size.y].map(n=>n.toFixed(3)).join(' × ')+' | Reference target: 4.622 × 2.133 m; no measured photo fit yet.';
+new ResizeObserver(render).observe(stage);render();
+</script></html>
