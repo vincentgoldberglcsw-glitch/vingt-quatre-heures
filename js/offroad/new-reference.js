@@ -33,7 +33,18 @@ function bench(K,M,m,w,y,z,split=false){K.box(w,.15,.44,m,0,y,z,.05);K.box(w,.44
 function dial(K,M,x,y,z,r){const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#141619';g.fillRect(0,0,w,h);g.strokeStyle='#e4dcc9';g.fillStyle='#e4dcc9';for(let i=0;i<25;i++){const a=(.75+i/24*1.5)*PI;g.beginPath();g.moveTo(64+44*Math.cos(a),64+44*Math.sin(a));g.lineTo(64+53*Math.cos(a),64+53*Math.sin(a));g.stroke();}g.strokeStyle='#e9a24b';g.lineWidth=3;g.beginPath();g.moveTo(64,64);g.lineTo(29,89);g.stroke();});K.cyl(r,r,.016,M.chrome,x,y,z,'z',32);K.add(new THREE.CircleGeometry(r-.004,32),phys({map:t,roughness:.5}),x,y,z-.010).rotation.y=PI;}
 function sign(K,w,h,lines,x,y,z,ry=0,bg='#242321',fg='#e9c54d'){return K.label(w,h,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle='rgba(215,185,100,.7)';g.lineWidth=2;g.strokeRect(3,3,W-6,H-6);g.textAlign='center';g.textBaseline='middle';for(let i=0;i<lines.length;i++){g.fillStyle=Array.isArray(fg)?fg[i%fg.length]:fg;let s=Math.min(H/(lines.length+0.25)*.83,W/(Math.max(1,lines[i].length)*.65));g.font=`bold ${s}px Georgia`;g.fillText(lines[i],W/2,(i+.5)*H/lines.length);}for(let i=0;i<90;i++){const a=(i*37)%W,b=(i*53)%H;g.fillStyle='rgba(205,170,95,.10)';g.fillRect(a,b,1+(i%3),3+(i%7));}},x,y,z,{ry});}
 // Swing-A-Ling: Morris Minor pickup, 2.18 m wheelbase, narrow 14-inch tires.
-export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.53,.10),yellow=paint(0xd9b830,.67,0),ply=wood(0x342c23),cream=paint(0xddd5c0,.55,.15),R=.30,ZF=1.09,ZR=-1.09;M.glass.opacity=.28;M.glass.color.set(0xc1c4b9);
+export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.64,.10),yellow=paint(0xd9b830,.76,0),ply=wood(0x342c23),cream=paint(0xddd5c0,.55,.15),R=.30,ZF=1.09,ZR=-1.09;
+ // Local working-truck patina. Only painted steel uses oxide; timber and sign lettering never get metal rust.
+ black.userData.vqhSwingSteel=true;
+ const rackSteel=M.iron.clone();rackSteel.userData.vqhSwingSteel=true;
+ function agedArtwork(g,w,h,level=1){
+   g.save();
+   // Thin chalky paint fading, rain streaks, and chips along exposed board edges.
+   const fade=g.createLinearGradient(0,0,0,h);fade.addColorStop(0,'rgba(235,219,176,.12)');fade.addColorStop(.44,'rgba(235,219,176,.025)');fade.addColorStop(1,'rgba(89,68,43,.18)');g.fillStyle=fade;g.fillRect(0,0,w,h);
+   for(let k=0;k<120;k++){let x=(k*137.59+7)%w,y=(k*71.31)%h;g.fillStyle=k%4?'rgba(62,45,32,.11)':'rgba(224,201,155,.15)';g.fillRect(x,y,.6+k%3,(4+k%23)*h/650);}
+   for(let k=0;k<96;k++){let x=(k*79.43)%w,y=(k%2?1-(k%11)*.003:(k%11)*.004)*h;g.fillStyle=k%3?'rgba(68,46,30,.45)':'rgba(210,184,135,.40)';g.fillRect(x,y,(2+k%6)*w/550,(1+k%4)*h/550);}
+   g.restore();
+ }M.glass.opacity=.28;M.glass.color.set(0xc1c4b9);
  // 10H: individual Morris body shell, bonnet and separate curved wings.
  // Every surface is in metres; front +Z. Wheelbase and track unchanged.
  const base=curve([[-1.855,.42],[-1.40,.33],[-.48,.31],[.65,.31],[1.45,.35],[1.855,.45]]);
@@ -53,7 +64,7 @@ export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.53,.10),yellow
  for(const z of stations){const x=out(z),b=edge(z),h=Math.max(b+.06,top(z)),inner=front?Math.min(width(z)*.97,x-.13):.57;for(let i=0;i<=N;i++){const t=i/N;let px,py;if(t<.5){const u=t*2;px=x-.038*(1-u)**2;py=b+(h-b)*Math.sin(u*PI/2);}else{const u=(t-.5)*2;px=x+(inner-x)*Math.sin(u*PI/2);py=h-(h-Math.min(h-.035,height(z)-.045))*u*u;}P.push(s*px,py,z);uv.push((z-zmin)/(zmax-zmin),t);}}
  for(let j=0;j<stations.length-1;j++)for(let i=0;i<N;i++){let k=j*(N+1)+i,l=k+N+1;if(s>0)I.push(k,k+1,l,k+1,l+1,l);else I.push(k,l,k+1,k+1,l,l+1);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(I);g.computeVertexNormals();
- const wingPaint=front?black:phys({color:0xffffff,map:canvasTex(512,256,(g,w,h)=>{g.fillStyle='#1e1f21';g.fillRect(0,0,w,h);g.textAlign='center';g.font='italic bold 56px Georgia';g.strokeStyle='#302f24';g.lineWidth=5;g.strokeText('REGGAE',w*.50,h*.74);g.fillStyle='#d9c98b';g.fillText('REGGAE',w*.50,h*.74);g.font='bold 37px Georgia';g.fillStyle='#b95f42';g.fillText('SOUL',w*.28,h*.48);g.fillStyle='#d9b830';g.fillText('NATTY',w*.73,h*.48);for(let k=0;k<10;k++){g.fillStyle=k%2?'#c8ad67':'#8d9f61';g.fillRect((k*41+17)%w,95+(k*37)%110,5,5);}}),roughness:.58,metalness:.10,clearcoat:.18});
+ const wingPaint=front?black:phys({color:0xffffff,map:canvasTex(512,256,(g,w,h)=>{g.fillStyle='#1e1f21';g.fillRect(0,0,w,h);g.textAlign='center';g.font='italic bold 56px Georgia';g.strokeStyle='#302f24';g.lineWidth=5;g.strokeText('REGGAE',w*.50,h*.74);g.fillStyle='#d9c98b';g.fillText('REGGAE',w*.50,h*.74);g.font='bold 37px Georgia';g.fillStyle='#b95f42';g.fillText('SOUL',w*.28,h*.48);g.fillStyle='#d9b830';g.fillText('NATTY',w*.73,h*.48);for(let k=0;k<10;k++){g.fillStyle=k%2?'#c8ad67':'#8d9f61';g.fillRect((k*41+17)%w,95+(k*37)%110,5,5);}agedArtwork(g,w,h);}),roughness:.68,metalness:.10,clearcoat:.18});
  K.add(g,wingPaint);
  K.tube(seq(56,.04,PI-.04).map(t=>{const z=ax-arch*Math.cos(t);return [s*(out(z)-.037),R+arch*Math.sin(t)+.004,z]}),.009,yellow,{cap:false});
  // wheel well lining and narrow inner return, outside the rotating tyre
@@ -83,7 +94,7 @@ export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.53,.10),yellow
  K.lamp(.091,side*.566,.716,1.615,{bezel:M.chrome,rings:2});K.lamp(.036,side*.63,.53,1.57,{bezel:M.chrome,lensM:M.amber,rings:1});
  K.box(.10,.065,.025,M.red,side*.58,.62,-1.855,.012);
  // Artwork on the relatively flat door skin, matching the period photo's records and folk lettering.
- K.label(.93,.37,(g,w,h)=>{g.fillStyle='#1e1f21';g.fillRect(0,0,w,h);g.textAlign='center';g.font=`italic bold ${h*.17}px Georgia`;g.fillStyle='#e3d8a9';g.fillText('Peace & Love',w*.50,h*.22);for(const [x,y,r] of [[.25,.62,.18],[.76,.60,.19]]){g.fillStyle='#111214';g.beginPath();g.arc(w*x,h*y,h*r,0,PI*2);g.fill();g.strokeStyle='#888073';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.arc(w*x,h*y,h*r*k/4,0,PI*2);g.stroke();}g.fillStyle='#c55d40';g.beginPath();g.arc(w*x,h*y,h*r*.28,0,PI*2);g.fill();}g.fillStyle='#d9b830';g.font=`italic bold ${h*.17}px Georgia`;g.fillText('SWING',w*.50,h*.91);},side*.631,.63,.015,{ry:side*PI/2,px:512,rough:.62,metal:.02});
+ K.label(.93,.37,(g,w,h)=>{g.fillStyle='#1e1f21';g.fillRect(0,0,w,h);g.textAlign='center';g.font=`italic bold ${h*.17}px Georgia`;g.fillStyle='#e3d8a9';g.fillText('Peace & Love',w*.50,h*.22);for(const [x,y,r] of [[.25,.62,.18],[.76,.60,.19]]){g.fillStyle='#111214';g.beginPath();g.arc(w*x,h*y,h*r,0,PI*2);g.fill();g.strokeStyle='#888073';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.arc(w*x,h*y,h*r*k/4,0,PI*2);g.stroke();}g.fillStyle='#c55d40';g.beginPath();g.arc(w*x,h*y,h*r*.28,0,PI*2);g.fill();}g.fillStyle='#d9b830';g.font=`italic bold ${h*.17}px Georgia`;g.fillText('SWING',w*.50,h*.91);agedArtwork(g,w,h);},side*.631,.63,.015,{ry:side*PI/2,px:512,rough:.62,metal:.02});
  }
  // Tall narrow grille inset on the Morris nose, convex grille surround and bonnet seam.
  const face=[[-.252,.45,1.873],[-.279,.61,1.873],[-.246,.70,1.873],[-.16,.77,1.873],[.16,.77,1.873],[.246,.70,1.873],[.279,.61,1.873],[.252,.45,1.873]];
@@ -137,7 +148,7 @@ export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.53,.10),yellow
  rect(.045,.28,.47,.445,'#6b685b');rect(.55,.28,.415,.055,'#426376');lettering('FOR TAPES',.755,.308,.043,'#dfcfaa','#71352a');rect(.55,.34,.415,.17,'#111311');rect(.55,.515,.415,.072,'#65878b');lettering('Records',.755,.552,.052,'#dfd5b5','#31342a',true);rect(.55,.592,.415,.08,'#c49c41');lettering('DISCO',.755,.632,.052,'#b54f2c','#ebd8a5',true);rect(.55,.68,.415,.10,'#262f29');lettering('OLDIES',.755,.73,.055,'#e1d9b6','#617e63');
 
  rect(.045,.735,.47,.095,'#5c7778');lettering('GOSPEL',.28,.783,.060,'#c74f32','#ecd3aa');lettering('REGGAE  •  SOUL',.49,.885,.052,'#e6d1a4','#3b4c39',true);lettering('NATTY',.30,.95,.047,'#d9b830','#332a21',true);
- for(let i=0;i<800;i++){const x=(i*137.71)%w,y=(i*71.23)%h;g.fillStyle=i%4?'rgba(204,179,115,.10)':'rgba(23,24,21,.18)';g.fillRect(x,y,1+i%3,1+i%9);}g.clearRect(display.u*w,display.v*h,display.w*w,display.h*h);g.clearRect(hatch.u*w,hatch.v*h,hatch.w*w,hatch.h*h);};
+ for(let i=0;i<800;i++){const x=(i*137.71)%w,y=(i*71.23)%h;g.fillStyle=i%4?'rgba(204,179,115,.10)':'rgba(23,24,21,.18)';g.fillRect(x,y,1+i%3,1+i%9);}agedArtwork(g,w,h);g.clearRect(display.u*w,display.v*h,display.w*w,display.h*h);g.clearRect(hatch.u*w,hatch.v*h,hatch.w*w,hatch.h*h);};
  for(const side of [-1,1]){const x=side*.75,ry=side*PI/2;const board=K.label(L-.05,2.10,art,side*.762,1.87,mid,{ry,px:1024,rough:.81,metal:0});if(board.material){board.material.alphaTest=.5;board.material.transparent=false;}for(const z of [rear+.02,front-.02])K.box(.045,2.12,.045,yellow,x,1.87,z,.004);for(const y of [.84,2.92])K.box(.045,.035,L-.04,yellow,x,y,mid,.004);
  // Timber jambs now follow the actual service and display apertures on both mirrored sides.
  const d=windowRect(side,display),h=windowRect(side,hatch),glassX=side*.754;
@@ -163,11 +174,11 @@ export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.53,.10),yellow
  const rackSide=s=>[[s*.70,yBot,rackRear],[s*.70,yBot,rackFront],[s*.70,yFront,rackFront],[s*.70,yRear,rackRear]];
  // Expanded metal is a cutout texture on actual sloping panels, not an opaque black slab.
  const meshTex=canvasTex(512,512,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#8e8880';g.lineWidth=4;for(let j=-20;j<=20;j++){const a=j*32;for(const dir of [-1,1]){g.beginPath();g.moveTo(a,0);g.lineTo(a+dir*w,h);g.stroke();}}},{repeat:[2,2]});
- const meshMat=phys({color:0x4a4540,map:meshTex,alphaTest:.45,roughness:.76,metalness:.75,depthWrite:true});
+ const meshMat=phys({color:0x4a4540,map:meshTex,alphaTest:.45,roughness:.83,metalness:.62,depthWrite:true});meshMat.userData.vqhSwingSteel=true;
  const rackPanel=(pts)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();const m=K.add(g,meshMat);m.castShadow=false;return m;};
- for(const side of [-1,1]){const p=rackSide(side);rackPanel(p);K.tube(p,.018,M.iron,{closed:true,bend:.01});K.tube([p[0],p[2]],.009,M.iron,{cap:false});}
+ for(const side of [-1,1]){const p=rackSide(side);rackPanel(p);K.tube(p,.018,rackSteel,{closed:true,bend:.01});K.tube([p[0],p[2]],.009,rackSteel,{cap:false});}
  const top=[[-.70,yRear,rackRear],[.70,yRear,rackRear],[.70,yFront,rackFront],[-.70,yFront,rackFront]];
- rackPanel(top);K.tube(top,.018,M.iron,{closed:true,bend:.01});
+ rackPanel(top);K.tube(top,.018,rackSteel,{closed:true,bend:.01});
  // Retain the rack profile; mount the mesh in its existing steel perimeter.
  for(const side of [-1,1])for(const [y,z] of [[yBot+.035,rackFront-.035],[yBot+.035,rackRear+.035],[yFront-.035,rackFront-.035],[yRear-.035,rackRear+.035]]){K.box(.030,.045,.045,M.iron,side*.70,y,z,.003);K.cyl(.007,.007,.010,M.alloy,side*.72,y,z,'x',12);}
  K.box(1.37,.045,.92,ply,0,yBot+.023,(rackFront+rackRear)/2,.008);
