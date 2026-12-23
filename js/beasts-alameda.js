@@ -61,10 +61,10 @@ export function crabMaker(THREE, mergeGeometries, std) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
     const sh = skin(S.shell, S.shell2, S), lg = skin(S.leg, S.leg2, S, .1), cl = skin(S.claw, S.claw2, S, .2), jt = () => S.joint, tip = () => S.tip, B = [];
     // the front shield: long, domed, pinched at the neck groove, narrowing to the face
-    B.push(K.loft([[0, .84, -.2, .3, .2], [0, .92, .05, .56, .34], [0, .96, .34, .55, .36], [0, .92, .55, .4, .29], [0, .97, .72, .46, .33], [0, .95, 1.0, .36, .27], [0, .9, 1.2, .2, .17], [0, .88, 1.32, .08, .08]], sh, 28, 5));
+    B.push(K.loft([[0, .84, -.2, .3, .2], [0, .92, .05, .56, .34], [0, .96, .34, .57, .34], [0, .92, .55, .4, .29], [0, .97, .72, .46, .33], [0, .95, 1.0, .36, .27], [0, .9, 1.2, .2, .17], [0, .88, 1.32, .08, .08]], sh, 28, 5));
     for (const sx of [-1, 1]) B.push(K.ball(sx * .27, .97, .32, .34, .28, .48, sh, 12));   // the two gill domes
     // the abdomen: a big leathery bulb behind, banded, curled under
-    B.push(K.loft([[0, .84, -.14, .24, .18], [0, .8, -.42, .56, .4], [0, .72, -.78, .7, .52], [0, .6, -1.12, .62, .48], [0, .42, -1.34, .4, .3], [0, .24, -1.28, .2, .14]], (x, y, z, up) => up < -.4 ? S.belly : Math.abs(Math.sin(z * 9.5)) < .22 && up > .2 ? S.shell2 : noise(Math.round(x / .07), Math.round(y / .07), Math.round(z / .07)) < .12 ? S.spot : S.gut, 28, 5));
+    B.push(K.loft([[0, .84, -.14, .24, .18], [0, .8, -.42, .56, .4], [0, .72, -.78, .68, .49], [0, .6, -1.12, .62, .48], [0, .42, -1.34, .4, .3], [0, .24, -1.28, .2, .14]], (x, y, z, up) => up < -.4 ? S.belly : Math.abs(Math.sin(z * 9.5)) < .22 && up > .2 ? S.shell2 : noise(Math.round(x / .07), Math.round(y / .07), Math.round(z / .07)) < .12 ? S.spot : S.gut, 28, 5));
     B.push(K.loft([[0, .6, -.2, .34, .16], [0, .56, .4, .42, .2], [0, .66, 1.0, .24, .14]], () => S.belly, 10));
     for (const sx of [-1, 1]) {
       B.push(K.limb([sx * .12, 1.0, 1.18], [sx * .2, 1.14, 1.42], .055, .04, sh), K.ball(sx * .21, 1.15, 1.45, .075, .075, .075, () => 0x08060a));   // eyes on stalks
@@ -88,7 +88,7 @@ export function crabMaker(THREE, mergeGeometries, std) {
     const claws = [];
     // the two great claws: the left one the bigger, held forward with the pincers open
     for (const sx of [-1, 1]) {
-      const A = new THREE.Group(), s = sx > 0 ? 1.22 : 1; A.position.set(sx * .28, .72, .82); body.add(A);
+      const A = new THREE.Group(), s = sx > 0 ? 1.30 : 1; A.position.set(sx * .28, .72, .82); body.add(A);
       const a = [0, 0, 0], b = [sx * .42, .14, .32], c = [sx * .46, .12, .72], h = [sx * .36, 0, 1.12];
       const G = [K.limb(a, b, .21, .2, cl), K.ball(b[0], b[1], b[2], .22, .22, .22, jt), K.limb(b, c, .22, .22, cl), K.ball(c[0], c[1], c[2], .2, .2, .2, jt),
         K.loft([[c[0], c[1], c[2], .15, .15], [sx * .43, .08, .86, .3 * s, .27 * s], [h[0], h[1], h[2], .34 * s, .29 * s], [sx * .32, -.06, 1.3, .22 * s, .21 * s]], cl, 22, 5),
@@ -127,17 +127,17 @@ export function deerMaker(THREE, mergeGeometries, std) {
       // barrel: deep chest, tucked waist, round haunches
       K.loft([[0, 1.07, -.78, .1, .14], [0, 1.08, -.66, .23, .27], [0, 1.08, -.46, .27, .31], [0, 1.05, -.16, .25, .28], [0, 1.02, .16, .27, .32], [0, 1.03, .42, .25, .34], [0, 1.08, .6, .18, .27], [0, 1.12, .7, .08, .14]], coat, 18),
       // the tail: white, with a black tip
-      K.limb([0, 1.22, -.76], [0, .92, -.9], .055, .045, (x, y) => y < 1.02 ? BLACK : WHITE, 1.1, 8)], mat, b, true);
+      K.limb([0, 1.22, -.76], [0, .97, -.87], .055, .039, (x, y) => y < 1.02 ? BLACK : WHITE, 1.1, 8)], mat, b, true);
     // neck and head on their own pivot, so they can lift and turn
     const hd = new THREE.Group(); hd.position.set(0, 1.18, .52); b.add(hd);
     const face = (x, y, z, up) => z > .58 ? BLACK : z > .47 ? WHITE : up < -.4 ? BELLY : y > .63 && z < .42 ? DARK : grain(x, y, z) < .3 ? SHADE : HIDE;
     const H = [
       K.loft([[0, -.08, -.04, .17, .22], [0, .12, .12, .12, .16], [0, .32, .22, .09, .12], [0, .5, .27, .085, .1]], (x, y, z, up) => z > .16 + y * .28 && y < .3 ? WHITE : fur(x, y, z), 14),
-      K.loft([[0, .55, .18, .07, .07], [0, .57, .27, .12, .125], [0, .54, .37, .095, .1], [0, .49, .48, .062, .065], [0, .465, .57, .05, .05], [0, .46, .61, .03, .03]], face, 16)];
+      K.loft([[0, .55, .18, .07, .07], [0, .57, .27, .12, .125], [0, .54, .37, .095, .1], [0, .49, .48, .067, .071], [0, .465, .57, .052, .048], [0, .46, .61, .03, .03]], face, 16)];
     for (const sx of [-1, 1]) {
       H.push(K.ball(sx * .095, .585, .35, .028, .028, .032, () => BLACK, 8), K.ball(sx * .085, .615, .34, .04, .014, .045, () => BELLY, 8));
       // the big mule ears: a broad leaf, pale inside, dark at the rim
-      const ear = [[sx * .07, .64, .24, .035, .025], [sx * .13, .72, .23, .075, .03], [sx * .21, .82, .22, .095, .028], [sx * .28, .92, .2, .065, .02], [sx * .33, 1.0, .19, .006, .006]];
+      const ear = [[sx * .07, .64, .24, .035, .025], [sx * .13, .72, .23, .067, .029], [sx * .21, .82, .22, .084, .026], [sx * .29, .925, .2, .052, .019], [sx * .35, 1.025, .19, .005, .005]];
       H.push(K.loft(ear, (x, y, z) => y > .93 ? BLACK : z > .24 && Math.abs((y - .64) * .72 - (Math.abs(x) - .07)) < .06 ? 0xc9a996 : y > .84 ? DARK : HIDE, 12));
       if (buck) {
         const a = (p, q, r0, r1) => H.push(K.limb(p.map((v, i) => i ? v : v * sx), q.map((v, i) => i ? v : v * sx), r0, r1, (x, y, z) => grain(x, y, z) < .4 ? DARK : VELVET, 1.05, 7));

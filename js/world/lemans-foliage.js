@@ -89,17 +89,17 @@ function tallPine() {
   // dead twigs on the bare trunk
   for (let i = 0; i < 9; i++) { const h = rr(3.5, 9), p = at(h), a = rnd() * 6.283, l = rr(.35, 1.1); bark.push(limb([p, V(p.x + Math.cos(a) * l * .5, p.y - l * .05, p.z + Math.sin(a) * l * .5), V(p.x + Math.cos(a) * l, p.y - rr(-.1, .3), p.z + Math.sin(a) * l)], .035, .008, {sides: 4, segs: 3, v0: .6, v1: .62})); }
   // the crown: main limbs out and up to tiers of flat pads, the top tier widest
-  const tiers = [[9.0, 2.2, 2], [10.4, 3.2, 3], [12.0, 3.8, 4], [13.6, 4.6, 5], [15.0, 4.8, 4]];
+  const tiers = [[10.1, 1.8, 2], [11.5, 2.7, 3], [12.8, 3.5, 4], [14.0, 4.0, 5], [15.0, 3.9, 4]]; // mature maritime pine: high, open irregular crown
   for (const [h, reach, n] of tiers) for (let i = 0; i < n; i++) {
     const a = i / n * 6.283 + rr(-.5, .5), p = at(h), r = reach * rr(.7, 1.05), end = V(p.x + Math.cos(a) * r, Math.min(top - .5, h + r * rr(.25, .5)), p.z + Math.sin(a) * r);
     const mid = V(p.x + Math.cos(a) * r * .5, h + r * .1, p.z + Math.sin(a) * r * .5);
     bark.push(limb([p, mid, end], .11 * (1 - h / 22), .03, {sides: 5, segs: 5, v0: .75, v1: .95}));
     for (let k = 0; k < 2; k++) { const b = a + rr(-1, 1), q = mid.clone().lerp(end, rr(.2, .8)), l = rr(.8, 1.6); bark.push(limb([q, V(q.x + Math.cos(b) * l, q.y + rr(.1, .5), q.z + Math.sin(b) * l)], .028, .01, {sides: 4, segs: 2, v0: .9, v1: .95})); }
-    pad(spots, V(end.x, end.y + .25, end.z), r * .55 + .8, .45, r * .55 + .8, Math.round(10 + r * 4), 1.25);
+    pad(spots, V(end.x, end.y + .25, end.z), r * .48 + .65, .43, r * .48 + .65, Math.round(10 + r * 4), 1.25);
     pad(spots, V(mid.x * .6 + end.x * .4, mid.y + .5, mid.z * .6 + end.z * .4), 1.0, .4, 1.0, 5, 1.05);
   }
-  pad(spots, V(lean.x, top - .45, lean.z), 3.2, .35, 3.2, 26, 1.35);   // the flat top
-  return {bark: mergeGeometries(bark), leaf: tufts(spots, V(lean.x, 13, lean.z), {flat: .8}), height: top, crown: 5};
+  pad(spots, V(lean.x, top - .45, lean.z), 2.8, .42, 2.8, 26, 1.35);   // the flat top
+  return {bark: mergeGeometries(bark), leaf: tufts(spots, V(lean.x, 13, lean.z), {flat: .8}), height: top, crown: 4.6};
 }
 function youngPine() {
   const bark = [], spots = [], top = 10, lean = V(rr(-.35, .35), 0, rr(-.35, .35));
@@ -107,12 +107,12 @@ function youngPine() {
   const trunkC = new THREE.CatmullRomCurve3(trunkPts), at = h => trunkC.getPointAt(Math.min(1, h / 9.7));
   bark.push(limb(trunkPts, .16, .035, {sides: 8, segs: 12, flare: .08, v0: .1, v1: .8}));
   for (let i = 0; i < 4; i++) { const h = rr(1.5, 3.2), p = at(h), a = rnd() * 6.283; bark.push(limb([p, V(p.x + Math.cos(a) * .5, p.y + .05, p.z + Math.sin(a) * .5)], .025, .006, {sides: 4, segs: 2, v0: .5, v1: .52})); }
-  for (let h = 3.6; h < 9.6; h += rr(.75, 1.0)) { const f = (h - 3.6) / 6, reach = 2.9 * (1 - f * .8) + .3, n = 3 + (rnd() * 3 | 0), a0 = rnd() * 6.283;
+  for (let h = 3.6; h < 9.6; h += rr(.75, 1.0)) { const f = (h - 3.6) / 6, reach = 2.45 * (1 - f * .84) + .24, n = 3 + (rnd() * 3 | 0), a0 = rnd() * 6.283;
     for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283 + rr(-.4, .4), p = at(h), r = reach * rr(.6, 1.1), end = V(p.x + Math.cos(a) * r, h + r * rr(.15, .4), p.z + Math.sin(a) * r), mid = p.clone().lerp(end, .5); mid.y -= .08;
       bark.push(limb([p, mid, end], .05 * (1 - f * .6), .015, {sides: 4, segs: 4, v0: .8, v1: .9}));
-      pad(spots, V(end.x * .8 + p.x * .2, end.y + .15, end.z * .8 + p.z * .2), r * .55 + .4, .3, r * .55 + .4, Math.round(6 + r * 3), 1.0); } }
+      pad(spots, V(end.x * .8 + p.x * .2, end.y + .15, end.z * .8 + p.z * .2), r * .48 + .37, .32, r * .48 + .37, Math.round(6 + r * 3), 1.0); } }
   pad(spots, V(lean.x, top - .3, lean.z), .5, .35, .5, 4, .9);
-  return {bark: mergeGeometries(bark), leaf: tufts(spots, V(lean.x, 6.5, lean.z), {flat: .7}), height: top, crown: 3};
+  return {bark: mergeGeometries(bark), leaf: tufts(spots, V(lean.x, 6.5, lean.z), {flat: .7}), height: top, crown: 2.7};
 }
 // a low ellipsoid of cards round a few twiggy stems, on a mound of bare soil
 function scrub() {
@@ -171,7 +171,7 @@ export function foliageKit() {
     const top = new THREE.PlaneGeometry(crownR * 2, crownR * 2).rotateX(-Math.PI / 2).translate(0, crownY + crownR * (flatTop ? .3 : .5), 0); cards.push(top);
     return {bark: t, leaf: mergeGeometries(cards)}; };
   const tall = tallPine(), young = youngPine(), hedge = scrub(), bank = berm(), lowBank = berm(8, 5);
-  const ftall = farTree(16, 13.6, 4.6, .3, true), fyoung = farTree(10, 6.4, 2.4, .16, false);
+  const ftall = farTree(16, 13.9, 4.3, .3, true), fyoung = farTree(10, 6.5, 2.2, .16, false);
   const litter = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).translate(0, .03, 0);
   KIT = {M, kinds: {
     pine: {near: 170, lod: [[[tall.bark, M.bark], [tall.leaf, M.pine], [litter.clone().scale(2.5, 1, 2.5), M.litter]], [[ftall.bark, M.bark], [ftall.leaf, M.pine]]]},

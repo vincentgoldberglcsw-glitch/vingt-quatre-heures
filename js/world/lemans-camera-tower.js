@@ -7,7 +7,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {COL, reseed, rnd, rr, tex, railTex, plankTex, timberTex, concreteTex, std, countTris} from './trackside-common.js';
 
 export const SIZE = {w: 3.2, h: 7.8, d: 3.2};
-const B = 1.15, DECK = 4.9, ROOF = 7.62, LIFTS = [.18, 1.75, 3.32, DECK - .06];
+const B = 1.15, DECK = 4.9, ROOF = 7.73, LIFTS = [.35, 1.85, 3.35, DECK - .06];
 
 const canvasTex = () => tex(512, 512, (g, w, h) => {
   g.fillStyle = '#b7ad94'; g.fillRect(0, 0, w, h);
@@ -71,10 +71,10 @@ export function cameraTowerParts() {
   // a chain across the ladder gap
   for (let i = 0; i < 14; i++) { const t = i / 13, x = 1.42 - t * 1.42, y = DECK + 1.0 - Math.sin(t * Math.PI) * .12; box(.03, .012, .02, M.clamp, x, y, 1.42); }
   // steel ladder on the +z face, foot on the pad, stiles carried a metre above the deck
-  const LX0 = .35, LX1 = .78, LZ = B + .2, top = DECK + 1.05;
-  for (const x of [LX0, LX1]) rod([x, .2, LZ + .28], [x, top, LZ], .022, M.tube, 7);
-  for (let y = .45; y < DECK; y += .28) { const f = (y - .2) / (top - .2), z = LZ + .28 * (1 - f); rod([LX0, y, z], [LX1, y, z], .014, M.tube, 6); }
-  for (const y of [1.6, 3.2, DECK - .1]) { const f = (y - .2) / (top - .2), z = LZ + .28 * (1 - f); rod([LX0, y, z], [LX0, y, B], .016, M.clamp, 6); rod([LX1, y, z], [LX1, y, B], .016, M.clamp, 6); }   // ties back to the scaffold
+  const LX0 = .48, LX1 = .92, LZ = B + .14, top = DECK + 1.05;
+  for (const x of [LX0, LX1]) rod([x, .2, LZ + .25], [x, top, LZ], .022, M.tube, 7);
+  for (let y = .45; y < DECK; y += .28) { const f = (y - .2) / (top - .2), z = LZ + .25 * (1 - f); rod([LX0, y, z], [LX1, y, z], .014, M.tube, 6); }
+  for (const y of [1.6, 3.2, DECK - .1]) { const f = (y - .2) / (top - .2), z = LZ + .25 * (1 - f); rod([LX0, y, z], [LX0, y, B], .016, M.clamp, 6); rod([LX1, y, z], [LX1, y, B], .016, M.clamp, 6); }   // ties back to the scaffold
   // roof: a tube frame on the standards' heads, and a canvas sheet laced to it, sagging a little between, with a short valance all round
   for (let k = 0; k < 4; k++) { const [x0, z0] = C[k], [x1, z1] = C[(k + 1) % 4]; rod([x0 * 1.2, ROOF, z0 * 1.2], [x1 * 1.2, ROOF, z1 * 1.2], T); }
   rod([-B * 1.2, ROOF, 0], [B * 1.2, ROOF, 0], T);
@@ -108,5 +108,5 @@ export function cameraTower() { const root = new THREE.Group(); for (const [g, m
 
 export function build() {
   const root = cameraTower();
-  return {root, name: 'SCAFFOLD CAMERA TOWER', sub: 'Le Mans trackside kit · 3.2 x 7.8 x 3.2 m · ' + countTris(root).toLocaleString() + ' triangles', length: 4.6, height: 8.2, centre: 3.9};
+  return {root, name: 'SCAFFOLD CAMERA TOWER', sub: 'Le Mans trackside kit · 3.2 x 7.8 x 3.2 m · ' + countTris(root).toLocaleString() + ' triangles', length: SIZE.d, height: SIZE.h, centre: 3.9};
 }

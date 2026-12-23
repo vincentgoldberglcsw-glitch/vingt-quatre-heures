@@ -1,0 +1,8 @@
+# Environment Batch A — owner-authorized public-reference refinement
+23 December 2026. Existing assets only; no new placements, changes to gameplay physics, rig hierarchy, draw-call grouping or random-number call counts intended. Original owner imagery unavailable; owner explicitly authorized public references and blind-bake release.
+
+Public photographic sources with descriptive anatomy: https://ask.ifas.ufl.edu/publication/st675 (yucca); https://www.nps.gov/places/000/cypress-trees.htm (cypress); https://www.nps.gov/articles/000/coast-redwood.htm (redwood); https://landscapeplants.oregonstate.edu/plants/pinus-pinaster and https://www.selectree.calpoly.edu/tree-detail/1066 (maritime pine); https://www.nps.gov/articles/000/mule-deer.htm (deer); https://www.usgs.gov/media/images/close-coconut-crab-birgus-latro and https://marinesanctuary.org/blog/sea-wonder-coconut-crab/ (crab). Tower uses existing documented 3.2 x 7.8 x 3.2 m brief, not a newly verified historical photograph.
+
+Changes: narrower high mature pine crown, more tapered young pine, matching far-card targets; yucca leaf taper and base; flatter cypress pads; higher redwood crown and root flare; pointed mule deer ears and short tail; stronger crab claw asymmetry and shell contour; tower roof, ledgers, ladder and preview dimensions corrected. Existing proportions intentionally preserved where photos do not resolve details.
+
+Verification: guarded exact substitutions and source-level checks only. Actual photographic overlay, engine renders, in-game and mobile tests not performed; no fidelity percentage claimed. This is owner-authorized test release, not visual certification. Rollback: revert the consolidated commit.

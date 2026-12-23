@@ -92,8 +92,8 @@ function rosette(out, at, size) {
     const dead = i >= 94, a = rnd() * 6.283, el = dead ? rr(-1.45, -.8) : Math.asin(rr(-.35, 1));
     const d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
     const side = V(0, 0, 0).crossVectors(d, up).normalize(); if (!side.lengthSq()) side.set(1, 0, 0);
-    const L = size * rr(.7, 1.15) * (dead ? .75 : 1), w = .055 * size;
-    const p1 = at.clone().addScaledVector(d, L * .55), p2 = at.clone().addScaledVector(d, L); p2.y -= L * (dead ? .1 : .16 * (1 - Math.max(0, d.y)));
+    const L = size * rr(.72, 1.13) * (dead ? .82 : 1), w = .045 * size;
+    const p1 = at.clone().addScaledVector(d, L * .55), p2 = at.clone().addScaledVector(d, L); p2.y -= L * (dead ? .17 : .22 * (1 - Math.max(0, d.y)));
     const P = [at.clone().addScaledVector(side, w * .5), at.clone().addScaledVector(side, -w * .5), p1.clone().addScaledVector(side, w), p1.clone().addScaledVector(side, -w), p2];
     if (dead) col.setHSL(.09, .35, rr(.3, .45)); else col.setHSL(rr(.19, .25), rr(.5, .65), rr(.26, .46) + (d.y > .5 ? .06 : 0));
     const pos = [], C = [];
@@ -121,7 +121,7 @@ export function buildRealTrees() {
 
   // ---- the yucca (about 9 m)
   const yw = [], yl = [];
-  yw.push(limb([V(0, -.3, 0), V(0, .5, 0), V(.05, 1.3, 0)], .95, .55, {sides: 12, segs: 8, flute: .14, flare: .55}), ...roots(9, 2.3, .95, .55));
+  yw.push(limb([V(0, -.3, 0), V(0, .5, 0), V(.05, 1.3, 0)], 1.02, .53, {sides: 12, segs: 8, flute: .14, flare: .63}), ...roots(9, 2.3, .95, .55));
   const stem = (pts, r0, r1, head) => { const P = pts.map(p => V(...p)); yw.push(limb(P, r0, r1, {flute: .05})); if (head) rosette(yl, P[P.length - 1], head); };
   stem([[-.3, .6, 0], [-.8, 2.4, .1], [-.9, 4.4, 0], [-1.3, 6, .2]], .48, .2);
   stem([[.3, .6, 0], [.9, 2.2, -.1], [1.7, 3.8, 0], [2.3, 5.4, -.2]], .4, .18);
@@ -146,12 +146,12 @@ export function buildRealTrees() {
     [2.6, 17, 2.4, 2.8], [-2.2, 16.4, -2.8, 2.7], [5.4, 15.4, 1, 2.6], [-6, 14.8, 1, 2.4], [3, 14, -2.2, 2.3], [-3.6, 13.4, 1.8, 2.1], [-7, 11.4, .9, 1.5], [1.4, 21.6, 1.8, 2.4]];
   for (const [x, y, z, r] of pads) {
     if (y < 23 && r > 2) { const fy = Math.max(10.5, y - rr(2.5, 4)); bough([[.2, fy, 0], [x * .45, fy + (y - fy) * .65, z * .45], [x * .9, y - .2, z * .9]], .17); }
-    clump(cl, V(x, y, z), r, r * .34, r * .9, Math.round(r * 34), 1.25, [.27, .38, .29]);
+    clump(cl, V(x, y, z), r * 1.08, r * .27, r * .95, Math.round(r * 34), 1.25, [.27, .38, .29]);
   }
 
   // ---- the many-stemmed redwood (about 19 m)
   const rw = [], rl = [];
-  rw.push(limb([V(0, -.4, 0), V(0, 1, 0), V(0, 2.2, 0)], 1.75, 1.15, {sides: 18, segs: 8, flute: .17, flare: .7}), ...roots(10, 3.6, 1.7, .9));
+  rw.push(limb([V(0, -.4, 0), V(0, 1, 0), V(0, 2.2, 0)], 1.83, 1.13, {sides: 18, segs: 8, flute: .20, flare: .76}), ...roots(10, 3.6, 1.7, .9));
   const trunk = (pts, r0, r1) => { const P = pts.map(p => V(...p)); rw.push(limb(P, r0, r1, {sides: 11, segs: 18, flute: .11})); };
   trunk([[-.9, .8, .2], [-2.9, 3.4, .6], [-3.5, 7.5, .7], [-3.3, 11.5, .4], [-4.2, 15.5, .6]], .78, .14);
   trunk([[-.4, 1, -.5], [-.9, 4, -1.3], [-1, 9, -1.4], [-.6, 14, -1.6], [-.9, 17.5, -1.5]], .82, .14);
@@ -160,9 +160,9 @@ export function buildRealTrees() {
   trunk([[1.2, .8, .2], [3.6, 2.8, .9], [4.6, 6, 1.2], [5.2, 10, 1], [6.4, 13.5, 1.4]], .62, .12);
   trunk([[-2.9, 3.8, .6], [-1, 6.5, 1.8], [1.4, 8.2, 2.4], [3.8, 9, 3]], .26, .06);   // the limb that crosses in front
   for (let i = 0; i < 26; i++) {
-    const a = i * 2.4, y = 8.5 + i / 26 * 11 + rr(-.8, .8), d = (1 - (i / 26) * .6) * rr(3.4, 6.6), x = Math.cos(a) * d, z = Math.sin(a) * d, r = rr(2, 3.2);
+    const a = i * 2.4, y = 10.0 + i / 26 * 9.5 + rr(-.8, .8), d = (1 - (i / 26) * .6) * rr(3.4, 6.6), x = Math.cos(a) * d, z = Math.sin(a) * d, r = rr(2, 3.2);
     if (i % 2 === 0) rw.push(limb([V(x * .25, y - 1.6, z * .25), V(x * .65, y - .2, z * .65), V(x, y - .4, z)], .18, .04, {sides: 6, segs: 8}));
-    clump(rl, V(x, y, z), r, r * .48, r, Math.round(r * 30), 1.3, [.3, .36, .25]);
+    clump(rl, V(x, y, z), r * .93, r * .42, r * .93, Math.round(r * 30), 1.3, [.3, .36, .25]);
   }
   clump(rl, V(0, 19.4, 0), 2.4, 1.6, 2.4, 80, 1.2, [.3, .36, .27]);
 
