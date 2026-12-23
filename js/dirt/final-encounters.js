@@ -97,8 +97,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  for(let k=0;k<32;k++){const a=k/32*TAU;for(const r of [36,48,60]){const x=grave.x+Math.cos(a)*r,z=grave.z+Math.sin(a)*r;if(Math.hypot(x/228,z/178)>.94||T.dist(x,z)<HALF+4)continue;const y=ground(x,z);if(!ridge||y>ridge.y)ridge={x,y,z};}}
  ridge=ridge||{x:grave.x+dx/dd*25,z:grave.z+dz/dd*25,y:ground(grave.x+dx/dd*25,grave.z+dz/dd*25)};
  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),stone);rock.scale.set(1.8,.8,1.2);rock.position.set(ridge.x,ridge.y+.35,ridge.z);root.add(rock);ridge={...ridge,y:ridge.y+1.1};
- perches.push({...ridge});
- if(perches.length<3){const a=cemetery.localToWorld(V(9,0,0));perches.push({x:a.x,y:ground(a.x,a.z)+.08,z:a.z});}
+ perches.unshift({...ridge});
+ for(let i=0;perches.length<3;i++){const a=cemetery.localToWorld(V(i? -9:9,0,i?3:-3));perches.push({x:a.x,y:ground(a.x,a.z)+.08,z:a.z});}
  // Lightweight rolling thorn skeletons, shared geometry, no extra texture downloads.
  const weedVertices=[];let seed=71;const rn=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  for(let i=0;i<42;i++){const a=rn()*TAU,b=Math.acos(2*rn()-1),r=.38+rn()*.25;const end=V(Math.cos(a)*Math.sin(b)*r,Math.cos(b)*r,Math.sin(a)*Math.sin(b)*r),mid=end.clone().multiplyScalar(.46).add(V((rn()-.5)*.15,(rn()-.5)*.15,(rn()-.5)*.15));weedVertices.push(0,0,0,...mid.toArray(),...mid.toArray(),...end.toArray());for(let j=0;j<2;j++){const tip=mid.clone().lerp(end,.65).add(V((rn()-.5)*.27,(rn()-.5)*.27,(rn()-.5)*.27));weedVertices.push(...mid.toArray(),...tip.toArray());}}
