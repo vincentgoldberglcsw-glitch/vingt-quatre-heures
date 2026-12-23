@@ -555,8 +555,8 @@ const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
 
-// Owner-approved temporary test drives: keep the release list unchanged for the other games.
-function allowed(i) { return Number.isInteger(i) && i>=0 && i<CHOICES.length && !!DIRT_MODELS[VEHICLES[CHOICES[i]]?.key]; }
+// Release-gated selection: keep existing approved dirt fleet and reserve unfinished models.
+function allowed(i) { const key=VEHICLES[CHOICES[i]]?.key;return Number.isInteger(i)&&i>=0&&i<CHOICES.length&&dirt.includes(key)&&!!DIRT_MODELS[key]; }
 // The complete release-approved fleet is physically parked beside the registration deck.
 const parked=new Map(), parkForward=new THREE.Vector3(Math.sin(desk.yaw),0,Math.cos(desk.yaw)), parkAcross=new THREE.Vector3(Math.cos(desk.yaw),0,-Math.sin(desk.yaw));
 let parkedActive=-1, introTime=0;
@@ -581,6 +581,7 @@ function buildLineup(){
     const heights=rig.wheels.map(w=>ground(p.x+across.x*w.at.x+forward.x*w.at.z,p.z+across.z*w.at.x+forward.z*w.at.z));
     const avg=heights.reduce((a,b)=>a+b,0)/Math.max(1,heights.length);p.y=Number.isFinite(avg)?avg:ground(p.x,p.z);
     rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
+    rig.pickBounds=new THREE.Box3().setFromObject(rig.root);
     rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
     for(const c of rig.colliders)c.onImpact=(P,sp)=>{if(rig.launched||!rig.root.visible||sp<2.4)return false;
@@ -629,7 +630,7 @@ cards.forEach((c,i) => {
   if (dirt.includes(VEHICLES[CHOICES[i]]?.key)) return;
   c.disabled = !allowed(i);
   const badge = document.createElement('strong');
-  badge.textContent = allowed(i) ? development + ' · TEST DRIVE' : development;
+  badge.textContent = development;
   c.append(badge);
 });
 function pick(i) {
@@ -645,6 +646,20 @@ function start(i) {
 }
 function toDesk() { if(cemeteryFilm)endCemeteryFilm();desk.resetDamage();houseShot=0;houseCaption.style.display='none';clear917();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
+ // The actual parked cars are selectable with a tap/click, not just the name strip.
+ const pickRay=new THREE.Raycaster(),pickNDC=new THREE.Vector2(),pickHit=new THREE.Vector3();
+ let pickPress=null;
+ renderer.domElement.addEventListener('pointerdown',e=>{if(mode==='desk'&&introTime>=24&&e.isPrimary)pickPress={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ renderer.domElement.addEventListener('pointercancel',()=>{pickPress=null;});
+ renderer.domElement.addEventListener('pointerup',e=>{
+   const press=pickPress;pickPress=null;if(!press||press.id!==e.pointerId||mode!=='desk'||introTime<24||Math.hypot(e.clientX-press.x,e.clientY-press.y)>9)return;
+   const b=renderer.domElement.getBoundingClientRect();if(!b.width||!b.height)return;
+   pickNDC.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);camera.updateMatrixWorld();pickRay.setFromCamera(pickNDC,camera);
+   let best=-1,dist=Infinity;
+   for(const [i,rig] of parked){if(!rig.root.visible||rig.launched||!rig.pickBounds)continue;
+     const hit=pickRay.ray.intersectBox(rig.pickBounds,pickHit);if(hit){const d=pickRay.ray.origin.distanceToSquared(hit);if(d<dist){dist=d;best=i;}}}
+   if(best>=0){startSound();pick(best);}
+ });
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
 $('chg').addEventListener('click', toDesk);
