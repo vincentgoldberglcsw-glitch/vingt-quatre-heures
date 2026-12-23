@@ -106,6 +106,11 @@ export function makeDesk(scene, T, ground) {
   // Hairline weathering down the forehead.
   const crack=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(.06,3.51,2.27),new V3(.02,3.22,2.27),new V3(.10,2.95,2.27),new V3(.035,2.72,2.27)]),new THREE.LineBasicMaterial({color:0x9c9382}));root.add(crack);
   const hutSign=document.createElement('canvas');hutSign.width=512;hutSign.height=256;const hx=hutSign.getContext('2d');hx.fillStyle='#ac8270';hx.fillRect(0,0,512,256);hx.fillStyle='#3b2b22';hx.font='bold 46px Georgia';hx.textAlign='center';hx.fillText('DYLAN’S',256,92);hx.fillText('OFF-ROAD',256,164);hx.font='26px Georgia';hx.fillText('ENTRIES',256,217);const ht=new THREE.CanvasTexture(hutSign);ht.colorSpace=THREE.SRGBColorSpace;add(new THREE.PlaneGeometry(1.06,.65),std({map:ht}),2.35,1.64,2.04);
+  // Finish the skull office independently; the registration furniture belongs outside.
+  for(const [m,geos] of parts){add(mergeGeometries(geos),m,0,0,0);for(const geo of geos)geo.dispose();}
+  parts.clear();
+  const housePieces=root.children.filter(o=>!horns.some(h=>h.mesh===o)&&o.material!==sandMat);
+  const outdoorStart=root.children.length;
   // The candy is inside clear glass, with separate coloured gummies and curved worms.
   const candy=[0xe33b23,0xfcb424,0x76ad20,0xc91654,0xff8127].map(color=>std({color,roughness:.26}));
   const glass=std({color:0xbfeaff,roughness:.11,transparent:true,opacity:.2,depthWrite:false});
@@ -143,8 +148,31 @@ export function makeDesk(scene, T, ground) {
   const chair = std({color: 0x5a4a38}); add(new THREE.BoxGeometry(.42, .04, .4), chair, 0, .29, -.76); add(new THREE.BoxGeometry(.42, .5, .03), chair, 0, .55, -.97);
   for (const [x, z] of [[-.18, -.6], [.18, -.6], [-.18, -.93], [.18, -.93]]) add(new THREE.CylinderGeometry(.02, .02, .3, 6), chair, x, .15, z);
 
-  // The original house geometry is retained until impact; horns and banked sand are independent.
-  const housePieces=root.children.filter(o=>!horns.some(h=>h.mesh===o)&&o.material!==sandMat);
+  // Move the original detailed desk, candy jars and chair together, not a generic replacement.
+  const outdoorFurniture=root.children.slice(outdoorStart);
+  const registration=new THREE.Group();
+  const deskX=5.3,deskZ=-3.95;
+  root.updateMatrixWorld(true);
+  const deskWorld=root.localToWorld(new V3(deskX,0,deskZ));
+  registration.position.set(deskX,ground(deskWorld.x,deskWorld.z)-root.position.y,deskZ);
+  root.add(registration);
+  for(const o of outdoorFurniture)registration.add(o);
+  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
+  const sg=signCanvas.getContext('2d');sg.fillStyle='#d9be8a';sg.fillRect(0,0,1024,256);
+  sg.strokeStyle='#693e26';sg.lineWidth=18;sg.strokeRect(12,12,1000,232);
+  sg.fillStyle='#38251b';sg.textAlign='center';sg.font='bold 69px Georgia';
+  sg.fillText('DYLAN’S OFF-ROAD TRACK',512,104);sg.font='bold 43px Arial';sg.fillText('REGISTRATION  •  ENTER AT YOUR OWN RISK',512,184,960);
+  for(let i=0;i<800;i++){sg.fillStyle=i%2?'rgba(84,56,32,.12)':'rgba(255,234,182,.17)';sg.fillRect(random()*1024,random()*256,1+random()*8,1+random()*3);}
+  const smap=new THREE.CanvasTexture(signCanvas);smap.colorSpace=THREE.SRGBColorSpace;
+  for(const x of [-1.78,1.78])add(new THREE.BoxGeometry(.10,2.12,.10),planks[2],x,1.06,-1.22,registration);
+  add(new THREE.BoxGeometry(3.84,.93,.08),std({map:smap}),0,1.75,-1.16,registration);
+  // Batched gravel around the exterior counter, conformed to the real terrain.
+  const grit=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),std({color:0x9c8369}),180);
+  const stamp=new THREE.Object3D(),gritColor=new THREE.Color();
+  for(let i=0;i<180;i++){const x=deskX+(random()-.5)*9,z=deskZ+(random()-.5)*7,w=root.localToWorld(new V3(x,0,z)),r=.025+random()*.10;
+    stamp.position.set(x,ground(w.x,w.z)-root.position.y+r*.19,z);stamp.scale.set(r,r*.47,r*(.75+random()));stamp.rotation.set(random(),random()*6.28,random());stamp.updateMatrix();grit.setMatrixAt(i,stamp.matrix);
+    gritColor.set(0x9b8066).multiplyScalar(.68+random()*.58);grit.setColorAt(i,gritColor);}
+  grit.receiveShadow=true;root.add(grit);
   // Dylan: the crowd's build at 0.77 of an adult's, seated, fair hair, a red shirt and khaki shorts
   const skin = 0xc4906c, shirt = 0x191a1c, shorts = 0x9c8a62, shoe = 0xe0dccf, sock = 0xe9e5da, wide = .86;
   const T_ = [[.90, .140, .09, .11], [1.0, .165, .105, .11], [1.1, .150, .10, .09], [1.22, .165, .118, .10], [1.36, .195, .128, .112], [1.45, .19, .10, .10], [1.50, .10, .07, .07]].map(([y, w, f, b]) => [y, w * wide * 1.10, f * wide * 1.08, b * wide * 1.08]);
@@ -230,7 +258,7 @@ export function makeDesk(scene, T, ground) {
     if(time<2.8){eye=wide.clone();look=wideLook.clone();fov=62;}
     else if(time<6.2){const k=ease((time-2.8)/3.4);eye=wide.clone().lerp(office,k);look=wideLook.clone().lerp(officeLook,k);fov=62-6*k;}
     else if(time<9.5){eye=office.clone();look=officeLook.clone();fov=56;}
-    else{const k=ease((time-9.5)/2.6),close=a.clone().add(new V3(11,2.1,22));eye=office.clone().lerp(close,k);look=officeLook.clone().lerp(a.clone().add(new V3(.15,.88,0)),k);fov=56-48*k;}
+    else{const k=ease((time-9.5)/3.5),settle=ease((time-17)/4),close=a.clone().add(new V3(9,4.5,17)),wideDesk=new V3(14,8,20);close.lerp(wideDesk,settle);eye=office.clone().lerp(close,k);look=officeLook.clone().lerp(a.clone().add(new V3(.6,1.45,-3)).lerp(new V3(4.5,2.1,-9),settle),k);fov=56-23*k+8*settle;}
     const ep=root.localToWorld(eye);ep.y=Math.max(ep.y,ground(ep.x,ep.z)+1.5);
     camera.position.copy(ep);camera.up.set(0,1,0);camera.lookAt(root.localToWorld(look));camera.fov=fov;camera.updateProjectionMatrix();
   }
