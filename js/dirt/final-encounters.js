@@ -379,8 +379,16 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      a.x+=Math.sin(a.h)*v*dt;a.z+=Math.cos(a.h)*v*dt;if(!scared&&!fleeing&&Math.hypot(a.x-a.site.x,a.z-a.site.z)>24){a.h=Math.atan2(a.site.x-a.x,a.site.z-a.z);}
      const safe=outsideVehicle(P,car,a.x,a.z,(a.p.body.length+(a.giant?0:a.p.body.tailLength*.4))*a.baseScale*.6,ground(a.x,a.z)+.15);a.x=safe.x;a.z=safe.z;
      if(safe.hit&&speed>2){a.coil=1.8;if(!a.giant){a.h+=Math.PI*.7;a.coil=.25;}}
-     a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);a.rig.group.rotation.set(0,a.h,0);
-     if(d<65||a.whirl)poseAnimal(a.rig,{state:a.coil&&a.giant?'Ragdoll':'Walk',blend:a.coil&&a.giant?1:0,velocity:v,lateral:0,phase:t*(a.giant?18:25)+a.phase,time:t},a.p,dt);
+     // Iguana gait is integrated from movement in native model metres, not wall-clock time.
+     // The body follows the ground tangent instead of floating horizontally on the desert slopes.
+     const native=v/Math.max(.01,a.baseScale),gait=Math.min(1,native/a.p.moveSpeed.sprint);
+     a.gaitPhase=(a.gaitPhase??a.phase)+dt*gait*13;
+     const h=ground(a.x,a.z),r=Math.max(.06,a.p.body.length*a.baseScale*.32),fx=Math.sin(a.h),fz=Math.cos(a.h);
+     const pitch=THREE.MathUtils.clamp(-Math.atan2(ground(a.x+fx*r,a.z+fz*r)-ground(a.x-fx*r,a.z-fz*r),2*r),-.45,.45);
+     const roll=THREE.MathUtils.clamp(Math.atan2(ground(a.x+fz*r,a.z-fx*r)-ground(a.x-fz*r,a.z+fx*r),2*r),-.35,.35);
+     a.pitch=(a.pitch||0)+(pitch-(a.pitch||0))*(1-Math.exp(-7*dt));a.roll=(a.roll||0)+(roll-(a.roll||0))*(1-Math.exp(-7*dt));
+     a.rig.group.position.set(a.x,h+.03,a.z);a.rig.group.rotation.set(a.pitch,a.h,a.roll,'YXZ');
+     if(d<65||a.whirl)poseAnimal(a.rig,{state:'Walk',blend:0,velocity:native,lateral:0,phase:a.gaitPhase,time:t},a.p,dt);
    }
  }};
 }
