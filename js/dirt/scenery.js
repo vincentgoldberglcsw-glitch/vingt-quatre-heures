@@ -377,8 +377,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     };
     oval(root, shell, 0, 1.55, 1.45, 1.15, .55, 1.25);                                    // carapace
     oval(root, shell, 0, 1.95, 1.7, .3, .2, .55);
+    // Low sculpted ridges on the carapace; retain the same body envelope.
+    for(const s of [-1,1]){for(let i=0;i<5;i++){const z=1.12+i*.22,x=s*(.43+.055*Math.sin(i*.8));oval(root,joint,x,1.98-.045*i,z,.08,.052,.13);}}
     for (const s of [-1, 1]) { oval(root, joint, s * .2, 2.12, 1.8, .11, .11, .11); oval(root, joint, s * .7, 1.82, 2.4, .08, .08, .08); limb(root, [[s * .28, 1.35, 2.5], [s * .3, 1.2, 3.05], [s * .18, 1.05, 3.35]], [.24, .17, .05]); }
-    for (let i = 0; i < 7; i++) { const w = 1.3 - Math.abs(i - 2.5) * .12; oval(root, shell, 0, 1.55 + Math.sin((i + 1) / 8 * Math.PI) * .18, .35 - i * .42, w, .46, .36, -.12); }   // plates of the back
+    for (let i = 0; i < 7; i++) { const w = 1.3 - Math.abs(i - 2.5) * .12; const y=1.55+Math.sin((i+1)/8*Math.PI)*.18,z=.35-i*.42;oval(root,shell,0,y,z,w,.46,.36,-.12);for(const s of [-1,1])oval(root,joint,s*w*.43,y+.407,z,.078,.047,.23,-.12); }   // plates of the back
     oval(root, joint, 0, 1.3, -.6, 1, .32, 1.7);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {                                // eight legs, knees high, feet on the rock
       const z = 1.6 - i * .72, a = 1.05 - i * .72, ca = Math.cos(a), sa = Math.sin(a), q = (d, y) => [s * (.75 + d * ca), y, z + d * sa];
@@ -391,6 +393,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const h = oval(g, shell, s * 1.12, .48, 3.55, .66, .48, 1.0); h.rotation.y = -s * .22;
       limb(g, [[s * 1.35, .46, 4.15], [s * 1.28, .46, 4.95], [s * .88, .42, 5.5], [s * .5, .4, 5.65]], [.28, .2, .11, .015]);
       limb(g, [[s * .72, .42, 4.2], [s * .3, .42, 4.8], [s * .28, .4, 5.3], [s * .42, .4, 5.62]], [.2, .14, .09, .015]);
+      // Opposing small denticles inside each existing chela, without increasing its reach.
+      for(let j=0;j<5;j++){const t=j/4,z=4.48+t*.73;limb(g,[[s*(1.20-.29*t),.45,z],[s*(1.09-.29*t),.43,z+.07]],[.066,.009],joint);limb(g,[[s*(.45-.12*t),.42,z],[s*(.56-.12*t),.43,z+.07]],[.052,.008],joint);}
     }
     // built once, merged by material, and set down several times along the edge of the dirt, each on a low slab of rock
     root.updateMatrixWorld(true);
@@ -423,7 +427,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       }
     });
     scorpion.spots = spots;
-    // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
+    // Moving scorpions share body meshes. Each articulated tail has five armored segments and a separate venom bulb and hooked barb.
     const NC = 16, CS = .62, W = HALF + 7, live = [];
     const ease=(a,b,dt,k)=>a+(b-a)*(1-Math.exp(-k*dt));
     const turn=(a,b,dt,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*(1-Math.exp(-k*dt));
@@ -450,11 +454,15 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const cm=collect(root,false,true).map(f=>({mesh:instances(f.geo,f.mat===shell?liveShell:liveJoint,NC),mat:f.mat}));
     const legMeshes=walkLegs.map(l=>({...l,parts:collect(l.g,true).map(f=>({mesh:instances(f.geo,f.mat===shell?liveShell:liveJoint,NC),mat:f.mat}))}));
     const count=NC+spots.length;
-    const links=instances(new THREE.SphereGeometry(1,12,8),liveShell,count*6);
+    const tailLinks=5;
+    const tailArmor=new THREE.LatheGeometry([[0,-1],[.62,-.96],[.87,-.78],[1,-.48],[.96,.12],[.81,.65],[.64,.91],[0,1]].map(([r,y])=>new THREE.Vector2(r,y)),12);
+    const links=instances(tailArmor,liveShell,count*tailLinks);
     const bulbs=instances(orb,tinted(red),count);
-    const barbs=instances(new THREE.ConeGeometry(1,1,10),tinted(red),count);
+    const barbGeo=new THREE.LatheGeometry([[.82,-.5],[.72,-.30],[.46,.02],[.21,.30],[0,.5]].map(([r,y])=>new THREE.Vector2(r,y)),10);
+    const bp=barbGeo.attributes.position;for(let j=0;j<bp.count;j++){const t=bp.getY(j)+.5;bp.setX(j,bp.getX(j)+.42*t*t);}barbGeo.computeVertexNormals();
+    const barbs=instances(barbGeo,tinted(red),count);
     const palettes=[[0x171716,0x392a20,0x562418],[0xc79a54,0x896036,0xa35824],[0x786047,0x493325,0x70401e]];
-    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x0b0908,0x24160f,0xb3120a];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
+    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x0b0908,0x24160f,0xb3120a];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<tailLinks;j++)links.setColorAt(i*tailLinks+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
     for(const mesh of [...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4();
     const mist=[],mistPos=new Float32Array(180*3),mistGeo=new THREE.BufferGeometry();
@@ -501,9 +509,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       bulb.y += .23*scale;tailSafe(bulb,P,.38*scale);
       const curve = new THREE.CubicBezierCurve3(base,back,high,bulb);
       let a = base;
-      for(let j=0;j<6;j++){
-        const b = tailSafe(curve.getPoint((j+1)/6),P,.38*scale);
-        segment(links,i*6+j,a,b,(.212-j*.014)*scale*(c.crushed?.42:1)); a=b;
+      for(let j=0;j<tailLinks;j++){
+        const b = tailSafe(curve.getPoint((j+1)/tailLinks),P,.38*scale);
+        segment(links,i*tailLinks+j,a,b,(.212-j*.0175)*scale*(c.crushed?.42:1)); a=b;
       }
       segment(bulbs,i,bulb,bulb.clone().lerp(tip,.58),.175*scale*(c.crushed?.42:1));
       segment(barbs,i,bulb,tip,.115*scale*(c.crushed?.42:1));if(spray)emitMist(tip,target);
