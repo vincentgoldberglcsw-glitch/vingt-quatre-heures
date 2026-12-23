@@ -20,6 +20,9 @@ All four share one car library and one creature library. It is plain ES modules 
 - Report work in three groups: done, tested, still outstanding.
 - Work on a branch. Merge to `main` only when the owner says to go live, because `main` **is** the live site.
 
+## Vehicle quality workflow (owner-approved 2026-12-23)
+Before modifying any vehicle, follow [docs/VEHICLE-90-PIPELINE.md](docs/VEHICLE-90-PIPELINE.md). Reuse the strongest existing geometry; geometry-first actual rendered comparison precedes finish detail. Do not infer 90% fidelity from code changes. Current P0: Le Mans startup; first vehicle targets LPI 800-4 and Manx. Preserve all existing release and approval rules.
+
 ## Where things are
 | Part | Files |
 |---|---|
