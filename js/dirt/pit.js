@@ -9,7 +9,7 @@ export function makePit(scene, ground) {
   const root = new THREE.Group(); root.position.set(PIT.x, 0, PIT.z); scene.add(root);
   const yAt = r => ground(PIT.x + r, PIT.z);                                   // the funnel is round, so any one radius will do
   let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const hide = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .46, flatShading: false, envMapIntensity: .7});
+  const hide = new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.43,clearcoat:.28,clearcoatRoughness:.33,envMapIntensity:.75,side:THREE.DoubleSide});
 
   // the throat: black, so that what goes down is lost
   { const m = new THREE.Mesh(new THREE.CircleGeometry(PIT.mouth * .62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x050302})); m.position.y = floor + .15; root.add(m); }
@@ -33,28 +33,89 @@ export function makePit(scene, ground) {
     for (const g of list) g.deleteAttribute('uv');
     const m = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({vertexColors: true, roughness: .55, flatShading: true, side: THREE.DoubleSide, envMapIntensity: .6})); m.castShadow = true; root.add(m); }
 
-  // tentacles: tapering, ringed arms that rise from the lips and arch over the mouth
-  const tent = [];
-  { const N = 7, SEG = 30, SIDES = 9;
-    for (let n = 0; n < N; n++) {
-      const a = n / N * Math.PI * 2 + rnd() * .3, len = 8 + rnd() * 4, out = 1 + rnd() * .5, r0 = PIT.mouth * 1.4;
-      const pts = [[0, 0], [.6, 2.2], [1.2 * out, 4.6], [1.6 * out, 7], [.9 * out, len * .93], [-.8, len]].map(([x, y]) => new V3(x, y * (len / 9), 0));
-      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), P = [], C = [], idx = [], c = new THREE.Color(), q = new V3(), t = new V3(), nz = new V3(0, 0, 1), bx = new V3();
-      for (let i = 0; i <= SEG; i++) {
-        const u = i / SEG; curve.getPointAt(u, q); curve.getTangentAt(u, t); bx.crossVectors(t, nz).normalize();
-        const r = (.46 * (1 - u) ** .8 + .06) * (1 + .12 * Math.sin(u * 60) * (1 - u));      // ringed
-        for (let j = 0; j < SIDES; j++) { const b = j / SIDES * Math.PI * 2, s = Math.cos(b), z = Math.sin(b);
-          P.push(q.x + bx.x * s * r, q.y + bx.y * s * r, z * r); c.set(0x4a3626).lerp(c.clone().set(0x9a7e58), (z > .3 ? 0 : .55) * (.4 + u * .6) * (i % 3 ? .6 : 1)); if (u > .93) c.set(0x7a5a46); C.push(c.r, c.g, c.b); }
-        if (i < SEG) for (let j = 0; j < SIDES; j++) { const a0 = i * SIDES + j, b0 = i * SIDES + (j + 1) % SIDES; idx.push(a0, a0 + SIDES, b0, b0, a0 + SIDES, b0 + SIDES); }
+  // Seven independently animated, tapered muscular tubes. All buffers are reused.
+  const tent=[], SEG=40, SIDES=14, TAU=Math.PI*2;
+  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
+  const c=new THREE.Color(), light=new THREE.Color(0xa38360), dark=new THREE.Color(0x473126);
+  const points=Array.from({length:SEG+1},()=>new V3());
+  const tangent=new V3(),normal=new V3(),binormal=new V3(),nextNormal=new V3();
+  const worldTarget=new V3(),basePoint=new V3(),radial=new V3(),side=new V3(),contact=new V3();
+  for(let n=0;n<7;n++){
+    const a=n/7*TAU+rnd()*.18,r0=PIT.mouth*1.4, len=8+rnd()*3.5;
+    const pos=new Float32Array((SEG+1)*SIDES*3),cols=new Float32Array(pos.length),idx=[];
+    for(let i=0;i<=SEG;i++)for(let j=0;j<SIDES;j++){
+      const u=i/SEG,b=j/SIDES*TAU,k=(i*SIDES+j)*3;
+      c.copy(dark).lerp(light,.32+.22*Math.cos(b)+.09*Math.cos(u*TAU*12)+.07*Math.sin(b*3+u*30+n));
+      c.lerp(light,u*.19);cols.set([c.r,c.g,c.b],k);
+      if(i<SEG){const q=i*SIDES+j,w=i*SIDES+(j+1)%SIDES;idx.push(q,q+SIDES,w,w,q+SIDES,w+SIDES);}
+    }
+    // Close both ends: the lower cap is buried in the lip.
+    for(let j=1;j<SIDES-1;j++){idx.push(0,j+1,j);const k=SEG*SIDES;idx.push(k,k+j,k+j+1);}
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.setIndex(idx);
+    const mesh=new THREE.Mesh(g,hide);mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh);
+    tent.push({a,len,r0,mesh,pos,phase:rnd()*TAU,reach:0,focus:new V3(Math.cos(a)*r0,yAt(r0),Math.sin(a)*r0)});
+  }
+  // target is optional: the desk/idle caller keeps its previous API.
+  function update(dt,t,grab,target=null,vehicle=null){
+    dt=clamp(Number.isFinite(dt)?dt:0,0,.1);grab=clamp(grab);
+    const valid=target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&Number.isFinite(target.z);
+    const dx=valid?target.x-PIT.x:0,dz=valid?target.z-PIT.z:0,dist=Math.hypot(dx,dz);
+    const heading=valid&&Number.isFinite(target.h)?target.h:0;
+    const fw=Math.max(.65,Math.min(3.4,vehicle?.collisionHalf||2)),ww=Math.max(.55,Math.min(2.2,vehicle?.collisionWidth||1.1));
+    const near=valid?ease((PIT.R+5-dist)/7):0;
+    for(const k of tent){
+      const {a,len,r0,phase,mesh,pos}=k,cos=Math.cos(a),sin=Math.sin(a);
+      radial.set(cos,0,sin);side.set(-sin,0,cos);basePoint.set(cos*r0,yAt(r0)-.32,sin*r0);
+      const align=dist>.1?(cos*dx+sin*dz)/dist:1;
+      const preference=ease((align+.12)/.82),want=valid?Math.max(near*.85,grab)*(.22+.78*preference):0;
+      k.reach+=(want-k.reach)*(1-Math.exp(-dt*(want>k.reach?3.5:2.2)));
+      // Target the outside of the vehicle envelope; opposite arms stay curled over the throat.
+      if(valid){
+        const ax=Math.cos(heading),az=-Math.sin(heading),fx=Math.sin(heading),fz=Math.cos(heading);
+        const vx=basePoint.x-dx,vz=basePoint.z-dz,sgn=(vx*ax+vz*az)>=0?1:-1;
+        const fore=clamp((vx*fx+vz*fz)/(fw||1),-.8,.8)*fw;
+        worldTarget.set(dx+sgn*ax*(ww+.33)+fx*fore,target.y+.85,dz+sgn*az*(ww+.33)+fz*fore);
+      }else worldTarget.copy(basePoint).addScaledVector(radial,-2).add(new V3(0,len*.75,0));
+      k.focus.lerp(worldTarget,1-Math.exp(-dt*7));
+      contact.copy(k.focus);
+      const ex=contact.x-basePoint.x,ez=contact.z-basePoint.z,span=Math.hypot(ex,ez);
+      const lift=Math.min(7.5,3.1+span*.19),reach=k.reach;
+      for(let i=0;i<=SEG;i++){
+        const u=i/SEG,tip=u*u,arc=Math.sin(Math.PI*u),wave=Math.sin(t*1.55-u*5.7+phase),wave2=Math.sin(t*.96-u*7+phase*1.7);
+        // Rest pose arches out then curls back over the mouth, with traveling waves.
+        const out=2.2*Math.sin(u*Math.PI)-2.7*tip+wave*.62*tip;
+        const idleY=len*(u-.17*u*u*u)+.55*wave2*tip;
+        const idleX=basePoint.x+cos*out-sin*wave2*tip*.9,idleZ=basePoint.z+sin*out+cos*wave2*tip*.9;
+        // A smooth reach over the funnel, with an independently curling final section.
+        const progress=u*u*(3-2*u),curl=Math.sin(Math.PI*clamp((u-.63)/.37))*.8;
+        const tx=basePoint.x+ex*progress-sin*(wave*.7*arc+curl),
+              tz=basePoint.z+ez*progress+cos*(wave*.7*arc+curl);
+        let ty=basePoint.y+(contact.y-basePoint.y)*progress+lift*arc+.38*wave2*arc;
+        if(u<.78&&u>.07)ty=Math.max(ty,ground(PIT.x+tx,PIT.z+tz)+.25);
+        points[i].set(idleX+(tx-idleX)*reach,basePoint.y+idleY+(ty-basePoint.y-idleY)*reach,idleZ+(tz-idleZ)*reach);
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, hide); m.castShadow = true; const grp = new THREE.Group(); grp.add(m);
-      grp.position.set(Math.cos(a) * r0, yAt(r0) - .2, Math.sin(a) * r0); grp.rotation.y = -a; root.add(grp); tent.push({grp, mesh:m, original:g.attributes.position.array.slice(), phase: rnd() * 6.3, base: 0});
+      // Parallel-transported cross-sections keep the skin coherent through bends.
+      normal.copy(radial);
+      for(let i=0;i<=SEG;i++){
+        const u=i/SEG,p=points[i];
+        tangent.subVectors(points[Math.min(SEG,i+1)],points[Math.max(0,i-1)]).normalize();
+        if(tangent.lengthSq()<.1)tangent.set(0,1,0);
+        nextNormal.copy(normal).addScaledVector(tangent,-normal.dot(tangent));
+        if(nextNormal.lengthSq()<.01){nextNormal.copy(side).addScaledVector(tangent,-side.dot(tangent));}
+        if(nextNormal.lengthSq()<.01){nextNormal.set(0,1,0).addScaledVector(tangent,-tangent.y);}
+        normal.copy(nextNormal).normalize();binormal.crossVectors(normal,tangent).normalize();
+        const radius=(.55*Math.pow(1-u,.78)+.036)*(1+.12*Math.cos(u*TAU*14-phase)*(1-u))*(1+.08*reach*Math.sin(u*9-t*2+phase));
+        for(let j=0;j<SIDES;j++){
+          const b=j/SIDES*TAU,rr=radius*(1+.05*Math.sin(3*b+u*24+phase)),x=Math.cos(b)*rr,z=Math.sin(b)*rr*.87,k0=(i*SIDES+j)*3;
+          pos[k0]=p.x+normal.x*x+binormal.x*z;pos[k0+1]=p.y+normal.y*x+binormal.y*z;pos[k0+2]=p.z+normal.z*x+binormal.z*z;
+        }
+      }
+      mesh.geometry.attributes.position.needsUpdate=true;mesh.geometry.computeVertexNormals();
     }
   }
-  // grab: 0 asleep and swaying, 1 closed over the mouth
-  function update(dt, t, grab) {
-    for (const k of tent) { const sway = Math.sin(t * .9 + k.phase) * .08 + Math.sin(t * 2.3 + k.phase * 2) * .025, lean = -.12 + grab * 1.0; k.grp.rotation.z = lean + sway * (1 + grab * 4); k.grp.rotation.x = Math.sin(t * .7 + k.phase * 3) * .06 * (1 - grab); const p=k.mesh.geometry.attributes.position; for(let i=0;i<p.count;i++){const x=k.original[i*3],y=k.original[i*3+1],z=k.original[i*3+2],u=Math.floor(i/9)/30,w=u*u; p.setXYZ(i,x+w*(.65*Math.sin(t*1.8-u*5+k.phase)-grab*2.8*u),y-w*grab*1.2,z+w*(.9*Math.sin(t*1.45-u*4+k.phase)+grab*.7*Math.sin(u*5+k.phase)));}p.needsUpdate=true;k.mesh.geometry.computeVertexNormals();k.mesh.frustumCulled=false; }
-  }
-  return {update, root};
+  update(0,0,0);
+  return {update,root};
 }
