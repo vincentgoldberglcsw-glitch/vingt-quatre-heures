@@ -23,7 +23,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      const a=noise(seed,4,4),b=noise(seed+11,kind==='wood'?2:14,kind==='wood'?42:14),c=noise(seed+27,6,6);
      const C=new Uint8ClampedArray(n*n*4),P=new Uint8ClampedArray(n*n*4),H=new Uint8ClampedArray(n*n*4),rgb=[color>>16&255,color>>8&255,color&255];
      for(let i=0;i<a.length;i++){let rough,metal,height,wear,shade,target;
-       if(kind==='rust'){wear=sm(.31,.65,.7*a[i]+.3*c[i]);shade=.68+.65*b[i];target=[145,66,33];rough=lerp(.66,.97,wear);metal=lerp(.38,.04,wear);height=.38+.32*b[i]-.18*wear;}
+       if(kind==='rust'){wear=sm(.23,.60,.6*a[i]+.4*c[i]);shade=.49+.82*b[i];target=[126,56,27];rough=lerp(.68,.99,wear);metal=lerp(.38,.025,wear);height=.38+.32*b[i]-.24*wear;}
        else if(kind==='wood'){const grain=.55*b[i]+.45*(.5+.5*Math.sin((i/n|0)/n*32*Math.PI+7*a[i]));wear=.38*sm(.3,.7,c[i]);shade=.67+.56*grain;target=[145,133,111];rough=.88+.09*wear;metal=0;height=.32+.37*grain;}
        else{wear=sm(.49,.68,c[i])*.78;shade=.82+.32*a[i];target=[126,69,39];rough=lerp(.7,.96,wear);metal=lerp(.25,.045,wear);height=.55-.27*wear+.12*b[i];}
        const k=i*4;for(let j=0;j<3;j++){C[k+j]=lerp(rgb[j],target[j],wear)*shade;H[k+j]=height*255;}
@@ -169,6 +169,24 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const signal=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),signalMat);signal.position.set(0,.23,0);hatch.add(signal);
  let mysteryFound=false;
  function mysteryTick(P,t){const dist=Math.hypot(P.x-MYSTERY.x,P.z-MYSTERY.z);if(!mysteryFound&&dist<MYSTERY.radius){mysteryFound=true;sites.push({...mysterySite,label:'MYSTERY AREA',type:'mystery'});}signalMat.emissiveIntensity=dist<42?(.2+.8*Math.pow(Math.max(0,Math.sin(t*2.8)),6)):0;}
+ // Industrial warning placards: red DANGER header, worn off-white enamel, hazard-specific symbols.
+ function hazardFace(kind){
+   const cv=document.createElement('canvas');cv.width=512;cv.height=384;const c=cv.getContext('2d');
+   c.fillStyle='#e6ddc7';c.fillRect(0,0,512,384);c.strokeStyle='#29251f';c.lineWidth=9;c.strokeRect(7,7,498,370);
+   c.fillStyle='#25211d';c.fillRect(13,13,486,99);c.fillStyle='#a92b21';c.beginPath();c.ellipse(256,62,214,40,0,0,TAU);c.fill();c.strokeStyle='#eee4d5';c.lineWidth=3;c.stroke();c.textAlign='center';c.fillStyle='#f0e9db';c.font='bold 62px Arial';c.fillText('DANGER',256,83);
+   c.save();c.translate(107,233);c.rotate(Math.PI/4);c.fillStyle='#e5d8bb';c.fillRect(-56,-56,112,112);c.strokeStyle='#ae392b';c.lineWidth=9;c.strokeRect(-56,-56,112,112);c.restore();
+   c.fillStyle='#27231f';c.strokeStyle='#27231f';c.lineWidth=7;c.lineCap='round';
+   if(kind==='electric'){c.beginPath();for(const [i,q] of [[0,[115,178]],[1,[87,235]],[2,[108,235]],[3,[98,279]],[4,[139,220]],[5,[116,220]]])i?c.lineTo(...q):c.moveTo(...q);c.closePath();c.fill();}
+   else if(kind==='toxic'){c.beginPath();c.ellipse(107,213,30,31,0,0,TAU);c.fill();c.fillRect(91,232,32,21);c.fillStyle='#e5d8bb';for(const x of [95,119]){c.beginPath();c.ellipse(x,210,9,10,0,0,TAU);c.fill();}c.beginPath();c.moveTo(107,219);c.lineTo(102,230);c.lineTo(112,230);c.fill();c.strokeStyle='#27231f';for(const q of [-1,1]){c.beginPath();c.moveTo(82,262+q*14);c.lineTo(132,262-q*14);c.stroke();}}
+   else{c.beginPath();c.arc(91,253,14,0,TAU);c.fill();for(let j=0;j<8;j++){const a=-1.65+j*.32;c.beginPath();c.moveTo(91+Math.cos(a)*15,253+Math.sin(a)*15);c.lineTo(91+Math.cos(a)*(34+j%3*9),253+Math.sin(a)*(34+j%3*9));c.stroke();}}
+   const words=kind==='electric'?['HIGH','VOLTAGE']:kind==='toxic'?['TOXIC','KEEP OUT']:['EXPLOSIVES','KEEP OUT'];c.fillStyle='#25211d';c.font='bold 43px Arial';c.fillText(words[0],336,219,296);c.fillText(words[1],336,272,296);c.font='bold 23px Arial';c.fillText('AUTHORIZED PERSONNEL ONLY',256,349,470);
+   let k=9127+kind.length;const rand=()=>((k=Math.imul(k,1664525)+1013904223>>>0)/4294967296);
+   for(let j=0;j<920;j++){const x=rand()*512,y=rand()*384;if(Math.min(x,512-x,y,384-y)>28&&rand()>.18)continue;c.fillStyle=j%3?'rgba(108,63,34,.27)':'rgba(191,168,125,.33)';c.fillRect(x,y,1+rand()*6,1+rand()*3);}
+   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.93,side:THREE.DoubleSide});
+ }
+ const hazardMats=Object.fromEntries(['electric','toxic','explosive'].map(k=>[k,hazardFace(k)]));
+ function hazardPost(p,kind){const g=new THREE.Group(),panel=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.65,.075),[strap,strap,strap,strap,hazardMats[kind],hazardMats[kind]]);panel.position.y=2.05;g.add(panel);for(const x of [-.86,.86]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.7,7),aged);post.position.set(x,1.35,0);g.add(post);}g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);for(const x of [-.86,.86]){const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.11,2.7);o.onImpact=(P,speed)=>{if(speed<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}}
+ for(const [i,k] of ['electric','toxic','explosive','toxic','explosive'].entries()){const p=spot([.12,.29,.40,.61,.82][i],i%2?1:-1,HALF+5);if(T.dist(p.x,p.z)>HALF+2&&scenery.free(p.x,p.z,2))hazardPost(p,k);}
  const label=signTexture(['TNT','DANGER']);
  for(const [i,f] of [.15,.82].entries()){
    const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
