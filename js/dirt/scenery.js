@@ -704,8 +704,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const wood = std({color: 0x8a6438, roughness: .95}), k0 = -52, k1 = -6, tiers = [[HALF + 5.4, 0], [HALF + 6.8, .55], [HALF + 8.2, 1.1]];
     const mid = (k0 + k1) / 2, m = side(mid, 0), len = Math.hypot(side(k1, 0).x - side(k0, 0).x, side(k1, 0).z - side(k0, 0).z) + 2;
     const floorY = Math.max(...[k0, mid, k1].map(k => { const q = side(k, -HALF - 6); return ground(q.x, q.z); })) + .15;
-    for (const [d, h] of tiers.slice(1)) { const q = side(mid, -d), deck = new THREE.Mesh(new THREE.BoxGeometry(1.4, .12, len), wood); deck.position.set(q.x, floorY + h - .06, q.z); deck.rotation.y = m.ry; deck.castShadow = deck.receiveShadow = true; scene.add(deck);
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(.08, h + 1, len), wood), qs = side(mid, -d + .7); skirt.position.set(qs.x, floorY + h - .62 - h / 2, qs.z); skirt.rotation.y = m.ry; skirt.receiveShadow = true; scene.add(skirt); }
+    // Individually breakable timber bays; impact releases boards rather than blocking the car.
+    for(let k=k0;k<k1;k+=4){const n=Math.min(4,k1-k),q=side(k+n*.5,-HALF-6.8),bayLen=Math.max(1,Math.hypot(side(k+n,0).x-side(k,0).x,side(k+n,0).z-side(k,0).z));
+      const parts=[];for(const [d,h] of tiers.slice(1)){const a=side(k+n*.5,-d);for(let j=0;j<4;j++){const x=a.x+Math.cos(m.ry)*(j-1.5)*.33,z=a.z-Math.sin(m.ry)*(j-1.5)*.33,obj=new THREE.Mesh(new THREE.BoxGeometry(.31,.12,bayLen),wood);obj.position.set(x,floorY+h-.06,z);obj.rotation.y=m.ry;obj.castShadow=true;scene.add(obj);parts.push({obj,x,y:floorY+h-.06,z,ry:m.ry,rx:0,rz:0,flat:true,radius:.15});}
+        const a2=side(k+n*.5,-d+.7),obj=new THREE.Mesh(new THREE.BoxGeometry(.08,h+1,bayLen),wood);const y=floorY+h-.62-h/2;obj.position.set(a2.x,y,a2.z);obj.rotation.y=m.ry;scene.add(obj);parts.push({obj,x:a2.x,y,z:a2.z,ry:m.ry,rx:0,rz:0,radius:.18});}
+      const o=knock(q.x,q.z,Math.max(1.3,bayLen*.56),3,parts,.82);
+    }
     const people = Array.from({length: 10}, () => []);
     for (const [d, h] of tiers) for (let k = k0 + 1; k < k1; k += R(.75, 1.25)) {
       if (rnd() < .12) continue;
@@ -720,9 +724,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const bales = [];
     for (let k = k0 - 4; k <= k1 + 2; k += 1.5) {
       const i = Math.floor(k), a = side(i, -HALF - 3.6), b = side(i + 1, -HALF - 3.6), f = k - i, x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
-      bales.push({x, z, y: ground(x, z) + .36, ry: a.ry + R(-.05, .05)}); wall(x, z, .8, 1.2);
+      bales.push({x, z, y: ground(x, z) + .36, ry: a.ry + R(-.05, .05)});
     }
-    scatter(bale, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, flatShading: true}), bales, {cast: true});
+    const baleMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});for(const p of bales){const obj=new THREE.Mesh(bale,baleMat);obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.ry;obj.castShadow=true;scene.add(obj);knock(p.x,p.z,.8,1.2,[{...p,obj,rx:0,rz:0,radius:.4}],.91);}
   }
 
   // ---------- bumping and knocking ----------
