@@ -193,37 +193,47 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  function mysteryTick(P,t){const dist=Math.hypot(P.x-MYSTERY.x,P.z-MYSTERY.z);if(!mysteryFound&&dist<MYSTERY.radius){mysteryFound=true;sites.push({...mysterySite,label:'MYSTERY AREA',type:'mystery'});}signalMat.emissiveIntensity=dist<42?(.2+.8*Math.pow(Math.max(0,Math.sin(t*2.8)),6)):0;}
  // Industrial warning placards: red DANGER header, worn off-white enamel, hazard-specific symbols.
  function hazardFace(kind){
-   const cv=document.createElement('canvas');cv.width=512;cv.height=384;const c=cv.getContext('2d');
-   c.fillStyle='#e6ddc7';c.fillRect(0,0,512,384);c.strokeStyle='#29251f';c.lineWidth=9;c.strokeRect(7,7,498,370);
-   c.fillStyle='#25211d';c.fillRect(13,13,486,99);c.fillStyle='#a92b21';c.beginPath();c.ellipse(256,62,214,40,0,0,TAU);c.fill();c.strokeStyle='#eee4d5';c.lineWidth=3;c.stroke();c.textAlign='center';c.fillStyle='#f0e9db';c.font='bold 47px Arial';c.fillText('DANGER',256,59);c.font='bold 29px Arial';c.fillText('PELIGRO',256,91);
-   c.save();c.translate(107,233);c.rotate(Math.PI/4);c.fillStyle='#e5d8bb';c.fillRect(-56,-56,112,112);c.strokeStyle='#ae392b';c.lineWidth=9;c.strokeRect(-56,-56,112,112);c.restore();
-   c.fillStyle='#27231f';c.strokeStyle='#27231f';c.lineWidth=7;c.lineCap='round';
-   if(kind==='electric'){c.beginPath();for(const [i,q] of [[0,[115,178]],[1,[87,235]],[2,[108,235]],[3,[98,279]],[4,[139,220]],[5,[116,220]]])i?c.lineTo(...q):c.moveTo(...q);c.closePath();c.fill();}
-   else if(kind==='toxic'){c.beginPath();c.ellipse(107,213,30,31,0,0,TAU);c.fill();c.fillRect(91,232,32,21);c.fillStyle='#e5d8bb';for(const x of [95,119]){c.beginPath();c.ellipse(x,210,9,10,0,0,TAU);c.fill();}c.beginPath();c.moveTo(107,219);c.lineTo(102,230);c.lineTo(112,230);c.fill();c.strokeStyle='#27231f';for(const q of [-1,1]){c.beginPath();c.moveTo(82,262+q*14);c.lineTo(132,262-q*14);c.stroke();}}
-   else{c.beginPath();c.arc(91,253,14,0,TAU);c.fill();for(let j=0;j<8;j++){const a=-1.65+j*.32;c.beginPath();c.moveTo(91+Math.cos(a)*15,253+Math.sin(a)*15);c.lineTo(91+Math.cos(a)*(34+j%3*9),253+Math.sin(a)*(34+j%3*9));c.stroke();}}
-    const words=kind==='electric'?['HIGH VOLTAGE','ALTO VOLTAJE']:kind==='toxic'?['TOXIC MATERIAL','MATERIAL TÓXICO']:['EXPLOSIVES','EXPLOSIVOS'];c.fillStyle='#25211d';c.font='bold 31px Arial';c.fillText(words[0],336,215,296);c.font='bold 27px Arial';c.fillText(words[1],336,251,296);c.font='bold 23px Arial';c.fillText('KEEP OUT / NO ENTRAR',256,349,470);
+   const cv=document.createElement('canvas');cv.width=768;cv.height=576;const c=cv.getContext('2d');
+   c.fillStyle='#e9e3d1';c.fillRect(0,0,768,576);c.strokeStyle='#38352e';c.lineWidth=8;c.strokeRect(9,9,750,558);
+   c.textAlign='center';c.textBaseline='middle';
+   const header=(y,word)=>{c.fillStyle='#a52a24';c.fillRect(17,y,734,80);c.fillStyle='#f6ce48';c.beginPath();c.moveTo(50,y+64);c.lineTo(82,y+11);c.lineTo(114,y+64);c.closePath();c.fill();c.fillStyle='#23201c';c.font='bold 44px Arial';c.fillText('!',82,y+46);c.fillStyle='#fff7e7';c.font='bold 58px Arial';c.fillText(word,426,y+43);};
+   const textPair=kind==='toxic'?[['MAY CAUSE DAMAGE','TO ORGANS'],['ES TÓXICO PARA','CIERTOS ÓRGANOS']]:kind==='electric'?[['HIGH VOLTAGE','KEEP OUT'],['ALTO VOLTAJE','NO ENTRAR']]:[['EXPLOSIVE MATERIAL','KEEP CLEAR'],['MATERIAL EXPLOSIVO','MANTÉNGASE ALEJADO']];
+   for(let n=0;n<2;n++){const y=17+n*271;header(y,n?'PELIGRO':'DANGER');const cy=y+161;
+     c.save();c.translate(111,cy);c.rotate(Math.PI/4);c.fillStyle='#f7f2e5';c.fillRect(-47,-47,94,94);c.strokeStyle='#b32a24';c.lineWidth=9;c.strokeRect(-47,-47,94,94);c.restore();
+     c.fillStyle='#262522';c.strokeStyle='#262522';c.lineWidth=5;
+     if(kind==='toxic'){c.beginPath();c.arc(111,cy-32,11,0,TAU);c.fill();c.beginPath();c.moveTo(87,cy+35);c.lineTo(87,cy+5);c.quadraticCurveTo(111,cy-29,135,cy+5);c.lineTo(135,cy+35);c.closePath();c.fill();c.fillStyle='#f7f2e5';c.beginPath();for(let j=0;j<16;j++){const a=j*Math.PI/8,r=j%2?5:15,x=111+Math.cos(a)*r,z=cy+4+Math.sin(a)*r;j?c.lineTo(x,z):c.moveTo(x,z);}c.closePath();c.fill();}
+     else if(kind==='electric'){c.beginPath();[[117,cy-38],[91,cy+3],[111,cy+3],[101,cy+38],[139,cy-12],[118,cy-12]].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();}
+     else{c.beginPath();c.arc(98,cy+18,12,0,TAU);c.fill();for(let j=0;j<8;j++){const a=-1.7+j*.35;c.beginPath();c.moveTo(98+Math.cos(a)*14,cy+18+Math.sin(a)*14);c.lineTo(98+Math.cos(a)*42,cy+18+Math.sin(a)*42);c.stroke();}}
+     c.fillStyle='#25241f';c.font='bold 39px Arial';textPair[n].forEach((s,i)=>c.fillText(s,465,y+132+i*51,540));}
    let k=9127+kind.length;const rand=()=>((k=Math.imul(k,1664525)+1013904223>>>0)/4294967296);
-   for(let j=0;j<920;j++){const x=rand()*512,y=rand()*384;if(Math.min(x,512-x,y,384-y)>28&&rand()>.18)continue;c.fillStyle=j%3?'rgba(108,63,34,.27)':'rgba(191,168,125,.33)';c.fillRect(x,y,1+rand()*6,1+rand()*3);}
-   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.93,side:THREE.DoubleSide});
+   for(let j=0;j<1100;j++){const x=rand()*768,y=rand()*576;if(Math.min(x,768-x,y,576-y)>24&&rand()>.05)continue;c.fillStyle=j%3?'rgba(103,62,35,.23)':'rgba(198,177,139,.26)';c.fillRect(x,y,1+rand()*5,1+rand()*3);}
+   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return new THREE.MeshStandardMaterial({map:tex,roughness:.86,side:THREE.DoubleSide});
  }
  const hazardMats=Object.fromEntries(['electric','toxic','explosive'].map(k=>[k,hazardFace(k)]));
- function hazardPost(p,kind){const g=new THREE.Group(),panel=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.65,.075),[strap,strap,strap,strap,hazardMats[kind],hazardMats[kind]]);panel.position.y=2.05;g.add(panel);for(const x of [-.86,.86]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.7,7),aged);post.position.set(x,1.35,0);g.add(post);}g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);for(const x of [-.86,.86]){const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.11,2.7);o.onImpact=(P,speed)=>{if(speed<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}}
+ function hazardPost(p,kind){const g=new THREE.Group(),panel=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.1,.075),[strap,strap,strap,strap,hazardMats[kind],hazardMats[kind]]);panel.position.y=2.05;g.add(panel);for(const x of [-.86,.86]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.7,7),aged);post.position.set(x,1.35,0);g.add(post);}g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);for(const x of [-.86,.86]){const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.11,2.7);o.onImpact=(P,speed)=>{if(speed<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}}
  for(const [i,k] of ['electric','toxic','explosive','toxic','explosive'].entries()){let placed=false;for(let j=0;j<14&&!placed;j++){const p=spot(([.12,.29,.40,.61,.82][i]+j*.009)%1,i%2?1:-1,HALF+5+j*.35);if(T.dist(p.x,p.z)>HALF+2&&scenery.free(p.x,p.z,2)){hazardPost(p,k);placed=true;}}}
 
  // Weathered roadside motel signs, independently placed beside the route.
  function motelFace(style){
   const cv=document.createElement('canvas');cv.width=768;cv.height=512;const ctx=cv.getContext('2d');
-  ctx.fillStyle='#483c33';ctx.fillRect(0,0,768,512);ctx.fillStyle=style===0?'#6ba6a2':'#d9c9a6';ctx.fillRect(15,15,738,482);
-  ctx.strokeStyle='#a75b3f';ctx.lineWidth=12;ctx.strokeRect(27,27,714,458);
-  ctx.textAlign='center';ctx.fillStyle=style===0?'#f6dfad':'#70372c';ctx.font='italic bold 76px Georgia';ctx.fillText(style===0?'Desert Sands':'DESERT AIR',384,135,680);
-  ctx.font='bold 116px Arial';ctx.fillText('MOTEL',384,282,666);ctx.font='bold 32px Arial';ctx.fillText('VACANCY  •  AIR CONDITIONED',384,337,660);
-  ctx.fillStyle='#9c4532';ctx.beginPath();ctx.moveTo(96,407);ctx.lineTo(548,407);ctx.lineTo(548,369);ctx.lineTo(680,438);ctx.lineTo(548,480);ctx.lineTo(548,452);ctx.lineTo(96,452);ctx.closePath();ctx.fill();
-  let seed=style+128;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<1500;i++){ctx.fillStyle=i%3?'rgba(94,50,29,.22)':'rgba(240,218,179,.3)';ctx.fillRect(rand()*768,rand()*512,1+rand()*9,1+rand()*5);}
-  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.87,side:THREE.DoubleSide});
+  ctx.clearRect(0,0,768,512);const star=(x,y,r)=>{ctx.beginPath();for(let j=0;j<16;j++){const a=j*Math.PI/8,rr=j%2?r*.22:r;const u=x+Math.cos(a)*rr,v=y+Math.sin(a)*rr;j?ctx.lineTo(u,v):ctx.moveTo(u,v);}ctx.closePath();ctx.fill();};
+  const outline=()=>{ctx.lineWidth=10;ctx.strokeStyle='#705642';ctx.stroke();};
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(style===0){
+    ctx.fillStyle='#5c9e99';ctx.beginPath();ctx.moveTo(27,78);ctx.lineTo(624,22);ctx.lineTo(741,177);ctx.lineTo(694,341);ctx.lineTo(44,374);ctx.closePath();ctx.fill();outline();
+    ctx.fillStyle='#eee0be';ctx.beginPath();ctx.moveTo(72,142);ctx.lineTo(654,95);ctx.lineTo(688,295);ctx.lineTo(89,332);ctx.closePath();ctx.fill();outline();
+    ctx.fillStyle='#96362d';ctx.font='italic bold 80px Georgia';ctx.save();ctx.translate(371,182);ctx.rotate(-.07);ctx.fillText('Desert Sands',0,0,560);ctx.restore();ctx.font='bold 59px Arial';ctx.fillText('MOTOR HOTEL',378,264,540);ctx.fillStyle='#d8bb67';star(640,74,65);
+    ctx.fillStyle='#a94d37';ctx.beginPath();ctx.moveTo(170,389);ctx.lineTo(591,389);ctx.lineTo(591,350);ctx.lineTo(733,423);ctx.lineTo(591,493);ctx.lineTo(591,456);ctx.lineTo(170,456);ctx.closePath();ctx.fill();outline();ctx.fillStyle='#f1deb7';ctx.font='bold 36px Arial';ctx.fillText('VACANCY',386,422);
+  }else{
+    ctx.fillStyle='#ddd0ae';ctx.beginPath();ctx.moveTo(109,22);ctx.lineTo(656,22);ctx.lineTo(742,135);ctx.lineTo(655,246);ctx.lineTo(110,246);ctx.lineTo(24,135);ctx.closePath();ctx.fill();outline();ctx.fillStyle='#793d35';ctx.font='bold 78px Georgia';ctx.fillText('DESERT AIR',384,88,650);ctx.font='bold 39px Arial';ctx.fillText('MOTOR COURT',384,172);
+    ctx.fillStyle='#366a73';ctx.beginPath();ctx.moveTo(105,272);ctx.lineTo(663,272);ctx.lineTo(663,477);ctx.lineTo(105,477);ctx.closePath();ctx.fill();outline();ctx.fillStyle='#eedfba';ctx.font='bold 110px Arial';ctx.fillText('MOTEL',384,356,520);ctx.font='bold 27px Arial';ctx.fillText('AIR CONDITIONED  •  VACANCY',384,438,530);
+  }
+  let seed=style+128;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);ctx.globalCompositeOperation='source-atop';for(let i=0;i<1800;i++){ctx.fillStyle=i%3?'rgba(94,50,29,.19)':'rgba(240,218,179,.20)';ctx.fillRect(rand()*768,rand()*512,1+rand()*8,1+rand()*4);}ctx.globalCompositeOperation='source-over';
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return new THREE.MeshStandardMaterial({map:tex,roughness:.86,side:THREE.DoubleSide,alphaTest:.45});
  }
  for(const [i,f] of [.18,.56,.88].entries()){for(let j=0;j<18;j++){const p=spot((f+j*.008)%1,i%2?1:-1,HALF+7+j*.3);if(T.dist(p.x,p.z)<=HALF+2||!scenery.free(p.x,p.z,3))continue;
   const g=new THREE.Group();g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);
-  const mat=motelFace(i%2),panel=new THREE.Mesh(new THREE.BoxGeometry(4.7,3.15,.16),[aged,aged,aged,aged,mat,mat]);panel.position.y=4.2;g.add(panel);
+  const mat=motelFace(i%2),panel=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.6),mat);panel.position.y=4.35;g.add(panel);const back=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.6),mat);back.rotation.y=Math.PI;back.position.set(0,4.35,-.09);g.add(back);
   for(const x of [-1.55,1.55]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.095,.15,5.8,8),aged);m.position.set(x,2.9,0);g.add(m);const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.15,5.8);o.onImpact=(P,sp)=>{if(sp<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}
   break;
  }}
