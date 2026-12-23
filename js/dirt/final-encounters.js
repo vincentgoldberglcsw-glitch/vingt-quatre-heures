@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {desertCloud} from './mushroom-cloud.js';
 import {outsideVehicle} from './burger-cargo.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
-import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP} from './track.js';
+import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP,MYSTERY} from './track.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
  const ground=T.ground,root=new THREE.Group();scene.add(root);
@@ -145,6 +145,30 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  for(let j=0;j<15;j++){const y=.13+j*.166;if(j>=4&&j<=12){plank(-1.33,y,-1.72,2.7,.155,.095,boards[j%4]);plank(2.28,y,-1.72,.84,.155,.095,boards[(j+1)%4]);}else plank(0,y,-1.72,5.4,.155,.095,boards[j%4]);for(const x of [-2.69,2.69])plank(x,y,-.83,.095,.155,1.65,boards[(j+1)%4]);}
  for(let j=0;j<25;j++)plank((j-12)*.244,2.68+.04*Math.cos(j*2.4),-.05,.248,.075,4.25,roof,-.065);
  plank(0,2.37,1.7,5.55,.19,.15,beam);shack.position.set(shackSite.x,shackSite.y,shackSite.z);shack.rotation.y=shackSite.ry;root.add(shack);sites.push({...shackSite,label:'OLD SHACK'});let shackBroken=false;
+ // Hidden survey outpost: reuse the existing weathered shack, wreck and prop materials.
+ const mystery=new THREE.Group();mystery.name='Mystery Area / western survey station';root.add(mystery);
+ const mysterySite={x:MYSTERY.x,z:MYSTERY.z,y:ground(MYSTERY.x,MYSTERY.z)};
+ function solidRuins(g,p,scale=1){
+   const solids=[],yaw=g.rotation.y;let broken=false;
+   for(const a of [-1.65,0,1.65]){const x=p.x+a*scale*Math.cos(yaw),z=p.z-a*scale*Math.sin(yaw);solids.push(scenery.parkedSolid(x,z,1.55*scale,2.8*scale));}
+   for(const o of solids)o.onImpact=(P,speed)=>{if(broken)return true;if(speed<2)return false;broken=true;for(const q of solids)q.hit=1;debris(g,P.vx,P.vz,45);g.visible=false;impact(.7);P.vx*=.9;P.vz*=.9;return true;};
+ }
+ function mkMysteryShack(x,z,yaw,scale=1){const g=shack.clone(true),p={x,z,y:ground(x,z)};g.position.set(x,p.y,z);g.rotation.y=yaw;g.scale.setScalar(scale);mystery.add(g);solidRuins(g,p,scale);return g;}
+ mkMysteryShack(MYSTERY.x-9,MYSTERY.z+9,.4);
+ const leanTo=mkMysteryShack(MYSTERY.x+11,MYSTERY.z-9,2.35,.78);leanTo.rotation.z=.13;
+ const oldWreck=wrecks[0]?.rig?.root;
+ if(oldWreck){const g=oldWreck.clone(true),p={x:MYSTERY.x+11,z:MYSTERY.z+8,y:ground(MYSTERY.x+11,MYSTERY.z+8)};g.position.set(p.x,p.y-.12,p.z);g.rotation.set(.02,-.9,.12);mystery.add(g);solidRuins(g,p,.85);}
+ function marker(x,z,lines,yaw){const g=new THREE.Group(),mat=signTexture(lines),b=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.4),mat);b.position.y=2.1;g.add(b);for(const a of [-1.1,1.1]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.5,7),aged);post.position.set(a,1.25,0);g.add(post);scenery.parkedSolid(x+Math.cos(yaw)*a,z-Math.sin(yaw)*a,.1,2.5);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;mystery.add(g);}
+ marker(MYSTERY.entryX-8,MYSTERY.entryZ+9,['SURVEY 07','ROAD CLOSED'],Math.PI/2);
+ marker(MYSTERY.x+4,MYSTERY.z+14,['STATION 07','NO SIGNAL'],-Math.PI/2);
+ const hatchMat=propWeather('rust',0x514940,81,new THREE.MeshStandardMaterial({color:0x514940,roughness:.94,metalness:.25}));
+ const hatch=new THREE.Group(),hx=MYSTERY.x-3,hz=MYSTERY.z-5;hatch.position.set(hx,ground(hx,hz),hz);mystery.add(hatch);
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.9,.24,40),hatchMat);lid.position.y=.08;lid.receiveShadow=true;hatch.add(lid);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(2.55,.09,8,40).rotateX(-Math.PI/2),hatchMat);rim.position.y=.25;hatch.add(rim);
+ const signalMat=new THREE.MeshStandardMaterial({color:0x69281c,emissive:0xff6a28,emissiveIntensity:0,roughness:.45});
+ const signal=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),signalMat);signal.position.set(0,.23,0);hatch.add(signal);
+ let mysteryFound=false;
+ function mysteryTick(P,t){const dist=Math.hypot(P.x-MYSTERY.x,P.z-MYSTERY.z);if(!mysteryFound&&dist<MYSTERY.radius){mysteryFound=true;sites.push({...mysterySite,label:'MYSTERY AREA',type:'mystery'});}signalMat.emissiveIntensity=dist<42?(.2+.8*Math.pow(Math.max(0,Math.sin(t*2.8)),6)):0;}
  const label=signTexture(['TNT','DANGER']);
  for(const [i,f] of [.15,.82].entries()){
    const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
@@ -202,7 +226,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);
+ return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);mysteryTick(P,t);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}

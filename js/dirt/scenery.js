@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
-import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z} from './track.js';
+import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
@@ -41,7 +41,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const tentSpot=(x,z)=>{const dx=x-tentAt.x,dz=z-tentAt.z,along=dx*paddockAxis.tx+dz*paddockAxis.tz,across=dx*paddockAxis.tz-dz*paddockAxis.tx;return Math.hypot(dx,dz)<10||(along>-28&&along<56&&across>-5&&across<51);};
   const runOff = (x, z) => [[-132, 56, 30], [-196, 68, 30], [-150, 138, 32], [-110, 140, 22]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r);   // room to overshoot after the jump and round the bends into the start straight
   const pitApproach=(x,z)=>Math.abs(x-PIT_JUMP.x)<12&&z>-57&&z<6;
-  const clear = (x, z, m) => !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
+  const clear = (x, z, m) => !mysteryReserve(x,z) && !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
   // The perimeter power network is inside the physical limit so the vehicle can strike its poles.
   const poles=[],sparks=[],sparkPositions=new Float32Array(180*3),sparkGeo=new THREE.BufferGeometry();
@@ -79,7 +79,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
   {
     const group=new THREE.Group();group.name='DESERT COURSE PERIMETER';scene.add(group);
-    const N=184,posts=[],lines=[],braces=[],markers=[];
+    const N=244,posts=[],lines=[],braces=[],markers=[];
     const steel=std({color:0x736b57,metalness:.36,roughness:.84});
     const timber=std({color:0x806141,roughness:1});
     for(let i=0;i<N;i++){

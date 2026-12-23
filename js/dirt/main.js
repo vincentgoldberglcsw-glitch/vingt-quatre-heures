@@ -8,7 +8,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
 import {build as build917} from '../offroad/k917.js';
 import {DIRT_MODELS} from '../offroad/dirt-models.js';
-import {makeTrack, noise, HALF, PIT, CLIFF, EDGE_X, EDGE_Z} from './track.js';
+import {makeTrack, noise, HALF, PIT, CLIFF, EDGE_X, EDGE_Z, mysteryTrail} from './track.js';
 import {makeScenery} from './scenery.js';
 import {makeDesk} from './desk.js';
 import {makePit} from './pit.js';
@@ -95,6 +95,7 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
     { const pr = Math.hypot(x - PIT.x, z - PIT.z), t = clamp(1 - pr / (PIT.R + 5), 0, 1);                       // the funnel: darker, damper sand in rings towards the mouth
       if (t > 0) { c.lerp(wet, Math.min(1, t * 1.1)); c.multiplyScalar((1 - .72 * clamp(1 - pr / (PIT.R * .6), 0, 1)) * (1 + .16 * Math.sin(pr * 2.1) * t)); } }
     if (d < HALF + 2) { const t = clamp((HALF + 2 - d) / 2.5, 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
+    if(x<-204&&x>-351){const a=mysteryTrail(x,z);c.lerp(dirt,a.weight*.55);}
     C.set([c.r, c.g, c.b], n * 3);
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
@@ -746,7 +747,7 @@ layoutCourseMap(false);
 let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;layoutCourseMap(mapBig);pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
 pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
 const mc=pitMap.getContext('2d'),ms=Math.min(200/EDGE_X,135/EDGE_Z),mx=x=>220+x*ms,mz=z=>164+z*ms;
-const mapPalette={cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
+const mapPalette={mystery:'#d8c4a4',cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
  if(cemeteryFilm){pitMap.style.display='none';return;}
  if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;layoutCourseMap(false);}pitMap.style.display='none';return;}
@@ -758,7 +759,7 @@ function drawPitMap(){
  if(mapBig)list.push(...encounters.creatureSites(),...scenery.scorpions.map(p=>({...p,label:'SCORPION',type:'creature'})));
  const labels=[];
  for(const p of list){if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;const x=mx(p.x),y=mz(p.z),minor=p.type==='minor'||p.type==='creature',power=p.type==='power';mc.fillStyle=p.done?'#595959':mapPalette[p.type]||(p.label==='FAT MAN'||p.label==='LITTLE BOY'||p.label==='TNT'?'#ff935d':'#f4efdf');mc.beginPath();mc.arc(x,y,p.type==='cemetery'?6.5:minor?1.8:power?3:4.5,0,Math.PI*2);mc.fill();
-   if((mapBig||p.type==='cemetery')&&!minor&&!power&&p.type!=='wind'&&p.label!=='SNAKE'){labels.push({x,y,label:p.label});}}
+   if((mapBig||p.type==='cemetery'||p.type==='mystery')&&!minor&&!power&&p.type!=='wind'&&p.label!=='SNAKE'){labels.push({x,y,label:p.label});}}
  if(labels.length){mc.font='bold 11px sans-serif';const used=[];for(const p of labels){const w=mc.measureText(p.label).width+4;let x=Math.min(435-w,p.x+6),y=p.y-5;for(let i=0;i<5&&used.some(q=>Math.abs(q.y-y)<12&&x<q.x+q.w&&x+w>q.x);i++)y+=12;used.push({x,y,w});mc.strokeStyle='#16120b';mc.lineWidth=3;mc.strokeText(p.label,x,y);mc.fillStyle='#f2eadb';mc.fillText(p.label,x,y);}}
  mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.strokeStyle='#16120b';mc.lineWidth=2;mc.beginPath();mc.moveTo(0,9);mc.lineTo(-6,-6);mc.lineTo(6,-6);mc.closePath();mc.stroke();mc.fill();mc.restore();
  mc.fillStyle='#fff0ce';mc.font='bold 13px sans-serif';mc.fillText('YOU ▲',16,320);const near=list.filter(p=>p.type!=='minor'&&p.type!=='power'&&p.type!=='creature'&&p.type!=='wind').map(p=>({p,d:Math.hypot(P.x-p.x,P.z-p.z)})).sort((a,b)=>a.d-b.d).slice(0,2);mc.fillText(near.map(a=>a.p.label+' '+Math.round(a.d)+'m').join('  ·  '),76,320);

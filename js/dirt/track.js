@@ -11,8 +11,16 @@ export const CLIFF={x:68,z:146,radius:23,lipZ:146,landingZ:163};
 export const JUMPS=[{f:.085,h:30,run:58,drop:7},{f:.24,h:10.8,run:34,drop:5},{f:.39,h:5.8,run:30,drop:5},{f:.515,h:12.6,run:40,drop:6},{f:.69,h:5.6,run:18,drop:5},{f:.93,h:12.8,run:34,drop:6}];
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
 // Expanded basin, same track sampling and unchanged racing line.
-export const EDGE_X=300, EDGE_Z=235;
-const X0 = -312.5, Z0 = -250, CELL = 1.25, NX = 501, NZ = 401;
+export const EDGE_X=400, EDGE_Z=310;
+const X0 = -412.5, Z0 = -325, CELL = 1.25, NX = 661, NZ = 521;
+// Optional western badlands encounter. Race centerline and terrain grid spacing stay unchanged.
+export const MYSTERY={x:-325,z:-68,radius:31,entryX:-212,entryZ:-42};
+export function mysteryTrail(x,z){
+  const u=Math.max(0,Math.min(1,(-x-212)/113)),center=-42-26*u+7*Math.sin(Math.PI*u);
+  const fade=Math.max(0,Math.min(1,(-x-204)/18,(x+351)/12));
+  return {u,center,lateral:z-center,weight:fade*Math.exp(-Math.pow((z-center)/7,2))};
+}
+export function mysteryReserve(x,z){const a=mysteryTrail(x,z);return Math.hypot(x-MYSTERY.x,z-MYSTERY.z)<MYSTERY.radius+5||(x<-204&&x>-352&&Math.abs(a.lateral)<12);}
 
 // [x, z, height]: once round, starting on the straight and heading +x
 const CTRL = [[0, 112, 0], [70, 114, 0], [134, 92, 1], [168, 40, -5], [146, -14, 3], [158, -76, 6], [112, -118, 0],
@@ -82,6 +90,14 @@ export function makeTrack() {
     // Localized sandstone escarpment outside the start straight. Approach climbs, far face drops sharply.
     const cliffWidth=1-smooth(9,20,Math.abs(x-CLIFF.x)),cliffAlong=smooth(118,142,z)*(1-smooth(169,177,z));
     h+=cliffWidth*cliffAlong*(z<147?24:24-50*smooth(147,152,z));
+    // A graded, driveable wash through wind-cut ridges to a secluded basin.
+    if(x<-204&&x>-370){
+      const a=mysteryTrail(x,z),fade=smooth(204,226,-x)*(1-smooth(338,368,-x));
+      const bowl=1-smooth(17,34,Math.hypot(x-MYSTERY.x,z-MYSTERY.z));
+      const ridge=fade*(1-bowl)*Math.exp(-Math.pow((Math.abs(a.lateral)-23)/9,2))*(5+noise(x/15,z/17)*8);
+      h+=ridge;h+=(.35+1.25*Math.sin(a.u*Math.PI)-h)*a.weight;
+      h+=(-.35+noise(x/17,z/17)*.45-h)*bowl;
+    }
     H[n] = h; D[n] = d;
   }
 
