@@ -89,11 +89,11 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
 let desertSurface;
 {
   const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), idx = [];
-  const sand = new THREE.Color(0xb28c63), pale = new THREE.Color(0xd0b28b), dirt = new THREE.Color(0xb48a60), rut = new THREE.Color(0x856142), rock = new THREE.Color(0x906b50), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
+  const sand = new THREE.Color(0xbda078), pale = new THREE.Color(0xd8c09a), dirt = new THREE.Color(0xb99a73), rut = new THREE.Color(0x8b7054), rock = new THREE.Color(0x9a7959), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
     P.set([x, H[n], z], n * 3); U.set([x / 6, z / 6], n * 2);
-    c.copy(sand).lerp(pale, noise(x / 42, z / 42)); c.multiplyScalar(.89+.17*noise(x/9,z/11)+.06*noise(x/2.8,z/3.1));
+    c.copy(sand).lerp(pale, noise(x / 42, z / 42)); c.multiplyScalar(.83+.24*noise(x/9,z/11)+.11*noise(x/2.8,z/3.1));
     const slope = i && j && i < NX - 1 && j < NZ - 1 ? Math.hypot(H[n + 1] - H[n - 1], H[n + NX] - H[n - NX]) / (2 * CELL) : 0;
     c.lerp(rock, clamp((slope - .23) * 1.5, 0, 1)); if(d>HALF+5){const wash=Math.abs(Math.sin((x+.42*z)/13+3*noise(x/51,z/48)));c.lerp(dirt,Math.pow(1-wash,5)*.31);c.multiplyScalar(.94+.08*Math.sin(H[n]*.82+noise(x/19,z/21)*2));}
     { const pr = Math.hypot(x - PIT.x, z - PIT.z), t = clamp(1 - pr / (PIT.R + 5), 0, 1);                       // the funnel: darker, damper sand in rings towards the mouth
@@ -104,7 +104,7 @@ let desertSurface;
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
   const tex = desertSurface = terrainMaps();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .075, roughness: .97, envMapIntensity: .19})); m.receiveShadow = true; scene.add(m);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .145, roughness: .99, envMapIntensity: .19})); m.receiveShadow = true; scene.add(m);
 }
 const looseStones = [];
 // marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
@@ -553,7 +553,7 @@ let parkedActive=-1, introTime=0;
 const parkCenter=desk.position.clone().addScaledVector(parkForward,-3);
 const introCaption=document.createElement('div');introCaption.style.cssText='position:fixed;z-index:30;left:0;right:0;bottom:8%;text-align:center;color:#fff4d5;text-shadow:0 2px 5px #000;font:700 18px Arial;pointer-events:none';document.body.append(introCaption);
 const introSkip=document.createElement('button');introSkip.textContent='SKIP INTRO';introSkip.style.cssText='position:fixed;z-index:31;right:15px;bottom:15px;border:1px solid #e5bd85;color:#fff0d2;background:#29180dcc;padding:10px;border-radius:5px';document.body.append(introSkip);
-function finishIntro(){introTime=24;desk.present(24);introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';showroomReady=false;}introSkip.onclick=finishIntro;
+function finishIntro(){document.body.classList.add('paddock-ready');introTime=24;desk.present(24);introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';showroomReady=false;}introSkip.onclick=finishIntro;
 const showroomEye=new THREE.Vector3(), showroomLook=new THREE.Vector3(), goalEye=new THREE.Vector3(), goalLook=new THREE.Vector3();
 let showroomReady=false;
 function setParking(i){
@@ -660,7 +660,7 @@ function pick(i) {
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
-  if (mode !== 'desk' || !allowed(i)) return;if(introTime<24)finishIntro(); pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
+  if (mode !== 'desk' || !allowed(i)) return;if(introTime<24)finishIntro(); pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk','paddock-ready'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
   if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
@@ -693,12 +693,12 @@ const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';gr
 const graveReplay=document.createElement('button');graveReplay.textContent='CAR GRAVEYARD';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function beginCemeteryFilm(opening=false){
- if(cemeteryFilm)return;
+ if(cemeteryFilm)return;document.body.classList.add('grave-film');
  if(!opening)cemeterySeen=true;cemeteryFilm={opening,t:0,eye:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov,state:window.VQH.state,menuVis:menu.style.visibility,skipDisplay:introSkip.style.display,captionDisplay:introCaption.style.display};
  for(const k in keys)keys[k]=false;window.VQH.state='cinematic';menu.style.visibility='hidden';introSkip.style.display='none';introCaption.style.display='none';graveOverlay.style.display='block';graveReplay.style.display='none';acc=0;
 }
 function endCemeteryFilm(){
- const s=cemeteryFilm;if(!s)return;cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
+ const s=cemeteryFilm;if(!s)return;document.body.classList.remove('grave-film');cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
  camera.position.copy(s.eye);camera.quaternion.copy(s.rot);camera.fov=s.fov;camera.updateProjectionMatrix();uSky.fl.value=0;updateLight(0,mode==='desk'?desk.position:P);for(const k in keys)keys[k]=false;acc=0;
 }
 function cemeteryCamera(dt,t){
@@ -765,7 +765,7 @@ function advance(dt, t) {
   encounters.cemeteryScene.wind(t);graveReplay.style.display=mode==='drive'&&!paused?'block':'none';
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
-    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);introTime=24;introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);finishIntro();lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   scenery.escort?.(false,null,0,t);
   if (paused) return;
