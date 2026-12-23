@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
+import {groundTilt} from '../wildlife/contact.js';
 import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
@@ -578,6 +579,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         }
         // Keep bodies outside the rotating car footprint, including when airborne.
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
+        if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll;if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
         for(const l of legMeshes){const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);}
         sting(c,i,mx,P,dt,c.size/CS);

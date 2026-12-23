@@ -29,6 +29,7 @@ import {loadPolishMaterials,detail,donorMap,bayNormal,creatureRelief} from './wo
 import {applyWeathering} from './offroad/weathering.js';
 import {loadPresets as loadWildlifePresets, STORAGE as WILDLIFE_STORAGE} from './wildlife/behavior.js';
 import {WildlifePopulation} from './wildlife/population.js';
+import {groundTilt} from './wildlife/contact.js';
 import {createAnimal,poseAnimal} from './wildlife/rig.js';
 import {createUnderwaterRoute} from './world/underwater-route.js';
 let underwaterRoute=null;
@@ -6206,7 +6207,8 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
       if(blk(ns,nl)){if(!blk(ns,pl)){k.s=ns;k.lat=pl;k.ml=0;}else if(!blk(ps,nl)){k.s=ps;k.lat=nl;k.ms=0;}else{k.s=ps;k.lat=pl;if(k.st!==10)k.fl=Math.min(k.fl||0,.3);if(k.st===5||k.st===6||k.st===7||k.st===8||k.st===9){}else{k.ms*=-.4;k.ml*=-.4;}}}else{k.s=ns;k.lat=nl;}}
     footAt(k.s,k.lat,V);if(k.bk)V.y+=k.y;k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
     if(spd>.05&&!k.bk){at(k.s+k.ms/spd,k.lat+k.ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*(spd>3?7:3));}
-    k.g.rotation.set(0,k.ry,0);
+    k.g.rotation.set(0,k.ry,0,'YXZ');
+    if(!k.bk&&Math.abs(ds)<45){const probe=k.groundProbe||(k.groundProbe={});probe.fi=wrapI(Math.floor(k.s/SEG));const tilt=groundTilt((x,z)=>footY(x,z,probe),V.x,V.z,k.ry,.55*k.sc,.24*k.sc,rdt,k.groundTilt||(k.groundTilt={pitch:0,roll:0}));k.g.rotation.x=tilt.pitch;k.g.rotation.z=tilt.roll;}else if(k.groundTilt){k.groundTilt.pitch=k.groundTilt.roll=0;}
     if(Math.abs(ds)<120){k.ph+=rdt*spd*3.2/k.sc;crGait(k.legs,k.ph,spd>.05?Math.min(.7,.2+spd*.07):0);k.b.position.y=spd>2?Math.abs(Math.sin(k.ph))*.04:0;
       const root=(k.st===1||k.st===2)&&spd<.2;k.hd.rotation.x+=((root?.5+Math.sin(k.t*6)*.12:k.st===5?.3:0)-k.hd.rotation.x)*Math.min(1,rdt*4);
       if(root&&Math.random()<rdt*2.5){W.set(0,.1,1.05*k.sc).applyAxisAngle(YAX,k.ry).add(V);puff(W,R(-.4,.4),R(.3,.9),R(-.4,.4),.15,.6,R(.6,1.1),.6,0x5a4630);}}   // earth thrown up by the snout
@@ -7601,7 +7603,7 @@ function wildlifeTick(rdt){
  if(!WILDLIFE||G.paused)return;const pe=ents.find(e=>e.player);if(!pe)return;
  const idx=s=>wrapI(Math.floor(wrapS(s)/SEG));
  const zone=s=>{const i=idx(s),z=zoneOf(i);return z==='town'||z==='return'?'town':z==='forest'?'forest':z==='hills'?(i>=Z.rb1?'rural_edge':'pasture_road'):z==='bridge'?'coastal_highway':z==='tunnel'?'tunnel':z==='city'?'harbor_pier':null;};
- WILDLIFE.tick(rdt,{enabled:G.state==='race'&&!G.paused&&!PL.crash&&!PL.air&&!MOSQ.lift&&(G.uw||0)<.1,canHit:!PL.crash&&!PL.air,s:pe.s,lat:pe.lat,speed:pe.v,y:PL.gy||0,length:hero.M.CL||4.4,width:hero.M.CW||(hero.M.W?Math.max(...hero.M.W)*2:1.9),height:hero.M.geo?.boundingBox?.max.y||1.55,mass:hero.M.dyn?.m||1300,hour:QS.has('t')?+QS.get('t'):(15.5+G.raceT/4200*24)%24},{zone,width:s=>RW+XW[idx(s)],foot:footAt,wrap:wrapS,diff:wdiff,onImpact:(result,k)=>{PL.vx*=1-result.loss;PL.vz*=1-result.loss;VS.u*=1-result.loss;VS.v*=1-result.loss;VS.r+=result.yaw;G.shake=Math.max(G.shake,Math.min(.35,result.loss*2));sfxThump(Math.max(.08,result.loss*3));if(result.event==='spray')skunkSpray(k);if(result.mega){PL.bump=Math.max(PL.bump||0,result.hoodPitch*2.2);VS.pitch=clamp((VS.pitch||0)+result.hoodPitch,-.25,.25);if(result.loss>.10&&!result.hornOnly&&Math.abs(pe.v)>6){dentTop(hero,[[0,1.1,.8]],Math.min(.13,result.loss*.24));sfxCrunch(Math.min(1,result.loss*2));}if(result.hornSnap)sfxClang(.5);}}});
+ WILDLIFE.tick(rdt,{enabled:G.state==='race'&&!G.paused&&!PL.crash&&!PL.air&&!MOSQ.lift&&(G.uw||0)<.1,canHit:!PL.crash&&!PL.air,s:pe.s,lat:pe.lat,speed:pe.v,y:PL.gy||0,length:hero.M.CL||4.4,width:hero.M.CW||(hero.M.W?Math.max(...hero.M.W)*2:1.9),height:hero.M.geo?.boundingBox?.max.y||1.55,mass:hero.M.dyn?.m||1300,hour:QS.has('t')?+QS.get('t'):(15.5+G.raceT/4200*24)%24},{zone,width:s=>RW+XW[idx(s)],foot:footAt,heightAt:footY,wrap:wrapS,diff:wdiff,onImpact:(result,k)=>{PL.vx*=1-result.loss;PL.vz*=1-result.loss;VS.u*=1-result.loss;VS.v*=1-result.loss;VS.r+=result.yaw;G.shake=Math.max(G.shake,Math.min(.35,result.loss*2));sfxThump(Math.max(.08,result.loss*3));if(result.event==='spray')skunkSpray(k);if(result.mega){PL.bump=Math.max(PL.bump||0,result.hoodPitch*2.2);VS.pitch=clamp((VS.pitch||0)+result.hoodPitch,-.25,.25);if(result.loss>.10&&!result.hornOnly&&Math.abs(pe.v)>6){dentTop(hero,[[0,1.1,.8]],Math.min(.13,result.loss*.24));sfxCrunch(Math.min(1,result.loss*2));}if(result.hornSnap)sfxClang(.5);}}});
 }
 function driveTick(rdt){const zn=zoneOf(PL.idx);
   if(G.state==='race'&&!QS.has('wx')){DA.wxT=(DA.wxT||R(150,300))-rdt;if(DA.wxT<=0){DA.wxT=R(150,300);const ws=WKEYS.filter(w=>w!==G.weather),w=ws[Math.random()<.75?Math.random()*2|0:Math.random()*ws.length|0];G.weather=w;say(WX[w].name,'',2.4);}}   // Bay weather turns every few minutes
