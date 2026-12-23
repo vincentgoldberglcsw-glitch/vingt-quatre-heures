@@ -328,7 +328,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
     list.push(p);
     p.radius = s * p.sy * .68;
-    const entry = knock(x, z, s * .84, s * (up + p.sy), [p], hard ? .976 : .994);
+    const entry = knock(x, z, s * 1.04, s * (up + p.sy), [p], hard ? .78 : .88); entry.breakSpeed=hard?Math.min(12,4+s*1.5):Infinity;
     entry.boulder = true;
     return entry;
   };
@@ -344,7 +344,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   for (const p of looseStones) {
     const o = knock(p.x,p.z,p.radius,p.radius+.12,[p],.998);
-    o.boulder = true; o.gravel = true;
+    o.boulder = true; o.gravel = p.radius<.50; o.breakSpeed=o.gravel?0:5.5; if(!o.gravel){o.r=p.radius*1.12;o.top=ground(p.x,p.z)+p.radius+ .14;}
   }
 
   // ---------- the scorpion ----------
@@ -721,7 +721,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function hit(o, vx, vz) {
     if (o.hit) return;
     if (o.upper) hit(o.upper, vx, vz);
-    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>(o.edgeRock?1.2:4))fractureRock(o,Math.hypot(vx,vz));
+    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>=(o.edgeRock?Math.max(4,o.breakSpeed||4):o.breakSpeed||5))fractureRock(o,Math.hypot(vx,vz));
     if(o.plantHeight){const sp=Math.hypot(vx,vz);if(o.plantHeight>2&&sp<15){o.tip=true;}else fracture(o);}
     o.hit = 1; loose.push(o); o.age = 0;
     const sp = Math.hypot(vx, vz);
@@ -747,24 +747,27 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function collide(P, car) {
     const w = car.wheels[0].at, half = Math.abs(w.z), r = Math.abs(w.x) + .3, fx = Math.sin(P.h), fz = Math.cos(P.h);
     bodyHalf=car.collisionHalf||half+.94;bodyWidth=car.collisionWidth||r+.1;bodyHeight=car.collisionHeight||2.4;bodyCenter=car.collisionCenter||0;
-    for (const end of [half, 0, -half]) {
+    const reach=Math.max(half,bodyHalf-bodyWidth*.7),steps=Math.max(2,Math.ceil(2*reach/Math.max(.6,bodyWidth))); const ends=Array.from({length:steps+1},(_,i)=>bodyCenter-reach+2*reach*i/steps);
+    for (const end of ends) {
       const cx = P.x + fx * end, cz = P.z + fz * end, gx = Math.floor(cx / GRID), gz = Math.floor(cz / GRID);
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const search=Math.ceil((Math.max(r,bodyWidth)+5)/GRID);
+      for (let i = -search; i <= search; i++) for (let j = -search; j <= search; j++) {
         const list = solid.get((gx + i) * 1000 + gz + j); if (!list) continue;
         for (const o of list) {
           if (o.hit || P.y > o.top) continue;
-          const dx = P.x + fx * end - o.x, dz = P.z + fz * end - o.z, d = Math.hypot(dx, dz), over = r + o.r - d;
+          const dx = P.x + fx * end - o.x, dz = P.z + fz * end - o.z, d = Math.hypot(dx, dz), over = Math.max(r,bodyWidth) + o.r - d;
           if (over <= 0) continue;
           if(o.onImpact&&o.onImpact(P,Math.hypot(P.vx,P.vz)))continue;
-          if (o.plantHeight || o.boulder) {
-            const sp = Math.hypot(P.vx, P.vz);
-            if (sp < .01) continue;
-            hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag;
-            onHit(o, Math.min(o.edgeRock?1.25:.65, sp * .025)); continue;
+          const sp=Math.hypot(P.vx,P.vz);
+          const nx=d>1e-4?dx/d:(sp>1e-4?-P.vx/sp:1),nz=d>1e-4?dz/d:(sp>1e-4?-P.vz/sp:0);
+          const impact=Math.max(0,-(P.vx*nx+P.vz*nz));
+          if(o.plantHeight||o.gravel||(o.boulder&&impact>=(o.edgeRock?Math.max(4,o.breakSpeed||4):o.breakSpeed||5))){
+            if(sp<.01&&o.gravel)continue;
+            if(sp>.01){hit(o,P.vx,P.vz);P.vx*=o.drag;P.vz*=o.drag;
+              onHit(o,Math.min(o.edgeRock?1.25:.8,sp*.035));
+              if(!o.gravel){P.x+=nx*Math.min(over,.75);P.z+=nz*Math.min(over,.75);}continue;}
           }
-          if (d < 1e-4) continue;
-          const nx = dx / d, nz = dz / d;
-          if (o.parts) { const sp = Math.hypot(P.vx, P.vz); if (sp > 1) { hit(o, P.vx, P.vz); P.vx *= o.drag; P.vz *= o.drag; onHit(o, sp * .03); continue; } }
+          if(o.parts&&!o.boulder&&!o.plantHeight&&sp>1){hit(o,P.vx,P.vz);P.vx*=o.drag;P.vz*=o.drag;onHit(o,sp*.03);continue;}
           P.x += nx * over; P.z += nz * over;
           const into = P.vx * nx + P.vz * nz; if (into < 0) { P.vx -= nx * into; P.vz -= nz * into; P.vx *= .965; P.vz *= .965; if (into < -2.5) onHit(o, -into * .08); }   // solid: the speed into it is gone, no rebound, and sliding along it scrapes speed off
         }

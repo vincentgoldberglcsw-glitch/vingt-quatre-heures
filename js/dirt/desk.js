@@ -53,9 +53,17 @@ export function makeDesk(scene, T, ground) {
   boardAt(wood,0,-.15,0,5.8,.22,3.8);
   for(let i=0;i<19;i++)boardAt(planks[i%4],0,-.025,i*.2-1.8,5.8,.05,.194);
   // Rear opening remains genuine geometry for the desert view from Dylan's desk.
-  boardAt(adobe,-1.83,1.4,-1.85,2.15,2.8,.32);boardAt(adobe,2.45,1.4,-1.85,.85,2.8,.32);boardAt(adobe,.7,.37,-1.85,2.9,.74,.32);boardAt(adobe,.7,2.5,-1.85,2.9,.6,.32);
-  for(const x of [-2.75,2.75])boardAt(adobe,x,1.42,-.1,.35,2.84,3.75);
-  boardAt(adobe,0,2.88,-.05,5.8,.28,3.9);
+  const timberBoards=[];
+  function timber(x,y,z,w,h,d,axis='x',base=0){
+   const n=Math.max(1,Math.round(h/.205));for(let i=0;i<n;i++){
+    const p={x,y:y-h/2+(i+.5)*h/n,z,w,h:h/n-.009,d,axis,mat:planks[(base+i)%4]};timberBoards.push(p);
+    boardAt(p.mat,p.x,p.y,p.z,p.w,p.h,p.d);
+   }
+  }
+  timber(-1.83,1.4,-1.85,2.15,2.8,.19);timber(2.45,1.4,-1.85,.85,2.8,.19);timber(.7,.37,-1.85,2.9,.74,.19);timber(.7,2.5,-1.85,2.9,.6,.19);
+  for(const x of [-2.75,2.75]){timber(x,1.42,-.1,.19,2.84,3.75,'z',1);for(const z of [-1.7,0,1.6])boardAt(wood,x,1.4,z,.22,2.8,.18);}
+  for(let i=0;i<19;i++){const z=-1.9+i*.205,p={x:0,y:2.88,z,w:5.8,h:.12,d:.196,axis:'x',mat:planks[i%4]};timberBoards.push(p);boardAt(p.mat,p.x,p.y,p.z,p.w,p.h,p.d);}
+  for(const x of [-2.45,-.8,.8,2.45])boardAt(wood,x,2.78,-.05,.14,.18,3.9);
   // Building frontage follows the reference's elongated nasal arch, with an open walk-through rather than a black painted door.
   const facade=new THREE.Shape();facade.moveTo(-1.58,0);facade.lineTo(-1.75,1.12);facade.quadraticCurveTo(-2.04,1.62,-1.84,2.22);facade.quadraticCurveTo(-1.54,2.85,-1.64,3.25);facade.quadraticCurveTo(-.75,3.74,0,3.58);facade.quadraticCurveTo(.83,3.76,1.64,3.25);facade.quadraticCurveTo(1.53,2.85,1.84,2.22);facade.quadraticCurveTo(2.04,1.62,1.75,1.12);facade.lineTo(1.58,0);facade.lineTo(.88,0);facade.lineTo(.76,1.28);facade.quadraticCurveTo(.65,2.0,0,2.08);facade.quadraticCurveTo(-.65,2.0,-.76,1.28);facade.lineTo(-.88,0);facade.closePath();
   // Eye cavities pierce the pale sculpted facade.
@@ -81,7 +89,7 @@ export function makeDesk(scene, T, ground) {
   boardAt(footing,0,-.08,2.24,1.72,.16,.69);
   const horns=[];
   for(const side of [-1,1]){
-    boardAt(adobe,side*2.35,1.22,1.78,1.15,2.44,.48);
+    timber(side*2.35,1.22,1.78,1.15,2.44,.19,'x',2);
     // Fully volumetric horns: compound sweep in depth, oval sections, tapered tips and weathered growth bands.
     const curve=new THREE.CatmullRomCurve3([new V3(side*1.45,3.15,2.04),new V3(side*2.8,3.08,1.78),new V3(side*4.03,3.5,1.48),new V3(side*4.75,4.68+(side>0?.46:0),1.78),new V3(side*5.5,5.13+(side>0?.52:0),2.28),new V3(side*6.95,5.18+(side>0?.54:0),2.92)]);
     const F=curve.computeFrenetFrames(64,false),p=[],uv=[],ind=[],colors=[];
@@ -245,7 +253,7 @@ export function makeDesk(scene, T, ground) {
     camera.position.copy(root.localToWorld(eyeAt.clone().add(new V3(Math.sin(t * .3) * .12, 0, 0)))); camera.up.set(0, 1, 0); camera.lookAt(root.localToWorld(lookAt.clone())); camera.fov = 64; camera.updateProjectionMatrix();
   }
   let broken=false,reaction=0;
-  const rubbleGeo=new THREE.IcosahedronGeometry(1,1);
+  const splinterGeo=new THREE.BoxGeometry(1,1,1);
   function smash(P,car,fling){
     if(broken||Math.hypot(P.vx,P.vz)<2.5||Math.abs(P.y-root.position.y)>3)return false;
     const q=root.worldToLocal(new V3(P.x,P.y,P.z)),a=P.h-root.rotation.y,
@@ -255,15 +263,27 @@ export function makeDesk(scene, T, ground) {
     broken=true;reaction=3.8;root.updateMatrixWorld(true);
     const parts=[];
     for(const o of housePieces)o.visible=false;
-    for(let i=0;i<62;i++){
-      const x=(random()-.5)*5.6,z=(random()-.5)*3.9,y=.25+random()*3.1,s=.15+random()*.46;
-      const m=new THREE.Mesh(rubbleGeo,i%4===0?bone:adobe);m.position.copy(root.localToWorld(new V3(x,y,z)));
-      m.scale.set(s*(.8+random()),s*.7,s*(.7+random()));m.rotation.set(random()*3,random()*3,random()*3);m.castShadow=m.receiveShadow=true;
-      parts.push({obj:m,r:s*.55,flat:false});
+    // Reuse the actual board locations and finishes: split long boards into pieces with exposed timber ends.
+    for(let i=0;i<timberBoards.length;i++){
+      const p=timberBoards[i],along=p.axis==='z'?p.d:p.w,n=along>2.4?2:1;
+      for(let k=0;k<n;k++){
+       const s=along/n,offset=(k-(n-1)/2)*s,geo=splinterGeo.clone(),m=new THREE.Mesh(geo,p.mat);
+       m.scale.set(p.axis==='z'?p.w:s*.92,p.h,p.axis==='z'?s*.92:p.d);
+       m.position.copy(root.localToWorld(new V3(p.x+(p.axis==='x'?offset:0),p.y,p.z+(p.axis==='z'?offset:0))));
+       m.quaternion.copy(root.quaternion);m.castShadow=m.receiveShadow=true;parts.push({obj:m,r:.13,flat:false});
+      }
+    }
+    // Painted skull frontage is a timber-backed scenic shell, not masonry.
+    for(let i=0;i<27;i++){
+      const x=(random()-.5)*3.4,y=.25+random()*3.1,z=2.1,m=new THREE.Mesh(splinterGeo.clone(),i%3?bone:planks[i%4]);
+      m.scale.set(.18+random()*.44,.12+random()*.33,.045+random()*.07);
+      m.position.copy(root.localToWorld(new V3(x,y,z)));m.rotation.set(random()*.5,root.rotation.y,random()*.4);m.castShadow=true;parts.push({obj:m,r:.12,flat:false});
     }
     for(const h of horns){
-      const p=root.localToWorld(new V3(h.side*1.45,0,2.04));
-      h.mesh.position.y=ground(p.x,p.z)-root.position.y-3.36;
+      const m=h.mesh.clone();m.geometry=h.mesh.geometry.clone();
+      // Recenter the horn about its local bounding-box centre for the debris spin.
+      m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new V3());m.geometry.translate(-c.x,-c.y,-c.z);m.position.copy(root.localToWorld(c));m.quaternion.copy(root.quaternion);
+      m.castShadow=m.receiveShadow=true;h.mesh.visible=false;parts.push({obj:m,r:.50,flat:false});
     }
     fling(parts,P.vx,P.vz,.75);
     return true;
@@ -277,7 +297,7 @@ export function makeDesk(scene, T, ground) {
     for(const {arm,side} of arms){arm.rotation.x=-.35;arm.rotation.z=side*.56;}
     return reaction;
   }
-  function resetDamage(){broken=false;reaction=0;housePieces.forEach(o=>o.visible=true);horns.forEach(h=>h.mesh.position.y=0);}
+  function resetDamage(){broken=false;reaction=0;housePieces.forEach(o=>o.visible=true);horns.forEach(h=>{h.mesh.visible=true;h.mesh.position.y=0;});}
   const busy = () => { boy.visible=false; };   // he looks round at you, and about
   return {cameraAt, introductionCamera,present,hostWorld,smash,reactionTick,resetDamage,get reaction(){return reaction;},hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }

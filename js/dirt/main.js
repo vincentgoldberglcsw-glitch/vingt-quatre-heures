@@ -1,4 +1,4 @@
-import {sandstone, washTexture, desertLight} from './desert.js';
+import {sandstone, terrainMaps, desertLight} from './desert.js';
 import {dirt, development} from '../vehicle-access.js';
 import {resolution, sizeInstrument} from '../resolution.js';
 // Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
@@ -84,13 +84,13 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
 // ---------- the ground ----------
 {
   const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), idx = [];
-  const sand = new THREE.Color(0xcca171), pale = new THREE.Color(0xdbac76), dirt = new THREE.Color(0xc88350), rut = new THREE.Color(0x995334), rock = new THREE.Color(0x8d654a), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
+  const sand = new THREE.Color(0xb28c63), pale = new THREE.Color(0xd0b28b), dirt = new THREE.Color(0xb48a60), rut = new THREE.Color(0x856142), rock = new THREE.Color(0x906b50), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
     P.set([x, H[n], z], n * 3); U.set([x / 6, z / 6], n * 2);
-    c.copy(sand).lerp(pale, noise(x / 23, z / 23));
+    c.copy(sand).lerp(pale, noise(x / 42, z / 42)); c.multiplyScalar(.89+.17*noise(x/9,z/11)+.06*noise(x/2.8,z/3.1));
     const slope = i && j && i < NX - 1 && j < NZ - 1 ? Math.hypot(H[n + 1] - H[n - 1], H[n + NX] - H[n - NX]) / (2 * CELL) : 0;
-    c.lerp(rock, clamp((slope - .45) * 1.6, 0, 1));
+    c.lerp(rock, clamp((slope - .23) * 1.5, 0, 1)); if(d>HALF+5){const wash=Math.abs(Math.sin((x+.42*z)/13+3*noise(x/51,z/48)));c.lerp(dirt,Math.pow(1-wash,5)*.31);c.multiplyScalar(.94+.08*Math.sin(H[n]*.82+noise(x/19,z/21)*2));}
     { const pr = Math.hypot(x - PIT.x, z - PIT.z), t = clamp(1 - pr / (PIT.R + 5), 0, 1);                       // the funnel: darker, damper sand in rings towards the mouth
       if (t > 0) { c.lerp(wet, Math.min(1, t * 1.1)); c.multiplyScalar((1 - .72 * clamp(1 - pr / (PIT.R * .6), 0, 1)) * (1 + .16 * Math.sin(pr * 2.1) * t)); } }
     if (d < HALF + 2) { const t = clamp((HALF + 2 - d) / 2.5, 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
@@ -98,8 +98,8 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const tex = washTexture();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: tex, bumpScale: .37, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
+  const tex = terrainMaps();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .075, roughness: .97, envMapIntensity: .19})); m.receiveShadow = true; scene.add(m);
 }
 const looseStones = [];
 // marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
@@ -135,7 +135,7 @@ function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % 
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
 
 // ---------- scenery ----------
-sandstone(scene);
+sandstone(scene,T,mobileDirt);
 const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
 const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => {if(o.blast)canisterBlast(o.blast);bump(v);}});
 const toxicFauna=makeToxicFauna(scene,T,scenery);
@@ -240,7 +240,7 @@ let houseShot=0;
 const houseCaption=document.createElement('div');houseCaption.textContent='DYLAN: “WHAT THE HECK!”';
 houseCaption.style.cssText='display:none;position:fixed;bottom:19%;left:0;right:0;text-align:center;font:bold 18px Arial;color:#fff1d5;text-shadow:0 2px 5px #000;z-index:5;pointer-events:none';document.body.append(houseCaption);
 function houseReaction(dt){
-  if(!sw&&desk.smash(P,car,fling)){houseShot=3.8;impactShake=Math.max(impactShake,1.1);P.vx*=.88;P.vz*=.88;
+  if(!sw&&desk.smash(P,car,fling)){houseShot=3.8;impactShake=Math.max(impactShake,1.1);P.vx*=.58;P.vz*=.58;for(let i=0;i<14;i++)puff(desk.position.x+R(-2.5,2.5),desk.position.y+R(.2,2.1),desk.position.z+R(-1.7,1.7),R(-4,4),R(-4,4),R(.7,1.6),R(.9,2),.5,0xb59a7c);
     try{const voice=new SpeechSynthesisUtterance('What the heck!');voice.pitch=1.35;voice.rate=1.0;window.speechSynthesis.speak(voice);}catch{}
   }
   houseShot=desk.reactionTick(dt,P);
