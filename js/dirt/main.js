@@ -426,6 +426,8 @@ const toast = document.createElement('div');
 toast.style.cssText = 'position:fixed;left:0;right:0;top:64px;text-align:center;z-index:3;pointer-events:none;font:700 15px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;letter-spacing:.22em;color:#f6efdc;text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.6);opacity:0;transition:opacity .35s';
 document.body.appendChild(toast); let toastT = 0;
 function say(t) { toast.textContent = t; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toast.style.opacity = 0, 900); }
+let pitCameraBlend=0,pitCameraAngle=0;
+const pitEye=new THREE.Vector3(),pitLook=new THREE.Vector3();
 function view(dt) {
   if(car.D.cabGone&&(cam===2||cam===3))cam=1;
   const inside = cam === 2 || cam === 3, driver = cam === 3;
@@ -465,6 +467,18 @@ function view(dt) {
     look.set(P.x + fx * ahead, P.y + car.camY * .42 + slope * 9, P.z + fz * ahead);
   }
   if(impactShake>0){const a=impactShake;camera.position.x+=Math.sin(time*48)*a*.16;camera.position.y+=Math.sin(time*63)*a*.11;impactShake=Math.max(0,impactShake-dt*3);}
+  // Exterior capture coverage: show the car, rim and tentacle action together.
+  const pitActive=!!(pitLocked||sw);
+  if(pitActive&&pitCameraBlend<.02)pitCameraAngle=Math.atan2(P.x-PIT.x,P.z-PIT.z)+.88;
+  pitCameraBlend+=(Number(pitActive)-pitCameraBlend)*(1-Math.exp(-dt*(pitActive?4.2:3.2)));
+  if(pitCameraBlend>.005){
+    const d=PIT.R+9,x=PIT.x+Math.sin(pitCameraAngle)*d,z=PIT.z+Math.cos(pitCameraAngle)*d;
+    pitEye.set(x,Math.max(ground(x,z)+8,ground(PIT.x,PIT.z)+22),z);
+    pitLook.set(PIT.x*.62+P.x*.38,Math.max(ground(PIT.x,PIT.z)+3,P.y+.6),PIT.z*.62+P.z*.38);
+    camera.position.lerp(pitEye,pitCameraBlend);look.lerp(pitLook,pitCameraBlend);camera.up.set(0,1,0);
+    camera.fov=lerp(camera.fov,59,pitCameraBlend);
+    if(pitCameraBlend>.25)car.D.view(false,P.steer*1.5);
+  }
   camera.lookAt(look); camera.updateProjectionMatrix();
   sun.target.position.set(P.x, P.y, P.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120);
   if (window.__cam) { camera.position.set(...window.__cam.p); camera.lookAt(...window.__cam.t); }   // test hook: fixed camera
@@ -600,7 +614,7 @@ function paddockIntro(dt){
 function lineupCamera(dt){
   const rig=parked.get(sel);if(!rig)return;
   const p=rig.root.position,dist=Math.max(9,rig.length*1.25)*Math.max(1,.78/camera.aspect);
-  const yaw=rig.root.rotation.y,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),across=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));goalEye.copy(p).addScaledVector(forward,dist).addScaledVector(across,dist*.5);goalEye.y=Math.max(p.y,ground(goalEye.x,goalEye.z))+Math.max(3,rig.camY*1.55);
+  const yaw=rig.root.rotation.y+.25*Math.sin(performance.now()*.00032),forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),across=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));goalEye.copy(p).addScaledVector(forward,dist).addScaledVector(across,dist*.5);goalEye.y=Math.max(p.y,ground(goalEye.x,goalEye.z))+Math.max(3,rig.camY*1.55);
   goalLook.copy(p).addScaledVector(across,-.65);goalLook.y+=rig.camY*.48;
   if(!showroomReady){showroomEye.copy(goalEye);showroomLook.copy(goalLook);showroomReady=true;}
   const a=1-Math.exp(-Math.max(0,dt)*2.8);showroomEye.lerp(goalEye,a);showroomLook.lerp(goalLook,a);
@@ -729,7 +743,7 @@ function advance(dt, t) {
   stuntCloud.tick(dt);
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
-  pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
+  pit.update(dt, t, sw ? Math.min(1, .45+sw.t / 1.2) : pitLocked ? .7 : 0, P, car);
   looseStep(dt); pose(dt, t); transporterTick(dt); if(!sw)houseReaction(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);houseCamera();const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
