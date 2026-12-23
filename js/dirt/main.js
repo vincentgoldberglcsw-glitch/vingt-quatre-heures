@@ -412,7 +412,7 @@ function pose(dt, t) {
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
   // dust off the back wheels
   const s = Math.hypot(P.vx, P.vz);
-  if (!P.air && s > 3) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(55, s * 2.4)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .1 + R(-1, 1), P.vz * .1 + R(-1, 1), R(1.1, 2.3), R(1.2, 2.5), clamp(s / 45, .16, .46)); }
+  if (!P.air && s > 2.5) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(mobileDirt?32:48,s*2.1)) {const x=P.x+fx*(w.at.z-.35)+fz*w.at.x,z=P.z+fz*(w.at.z-.35)-fx*w.at.x,off=T.dist(x,z)>HALF+1,side=clamp(P.vx*fz-P.vz*fx,-14,14);puff(x,ground(x,z)+.14,z,-fx*s*.13+fz*side*.15+R(-.7,.7),-fz*s*.13-fx*side*.15+R(-.7,.7),R(.65,1.15)*(off?1.25:1),R(1.5,2.7),clamp(s/38,.13,.43),off?0xcda97b:0xb99a73);if(!mobileDirt&&s>12&&Math.random()<.35)puff(x,ground(x,z)+.12,z,-fx*s*.08+R(-1,1),-fz*s*.08+R(-1,1),R(1.3,2.1),R(2,3.3),.12,0xd2b58e);}
   // exhaust: a little light grey-blue smoke from the pipe, more under throttle
   { const ex = car.V.exh || [[.5, .5, -2.3]], gas = keys.ArrowUp || keys.KeyW || auto.on ? 1 : 0;
     const sm = V.smoke || 0;   // the trucks burn thick black diesel smoke
@@ -743,7 +743,7 @@ layoutCourseMap(false);
 let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;layoutCourseMap(mapBig);pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
 pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
 const mc=pitMap.getContext('2d'),ms=Math.min(200/EDGE_X,135/EDGE_Z),mx=x=>220+x*ms,mz=z=>164+z*ms;
-const mapPalette={cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
+const mapPalette={mystery:'#bfa4e8',cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
  if(cemeteryFilm){pitMap.style.display='none';return;}
  if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;layoutCourseMap(false);}pitMap.style.display='none';return;}

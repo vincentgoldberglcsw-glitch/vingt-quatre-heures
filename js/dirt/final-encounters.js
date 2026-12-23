@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {desertCloud} from './mushroom-cloud.js';
 import {outsideVehicle} from './burger-cargo.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
-import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP} from './track.js';
+import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP,MYSTERY} from './track.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
  const ground=T.ground,root=new THREE.Group();scene.add(root);
@@ -47,7 +47,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(const side of [-1,1]){ell(g,V(side*.23,.24,1.28),.11,.115,.11,dark);if(i%2===0)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(side*.24,.33,1.13),V(side*.48,.42,1.05),V(side*.68,.54,.95),V(side*.76,.76,.88)]),12,.047,8,false),ivory));bone(g,V(side*.6,.09,-.7),V(side*1.06,.09,-.08),.058);bone(g,V(side*.92,.08,-1.1),V(side*1.45,.08,-1.5),.047);}
    g.position.set(p.x,p.y-.02,p.z);g.rotation.y=R(0,TAU);g.scale.setScalar(i%2?.55:1);root.add(g);bones.push({g,p});sites.push({...p,label:'SKELETON',type:'minor'});
  }
- let sharedWreckRust=null;
+ let sharedWreckRust=null;const wreckPalette=[];let wreckPlain=null;
+ function ageWreck(rig,i){if(!wreckPalette.length){for(const [j,col] of [0x714531,0x93684b,0x4d392e].entries())wreckPalette.push(propWeather('rust',col,51+j*29,new THREE.MeshStandardMaterial({color:col,roughness:.98})));wreckPlain=new THREE.MeshStandardMaterial({color:0x70503d,roughness:.96,metalness:.08});}let n=0;rig.root.traverse(o=>{if(!o.isMesh||!o.material)return;if(Array.isArray(o.material))return;if(o.material.transparent&&o.material.opacity<.9){o.visible=false;return;}if(o.material.color&&o.material.color.getHex()>0x252525){o.material=o.geometry?.attributes?.uv?wreckPalette[(i+(n++%3))%3]:wreckPlain;}});}
  for(const [i,f] of [.19,.43,.72].entries()){
    const p=spot(f,i%2?1:-1,HALF+2),rig=makeWreck(['lr','fury','greentruck'][i]);if(!rig)continue;
    const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');c.fillStyle=['#756d52','#70574a','#777951'][i];c.fillRect(0,0,256,256);
@@ -55,8 +56,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(3,2);
    const rust=new THREE.MeshStandardMaterial({map,color:0xb5a28c,roughness:.98,metalness:.12});
    sharedWreckRust ||= propWeather('rust',0x6c5141,19,rust);
-   rig.root.traverse(o=>{if(o.isMesh){if(o.material?.transparent)o.visible=false;else if(o.material?.color&&o.material.color.getHex()>0x252525)o.material=o.geometry?.attributes?.uv?sharedWreckRust:rust;}});
-   rig.root.position.set(p.x,p.y-.16,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});sites.push({...p,label:'WRECK',type:'minor'});
+   ageWreck(rig,i);
+   rig.root.position.set(p.x,p.y-.24-i*.045,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});sites.push({...p,label:'WRECK',type:'minor'});
  }
  const wood=propWeather('wood',0x976c40,31,new THREE.MeshStandardMaterial({color:0x976c40,roughness:1})),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
  function signTexture(lines){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.font='bold '+(lines[0].length>9?49:100)+'px Arial';ctx.fillText(lines[0],256,116);ctx.font='bold 36px Arial';ctx.fillText(lines[1],256,205);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
@@ -86,8 +87,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    const wp=cemetery.localToWorld(V(i?12:-12,0,i?5:-5));if(T.dist(wp.x,wp.z)<HALF+4||!scenery.free(wp.x,wp.z,3))continue;
    const rig=makeWreck(key);if(!rig)continue;
    const p={x:wp.x,z:wp.z,y:ground(wp.x,wp.z),ry:grave.ry+i*.7};
-   rig.root.traverse(m=>{if(m.isMesh){if(m.material?.transparent)m.visible=false;else if(m.material?.color&&m.material.color.getHex()>0x252525)m.material=sharedWreckRust||m.material;}});
-   rig.root.position.set(p.x,p.y-.1,p.z);rig.root.rotation.y=p.ry;root.add(rig.root);rig.root.updateMatrixWorld(true);
+   ageWreck(rig,i+1);
+   rig.root.position.set(p.x,p.y-.24,p.z);rig.root.rotation.set(.04,p.ry,i?.11:-.09);root.add(rig.root);rig.root.updateMatrixWorld(true);
    const bounds=new THREE.Box3().setFromObject(rig.root),center=bounds.getCenter(V());
    if(Number.isFinite(bounds.max.y))perches.push({x:center.x,y:bounds.max.y+.015,z:center.z,rig});
    wrecks.push({rig,p});sites.push({...p,label:'CEMETERY WRECK',type:'minor'});
@@ -137,14 +138,80 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const timberCanvas=document.createElement('canvas');timberCanvas.width=512;timberCanvas.height=64;const tg=timberCanvas.getContext('2d');tg.fillStyle='#9b8a72';tg.fillRect(0,0,512,64);
  for(let i=0;i<180;i++){tg.strokeStyle=i%2?'rgba(62,43,29,.25)':'rgba(225,211,184,.25)';tg.lineWidth=R(.5,1.6);const x=R(0,512),y=R(0,64);tg.beginPath();tg.moveTo(x,y);tg.lineTo(x+R(25,400),y+R(-2,2));tg.stroke();}
  const woodMap=new THREE.CanvasTexture(timberCanvas);woodMap.colorSpace=THREE.SRGBColorSpace;
- const boards=[0xc2ae93,0x998773,0xaf9d84,0x857662].map(color=>new THREE.MeshStandardMaterial({map:woodMap,color,roughness:1}));
- const roof=new THREE.MeshStandardMaterial({color:0x9a8874,roughness:.88,metalness:.25}),beam=new THREE.MeshStandardMaterial({color:0x68513a,roughness:1});
+ const boards=[0xc2ae93,0x998773,0xaf9d84,0x857662].map((color,i)=>propWeather('wood',color,91+i*13,new THREE.MeshStandardMaterial({map:woodMap,color,roughness:1})));
+ const roof=propWeather('rust',0x9a8874,101,new THREE.MeshStandardMaterial({color:0x9a8874,roughness:.88,metalness:.25})),beam=propWeather('wood',0x68513a,103,new THREE.MeshStandardMaterial({color:0x68513a,roughness:1}));
  function plank(x,y,z,w,h,d,mat,rx=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.x=rx;m.castShadow=m.receiveShadow=true;shack.add(m);}
  for(let i=0;i<19;i++)plank(0,-.025,i*.2-1.8,5.8,.05,.194,boards[i%4]);
  for(const x of [-2.65,2.65])for(const z of [-1.65,1.65])plank(x,1.35,z,.16,2.7,.16,beam);
  for(let j=0;j<15;j++){const y=.13+j*.166;if(j>=4&&j<=12){plank(-1.33,y,-1.72,2.7,.155,.095,boards[j%4]);plank(2.28,y,-1.72,.84,.155,.095,boards[(j+1)%4]);}else plank(0,y,-1.72,5.4,.155,.095,boards[j%4]);for(const x of [-2.69,2.69])plank(x,y,-.83,.095,.155,1.65,boards[(j+1)%4]);}
- for(let j=0;j<25;j++)plank((j-12)*.244,2.68+.04*Math.cos(j*2.4),-.05,.248,.075,4.25,roof,-.065);
+ for(let j=0;j<25;j++)if(j!==4&&j!==18)plank((j-12)*.244,2.68+.09*Math.cos(j*2.4),-.05,.248,.075,4.25,roof,-.065);
+ // Patch the existing wooden facade, keeping every board individually breakable.
+ for(let j=0;j<15;j++){if(j===5||j===9)continue;plank(-1.6,.13+j*.166,1.72,1.95,.153,.095,boards[j%4]);plank(1.6,.13+j*.166,1.72,1.95,.153,.095,boards[(j+2)%4]);}
+ const shackAd=new THREE.Mesh(new THREE.PlaneGeometry(1.65,.88),signTexture(['MOTOR OIL','SERVICE']));shackAd.position.set(-1.65,1.57,1.775);shack.add(shackAd);
+ for(const x of [-2.58,2.58]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.12,2.36,.1),beam);brace.position.set(x,1.25,1.78);brace.rotation.z=x<0?-.19:.19;shack.add(brace);}
  plank(0,2.37,1.7,5.55,.19,.15,beam);shack.position.set(shackSite.x,shackSite.y,shackSite.z);shack.rotation.y=shackSite.ry;root.add(shack);sites.push({...shackSite,label:'OLD SHACK'});let shackBroken=false;
+ // Hidden survey outpost: reuse the existing weathered shack, wreck and prop materials.
+ const mystery=new THREE.Group();mystery.name='Mystery Area / western survey station';root.add(mystery);
+ const mysterySite={x:MYSTERY.x,z:MYSTERY.z,y:ground(MYSTERY.x,MYSTERY.z)};
+ function solidRuins(g,p,scale=1){
+   const solids=[],yaw=g.rotation.y;let broken=false;
+   for(const a of [-1.65,0,1.65]){const x=p.x+a*scale*Math.cos(yaw),z=p.z-a*scale*Math.sin(yaw);solids.push(scenery.parkedSolid(x,z,1.55*scale,2.8*scale));}
+   for(const o of solids)o.onImpact=(P,speed)=>{if(broken)return true;if(speed<2)return false;broken=true;for(const q of solids)q.hit=1;debris(g,P.vx,P.vz,45);g.visible=false;impact(.7);P.vx*=.9;P.vz*=.9;return true;};
+ }
+ function mkMysteryShack(x,z,yaw,scale=1){const g=shack.clone(true),p={x,z,y:ground(x,z)};g.position.set(x,p.y,z);g.rotation.y=yaw;g.scale.setScalar(scale);mystery.add(g);solidRuins(g,p,scale);return g;}
+ mkMysteryShack(MYSTERY.x-9,MYSTERY.z+9,.4);
+ const leanTo=mkMysteryShack(MYSTERY.x+11,MYSTERY.z-9,2.35,.78);leanTo.rotation.z=.13;
+ const oldWreck=wrecks[0]?.rig?.root;
+ if(oldWreck){const g=oldWreck.clone(true),p={x:MYSTERY.x+11,z:MYSTERY.z+8,y:ground(MYSTERY.x+11,MYSTERY.z+8)};g.position.set(p.x,p.y-.12,p.z);g.rotation.set(.02,-.9,.12);mystery.add(g);solidRuins(g,p,.85);}
+ function marker(x,z,lines,yaw){const g=new THREE.Group(),mat=signTexture(lines),b=new THREE.Mesh(new THREE.PlaneGeometry(2.8,1.4),mat);b.position.y=2.1;g.add(b);for(const a of [-1.1,1.1]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.5,7),aged);post.position.set(a,1.25,0);g.add(post);scenery.parkedSolid(x+Math.cos(yaw)*a,z-Math.sin(yaw)*a,.1,2.5);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;mystery.add(g);}
+ marker(MYSTERY.entryX-8,MYSTERY.entryZ+9,['SURVEY 07','ROAD CLOSED'],Math.PI/2);
+ marker(MYSTERY.x+4,MYSTERY.z+14,['STATION 07','NO SIGNAL'],-Math.PI/2);
+ const hatchMat=propWeather('rust',0x514940,81,new THREE.MeshStandardMaterial({color:0x514940,roughness:.94,metalness:.25}));
+ const hatch=new THREE.Group(),hx=MYSTERY.x-3,hz=MYSTERY.z-5;hatch.position.set(hx,ground(hx,hz),hz);mystery.add(hatch);
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.9,.24,40),hatchMat);lid.position.y=.08;lid.receiveShadow=true;hatch.add(lid);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(2.55,.09,8,40).rotateX(-Math.PI/2),hatchMat);rim.position.y=.25;hatch.add(rim);
+ const signalMat=new THREE.MeshStandardMaterial({color:0x69281c,emissive:0xff6a28,emissiveIntensity:0,roughness:.45});
+ const signal=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),signalMat);signal.position.set(0,.23,0);hatch.add(signal);
+ let mysteryFound=false;
+ function mysteryTick(P,t){const dist=Math.hypot(P.x-MYSTERY.x,P.z-MYSTERY.z);if(!mysteryFound&&dist<MYSTERY.radius){mysteryFound=true;sites.push({...mysterySite,label:'MYSTERY AREA',type:'mystery'});}signalMat.emissiveIntensity=dist<42?(.2+.8*Math.pow(Math.max(0,Math.sin(t*2.8)),6)):0;}
+ // Industrial warning placards: red DANGER header, worn off-white enamel, hazard-specific symbols.
+ function hazardFace(kind){
+   const cv=document.createElement('canvas');cv.width=512;cv.height=384;const c=cv.getContext('2d');
+   c.fillStyle='#e6ddc7';c.fillRect(0,0,512,384);c.strokeStyle='#29251f';c.lineWidth=9;c.strokeRect(7,7,498,370);
+   c.fillStyle='#25211d';c.fillRect(13,13,486,99);c.fillStyle='#a92b21';c.beginPath();c.ellipse(256,62,214,40,0,0,TAU);c.fill();c.strokeStyle='#eee4d5';c.lineWidth=3;c.stroke();c.textAlign='center';c.fillStyle='#f0e9db';c.font='bold 62px Arial';c.fillText('DANGER',256,83);
+   c.save();c.translate(107,233);c.rotate(Math.PI/4);c.fillStyle='#e5d8bb';c.fillRect(-56,-56,112,112);c.strokeStyle='#ae392b';c.lineWidth=9;c.strokeRect(-56,-56,112,112);c.restore();
+   c.fillStyle='#27231f';c.strokeStyle='#27231f';c.lineWidth=7;c.lineCap='round';
+   if(kind==='electric'){c.beginPath();for(const [i,q] of [[0,[115,178]],[1,[87,235]],[2,[108,235]],[3,[98,279]],[4,[139,220]],[5,[116,220]]])i?c.lineTo(...q):c.moveTo(...q);c.closePath();c.fill();}
+   else if(kind==='toxic'){c.beginPath();c.ellipse(107,213,30,31,0,0,TAU);c.fill();c.fillRect(91,232,32,21);c.fillStyle='#e5d8bb';for(const x of [95,119]){c.beginPath();c.ellipse(x,210,9,10,0,0,TAU);c.fill();}c.beginPath();c.moveTo(107,219);c.lineTo(102,230);c.lineTo(112,230);c.fill();c.strokeStyle='#27231f';for(const q of [-1,1]){c.beginPath();c.moveTo(82,262+q*14);c.lineTo(132,262-q*14);c.stroke();}}
+   else{c.beginPath();c.arc(91,253,14,0,TAU);c.fill();for(let j=0;j<8;j++){const a=-1.65+j*.32;c.beginPath();c.moveTo(91+Math.cos(a)*15,253+Math.sin(a)*15);c.lineTo(91+Math.cos(a)*(34+j%3*9),253+Math.sin(a)*(34+j%3*9));c.stroke();}}
+   const words=kind==='electric'?['HIGH','VOLTAGE']:kind==='toxic'?['TOXIC','KEEP OUT']:['EXPLOSIVES','KEEP OUT'];c.fillStyle='#25211d';c.font='bold 43px Arial';c.fillText(words[0],336,219,296);c.fillText(words[1],336,272,296);c.font='bold 23px Arial';c.fillText('AUTHORIZED PERSONNEL ONLY',256,349,470);
+   let k=9127+kind.length;const rand=()=>((k=Math.imul(k,1664525)+1013904223>>>0)/4294967296);
+   for(let j=0;j<920;j++){const x=rand()*512,y=rand()*384;if(Math.min(x,512-x,y,384-y)>28&&rand()>.18)continue;c.fillStyle=j%3?'rgba(108,63,34,.27)':'rgba(191,168,125,.33)';c.fillRect(x,y,1+rand()*6,1+rand()*3);}
+   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.93,side:THREE.DoubleSide});
+ }
+ const hazardMats=Object.fromEntries(['electric','toxic','explosive'].map(k=>[k,hazardFace(k)]));
+ function hazardPost(p,kind){const g=new THREE.Group(),panel=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.65,.075),[strap,strap,strap,strap,hazardMats[kind],hazardMats[kind]]);panel.position.y=2.05;g.add(panel);for(const x of [-.86,.86]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.7,7),aged);post.position.set(x,1.35,0);g.add(post);}g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);for(const x of [-.86,.86]){const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.11,2.7);o.onImpact=(P,speed)=>{if(speed<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}}
+ for(const [i,k] of ['electric','toxic','explosive','toxic','explosive'].entries()){const p=spot([.12,.29,.40,.61,.82][i],i%2?1:-1,HALF+5);if(T.dist(p.x,p.z)>HALF+2&&scenery.free(p.x,p.z,2))hazardPost(p,k);}
+ // Reuse the Rafe drum's cylindrical body, rolled hoops and poison label layout;
+ // the blue / red-white / black-orange skins are weathered versions of that prop.
+ const drumProps=[],drumGeo=new THREE.CylinderGeometry(.47,.47,1.36,24),drumCap=new THREE.CylinderGeometry(.45,.45,.035,24),drumRing=new THREE.TorusGeometry(.472,.022,6,24).rotateX(Math.PI/2);
+ const drumEnd=propWeather('rust',0x383635,108,new THREE.MeshStandardMaterial({color:0x383635,roughness:.9}));
+ function drumSkin(i){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const c=cv.getContext('2d');c.fillStyle=['#315a83','#a62a24','#252321'][i];c.fillRect(0,0,512,256);
+ if(i===1){c.fillStyle='#d9d1b6';c.fillRect(0,80,512,98);}if(i===2){c.fillStyle='#b66a30';c.fillRect(0,83,512,86);}
+ const cx=256,cy=128;c.fillStyle=i===1?'#32281f':'#e9d8a4';c.textAlign='center';c.font='bold 31px Arial';c.fillText(i===2?'CRITTER DED':'MOTOR OIL',cx,55);c.font='bold 21px Arial';c.fillText(i===2?'POISON':'KEEP CLEAR',cx,211);
+ c.beginPath();c.moveTo(cx,78);c.lineTo(cx+47,158);c.lineTo(cx-47,158);c.closePath();c.fillStyle='#dcb14c';c.fill();c.fillStyle='#28211d';c.font='bold 45px Arial';c.fillText('!',cx,145);
+ let seed=330+i;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let j=0;j<2200;j++){const x=rnd()*512,y=rnd()*256;c.fillStyle=j%3?'rgba(117,59,33,.36)':'rgba(195,159,105,.28)';c.fillRect(x,y,1+rnd()*7,1+rnd()*4);}const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.88,metalness:.20});}
+ const drumMats=[0,1,2].map(drumSkin);
+ function addDrum(p,i){const g=new THREE.Group(),body=new THREE.Mesh(drumGeo,[drumMats[i%3],drumEnd,drumEnd]);body.position.y=.68;body.castShadow=true;g.add(body);for(const y of [.04,.43,.94,1.32]){const m=new THREE.Mesh(drumRing,drumEnd);m.position.y=y;g.add(m);}const cap=new THREE.Mesh(drumCap,drumEnd);cap.scale.set(.25,1,.25);cap.position.set(.19,1.37,.1);g.add(cap);g.position.set(p.x,p.y,p.z);g.rotation.y=p.ry;root.add(g);drumProps.push({g,p,done:false});}
+ for(const [i,f] of [.11,.25,.47,.63,.81,.94].entries()){const p=spot(f,i%2?1:-1,HALF+3.6);if(T.dist(p.x,p.z)>HALF+1&&scenery.free(p.x,p.z,1.3))addDrum(p,i);}
+ for(let i=0;i<3;i++){const x=MYSTERY.x-5+i*1.5,z=MYSTERY.z+11;addDrum({x,z,y:ground(x,z),ry:i*1.7},i);}
+ function drumTick(P,car,speed){for(const d of drumProps){if(d.done||speed<1.5||Math.abs(P.y-d.p.y)>2.3)continue;const fx=Math.sin(P.h),fz=Math.cos(P.h),dx=d.p.x-P.x,dz=d.p.z-P.z,along=dx*fx+dz*fz,across=dx*fz-dz*fx;if(Math.abs(along)>(car?.collisionHalf||2)+.52||Math.abs(across)>(car?.collisionWidth||1)+.52)continue;d.done=true;debris(d.g,P.vx,P.vz,7);d.g.visible=false;blast(V(d.p.x,d.p.y+.55,d.p.z));impact(.55);}}
+ // Reuse the industrial sign assembly for a faded Sinclair-style roadside dinosaur enamel sign.
+ const sinclairSite=spot(.76,-1,HALF+9),fuelSign=new THREE.Group();
+ {const cv=document.createElement('canvas');cv.width=768;cv.height=512;const c=cv.getContext('2d');c.fillStyle='#e6dfba';c.fillRect(0,0,768,512);c.strokeStyle='#9a3029';c.lineWidth=18;c.strokeRect(15,15,738,482);c.fillStyle='#9a3029';c.font='bold 92px Georgia';c.textAlign='center';c.fillText('SINCLAIR',384,106);
+ // The familiar long-necked green sauropod silhouette, painted rather than a new mesh asset.
+ c.fillStyle='#325f38';c.beginPath();c.moveTo(115,336);c.bezierCurveTo(164,305,190,255,269,250);c.bezierCurveTo(340,238,397,249,434,262);c.bezierCurveTo(490,230,504,156,535,141);c.bezierCurveTo(558,129,599,138,606,159);c.lineTo(571,177);c.bezierCurveTo(554,184,546,267,511,303);c.lineTo(489,375);c.lineTo(463,375);c.lineTo(459,313);c.lineTo(391,319);c.lineTo(381,378);c.lineTo(351,378);c.lineTo(345,323);c.lineTo(268,316);c.lineTo(255,376);c.lineTo(225,376);c.lineTo(230,308);c.bezierCurveTo(191,304,164,335,115,336);c.closePath();c.fill();c.fillStyle='#325f38';c.font='bold 41px Arial';c.fillText('GASOLINE',384,451);
+ let seed=712;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let j=0;j<1600;j++){let x=rnd()*768,y=rnd()*512;if(Math.min(x,y,768-x,512-y)>35&&rnd()>.14)continue;c.fillStyle='rgba(116,63,35,.34)';c.fillRect(x,y,2+rnd()*7,1+rnd()*6);}const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;const face=new THREE.MeshStandardMaterial({map:tex,roughness:.87,side:THREE.DoubleSide});const panel=new THREE.Mesh(new THREE.BoxGeometry(5.4,3.6,.10),[strap,strap,strap,strap,face,face]);panel.position.y=5.2;fuelSign.add(panel);for(const x of [-2.1,2.1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,5.2,9),strap);p.position.set(x,2.6,0);fuelSign.add(p);}fuelSign.position.set(sinclairSite.x,sinclairSite.y,sinclairSite.z);fuelSign.rotation.y=sinclairSite.ry;root.add(fuelSign);solidRuins(fuelSign,sinclairSite,.8);sites.push({...sinclairSite,label:'OLD FUEL SIGN',type:'landmark'});}
  const label=signTexture(['TNT','DANGER']);
  for(const [i,f] of [.15,.82].entries()){
    const p=spot(f,i?1:-1,8),g=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.15,1.1),[wood,wood,wood,wood,label,label]);box.position.y=.575;g.add(box);
@@ -202,9 +269,9 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);
+ return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);mysteryTick(P,t);drumTick(P,car,speed);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
-   for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,35);w.rig.root.visible=false;impact(.85);}
+   for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,52);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
    // Once inside the signed danger radius, the crumbling escarpment pulls the vehicle towards its lip.

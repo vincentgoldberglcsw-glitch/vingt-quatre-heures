@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
-import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z} from './track.js';
+import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
@@ -41,12 +41,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const tentSpot=(x,z)=>{const dx=x-tentAt.x,dz=z-tentAt.z,along=dx*paddockAxis.tx+dz*paddockAxis.tz,across=dx*paddockAxis.tz-dz*paddockAxis.tx;return Math.hypot(dx,dz)<10||(along>-28&&along<56&&across>-5&&across<51);};
   const runOff = (x, z) => [[-132, 56, 30], [-196, 68, 30], [-150, 138, 32], [-110, 140, 22]].some(([a, b, r]) => Math.hypot(x - a, z - b) < r);   // room to overshoot after the jump and round the bends into the start straight
   const pitApproach=(x,z)=>Math.abs(x-PIT_JUMP.x)<12&&z>-57&&z<6;
-  const clear = (x, z, m) => !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
+  const clear = (x, z, m) => !mysteryReserve(x,z) && !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
   // The perimeter power network is inside the physical limit so the vehicle can strike its poles.
-  const poles=[],sparks=[],sparkPositions=new Float32Array(180*3),sparkGeo=new THREE.BufferGeometry();
+  const poles=[],sparks=[],sparkPositions=new Float32Array(240*3),sparkGeo=new THREE.BufferGeometry();
   sparkGeo.setAttribute('position',new THREE.BufferAttribute(sparkPositions,3));
-  const sparkMesh=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd47a,size:.16,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparkMesh.frustumCulled=false;scene.add(sparkMesh);sparkGeo.setDrawRange(0,0);
+  const sparkMesh=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd47a,size:.23,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparkMesh.frustumCulled=false;scene.add(sparkMesh);sparkGeo.setDrawRange(0,0);
   const poleMat=std({color:0x76604a}),metal=std({color:0x777970,metalness:.5}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
   const Npole=44;
   for(let i=0;i<Npole;i++){
@@ -72,9 +72,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     }
   }
   for(let i=0;i<Npole;i++){const p=poles[i],q=poles[(i+1)%Npole];for(const u of [-1.3,0,1.3]){const pts=[];for(let j=0;j<=12;j++){const t=j/12;pts.push(new V3(p.x+(q.x-p.x)*t+u*(Math.cos(p.heading)*(1-t)+Math.cos(q.heading)*t),p.y+(q.y-p.y)*t+8.45-.95*Math.sin(Math.PI*t),p.z+(q.z-p.z)*t-u*(Math.sin(p.heading)*(1-t)+Math.sin(q.heading)*t)));}const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat);scene.add(line);p.wires.push(line);q.wires.push(line);}}
-  const arcLight=new THREE.PointLight(0xffb85b,0,24,2);scene.add(arcLight);let flash=0;
-  function powerTick(dt,P){flash=Math.max(0,flash-dt*4);arcLight.intensity=flash*130;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,p.heading,-p.vx/d*angle,'XYZ');p.wires.forEach(w=>w.visible=false);
-    if(p.tr&&p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},1.1);for(let j=0;j<95;j++){const a=R(0,6.28),v=R(3,17);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,16),vz:Math.sin(a)*v,t:R(.5,1.8)});}while(sparks.length>180)sparks.shift();}
+  const arcLight=new THREE.PointLight(0xffb85b,0,72,2);scene.add(arcLight);let flash=0;
+  function powerTick(dt,P){flash=Math.max(0,flash-dt*1.8);arcLight.intensity=flash*520;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,p.heading,-p.vx/d*angle,'XYZ');p.wires.forEach(w=>w.visible=false);
+    if(p.tr&&p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},1.1);for(let j=0;j<190;j++){const a=R(0,6.28),v=R(3,24);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,24),vz:Math.sin(a)*v,t:R(.6,2.2)});}while(sparks.length>240)sparks.shift();}
   }for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t-=dt;if(p.t<=0){sparks.splice(i,1);continue;}p.vy-=19*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<ground(p.x,p.z)){p.y=ground(p.x,p.z);p.vy=Math.abs(p.vy)*.3;}}sparks.forEach((p,i)=>sparkPositions.set([p.x,p.y,p.z],i*3));sparkGeo.attributes.position.needsUpdate=true;sparkGeo.setDrawRange(0,sparks.length);if(P.sparkThreat)P.sparkThreat.t-=dt;}
   // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
   {
