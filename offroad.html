@@ -68,6 +68,16 @@
   #desk #driveSelected{background:#9b5426;border-color:#f1bd73;font-weight:bold}
   #desk .row button{padding:8px 4px}
   #damageMode{position:fixed;z-index:21;left:max(12px,env(safe-area-inset-left));top:66px;color:#fff2d4;background:#291a10de;border:1px solid #e4ae6b;border-radius:5px;padding:7px;font:700 11px Arial;cursor:pointer}body.atdesk #damageMode{display:none}body.touch #damageMode{top:80px}
+
+  /* Keep the primary action in a dedicated safe-area row, never behind the scrolling list. */
+  #desk{box-sizing:border-box;max-height:48dvh;overflow:visible;padding:12px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:5px}
+  #desk .row{width:100%;min-height:0;flex:0 1 auto;overflow-x:auto;overflow-y:hidden}
+  #desk #info{max-width:95vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.25em}
+  #desk .park-controls{flex:0 0 auto;min-height:48px;width:100%;position:relative;z-index:5}
+  #desk .park-controls button{min-height:46px;touch-action:manipulation}
+  #desk #driveSelected{min-width:clamp(124px,30vw,240px);font-size:clamp(12px,2vw,17px);background:#b75b28;color:#fff6e4;border:2px solid #f4cf94}
+  body.atdesk>canvas{touch-action:none}
+  @media(pointer:coarse){#desk .row button{padding:6px 4px}#desk .row button img{height:clamp(30px,8vh,65px)}#desk .hint,#desk h2{display:none}#desk .park-controls{gap:5px}#desk .park-controls button{min-width:66px;padding:8px}#desk #driveSelected{min-width:124px}}
 </style>
 <script src="js/touch.js"></script>
 <script type="importmap">
@@ -96,7 +106,7 @@
 <button data-i="10"><b>11 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
 <button data-i="11"><b>12 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
 <button data-i="12"><b>13 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
-<div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="driveSelected">DRIVE SELECTED</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
+<div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="driveSelected">START / DRIVE</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
 <div class="hint">← → CHOOSE · ENTER TO DRIVE · ESC TITLE</div></div>
 <button id="chg">V · CHANGE VEHICLE</button>
 <button id="damageMode" aria-pressed="true">DAMAGE · ON</button>
