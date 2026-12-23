@@ -66,6 +66,8 @@ export const timberTex = (base = '#6f6352') => tex(128, 512, (g, w, h) => {
   for (let i = 0; i < 160; i++) { const x = rnd() * w; g.fillStyle = rnd() < .5 ? 'rgba(40,32,24,.28)' : 'rgba(190,180,160,.16)'; g.fillRect(x, 0, rr(.6, 2.2), h); }
   for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h; g.fillStyle = 'rgba(26,20,14,.55)'; g.fillRect(x, y, rr(1, 2.5), rr(20, 90)); }   // checks
   for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(55,40,28,.5)'; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, rr(3, 7), rr(5, 11), 0, 0, 7); g.fill(); }   // knots
+  // Fine split grain and end wear, deterministic so the shared scenery seed is unchanged.
+  for(let j=0;j<36;j++){const x=(j*37.37)%w,y=(j*89.17)%h;g.strokeStyle=j%3?'rgba(30,23,17,.20)':'rgba(214,194,165,.15)';g.lineWidth=.65;g.beginPath();g.moveTo(x,y);g.lineTo(x+.9*Math.sin(j),Math.min(h,y+12+j%27));g.stroke();}
   const grd = g.createLinearGradient(0, h, 0, h * .7); grd.addColorStop(0, 'rgba(38,30,22,.75)'); grd.addColorStop(1, 'rgba(38,30,22,0)'); g.fillStyle = grd; g.fillRect(0, h * .7, w, h * .3);
 }, {repeat: true});
 // deck planks seen from above, boards running along u (with gaps between)
@@ -84,6 +86,7 @@ export const concreteTex = () => tex(512, 512, (g, w, h) => {
   g.fillStyle = '#9a978f'; g.fillRect(0, 0, w, h);
   speck(g, w, h, 5000, ['rgba(70,68,64,.22)', 'rgba(200,198,190,.2)', 'rgba(120,110,96,.18)'], .5, 2.2);
   for (let i = 0; i < 14; i++) { const x = rnd() * w, y = rnd() * h, r = rr(30, 90), grd = g.createRadialGradient(x, y, 2, x, y, r); grd.addColorStop(0, 'rgba(70,64,56,.22)'); grd.addColorStop(1, 'rgba(70,64,56,0)'); g.fillStyle = grd; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for(let j=0;j<21;j++){const x=(j*67.39)%w,y=(j*89.7)%h;const z=g.createLinearGradient(x,y,x,y+48);z.addColorStop(0,'rgba(67,62,50,.12)');z.addColorStop(1,'rgba(67,62,50,0)');g.fillStyle=z;g.fillRect(x,y,2+j%5,48);}
   g.strokeStyle = 'rgba(40,38,34,.55)'; g.lineWidth = 1.2; for (let i = 0; i < 5; i++) { let x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += rr(-14, 14); y += rr(4, 16); g.lineTo(x, y); } g.stroke(); }
 }, {repeat: true});
 // packed dirt and gravel on top of the sill
