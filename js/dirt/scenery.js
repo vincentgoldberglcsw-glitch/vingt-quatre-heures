@@ -17,6 +17,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const dummy = new THREE.Object3D();
   // Small plants retain their roots; nearby contact bends only the touched instances.
   const plantGrid = new Map(), pressedPlants = new Set(), plantCell=4;
+  const filmHiddenPlants = new Set();
   const plantKey=(x,z)=>Math.floor(x/plantCell)+','+Math.floor(z/plantCell);
   function registerPlants(items){for(const p of items){const k=plantKey(p.x,p.z);if(!plantGrid.has(k))plantGrid.set(k,[]);plantGrid.get(k).push(p);}}
   function bendPlants(x,z,r,force,dx=0,dz=0){const n=Math.ceil((r+1.2)/plantCell),gx=Math.floor(x/plantCell),gz=Math.floor(z/plantCell);
@@ -36,6 +37,32 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     }for(const m of changed)m.instanceMatrix.needsUpdate=true;
   }
   const matrixOf = p => { dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ'); const s = p.s || 1; dummy.scale.set(s * (p.sx || 1), s * (p.sy || 1), s * (p.sz || 1)); dummy.updateMatrix(); return dummy.matrix; };
+  // Only hide small vegetation whose bounding sphere crosses a camera-to-bird sightline.
+  // Original instance transforms are restored when either film ends; no scenery reseeding.
+  function restoreVultureView(){
+    const changed=new Set();
+    for(const p of filmHiddenPlants){p.mesh.setMatrixAt(p.i,matrixOf(p));changed.add(p.mesh);}
+    filmHiddenPlants.clear();for(const m of changed)m.instanceMatrix.needsUpdate=true;
+  }
+  function clearVultureView(ridge,dir){
+    restoreVultureView();
+    const side=new V3(dir.z,0,-dir.x),center=new V3(),delta=new V3(),point=new V3(),mat=new THREE.Matrix4();
+    const origins=[[-8.7,.23,.68],[-8.3,.58,.53],[-4,.4,.65],[-1.5,.58,.72]].map(([d,s,y])=>new V3(ridge.x,ridge.y+y,ridge.z).addScaledVector(dir,d).addScaledVector(side,s));
+    const ends=[-1.16,0,1.16].flatMap(s=>[.15,.65,1.25].map(y=>new V3(ridge.x,ridge.y+y,ridge.z).addScaledVector(side,s)));
+    const rays=origins.flatMap(a=>ends.map(b=>({a,v:b.clone().sub(a)})));
+    const changed=new Set();
+    for(const list of plantGrid.values())for(const p of list){
+      if(Math.hypot(p.x-ridge.x,p.z-ridge.z)>14)continue;
+      const g=p.mesh.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)continue;
+      p.mesh.getMatrixAt(p.i,mat);
+      center.copy(g.boundingSphere.center).applyMatrix4(mat);
+      const r=g.boundingSphere.radius*mat.getMaxScaleOnAxis()+.12;
+      const hit=rays.some(({a,v})=>{const t=delta.copy(center).sub(a).dot(v)/Math.max(1e-8,v.lengthSq());point.copy(a).addScaledVector(v,Math.max(0,Math.min(1,t)));return center.distanceToSquared(point)<r*r;});
+      if(hit){mat.makeScale(0,0,0);mat.setPosition(p.x,p.y,p.z);p.mesh.setMatrixAt(p.i,mat);filmHiddenPlants.add(p);changed.add(p.mesh);}
+    }
+    for(const m of changed)m.instanceMatrix.needsUpdate=true;
+    return filmHiddenPlants.size;
+  }
   function scatter(geo, mat, items, {cast = false, cell = 120, reactive = false} = {}) {
     const tiles = new Map();
     for (const p of items) { const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); }
@@ -892,7 +919,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, bendPlants, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
