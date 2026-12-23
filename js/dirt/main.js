@@ -782,7 +782,10 @@ function stuntTick(dt){
  if(s.land&&s.t-s.land>(s.kind==='cliff'?5.8:2.6)){const k=s.k,old=s.prev;stunt=null;buildCar(true);place(k);cam=old;car.root.visible=true;say('BACK ON TRACK');}
 }
 buildLineup();buildCar();menu.style.visibility='hidden'; place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
-if (q.get('go')) {finishIntro();start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);}
+if (q.get('go')) {finishIntro();start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);
+ if(mode==='drive'&&q.get('demo')==='snake'){const site=encounters.sites.find(p=>p.label==='SNAKE');if(site){const k=T.nearest(site.x,site.z),p=T.S[k],dx=site.x-p.x,dz=site.z-p.z,d=Math.hypot(dx,dz)||1;place(k);P.x=site.x-dx/d*12;P.z=site.z-dz/d*12;P.y=ground(P.x,P.z);P.h=Math.atan2(dx,dz);say('SNAKE · VEGETATION TEST');}}
+ if(mode==='drive'&&q.get('demo')==='tour'){auto.on=true;auto.v=16;say('DEMO · DESERT TOUR');}
+}
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {
