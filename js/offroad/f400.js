@@ -9,19 +9,19 @@ const TR = .338, ZF = 1.31, ZR = -1.29, RA = .402, NOSE = 2.18, TAIL = -2.3;
 const XF=.6975, XR=.6935;
 
 const W0 = curve([[-2.3, .54], [-2.15, .655], [-1.95, .74], [-1.6, .805], [-1.29, .835], [-.8, .81], [0, .798], [.7, .802], [1.31, .815], [1.75, .795], [2.0, .75], [2.18, .69]]),
-  YB = curve([[-2.3, .43], [-2.05, .33], [-1.7, .25], [1.7, .235], [2.0, .27], [2.18, .33]]),
+  YB = curve([[-2.3,.455],[-2.05,.39],[-1.7,.31],[-.75,.285],[.75,.285],[1.7,.30],[2.0,.36],[2.18,.407]]),
   // Side-profile landmarks, scaled approximately against the 2600 mm axle spacing
   // in the period Series II Aerodinamico side photographs (4251 SA and 3931 SA).
   // Separate the crest of the front wing, scuttle, greenhouse edge and roof crown.
-  YW = curve([[-2.3,.625],[-2.2,.682],[-1.95,.758],[-1.6,.837],[-1.29,.865],[-.9,.856],[-.4,.86],[.1,.875],[.5,.895],[.8,.923],[1.31,.935],[1.55,.925],[1.8,.887],[2.0,.824],[2.18,.73]]),
+  YW = curve([[-2.3,.625],[-2.2,.682],[-1.95,.758],[-1.6,.837],[-1.29,.865],[-.9,.856],[-.4,.86],[.1,.875],[.5,.895],[.8,.923],[1.31,.935],[1.55,.908],[1.8,.850],[2.0,.755],[2.18,.650]]),
   XW0 = curve([[-2.3,.38],[-2.05,.52],[-1.7,.64],[-1.29,.705],[-.6,.73],[.2,.72],[.7,.68],[1.31,.655],[1.9,.60],[2.18,.55]]),
   X60 = curve([[-2.3,.32],[-2.05,.43],[-1.7,.52],[-1.45,.56],[-1.18,.66],[-.6,.69],[.2,.68],[.56,.65],[.80,.49],[1.4,.43],[2.18,.38]]),
-  Y6 = curve([[-2.3,.63],[-2.2,.685],[-1.95,.77],[-1.6,.854],[-1.3,.88],[-.9,.885],[.1,.887],[.56,.91],[.80,.91],[1.31,.91],[1.7,.864],[2.0,.78],[2.18,.705]]),
+  Y6 = curve([[-2.3,.63],[-2.2,.685],[-1.95,.77],[-1.6,.854],[-1.3,.88],[-.9,.885],[.1,.887],[.56,.91],[.80,.91],[1.31,.91],[1.7,.835],[2.0,.729],[2.18,.630]]),
   X7 = pieces([[-2.3,.24],[-1.95,.33],[-1.7,.40],[-1.45,.47]], [[-1.45,.47],[-1.12,.50],[-.80,.53],[-.45,.56],[.04,.55]], [[.04,.55],[.56,.64]], [[.56,.64],[.80,.40],[1.4,.34],[2.18,.25]]),
-  Y7 = pieces([[-2.3,.63],[-2.2,.69],[-1.95,.78],[-1.65,.88],[-1.45,.96]], [[-1.45,.96],[-1.12,1.09],[-.80,1.18],[-.45,1.245],[-.15,1.255],[.04,1.235]], [[.04,1.235],[.56,.91]], [[.56,.91],[.8,.918],[1.31,.916],[1.7,.855],[2,.77],[2.18,.695]]),
+  Y7 = pieces([[-2.3,.63],[-2.2,.69],[-1.95,.78],[-1.65,.88],[-1.45,.96]], [[-1.45,.96],[-1.12,1.09],[-.80,1.18],[-.45,1.245],[-.15,1.255],[.04,1.235]], [[.04,1.235],[.56,.91]], [[.56,.91],[.8,.918],[1.31,.916],[1.7,.825],[2,.718],[2.18,.620]]),
   X8 = curve([[-2.3,.13],[-1.45,.32],[-.8,.36],[-.45,.38],[.04,.38],[.56,.44],[.8,.26],[2.18,.13]]),
-  Y8 = pieces([[-2.3,.64],[-2.2,.70],[-1.95,.80],[-1.65,.91],[-1.45,.985]], [[-1.45,.985],[-1.12,1.13],[-.8,1.23],[-.45,1.285],[-.15,1.295],[.04,1.27]], [[.04,1.27],[.62,.928]], [[.62,.928],[.8,.94],[1.31,.945],[1.7,.875],[2,.79],[2.18,.707]]),
-  Y9 = pieces([[-2.3,.645],[-2.2,.707],[-1.95,.81],[-1.65,.925],[-1.45,1.00]], [[-1.45,1.00],[-1.12,1.15],[-.8,1.245],[-.45,1.298],[-.15,1.305],[.065,1.287]], [[.065,1.287],[.65,.94]], [[.65,.94],[.85,.949],[1.31,.953],[1.7,.887],[2,.795],[2.18,.712]]);
+  Y8 = pieces([[-2.3,.64],[-2.2,.70],[-1.95,.80],[-1.65,.91],[-1.45,.985]], [[-1.45,.985],[-1.12,1.13],[-.8,1.23],[-.45,1.285],[-.15,1.295],[.04,1.27]], [[.04,1.27],[.62,.928]], [[.62,.928],[.8,.94],[1.31,.945],[1.7,.844],[2,.737],[2.18,.635]]),
+  Y9 = pieces([[-2.3,.645],[-2.2,.707],[-1.95,.81],[-1.65,.925],[-1.45,1.00]], [[-1.45,1.00],[-1.12,1.15],[-.8,1.245],[-.45,1.298],[-.15,1.305],[.065,1.287]], [[.065,1.287],[.65,.94]], [[.65,.94],[.85,.949],[1.31,.953],[1.7,.855],[2,.745],[2.18,.640]]);
 
 // Series II Aero reference width 1770–1780 mm, not a confirmed exact chassis.
 // Broaden the wing/side envelope in station space; retain axle centers, cabin crown and nose/tail
@@ -47,7 +47,7 @@ function skin() {
   const zs = [NOSE,TAIL,.56,.62,.65,.04,.065,-.8,-1.45,-1.70];
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - RA * Math.cos(i / 48 * PI));
-  return loft({section, yb: YB, zs, front: .065, rear: .07, pick: (id, z, y, x) => {
+  return loft({section, yb: YB, zs, front: .095, rear: .07, pick: (id, z, y, x) => {
     if (id === 'side' && (inPoly(z, y, WIN) || inPoly(z, y, QUARTER))) return 'glass';
     if (id === 'roofo' || id === 'roofc') { const s = SCREEN(x), r = REAR(x); if (z < s[0] && z > s[1]) return 'glass'; if (z < r[0] && z > r[1] && x < .52) return 'glass'; }
     return 'paint';
@@ -107,20 +107,20 @@ export function build(M, {paint = 'navy'} = {}) {
     // arch lips, the bright waist moulding, sill strip over a black belly
     for (const c of [ZF, ZR]) tube(run(.02, PI - .02, 48).map(t => { const z = c - RA * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .004), s[1] + .004, z]; }), .0085, body, {bend: .006});
     line(onSide(sd, run(ZF - .43, ZR + .43, 50).map(z => [z, .6]), .004), .0078, chr);
-    tube(run(ZF - .42, ZR + .42, 30).map(z => [sd * (sideX(z, .285) + .002), .285, z]), .0075, chr, {bend: .02});
-    tube(run(ZF - .43, ZR + .43, 20).map(z => [sd * (W(z) - .095), .222, z]), .03, M.black, {bend: .02});
+    tube(run(ZF-.44,ZR+.44,30).map(z=>[sd*(sideX(z,YB(z)+.035)+.002),YB(z)+.035,z]),.0075,chr,{bend:.02});
+    tube(run(ZF-.44,ZR+.44,20).map(z=>[sd*(W(z)-.095),YB(z)+.004,z]),.018,M.black,{bend:.02});
     // the slanted louvres in the front wing, and the coachbuilder's badge below
     for(let k=0;k<11;k++){const z=1.015-k*.040;line(onSide(sd,run(0,1,6).map(t=>[z-t*.045,.648+t*.085]),.003),.0065,M.dark);}
     label(.13, .062, (g, w, h) => { g.fillStyle = '#dfe2e0'; g.font = `700 ${h * .62}px Georgia`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♛', w / 2, h * .32); g.font = `700 ${h * .3}px Georgia`; g.fillText('pininfarina', w / 2, h * .8, w * .95); }, sd * (sideX(.72, .47) + .006), .47, .72, {ry: sd * PI / 2, metal: .8, rough: .25});
     // door: shut line, handle, lock; indicator on the wing
-    line(onSide(sd, [[.55,.89],[.52,.75],[.50,.55],[.48,.39],[.43,.325],[.2,.315],[-.45,.315],[-.58,.33],[-.64,.41],[-.65,.6],[-.645,.8],[-.59,.91]]));
+    line(onSide(sd, [[.55,.89],[.52,.75],[.50,.55],[.48,.43],[.43,.365],[.2,.355],[-.45,.355],[-.58,.37],[-.64,.43],[-.65,.6],[-.645,.8],[-.59,.91]]));
     { const y = .8, z = -.5, x = sideX(z, y); box(.01, .028, .13, M.dark, sd * x, y, z, .004); tube([[sd * (x + .004), y, z + .06], [sd * (x + .024), y + .002, z + .035], [sd * (x + .024), y + .002, z - .058]], .0085, chr, {bend: .02}); cyl(.009, .009, .008, chr, sd * (sideX(z - .09, .765) + .003), .765, z - .09, 'x', 16); }
     { const z = 1.72, y = .66, x = sideX(z, y); box(.014, .026, .06, M.amber, sd * (x + .003), y, z, .008); box(.01, .034, .07, chr, sd * x, y, z, .008); }
     if (sd > 0) { const z = .52, x = sideX(z, .89); tube([[x - .01, .895, z], [x + .045, .95, z - .015]], .012, chr); const g = new THREE.Group(); g.position.set(x + .06, .975, z - .02); K.root.add(g); add(new THREE.SphereGeometry(.05, 28, 16, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1.1, .9, 1.25), chr, 0, 0, 0, g); add(new THREE.CircleGeometry(.048, 32).scale(1.1, .9, 1), M.alloy, 0, 0, -.001, g); }
     // headlamps in the wing fronts, with the small round lamps under them
-    { const x = sd * .562, y = .668, z = noseZ(x, y) + .05; add(new THREE.LatheGeometry([[.07, -.16], [.103, -.08], [.112, 0], [.104, .012]].map(p => V2(...p)), 48).rotateX(PI / 2), body, x, y, z - .014); torus(.098, .0105, chr, x, y, z, 'z', undefined, 64); K.lamp(.089, x, y, z - .006, {rings: 2});
+    { const x = sd * .562, y = .595, z = noseZ(x, y) + .018; add(new THREE.LatheGeometry([[.07, -.16], [.103, -.08], [.112, 0], [.104, .012]].map(p => V2(...p)), 48).rotateX(PI / 2), body, x, y, z - .014); torus(.098, .0105, chr, x, y, z, 'z', undefined, 64); K.lamp(.089, x, y, z - .006, {rings: 2});
       for (let k = -3; k <= 3; k++) box(.0018, .165 * Math.cos(k * .38), .002, M.alloy, x + k * .022, y, z + .027 * Math.cos(k * .42) - .001, .001); }
-    { const x = sd * .625, y = .495, z = noseZ(x, y); cyl(.034, .034, .05, chr, x, y, z - .006, 'z', 28); dome(.028, x, y, z + .019, M.lens, .6); }
+    { const x = sd * .605, y = .475, z = noseZ(x, y); cyl(.034, .034, .05, chr, x, y, z - .006, 'z', 28); dome(.028, x, y, z + .019, M.lens, .6); }
     // wipers
     {const x0=sd*.22+.12,x1=sd*.22-.24,z0=SCREEN(x0)[0]-.02,z1=SCREEN(x1)[0]-.13;line([[x0,topY(z0,x0)+.012,z0],[x1,topY(z1,x1)+.012,z1]],.0055,chr);}
     {const x=sd*.22+.14,z=SCREEN(x)[0]+.01;cyl(.011,.011,.03,chr,x,topY(z,x)+.006,z,'y',12);}
@@ -137,19 +137,19 @@ export function build(M, {paint = 'navy'} = {}) {
   // the badge on the nose
   label(.05, .068, shield, 0, topY(1.9, 0) + .004, 1.9, {rx: -PI / 2 + .2, px: 256});
   // the mouth: a wide rounded rectangle laid on the nose, egg-crate inside, a driving lamp at each end, the horse in the middle
-  { const hw = y => .5 - Math.max(0, Math.abs(y - .488) - .062) * 1.4;
-    const opening=[[ -hw(.388),.388],[hw(.388),.388],[.5,.426],[.5,.55],[hw(.588),.588],[-hw(.588),.588],[-.5,.55],[-.5,.426]];
+  { const hw = y => .475 - Math.max(0, Math.abs(y - .515) - .039) * 1.4;
+    const opening=[[-hw(.444),.444],[hw(.444),.444],[.475,.476],[.475,.554],[hw(.586),.586],[-hw(.586),.586],[-.475,.554],[-.475,.476]];
     frontGrille(K,S.geo.cap,body,M.dark,M.iron,NOSE,[opening],.040);
-    const edge = [...run(-1, 1, 40).map(u => onNose(u * hw(.388), .388, .012)), ...run(.388, .588, 8).map(y => onNose(hw(y), y, .012)), ...run(1, -1, 40).map(u => onNose(u * hw(.588), .588, .012)), ...run(.588, .388, 8).map(y => onNose(-hw(y), y, .012))];
+    const edge = [...run(-1,1,40).map(u=>onNose(u*hw(.444),.444,.010)),...run(.444,.586,12).map(y=>onNose(hw(y),y,.010)),...run(1,-1,40).map(u=>onNose(u*hw(.586),.586,.010)),...run(.586,.444,12).map(y=>onNose(-hw(y),y,.010))];
     tube(edge, .0105, chr, {closed: true, bend: .006});
-    for (const y of run(.42, .556, 4)) tube(run(-1, 1, 36).map(u => onNose(u * (hw(y) - .01), y, -.014)), .0032, M.alloy, {bend: .004});
-    for (const x of run(-.45, .45, 20)) tube(run(.394, .582, 8).map(y => onNose(x, y, -.012)), .0028, M.alloy, {bend: .004});
-    for (const sd of [-1, 1]) { const x = sd * .405, y = .488, z = noseZ(x, y) + .035; cyl(.083, .083, .06, chr, x, y, z - .022, 'z', 40); torus(.074, .008, chr, x, y, z + .01, 'z', undefined, 48); dome(.071, x, y, z + .008, M.lens, .38); }
-    label(.075, .095, (g, w, h) => { g.fillStyle = '#e6e9e7'; g.font = `900 ${h * .9}px "Segoe UI Symbol",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♞', w / 2, h / 2); }, 0, .49, noseZ(0, .49) + .024, {px: 256, metal: .9, rough: .2}); }
+    for (const y of run(.458,.572,4)) tube(run(-1, 1, 36).map(u => onNose(u * (hw(y) - .01), y, -.014)), .0032, M.alloy, {bend: .004});
+    for (const x of run(-.418,.418,20)) tube(run(.450,.580,8).map(y=>onNose(Math.sign(x)*Math.min(Math.abs(x),hw(y)-.008),y,-.012)), .0028, M.alloy, {bend: .004});
+    for (const sd of [-1, 1]) { const x=sd*.385,y=.515,z=noseZ(x,y)+.008;cyl(.066,.066,.055,chr,x,y,z-.022,'z',40);torus(.060,.006,chr,x,y,z,'z',undefined,48);dome(.057,x,y,z-.002,M.lens,.38); }
+    label(.075, .095, (g, w, h) => { g.fillStyle = '#e6e9e7'; g.font = `900 ${h * .9}px "Segoe UI Symbol",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♞', w / 2, h / 2); }, 0,.515,noseZ(0,.515)+.014, {px: 256, metal: .9, rough: .2}); }
   // slim front bumper, the valance slots under it
-  { const y = .345, half = sd => [[sd * (W(1.86) - .004), y + .008, 1.86], [sd * (W(2.05) + .006), y + .004, 2.06], [sd * .62, y, noseZ(.62, y) + .045], [sd * .42, y, noseZ(.42, y) + .062], [sd * .2, y, noseZ(.2, y) + .068]];
+  { const y = .415, half = sd => [[sd * (W(1.86) - .004), y + .008, 1.86], [sd * (W(2.05) + .006), y + .004, 2.06], [sd * .62, y, noseZ(.62, y) + .045], [sd * .42, y, noseZ(.42, y) + .062], [sd * .2, y, noseZ(.2, y) + .068]];
     tube([...half(-1), [0, y, noseZ(0, y) + .07], ...half(1).reverse()], .0255, chr, {bend: .12}); }
-  for (const sd of [-1, 1]) box(.27, .036, .03, M.dark, sd * .19, .27, noseZ(.19, .27) + .004, .014);
+  for(const sd of [-1,1])box(.22,.018,.022,M.dark,sd*.19,.423,noseZ(.19,.423)+.002,.008);
   // rear: boot lid line, script, filler flap, the two half bumpers carrying the lamps, plate, four pipes
   line(onTop([[-.36, -1.62], [.36, -1.62]], .002)); for (const sd of [-1, 1]) line(onTop(run(-1.62, -2.16, 24).map(z => [sd * (.36 - Math.max(0, -z - 1.9) * .35), z])));
   line(onTop(run(-1, 1, 20).map(u => [u * .27, -2.16])));
@@ -159,12 +159,12 @@ export function build(M, {paint = 'navy'} = {}) {
     const y = .515, p = [[sd * (sideX(-1.86, y) + .012), y, -1.86], [sd * (sideX(-2.1, y) + .022), y, -2.1], [sd * (W(-2.28) - .02), y, -2.3], [sd * .45, y, tailZ(.4, y) - .055], [sd * .2, y, tailZ(.2, y) - .055]];
     tube(p, .036, chr, {bend: .13});
     for (const [x, r, m] of [[.455, .037, M.amber], [.355, .042, M.red]]) { const z = tailZ(x, .52) - .1; cyl(r + .01, r + .016, .075, chr, sd * x, y, z + .03, 'z', 32); torus(r + .003, .006, chr, sd * x, y, z - .008, 'z', undefined, 32); dome(r, sd * x, y, z - .008, m, .5, true); }
-    for (const dx of [0, .085]) { const x = sd * (.4 + dx); cyl(.029, .029, .24, chr, x, .275, TAIL + .045, 'z'); add(new THREE.CircleGeometry(.023, 24), M.dark, x, .275, TAIL - .076).rotation.y = PI; tube([[x, .275, TAIL + .16], [sd * .4, .3, -1.8]], .026, M.iron); }
+    for (const dx of [0, .085]) { const x = sd * (.4 + dx); cyl(.029,.029,.20,chr,x,.365,TAIL+.075,'z');add(new THREE.CircleGeometry(.023,24),M.dark,x,.365,TAIL-.026).rotation.y=PI;tube([[x,.365,TAIL+.17],[sd*.4,.33,-1.8]],.026,M.iron); }
   }
   const plate = t => (g, w, h) => { g.fillStyle = '#101112'; g.beginPath(); g.roundRect(0, 0, w, h, 12); g.fill(); g.strokeStyle = '#e8e8e2'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#eceae2'; g.font = '700 78px "Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 4, w * .86); };
   { const z = tailZ(0, .49) - .025; box(.34, .14, .02, M.black, 0, .49, z + .01, .006); label(.32, .085, plate('VQ · 400'), 0, .49, z - .002, {ry: PI}); }
-  { const z = noseZ(0, .3) + .09; label(.34, .08, plate('VQ · 400'), 0, .27, z - .02); }
-  box(1.0, .09, .08, M.dark, 0, .28, NOSE - .09, .02); box(.9, .1, .3, M.iron, 0, .33, -2.0, .05);
+  { const z=noseZ(0,.42)+.075;label(.30,.058,plate('VQ · 400'),0,.402,z-.02); }
+  box(.92,.042,.06,M.dark,0,.418,NOSE-.09,.015);box(.9,.07,.3,M.iron,0,.40,-2.0,.035);
   // cabin: tan hide, black dash with two big dials and the cluster, wood-rim wheel on three alloy spokes
   const hide = phys({color: 0xb4762f, roughness: .52, clearcoat: .3, map: grain('#ded8d0', ['rgba(255,250,240,.22)', 'rgba(110,80,50,.2)'], 5000, 1.8, {repeat: [3, 3]})}),
     wood = phys({color: 0x8a4a18, roughness: .22, clearcoat: 1, map: grain('#d8c4a8', ['rgba(255,225,180,.35)', 'rgba(70,35,10,.4)'], 1400, 5, {repeat: [6, 1]})}), dash = phys({color: 0x0e0f10, roughness: .6});
