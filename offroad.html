@@ -78,6 +78,13 @@
   #desk #driveSelected{min-width:clamp(124px,30vw,240px);font-size:clamp(12px,2vw,17px);background:#b75b28;color:#fff6e4;border:2px solid #f4cf94}
   body.atdesk>canvas{touch-action:none}
   @media(pointer:coarse){#desk .row button{padding:6px 4px}#desk .row button img{height:clamp(30px,8vh,65px)}#desk .hint,#desk h2{display:none}#desk .park-controls{gap:5px}#desk .park-controls button{min-width:66px;padding:8px}#desk #driveSelected{min-width:124px}}
+  /* Standalone action: not a child of the scrolling vehicle picker. */
+  #driveSelected{display:none;position:fixed;left:max(14px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 42px);z-index:32;min-width:156px;min-height:52px;padding:10px 16px;border:2px solid #ffe1a9;border-radius:8px;background:#a94d22;color:#fff8e8;box-shadow:0 3px 14px #0009;font:800 16px Arial,sans-serif;letter-spacing:.05em;cursor:pointer;touch-action:manipulation}
+  body.atdesk.paddock-ready #driveSelected{display:block}
+  body.grave-film #driveSelected{display:none!important}
+  #desk .park-controls{min-height:40px;justify-content:space-between}
+  #desk .park-controls button{min-height:40px}
+  @media(max-height:450px){#driveSelected{min-height:44px;top:calc(max(8px,env(safe-area-inset-top)) + 34px);font-size:14px}}
 </style>
 <script src="js/touch.js"></script>
 <script type="importmap">
@@ -106,8 +113,9 @@
 <button data-i="10"><b>11 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
 <button data-i="11"><b>12 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
 <button data-i="12"><b>13 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
-<div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="driveSelected">START / DRIVE</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
+<div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
 <div class="hint">← → CHOOSE · ENTER TO DRIVE · ESC TITLE</div></div>
+<button id="driveSelected" type="button" aria-label="Start driving selected vehicle">START / DRIVE ▶</button>
 <button id="chg">V · CHANGE VEHICLE</button>
 <button id="damageMode" aria-pressed="true">DAMAGE · ON</button>
 <button id="gear">G · HIGH GEAR</button>
