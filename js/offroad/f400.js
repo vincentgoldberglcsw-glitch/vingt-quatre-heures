@@ -1,9 +1,12 @@
 // Ferrari 400 Superamerica coupé aerodinamico (1962), built from the owner's photos (preview stage): exposed lamps, the wide egg-crate mouth
 // with its driving lamps, a long bonnet with a scoop, the fastback running down to a rounded tail, wire wheels and a tan cabin with a wood wheel.
 import * as THREE from 'three';
+import {frontGrille} from './classic-grille.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .338, ZF = 1.31, ZR = -1.29, RA = .402, NOSE = 2.18, TAIL = -2.3;
+// Series II long-wheelbase reference: 1395/1387 mm tracks; coachbuilt width remains unverified.
+const XF=.6975, XR=.6935;
 
 const W = curve([[-2.3, .54], [-2.15, .655], [-1.95, .74], [-1.6, .805], [-1.29, .835], [-.8, .81], [0, .798], [.7, .802], [1.31, .815], [1.75, .795], [2.0, .75], [2.18, .69]]),
   YB = curve([[-2.3, .43], [-2.05, .33], [-1.7, .25], [1.7, .235], [2.0, .27], [2.18, .33]]),
@@ -59,10 +62,10 @@ function wheel(M, K) {
   lathe([[.218, -.064], [.205, -.05], [.188, -.035], [.185, .03], [.2, .058], [.218, .068], [.224, .08], [.214, .084], [.2, .074], [.184, .062], [.172, .045], [.17, .02]], polished);
   const spokes = [], rod = (a, b, r) => { const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 5, 1, true); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); c.translate(...a.clone().add(b).multiplyScalar(.5).toArray()); spokes.push(c); };
   const at = (x, r, a) => new THREE.Vector3(x, Math.cos(a) * r, Math.sin(a) * r);
-  for (const [n, x0, r0, x1, tw, off] of [[24, .075, .045, .038, .75, 0], [24, .075, .045, .038, -.75, .13], [24, -.005, .07, .015, .45, .06], [24, -.005, .07, .015, -.45, .19]]) for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + off; rod(at(x0, r0, a), at(x1, .179, a + tw), .0029); }
+  for (const [n, x0, r0, x1, tw, off] of [[24, .075, .045, .038, .75, 0], [24, .075, .045, .038, -.75, .13], [24, -.005, .07, .015, .45, .06], [24, -.005, .07, .015, -.45, .19]]) for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + off; const hub=at(x0,r0,a),rim=at(x1,.179,a+tw);rod(hub,rim,.0020);const nipple=rim.clone().lerp(hub,.075);rod(rim,nipple,.0033); }
   K.add(T.merge(spokes), spoke, 0, 0, 0, g);
   lathe([[.08, -.02], [.074, .0], [.05, .02], [.048, .07], [.052, .078], [.038, .084], [.03, .1], [.014, .112], [.001, .114]], polished);
-  for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2, e = K.box(.014, .062, .019, polished, .098, Math.cos(a) * .042, Math.sin(a) * .042, .007, g); e.rotation.x = a; }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2, e = K.box(.012, .062, .017, polished, .098, Math.cos(a) * .042, Math.sin(a) * .042, .008, g); e.rotation.x = a; }
   K.add(new THREE.CircleGeometry(.015, 24), phys({color: 0xf2cf1e, roughness: .3}), .1148, 0, 0, g).rotation.y = PI / 2;
   K.add(new THREE.CircleGeometry(.16, 48), M.dark, -.04, 0, 0, g).rotation.y = PI / 2; K.torus(.13, .022, M.iron, -.025, 0, 0, 'x', g);
   return g;
@@ -74,8 +77,8 @@ export function build(M, {paint = 'navy'} = {}) {
   if (!COL[paint]) paint = 'navy';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.48}),
     chr = M.chrome, glass = M.glass, S = skin(), {sideX, topY, noseZ, tailZ} = S;
-  glass.color.set(0x55696b); glass.opacity = .36;
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.under, M.dark);
+  glass.color.set(0x55696b); glass.opacity = .30; glass.metalness=0;glass.roughness=.045;glass.clearcoatRoughness=.035;
+  add(S.geo.paint, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.under, M.dark);
   const seam = phys({color: 0x04060c, roughness: .6}), line = (pts, r = .0027, m = seam) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
@@ -123,13 +126,13 @@ export function build(M, {paint = 'navy'} = {}) {
   // the badge on the nose
   label(.05, .068, shield, 0, topY(1.9, 0) + .004, 1.9, {rx: -PI / 2 + .2, px: 256});
   // the mouth: a wide rounded rectangle laid on the nose, egg-crate inside, a driving lamp at each end, the horse in the middle
-  { const hw = y => .5 - Math.max(0, Math.abs(y - .488) - .062) * 1.4, rows = run(.388, .588, 20), T = [];
-    for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 48; k++) { const P = (j, kk) => onNose((kk / 24 - 1) * hw(rows[j]), rows[j], .006); T.push(...P(i, k), ...P(i, k + 1), ...P(i + 1, k + 1), ...P(i, k), ...P(i + 1, k + 1), ...P(i + 1, k)); }
-    mesh(T, M.dark);
+  { const hw = y => .5 - Math.max(0, Math.abs(y - .488) - .062) * 1.4;
+    const opening=[[ -hw(.388),.388],[hw(.388),.388],[.5,.426],[.5,.55],[hw(.588),.588],[-hw(.588),.588],[-.5,.55],[-.5,.426]];
+    frontGrille(K,S.geo.cap,body,M.dark,M.iron,NOSE,[opening],.040);
     const edge = [...run(-1, 1, 40).map(u => onNose(u * hw(.388), .388, .012)), ...run(.388, .588, 8).map(y => onNose(hw(y), y, .012)), ...run(1, -1, 40).map(u => onNose(u * hw(.588), .588, .012)), ...run(.588, .388, 8).map(y => onNose(-hw(y), y, .012))];
     tube(edge, .0105, chr, {closed: true, bend: .006});
-    for (const y of run(.42, .556, 4)) tube(run(-1, 1, 36).map(u => onNose(u * (hw(y) - .01), y, .012)), .0032, M.alloy, {bend: .004});
-    for (const x of run(-.45, .45, 20)) tube(run(.394, .582, 8).map(y => onNose(x, y, .013)), .0028, M.alloy, {bend: .004});
+    for (const y of run(.42, .556, 4)) tube(run(-1, 1, 36).map(u => onNose(u * (hw(y) - .01), y, -.014)), .0032, M.alloy, {bend: .004});
+    for (const x of run(-.45, .45, 20)) tube(run(.394, .582, 8).map(y => onNose(x, y, -.012)), .0028, M.alloy, {bend: .004});
     for (const sd of [-1, 1]) { const x = sd * .405, y = .488, z = noseZ(x, y) + .035; cyl(.083, .083, .06, chr, x, y, z - .022, 'z', 40); torus(.074, .008, chr, x, y, z + .01, 'z', undefined, 48); dome(.071, x, y, z + .008, M.lens, .38); }
     label(.075, .095, (g, w, h) => { g.fillStyle = '#e6e9e7'; g.font = `900 ${h * .9}px "Segoe UI Symbol",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♞', w / 2, h / 2); }, 0, .49, noseZ(0, .49) + .024, {px: 256, metal: .9, rough: .2}); }
   // slim front bumper, the valance slots under it
@@ -154,6 +157,7 @@ export function build(M, {paint = 'navy'} = {}) {
   // cabin: tan hide, black dash with two big dials and the cluster, wood-rim wheel on three alloy spokes
   const hide = phys({color: 0xb4762f, roughness: .52, clearcoat: .3, map: grain('#ded8d0', ['rgba(255,250,240,.22)', 'rgba(110,80,50,.2)'], 5000, 1.8, {repeat: [3, 3]})}),
     wood = phys({color: 0x8a4a18, roughness: .22, clearcoat: 1, map: grain('#d8c4a8', ['rgba(255,225,180,.35)', 'rgba(70,35,10,.4)'], 1400, 5, {repeat: [6, 1]})}), dash = phys({color: 0x0e0f10, roughness: .6});
+  hide.bumpMap=hide.map;hide.bumpScale=.0012;hide.sheen=.2;hide.sheenRoughness=.72;wood.bumpMap=wood.map;wood.bumpScale=.00035;
   box(1.28, .04, 1.1, phys({color: 0x10162a, roughness: .95}), 0, .36, -.2); box(1.04, .04, .4, hide, 0, .37, -.85); box(1.06, .52, .05, hide, 0, .63, -1.0);
   for (const sd of [-1, 1]) { box(.025, .54, .92, hide, sd * .655, .63, -.2, .012); box(.07, .05, .5, hide, sd * .62, .72, -.2, .022); tube([[sd * .638, .82, -.05], [sd * .62, .82, -.16]], .008, chr); cyl(.018, .018, .02, chr, sd * .635, .7, .1, 'x', 16); }
   box(1.3, .15, .24, dash, 0, .83, .24, .06); box(1.28, .12, .1, dash, 0, .72, .2, .03);
@@ -174,7 +178,7 @@ export function build(M, {paint = 'navy'} = {}) {
   { const y = topY(-.14, 0); tube([[0, y - .005, -.14], [0, y - .055, -.15]], .005, chr); box(.16, .05, .025, chr, 0, y - .075, -.155, .018); }
   const w = wheel(M, K);
   const wheels = [];
-  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, .712], [ZR, .712]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, XF], [ZR, XR]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
   return {root: K.root, wheels, steer: helm, name: 'Ferrari 400 Superamerica', sub: '1962 coupé aerodinamico · from your photos · ' + paint, length: 4.65, height: 1.35, centre: .55, road: true,
-    cockpit: {eye: [.34, 1.15, -.52], fov: 70}};
+    cockpit: {eye: [.34, 1.15, -.52], look: [.34,.88,2.2], fov: 70}};
 }
