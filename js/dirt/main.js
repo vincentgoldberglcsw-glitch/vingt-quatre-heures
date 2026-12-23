@@ -128,7 +128,7 @@ const looseStones = [];
 const PUFFS = [];
 {
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
-  g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,.82)'); g.addColorStop(.38, 'rgba(255,255,255,.58)'); g.addColorStop(.72, 'rgba(255,255,255,.17)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(cv);
   for (let i = 0; i < 320; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
@@ -413,11 +413,11 @@ function pose(dt, t) {
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
   // dust off the back wheels
   const s = Math.hypot(P.vx, P.vz);
-  if (!P.air && s > 2.5) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(mobileDirt?32:48,s*2.1)) {const x=P.x+fx*(w.at.z-.35)+fz*w.at.x,z=P.z+fz*(w.at.z-.35)-fx*w.at.x,off=T.dist(x,z)>HALF+1,side=clamp(P.vx*fz-P.vz*fx,-14,14);puff(x,ground(x,z)+.14,z,-fx*s*.13+fz*side*.15+R(-.7,.7),-fz*s*.13-fx*side*.15+R(-.7,.7),R(.65,1.15)*(off?1.25:1),R(1.5,2.7),clamp(s/38,.13,.43),off?0xcda97b:0xb99a73);if(!mobileDirt&&s>12&&Math.random()<.35)puff(x,ground(x,z)+.12,z,-fx*s*.08+R(-1,1),-fz*s*.08+R(-1,1),R(1.3,2.1),R(2,3.3),.12,0xd2b58e);}
+  if (!P.air && s > 2.5) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(mobileDirt?32:48,s*2.1)) {const x=P.x+fx*(w.at.z-.35)+fz*w.at.x,z=P.z+fz*(w.at.z-.35)-fx*w.at.x,off=T.dist(x,z)>HALF+1,side=clamp(P.vx*fz-P.vz*fx,-14,14);puff(x,ground(x,z)+.14,z,-fx*s*.13+fz*side*.15+R(-.7,.7),-fz*s*.13-fx*side*.15+R(-.7,.7),R(.65,1.15)*(off?1.25:1),R(mobileDirt?1.5:1.8,mobileDirt?2.7:3.1),clamp(s/38,.13,.43),off?0xcda97b:0xb99a73);if(!mobileDirt&&s>12&&Math.random()<.35)puff(x,ground(x,z)+.12,z,-fx*s*.08+R(-1,1),-fz*s*.08+R(-1,1),R(1.3,2.1),R(2,3.3),.12,0xd2b58e);}
   // exhaust: a little light grey-blue smoke from the pipe, more under throttle
   { const ex = car.V.exh || [[.5, .5, -2.3]], gas = keys.ArrowUp || keys.KeyW || auto.on ? 1 : 0;
     const sm = V.smoke || 0;   // the trucks burn thick black diesel smoke
-    if (Math.random() < dt * (7 + gas * 14) * (1 + sm * 3)) for (const [ex_, ey, ez] of ex) { const x = P.x + fx * ez + fz * ex_, z = P.z + fz * ez - fx * ex_; puff(x, P.y + ey, z, -fx * (1 + gas * 2) + R(-.3, .3), -fz * (1 + gas * 2) + R(-.3, .3), R(.35, .6) * (1 + gas * .6) * (1 + sm * .9), R(.7, 1.3) * (1 + sm * .5), Math.min(.6, (.1 + gas * .13) * (1 + sm * 1.8)), sm ? 0x2b2d30 : 0xaab3bd); } }
+    if (Math.random() < dt * (7 + gas * 14) * (1 + sm * 3)) for (const [ex_, ey, ez] of ex) { const x = P.x + fx * ez + fz * ex_, z = P.z + fz * ez - fx * ex_; puff(x, P.y + ey, z, -fx * (1 + gas * 2) + R(-.3, .3), -fz * (1 + gas * 2) + R(-.3, .3), R(.35, .6) * (1 + gas * .6) * (1 + sm * .9), R(mobileDirt?.7:.85, mobileDirt?1.3:1.55) * (1 + sm * .5), Math.min(.6, (.1 + gas * .13) * (1 + sm * 1.8)), sm ? 0x2b2d30 : 0xaab3bd); } }
 }
 
 // ---------- camera ----------
