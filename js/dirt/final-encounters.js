@@ -209,6 +209,24 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const hazardMats=Object.fromEntries(['electric','toxic','explosive'].map(k=>[k,hazardFace(k)]));
  function hazardPost(p,kind){const g=new THREE.Group(),panel=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.65,.075),[strap,strap,strap,strap,hazardMats[kind],hazardMats[kind]]);panel.position.y=2.05;g.add(panel);for(const x of [-.86,.86]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.7,7),aged);post.position.set(x,1.35,0);g.add(post);}g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);for(const x of [-.86,.86]){const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.11,2.7);o.onImpact=(P,speed)=>{if(speed<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}}
  for(const [i,k] of ['electric','toxic','explosive','toxic','explosive'].entries()){let placed=false;for(let j=0;j<14&&!placed;j++){const p=spot(([.12,.29,.40,.61,.82][i]+j*.009)%1,i%2?1:-1,HALF+5+j*.35);if(T.dist(p.x,p.z)>HALF+2&&scenery.free(p.x,p.z,2)){hazardPost(p,k);placed=true;}}}
+
+ // Weathered roadside motel signs, independently placed beside the route.
+ function motelFace(style){
+  const cv=document.createElement('canvas');cv.width=768;cv.height=512;const ctx=cv.getContext('2d');
+  ctx.fillStyle='#483c33';ctx.fillRect(0,0,768,512);ctx.fillStyle=style===0?'#6ba6a2':'#d9c9a6';ctx.fillRect(15,15,738,482);
+  ctx.strokeStyle='#a75b3f';ctx.lineWidth=12;ctx.strokeRect(27,27,714,458);
+  ctx.textAlign='center';ctx.fillStyle=style===0?'#f6dfad':'#70372c';ctx.font='italic bold 76px Georgia';ctx.fillText(style===0?'Desert Sands':'DESERT AIR',384,135,680);
+  ctx.font='bold 116px Arial';ctx.fillText('MOTEL',384,282,666);ctx.font='bold 32px Arial';ctx.fillText('VACANCY  •  AIR CONDITIONED',384,337,660);
+  ctx.fillStyle='#9c4532';ctx.beginPath();ctx.moveTo(96,407);ctx.lineTo(548,407);ctx.lineTo(548,369);ctx.lineTo(680,438);ctx.lineTo(548,480);ctx.lineTo(548,452);ctx.lineTo(96,452);ctx.closePath();ctx.fill();
+  let seed=style+128;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);for(let i=0;i<1500;i++){ctx.fillStyle=i%3?'rgba(94,50,29,.22)':'rgba(240,218,179,.3)';ctx.fillRect(rand()*768,rand()*512,1+rand()*9,1+rand()*5);}
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.87,side:THREE.DoubleSide});
+ }
+ for(const [i,f] of [.18,.56,.88].entries()){for(let j=0;j<18;j++){const p=spot((f+j*.008)%1,i%2?1:-1,HALF+7+j*.3);if(T.dist(p.x,p.z)<=HALF+2||!scenery.free(p.x,p.z,3))continue;
+  const g=new THREE.Group();g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);
+  const mat=motelFace(i%2),panel=new THREE.Mesh(new THREE.BoxGeometry(4.7,3.15,.16),[aged,aged,aged,aged,mat,mat]);panel.position.y=4.2;g.add(panel);
+  for(const x of [-1.55,1.55]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.095,.15,5.8,8),aged);m.position.set(x,2.9,0);g.add(m);const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.15,5.8);o.onImpact=(P,sp)=>{if(sp<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}
+  break;
+ }}
  // Reuse the Rafe drum's cylindrical body, rolled hoops and poison label layout;
  // the blue / red-white / black-orange skins are weathered versions of that prop.
  const drumProps=[],drumGeo=new THREE.CylinderGeometry(.47,.47,1.36,24),drumCap=new THREE.CylinderGeometry(.45,.45,.035,24),drumRing=new THREE.TorusGeometry(.472,.022,6,24).rotateX(Math.PI/2);
