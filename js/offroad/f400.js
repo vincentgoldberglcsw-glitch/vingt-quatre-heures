@@ -40,16 +40,20 @@ function section(z) {
     arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 25, p6, [Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]], p7), arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .005], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .008), p9)];
 }
 
-const WIN = [[.475,.926],[.018,1.213],[-.15,1.233],[-.535,1.225],[-.56,.920]], QUARTER = [[-.625,.920],[-.61,1.207],[-.78,1.164],[-.96,1.068],[-1.075,.976],[-1.02,.920]];
-const SCREEN = x => [.65-.09*(x/.64)**2,.065-.025*(x/.54)**2], REAR = x => [-.80-.06*(x/.5)**2,-1.70+.14*(x/.52)**2];
+// Enlarge the glazed openings within the existing roof and door envelope.
+const WIN = [[.505,.919],[.034,1.225],[-.15,1.242],[-.535,1.225],[-.566,.902]], QUARTER = [[-.610,.902],[-.600,1.209],[-.78,1.171],[-1.00,1.087],[-1.17,.980],[-1.13,.902]];
+const SCREEN = x => [.65-.09*(x/.64)**2,.065-.025*(x/.54)**2], REAR = x => [-.765-.06*(x/.54)**2,-1.78+.14*(x/.54)**2];
+// Follow the narrowing fastback shoulders instead of letting trim float over the rear wings.
+const rearHalf=z=>Math.max(.1,Math.min(.535,section(z).find(s=>s.id==='side').pts.at(-1)[0]-.012));
+function rearCorner(k){let a=0,b=.54;for(let i=0;i<24;i++){const x=(a+b)/2;if(x<rearHalf(REAR(x)[k]))a=x;else b=x;}return (a+b)/2;}
 
 function skin() {
-  const zs = [NOSE,TAIL,.56,.62,.65,.04,.065,-.8,-1.45,-1.70];
+  const zs = [NOSE,TAIL,.56,.62,.65,.04,.065,-.765,-1.45,-1.78,...WIN.map(p=>p[0]),...QUARTER.map(p=>p[0])];
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - RA * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .095, rear: .07, pick: (id, z, y, x) => {
     if (id === 'side' && (inPoly(z, y, WIN) || inPoly(z, y, QUARTER))) return 'glass';
-    if (id === 'roofo' || id === 'roofc') { const s = SCREEN(x), r = REAR(x); if (z < s[0] && z > s[1]) return 'glass'; if (z < r[0] && z > r[1] && x < .52) return 'glass'; }
+    if (id === 'roofo' || id === 'roofc') { const s = SCREEN(x), r = REAR(x); if (z < s[0] && z > s[1]) return 'glass'; if (z < r[0] && z > r[1] && x < rearHalf(z)) return 'glass'; }
     return 'paint';
   }});
 }
@@ -127,8 +131,8 @@ export function build(M, {paint = 'navy'} = {}) {
     line(onTop(run(2.1,.73,44).map(z => [sd * (X6(z) - .035), z])), .0028);
   }
   // screen and rear window surrounds
-  for (const [fn, hw, k] of [[SCREEN, .628, 0], [SCREEN, .536, 1], [REAR, .512, 0], [REAR, .512, 1]]) tube(run(-1, 1, 36).map(u => { const x = u * hw, z = fn(x)[k]; return [x, topY(z, x) + .003, z]; }), .0085, chr, {bend: .01});
-  for (const sd of [-1, 1]) tube(run(0, 1, 18).map(t => { const x = sd * .517, a = REAR(x), z = a[0] + (a[1] - a[0]) * t; return [x, topY(z, x) + .003, z]; }), .0082, chr, {bend: .01});
+  for(const [fn,hw,k] of [[SCREEN,.628,0],[SCREEN,.536,1],[REAR,rearCorner(0),0],[REAR,rearCorner(1),1]])tube(run(-1,1,36).map(u=>{const x=u*hw,z=fn(x)[k];return [x,topY(z,x)+.003,z];}),.0085,chr,{bend:.01});
+  for(const sd of [-1,1])tube(run(0,1,28).map(t=>{const a=REAR(rearCorner(0))[0],b=REAR(rearCorner(1))[1],z=a+(b-a)*t,x=sd*rearHalf(z);return [x,topY(z,x)+.003,z];}),.0082,chr,{bend:.01});
   // bonnet scoop: low and wide, rising to an open mouth
   { const rows = run(.75,1.35,20).map(z => { const t = (z-.75)/.6, lift = .062 * Math.min(1, t * 1.5) ** 1.3, hw = .15 + .075 * t; return run(-1, 1, 24).map(u => { const x = u * hw; return [x, topY(z, x) + .001 + lift * Math.max(0, 1 - Math.abs(u) ** 4), z]; }); });
     const P = []; for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 24; k++) P.push(...rows[i][k], ...rows[i][k + 1], ...rows[i + 1][k + 1], ...rows[i][k], ...rows[i + 1][k + 1], ...rows[i + 1][k]); mesh(P, body);
