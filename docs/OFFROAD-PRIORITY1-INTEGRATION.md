@@ -12,3 +12,5 @@ Source baseline dca6ca1f2a75bfc0352d2163a7013f71688a6475; original pilot pilot/o
 - Fuel sign: weathered procedural Sinclair-style dinosaur panel on reused posts, not an exact reference reproduction.
 
 QC: syntax/structural review only, desktop and iPhone visual and impact tests outstanding; no 8.5/10 certification. Production blocked by deployment quota as last checked. Rollback: revert this batch on main; no shared vehicle or other game code edits (except service-worker cache version).
+
+QC addendum: owner requested unmistakable automobile graveyard and supercars. Reuse Carabo, LP400 and 512 BB, plus existing Fury, Land Rover, Manx and green truck wrecks. Candidate placement avoids track, pit, steep ground and close spacing; up to 10 wrecks, actual count depends on placement and model availability. Separate static wreck rigs, not playable additions. Large entrance sign, map and camera focal point updated. Visual/performance check remains required.

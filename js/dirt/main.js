@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
 import {build as build917} from '../offroad/k917.js';
+import {build as graveCarabo} from '../offroad/carabo.js';
+import {build as graveLP400} from '../offroad/lp400.js';
+import {build as graveBB} from '../offroad/bb512.js';
 import {DIRT_MODELS} from '../offroad/dirt-models.js';
 import {makeTrack, noise, HALF, PIT, CLIFF, EDGE_X, EDGE_Z} from './track.js';
 import {makeScenery} from './scenery.js';
@@ -644,13 +647,19 @@ const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.indexOf(requested)))vi=requested;
 const stuntCloud=desertCloud(scene);
 let stunt=null;
-const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
+const graveDonors={carabo:{build:graveCarabo,paint:()=> 'verde',lamp:[.5,.31,2.04]},lp400:{build:graveLP400,paint:()=> 'rosso',lamp:[.55,.32,1.98]},bb:{build:graveBB,paint:()=> 'rosso',lamp:[.6,.6,2.05]}};
+function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=0&&DIRT_MODELS[key])return makeRig(index,false,false);
+ const def=graveDonors[key];if(!def)return null;try{const D=dressVehicle(key,def,{}, {shine() {},casual:false,dirtDamage:false}),root=new THREE.Group();root.add(D.root);D.seat(false);
+ for(const w of D.wheels){const p=new THREE.Group();p.position.copy(w.at);p.add(w.node);root.add(p);}
+ root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root);return {root,collisionHalf:(b.max.z-b.min.z)*.5,collisionWidth:Math.max(Math.abs(b.min.x),Math.abs(b.max.x)),collisionHeight:b.max.y};
+ }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
+const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // A location-triggered cutaway; the existing paddock intro and driving state are preserved.
 let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.has('go')&&q.get('intro')!=='0';
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
-const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE GRAVEYARD';
+const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
 const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>endCemeteryFilm();graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
-const graveReplay=document.createElement('button');graveReplay.textContent='GRAVEYARD SHOT';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
+const graveReplay=document.createElement('button');graveReplay.textContent='CAR GRAVEYARD';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function beginCemeteryFilm(opening=false){
  if(cemeteryFilm)return;
@@ -669,7 +678,7 @@ function cemeteryCamera(dt,t){
  // Second: drift high over the ridge, descend as the startled birds take flight.
  else if(u<6.1){const k=smooth((u-2.5)/3.6);eye.set(ridge.x,ridge.y+13,ridge.z).lerp(new THREE.Vector3(grave.x-dir.x*19,grave.y+6.7,grave.z-dir.z*19),k);eye.addScaledVector(side,6*(1-k));camera.fov=52+7*k;}
  // Third: low tracking past the markers and wrecks; dust remains grounded.
- else{const k=smooth((u-6.1)/3.2);eye.set(grave.x-dir.x*12,grave.y+2.8,grave.z-dir.z*12).addScaledVector(side,-12+24*k);camera.fov=54;}
+ else{const k=smooth((u-6.1)/3.2);eye.set(grave.x-dir.x*17,grave.y+4.1,grave.z-dir.z*17).addScaledVector(side,-19+38*k);camera.fov=60;}
  eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.05);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.updateProjectionMatrix();
  updateLight(dt,target);sun.target.position.copy(target);sun.position.copy(target).addScaledVector(SUNDIR,120);
  uSky.cov.value=.82;uSky.dayk.value*=.65;sun.intensity*=s.opening&&u<2.5?.12:.58;hemi.intensity*=s.opening&&u<2.5?.22:.9;scene.fog.near=42;scene.fog.far=470;

@@ -47,7 +47,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(const side of [-1,1]){ell(g,V(side*.23,.24,1.28),.11,.115,.11,dark);if(i%2===0)g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(side*.24,.33,1.13),V(side*.48,.42,1.05),V(side*.68,.54,.95),V(side*.76,.76,.88)]),12,.047,8,false),ivory));bone(g,V(side*.6,.09,-.7),V(side*1.06,.09,-.08),.058);bone(g,V(side*.92,.08,-1.1),V(side*1.45,.08,-1.5),.047);}
    g.position.set(p.x,p.y-.02,p.z);g.rotation.y=R(0,TAU);g.scale.setScalar(i%2?.55:1);root.add(g);bones.push({g,p});sites.push({...p,label:'SKELETON',type:'minor'});
  }
- let sharedWreckRust=null;const wreckPalette=[];let wreckPlain=null;
+ const wreckPalette=[];let wreckPlain=null;
  function ageWreck(rig,i){if(!wreckPalette.length){for(const [j,col] of [0x714531,0x93684b,0x4d392e].entries())wreckPalette.push(propWeather('rust',col,51+j*29,new THREE.MeshStandardMaterial({color:col,roughness:.98})));wreckPlain=new THREE.MeshStandardMaterial({color:0x70503d,roughness:.96,metalness:.08});}let n=0;rig.root.traverse(o=>{if(!o.isMesh||!o.material)return;if(Array.isArray(o.material))return;if(o.material.transparent&&o.material.opacity<.9){o.visible=false;return;}if(o.material.color&&o.material.color.getHex()>0x252525){o.material=o.geometry?.attributes?.uv?wreckPalette[(i+(n++%3))%3]:wreckPlain;}});}
  for(const [i,f] of [.19,.43,.72].entries()){
    const p=spot(f,i%2?1:-1,HALF+2),rig=makeWreck(['lr','fury','greentruck'][i]);if(!rig)continue;
@@ -55,7 +55,6 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(let j=0;j<1500;j++){c.fillStyle=['#6a3826','#a05a32','#472d24','#bb8050','#5c5140'][j%5];c.fillRect(R(0,256),R(0,256),R(1,12),R(1,17));}
    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(3,2);
    const rust=new THREE.MeshStandardMaterial({map,color:0xb5a28c,roughness:.98,metalness:.12});
-   sharedWreckRust ||= propWeather('rust',0x6c5141,19,rust);
    ageWreck(rig,i);
    rig.root.position.set(p.x,p.y-.24-i*.045,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});sites.push({...p,label:'WRECK',type:'minor'});
  }
@@ -74,25 +73,43 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   else{const shape=new THREE.Shape();shape.moveTo(-.26,0);shape.lineTo(.26,0);shape.lineTo(.26,h*.77);shape.quadraticCurveTo(0,h*1.12,-.26,h*.77);shape.closePath();const m=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelThickness:.028,bevelSize:.025,bevelSegments:1,steps:1}),i%4?aged:stone);g.add(m);}
   for(let j=0;j<18;j++){const a=j/18*TAU,xx=x+Math.cos(a)*R(.55,.77),zz=z-1.05+Math.sin(a)*R(.92,1.13);o.position.set(xx,localY(xx,zz)+.07,zz);o.scale.set(R(.09,.21),R(.05,.13),R(.10,.23));o.rotation.set(R(0,6),R(0,6),R(0,6));o.updateMatrix();gm.setMatrixAt(n++,o.matrix);}
  }
- gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CEMETERY',type:'cemetery'});
+ gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CAR GRAVEYARD',type:'cemetery'});
  // Give the cemetery a real approach, readable sign and resting places for the existing avian rigs.
  const road=T.S[T.nearest(grave.x,grave.z)],dx=grave.x-road.x,dz=grave.z-road.z,dd=Math.max(1,Math.hypot(dx,dz));
  const approach={x:road.x,z:road.z},signX=road.x+dx/dd*(HALF+2),signZ=road.z+dz/dd*(HALF+2);
  const cemeterySign=new THREE.Group();cemeterySign.position.set(signX,ground(signX,signZ),signZ);cemeterySign.rotation.y=Math.atan2(road.tx,road.tz);
- const board=new THREE.Mesh(new THREE.PlaneGeometry(5.4,2.0),signTexture(['CEMETERY','OFF ROAD']));board.position.y=2.6;cemeterySign.add(board);
- for(const x of [-2.2,2.2]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,3,8),aged);post.position.set(x,1.5,0);cemeterySign.add(post);}root.add(cemeterySign);
+ const board=new THREE.Mesh(new THREE.PlaneGeometry(8.4,3.0),signTexture(['CAR GRAVEYARD','WRECKS · OFF ROAD']));board.position.y=3.65;cemeterySign.add(board);
+ for(const x of [-3.3,3.3]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.10,.14,4.1,8),aged);post.position.set(x,2.05,0);cemeterySign.add(post);}root.add(cemeterySign);
  const perches=[];
- // Reuse the same abandoned-car assets and existing collision/destruction path.
- for(const [i,key] of ['lr','greentruck'].entries()){
-   const wp=cemetery.localToWorld(V(i?12:-12,0,i?5:-5));if(T.dist(wp.x,wp.z)<HALF+4||!scenery.free(wp.x,wp.z,3))continue;
-   const rig=makeWreck(key);if(!rig)continue;
-   const p={x:wp.x,z:wp.z,y:ground(wp.x,wp.z),ry:grave.ry+i*.7};
-   ageWreck(rig,i+1);
-   rig.root.position.set(p.x,p.y-.24,p.z);rig.root.rotation.set(.04,p.ry,i?.11:-.09);root.add(rig.root);rig.root.updateMatrixWorld(true);
-   const bounds=new THREE.Box3().setFromObject(rig.root),center=bounds.getCenter(V());
-   if(Number.isFinite(bounds.max.y))perches.push({x:center.x,y:bounds.max.y+.015,z:center.z,rig});
-   wrecks.push({rig,p});sites.push({...p,label:'CEMETERY WRECK',type:'minor'});
+ // Automobile graveyard: rows of abandoned cars around a clear central driving aisle.
+ // Reuse existing donor meshes and materials; never modify playable car prototypes.
+ const yardCars=[],yardKeys=['carabo','lp400','bb','fury','lr','fury','manx','greentruck','lr','fury'];
+ const candidates=[];
+ const away=V(dx/dd,0,dz/dd),cross=V(away.z,0,-away.x);
+ for(const depth of [12,19,26,34,42,50,58])for(const lateral of [-11,11,-19,19,-27,27]){
+   const x=grave.x+away.x*depth+cross.x*lateral,z=grave.z+away.z*depth+cross.z*lateral;
+   if(Math.hypot(x/228,z/178)>.97||T.dist(x,z)<HALF+5||Math.hypot(x-PIT.x,z-PIT.z)<PIT.R+10||!scenery.free(x,z,3))continue;
+   const y=ground(x,z),slope=Math.max(Math.abs(ground(x+2,z)-y),Math.abs(ground(x,z+2)-y));
+   if(slope>2.4)continue;candidates.push({x,z,y,lateral,depth});
  }
+ for(const [i,key] of yardKeys.entries()){
+   const j=candidates.findIndex(p=>yardCars.every(q=>Math.hypot(p.x-q.x,p.z-q.z)>6.7));if(j<0)break;
+   const at=candidates.splice(j,1)[0],rig=makeWreck(key);if(!rig)continue;
+   const p={...at,ry:Math.atan2(away.x,away.z)+Math.PI*(at.lateral>0?.5:-.5)+Math.sin(i*2.6)*.19};
+   ageWreck(rig,i+1);rig.root.position.set(p.x,p.y-.20-(i%3)*.09,p.z);
+   rig.root.rotation.set(.045*Math.sin(i),p.ry,(i%2?.11:-.10));root.add(rig.root);rig.root.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(rig.root),center=bounds.getCenter(V());
+   if(Number.isFinite(bounds.max.y)&&perches.length<3)perches.push({x:center.x,y:bounds.max.y+.015,z:center.z,rig});
+   const w={rig,p,done:false};wrecks.push(w);yardCars.push(p);sites.push({...p,label:'GRAVEYARD WRECK',type:'minor'});
+   const radius=Math.min(2.2,Math.max(1.1,(rig.collisionWidth||1.0)+.25)),half=Math.min(3.3,rig.collisionHalf||2),solids=[];
+   for(const a of [-half*.55,half*.55])solids.push(scenery.parkedSolid(p.x+Math.sin(p.ry)*a,p.z+Math.cos(p.ry)*a,radius,Math.max(1.1,rig.collisionHeight||1.4)));
+   w.solids=solids;
+   for(const o of solids)o.onImpact=(P,speed)=>{if(w.done)return true;if(speed<1.5)return false;w.done=true;for(const s of solids)s.hit=1;debris(rig.root,P.vx,P.vz,48);rig.root.visible=false;impact(.8);P.vx*=.92;P.vz*=.92;return true;};
+ }
+ // The film and map point at the wreck rows, not the human grave markers.
+ const yard=yardCars.length?{x:yardCars.reduce((s,p)=>s+p.x,0)/yardCars.length,z:yardCars.reduce((s,p)=>s+p.z,0)/yardCars.length}:grave;
+ yard.y=ground(yard.x,yard.z);
+ const graveMap=sites.find(p=>p.type==='cemetery');Object.assign(graveMap,{x:yard.x,z:yard.z,y:yard.y});
  // Fallback perches on visible stones, also used in the ridge establishing shot.
  let ridge=null;
  for(let k=0;k<32;k++){const a=k/32*TAU;for(const r of [36,48,60]){const x=grave.x+Math.cos(a)*r,z=grave.z+Math.sin(a)*r;if(Math.hypot(x/228,z/178)>.94||T.dist(x,z)<HALF+4)continue;const y=ground(x,z);if(!ridge||y>ridge.y)ridge={x,y,z};}}
@@ -107,7 +124,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const weeds=Array.from({length:5},(_,i)=>{const m=new THREE.LineSegments(weedGeo,weedMat);m.scale.setScalar(.7+i*.15);root.add(m);return m;});
  function cemeteryWind(t){weeds.forEach((m,i)=>{const x=grave.x+((t*(1.25+i*.15)+i*7)%38)-19,z=grave.z+Math.sin(i*2.2+t*.2)*8+i-2;m.position.set(x,ground(x,z)+.5*m.scale.x,z);m.rotation.set(t*.23+i,t*.4,-t*(2+i*.15));});}
  cemeteryWind(0);
- const cemeteryScene={grave,approach,ridge,perches,wind:cemeteryWind};
+ const cemeteryScene={grave:yard,approach,ridge,perches,wind:cemeteryWind,yardCars};
  // Oversized fictional roadside game props, sculpted exterior only.
  const bombProps=[],bombGreen=propWeather('paint',0x49583a,47,new THREE.MeshStandardMaterial({color:0x49583a,roughness:.78,metalness:.26})),finGreen=bombGreen.clone();finGreen.color.setHex(0xd3d3c9);
  for(const [i,name] of ['FAT MAN','LITTLE BOY'].entries()){
@@ -271,7 +288,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
  return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);mysteryTick(P,t);drumTick(P,car,speed);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
-   for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;debris(w.rig.root,P.vx,P.vz,52);w.rig.root.visible=false;impact(.85);}
+   for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;for(const s of w.solids||[])s.hit=1;debris(w.rig.root,P.vx,P.vz,52);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
    // Once inside the signed danger radius, the crumbling escarpment pulls the vehicle towards its lip.
