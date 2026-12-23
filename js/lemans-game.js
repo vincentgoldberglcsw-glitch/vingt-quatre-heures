@@ -514,7 +514,7 @@ if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.Doub
 const LMPLAN={pine:[],young:[],hedge:[],berm:[]};   // Le Mans foliage kit (js/world/lemans-foliage.js): filled here and below, planted after the pits
 if(!DRIVE){ // the S-bends down the hill, dressed as in the owner's photos: white edge lines and yellow centre dashes, white kerbs inside the bends, long runs of boards over the Armco, a higher row of crowd on the banks, tall thin pines behind
  const rt=canvas(1024,2048,(g,w,h)=>{g.drawImage(roadTex.image,0,0);g.drawImage(roadTex.image,380,0,100,h,462,0,100,h);for(const x of[36,966]){g.fillStyle='#e6e2d4';g.fillRect(x,0,22,h);}g.fillStyle='#d9ae2c';for(let y=0;y<h;y+=512)g.fillRect(503,y,17,230);speck(g,w,h,5000,['rgba(84,84,86,.6)'],4);});
- rt.wrapS=rt.wrapT=THREE.RepeatWrapping;lmDownhillMat=std({map:rt,bumpMap:roadBump,bumpScale:1.2,roughness:.72});ribbon(-RW,RW,.02,.02,lmDownhillMat,28,LMBR+8,LMS1);
+ rt.wrapS=rt.wrapT=THREE.RepeatWrapping;lmDownhillMat=std({map:rt,bumpMap:roadBump,bumpScale:.32,roughness:.87});ribbon(-RW,RW,.02,.02,lmDownhillMat,28,LMBR+8,LMS1);
  const white=std({color:0xdedacc,roughness:.8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3});
  for(let i=LMS0,a=-1,sg=0;i<=LMS1;i++){const c=i<LMS1&&Math.abs(kS[i])>.0022?Math.sign(kS[i]):0;if(c!==sg){if(sg&&i-a>12)ribbon(sg*(RW-.95),sg*RW,.05,.05,white,4,a,i);sg=c;a=i;}}
  const run=(list,flip)=>{const t=canvas(128,2048,(g,W,H)=>{g.transform(0,1,1,0,0,0);g.translate(0,W);g.scale(1,-1);list.forEach(([txt,bg,fg],k)=>{const x=k*H/list.length,w=H/list.length;g.fillStyle=bg;g.fillRect(x,0,w,W);g.fillStyle=fg;fitFont(g,txt,92,w-50);g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x+w/2,W/2+4,w-40);g.fillRect(x,0,5,W);});});t.wrapT=THREE.RepeatWrapping;if(flip){t.repeat.set(1,-1);}return std({map:t,roughness:.75,side:THREE.DoubleSide});};
@@ -5665,7 +5665,7 @@ function setTime(h,tm){
     const gold=Math.max(dawn,dusk)*(1-wx.cov*.62);
     const opening=sst(Math.sin((G.t||0)*.034)+.5*Math.sin((G.t||0)*.019+1.7),.45,1.25)*clear*dry*sst(wx.cov,.25,.65)*d;
     if(el>.02){sun.color.lerp(cT.setRGB(1,.68,.39),gold*.35);sun.intensity*=1+.18*gold+.20*opening;}
-    hemi.intensity*=1+.07*d;hemi.color.lerp(cT.setRGB(.71,.76,.69),.12*d*wx.cov);
+    hemi.intensity*=1+.025*d;hemi.color.lerp(cT.setRGB(.71,.76,.69),.12*d*wx.cov); // retain more directional contrast in clear Sarthe daylight
     const mist=dawn*.16;scene.fog.near=lerp(scene.fog.near,45,mist);scene.fog.far=lerp(scene.fog.far,650,mist);
     scene.fog.color.lerp(cT.setRGB(.76,.78,.73),mist*.32);
     u.hz.value.lerp(cT.setRGB(.92,.64,.40),gold*.22);u.cov.value=clamp(wx.cov-.10*opening,0,1);
@@ -5691,7 +5691,7 @@ function setTime(h,tm){
   const dn=Math.max(1-d,storm*.45);if(spot)spot.intensity=dn*1500*(G.model==='osceola'?.015:1);lampMat.emissiveIntensity=dn*6;POOLM.opacity=dn*.4;POOLM.visible=dn>.02;
   hills.material.color.setScalar(lerp(.07,1,d)*lerp(1,.8,wx.cov)*(1-storm*.45));
   // surfaces react to weather
-  const sn=wx.snow*lerp(.12,1,d);roadMat.roughness=lerp(DRIVE?.72:.78,.25,wx.wet);roadMat.color.setScalar(lerp(1,.76,wx.wet));roadMat.emissive.setScalar(sn*.36);
+  const sn=wx.snow*lerp(.12,1,d);roadMat.roughness=lerp(DRIVE?.72:.87,.25,wx.wet);roadMat.color.setScalar(lerp(1,.76,wx.wet));roadMat.emissive.setScalar(sn*.36);
   if(lmDownhillMat){lmDownhillMat.roughness=roadMat.roughness;lmDownhillMat.color.copy(roadMat.color);lmDownhillMat.emissive.copy(roadMat.emissive);}groundMat.emissive.setScalar(DRIVE?sn*.8:0);for(const m of LANDM)m.emissive.setScalar(sn*.8);dirtMat.emissive.setScalar(sn*.7);leafMat.emissive.setRGB(sn*.3+.012*d,sn*.3+.022*d,sn*.3+.009*d);tuftMat.emissive.setScalar(sn*.6);
 }
 function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRIVE?0:G.storm||0;if(st>0)t={...t,sunK:lerp(t.sunK,.2,st),cov:lerp(t.cov,1,st),fn:lerp(t.fn,50,st),ff:lerp(t.ff,G.weather==='rain'?430:850,st)};for(const p of['grip','sunK','cov','fn','ff','wet','snow'])wx[p]=lerp(wx[p],t[p],k);
