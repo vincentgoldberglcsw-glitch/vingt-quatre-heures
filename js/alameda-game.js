@@ -6146,7 +6146,7 @@ function hogTrike(k,ck){ck.pigD=1;const sl=Math.sign(k.lat-ck.lat)||1,spill=Math
 function hogRam(k,pe,charge){const K=HOG,V=K.V,W=K.W,v=Math.abs(pe.v),sg=Math.sign(pe.lat-k.lat)||1;if(!charge&&v>7&&wdiff(k.s-pe.s)>.3&&Math.random()<.45){hogRoll(k,pe,v);return;}at(pe.s,pe.lat,0,V);at(pe.s,pe.lat+1,0,W);const lx=(W.x-V.x)*sg,lz=(W.z-V.z)*sg,f=charge?2.2+Math.min(1.2,v*.03):.8;
   PL.vx=PL.vx*.95+lx*f;PL.vz=PL.vz*.95+lz*f;PL.x+=lx*(charge?.25:.1);PL.z+=lz*(charge?.25:.1);VS.r+=(Math.random()<.5?-1:1)*(charge?.12:.05);PL.bump=Math.max(PL.bump||0,charge?.35:.2);G.shake=Math.max(G.shake,charge?.3:.18);
   sfxThump(charge?.8:.5);sfxCrunch(charge?.3:.15);sfxGrunt();sfxSqueal(.8);if(charge){say(k.wt?'RAMMED BY A WARTHOG !':'RAMMED BY A WILD BOAR !','',1.7);}
-  k.bk=0;k.b.rotation.set(0,0,0);k.y=.01;k.air={vy:R(3.5,5.5),vs:pe.v*(charge?.15:.45)+R(-1,1),vl:-sg*R(3,6),sx:R(-3,3),sz:R(-4,4)};k.st=3;}
+  k.bk=0;k.b.rotation.set(0,0,0);k.y=.01;const energy=clamp((v+(charge?Math.hypot(k.ms,k.ml):0))/12,.15,1.4);k.air={vy:R(2.6,4.1)*energy,vs:pe.v*(charge?.15:.45)+R(-1,1)*energy,vl:-sg*R(2.5,4.2)*energy,sx:R(-3,3)*energy,sz:R(-4,4)*energy};k.st=3;}
 /* owner 2026-12-12: the warthogs and wild boars go for the parked cars too: head down, a run-up, a crunch, the car is shoved and rocks on its springs, and sometimes it goes right over */
 function hogCarPick(k){const K=HOG;if(!K.pk||!K.pk.length)K.pk=OBST.filter(o=>o.pc);const j=wrapI(Math.floor(k.s/SEG)),w=RW+XW[j],W=at(k.s,k.lat,0,K.W);let best=null,bd=28;
   for(const o of K.pk){const dx=o.x-W.x,dz=o.z-W.z,d=Math.hypot(dx,dz);if(d>=bd||d<3||o.far||Math.abs(o.roll||0)>1||o.hogT>tmNow()||Math.abs(k.lat+dx*Nn[j].x+dz*Nn[j].z)>w+3.2)continue;bd=d;best=o;}
@@ -6211,7 +6211,10 @@ function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)retur
       if(root&&Math.random()<rdt*2.5){W.set(0,.1,1.05*k.sc).applyAxisAngle(YAX,k.ry).add(V);puff(W,R(-.4,.4),R(.3,.9),R(-.4,.4),.15,.6,R(.6,1.1),.6,0x5a4630);}}   // earth thrown up by the snout
     if(k.bk){const u=clamp(k.bt/k.T,0,1),f=Math.sin(u*Math.PI);k.b.position.y=0;k.b.rotation.x=-Math.sin(u*6.283)*k.kp;k.b.rotation.z=f*k.kr;if(k.legs.length===4){k.legs[0].rotation.x=k.legs[1].rotation.x=-.55*f;k.legs[2].rotation.x=k.legs[3].rotation.x=(u>.35?.95:.3)*f;}}   // nose up off the ground, then the rump up and the hind legs kicking out
     if(ckOK&&ck.pigOK&&!k.g.userData.sw&&Math.abs(wdiff(k.s-ck.s))<2.1&&Math.abs(k.lat-ck.lat)<1.4&&k.y<.8){hogTrike(k,ck);continue;}
-    if(!k.g.userData.sw&&(!PL.crash&&v>1.5||k.st===5)){const dx=V.x-PL.x,dz=V.z-PL.z,r=1.5+.55*k.sc;if(dx*dx+dz*dz<r*r)hogRam(k,pe,k.st===5);}}}
+    if(!k.g.userData.sw&&(!PL.crash&&v>1.5||k.st===5)){const dx=V.x-PL.x,dz=V.z-PL.z,r=1.5+.55*k.sc;// Test the actual oriented car footprint against a short body capsule, rather than a large centre circle.
+      const fx=Math.sin(PL.h),fz=Math.cos(PL.h),halfL=clamp((hero.M.CL||4.4)*.5,1.4,5),halfW=clamp((hero.M.CW||(hero.M.W?Math.max(...hero.M.W)*2:1.9))*.5,.65,1.7),hx=Math.sin(k.ry),hz=Math.cos(k.ry),bodyR=.42*k.sc;
+      let contact=false;for(const off of [-.43,0,.43]){const x=dx+hx*off*k.sc,z=dz+hz*off*k.sc,along=x*fx+z*fz,across=x*fz-z*fx,ex=Math.max(0,Math.abs(along)-halfL),ez=Math.max(0,Math.abs(across)-halfW);if(ex*ex+ez*ez<bodyR*bodyR){contact=true;break;}}
+      if(contact&&Math.abs(k.y||0)<.8)hogRam(k,pe,k.st===5);}}}
 Object.assign(HOG,{buck:(n=0)=>{const k=HOG.l.filter(k=>k.st&&!k.air&&!k.rl)[n];if(k)hogBuck(k,7);return!!k;},roll:()=>{const pe=ents.find(e=>e.player),k=HOG.l.find(k=>k.st&&!k.air&&!k.rl);if(!k||!pe)return false;k.s=wrapS(pe.s+2);k.lat=pe.lat;hogRoll(k,pe,Math.max(10,Math.abs(pe.v)));return true;}});   // test hooks
 /* owner 2026-12-07: animals in the Posey Tube: a few warthogs (now and then a feral pig or two) run along the bore, weaving across the lanes in your way;
    a new mix, number and place every run. Hit one and it bounces forward along the tunnel, lands, and can be hit again */
