@@ -89,6 +89,7 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
     P.set([x, H[n], z], n * 3); U.set([x / 6, z / 6], n * 2);
     c.copy(sand).lerp(pale, noise(x / 23, z / 23));
+    c.multiplyScalar(.91+.13*noise(x/12,z/12)+.08*noise(x/3.4+12,z/3.4));
     const slope = i && j && i < NX - 1 && j < NZ - 1 ? Math.hypot(H[n + 1] - H[n - 1], H[n + NX] - H[n - NX]) / (2 * CELL) : 0;
     c.lerp(rock, clamp((slope - .45) * 1.6, 0, 1));
     { const pr = Math.hypot(x - PIT.x, z - PIT.z), t = clamp(1 - pr / (PIT.R + 5), 0, 1);                       // the funnel: darker, damper sand in rings towards the mouth
@@ -98,8 +99,8 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const tex = washTexture();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: tex, bumpScale: .37, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
+  const tex = washTexture(), relief=washTexture(true);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex, bumpMap: relief, bumpScale: .16, roughness: 1, envMapIntensity: .3})); m.receiveShadow = true; scene.add(m);
 }
 const looseStones = [];
 // marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
@@ -109,7 +110,7 @@ const looseStones = [];
   for (let k = 0; k < n; k++) { const s = T.S[k * 9]; stakes.forEach((m, side) => { const o = (side ? -1 : 1) * (HALF + .6), x = s.x + s.tz * o, z = s.z - s.tx * o; put(m, k, x, ground(x, z) + .5, z, Math.atan2(s.tx, s.tz)); }); }
   stakes.forEach(m => { m.castShadow = true; scene.add(m); });
   const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.45, 0), new THREE.MeshStandardMaterial({color: 0x9a7050, roughness: 1, flatShading: true}), 1400);
-  for (let k = 0; k < 1400;) { const x = R(-215, 215), z = R(-165, 165); if (T.dist(x, z) < HALF + 3) continue; const y = ground(x,z)+.08, ry = R(0,6), scale = Math.random() < .04 ? R(2,4.5) : R(.25,1.1);
+  for (let k = 0; k < 1400;) { const x = R(-EDGE_X*.92, EDGE_X*.92), z = R(-EDGE_Z*.92, EDGE_Z*.92); if (Math.hypot(x/EDGE_X,z/EDGE_Z)>.94||T.dist(x, z) < HALF + 3) continue; const y = ground(x,z)+.08, ry = R(0,6), scale = Math.random() < .04 ? R(2,4.5) : R(.25,1.1);
     looseStones.push({mesh:stones, i:k, x,y,z,ry, s:scale, radius:.45*scale});
     put(stones,k++,x,y,z,ry,scale); }
   stones.castShadow = stones.receiveShadow = true; scene.add(stones);
@@ -122,17 +123,18 @@ const looseStones = [];
 // ---------- dust ----------
 const PUFFS = [];
 {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
-  g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const x = cv.getContext('2d'), im=x.createImageData(96,96);
+  // Irregular soft dust cloud, no circular sprite edge. Deterministic multi-scale opacity.
+  for(let j=0;j<96;j++)for(let i=0;i<96;i++){const u=(i-47.5)/48,v=(j-47.5)/48,r=Math.hypot(u,v),n=.62+.28*noise(i/9,j/9)+.17*noise(i/3+4,j/3);const a=Math.max(0,1-r)**1.6*n;im.data.set([255,255,255,Math.round(255*a)],4*(j*96+i));}x.putImageData(im,0,0);
   const tex = new THREE.CanvasTexture(cv);
-  for (let i = 0; i < 320; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
+  for (let i = 0; i < (mobileDirt?240:420); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
 let puffAt = 0, impactShake=0, progressiveDamage=true, blastCount=0;
 const blastRock=new THREE.IcosahedronGeometry(1,0),blastRockMat=new THREE.MeshStandardMaterial({color:0x956745,roughness:1});
 const blastLight=new THREE.PointLight(0xffa14b,0,28,2);scene.add(blastLight);let blastFlash=0;
 const LOOSE = [], UP = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), tv = new THREE.Vector3();   // pieces that come off a vehicle (below)
-function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
-function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
+function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.28, 1.05), vz, size, o}); s.material.rotation=R(0,Math.PI*2);s.visible = true; }
+function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; const drag=Math.exp(-dt*.8);u.vx*=drag;u.vz*=drag;u.vy*=Math.exp(-dt*.65); s.scale.setScalar(u.size * (.55 + k * 2.2)); s.material.opacity = u.o * (1 - k)**1.35 * Math.min(1, k * 11); } }
 
 // ---------- scenery ----------
 sandstone(scene);
@@ -411,7 +413,11 @@ function pose(dt, t) {
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
   // dust off the back wheels
   const s = Math.hypot(P.vx, P.vz);
-  if (!P.air && s > 3) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(55, s * 2.4)) { const x = P.x + fx * (w.at.z - .8) + fz * w.at.x, z = P.z + fz * (w.at.z - .8) - fx * w.at.x; puff(x, ground(x, z) + .3, z, P.vx * .1 + R(-1, 1), P.vz * .1 + R(-1, 1), R(1.1, 2.3), R(1.2, 2.5), clamp(s / 45, .16, .46)); }
+  if (!P.air && s > 1.5) for (const w of car.wheels) if(w.at.z<0){
+    const slip=Math.abs(P.vx*fz-P.vz*fx),rate=Math.min(mobileDirt?23:38,4+s*.7+slip*1.4);
+    w.dustCarry=Math.min(2,(w.dustCarry||0)+dt*rate);
+    while(w.dustCarry>=1){w.dustCarry--;const x=P.x+fx*(w.at.z-.35)+fz*w.at.x,z=P.z+fz*(w.at.z-.35)-fx*w.at.x,y=ground(x,z);const back=Math.min(5,1+s*.13),sd=R(-.8,.8);puff(x,y+.14,z,-fx*back+fz*sd,-fz*back-fx*sd,R(.55,1.35),R(1.3,2.4),clamp(.24+s/65+slip*.015,.22,.7),0xc49b72);}
+  }
   // exhaust: a little light grey-blue smoke from the pipe, more under throttle
   { const ex = car.V.exh || [[.5, .5, -2.3]], gas = keys.ArrowUp || keys.KeyW || auto.on ? 1 : 0;
     const sm = V.smoke || 0;   // the trucks burn thick black diesel smoke
@@ -734,14 +740,16 @@ function advance(dt, t) {
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
-pitMap.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:145px;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';document.body.append(pitMap);
-let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;pitMap.style.width=mapBig?'min(91vw,78vh,650px)':'145px';pitMap.style.top=mapBig?'50%':'max(12px,env(safe-area-inset-top))';pitMap.style.right=mapBig?'50%':'max(12px,env(safe-area-inset-right))';pitMap.style.transform=mapBig?'translate(50%,-50%)':'none';pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
+pitMap.style.cssText='position:fixed;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';document.body.append(pitMap);
+function layoutCourseMap(big){const touch=document.body.classList.contains('touch');Object.assign(pitMap.style,{width:big?'min(91vw,78vh,650px)':'min(195px,36vw,48vh)',top:big?'50%':'auto',right:'auto',left:big?'50%':'max(12px,env(safe-area-inset-left))',bottom:big?'auto':touch?'max(12px,env(safe-area-inset-bottom))':'max(44px,env(safe-area-inset-bottom))',transform:big?'translate(-50%,-50%)':'none'});}
+layoutCourseMap(false);
+let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;layoutCourseMap(mapBig);pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
 pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
-const mc=pitMap.getContext('2d'),ms=.72,mx=x=>220+x*ms,mz=z=>164+z*ms;
+const mc=pitMap.getContext('2d'),ms=Math.min(200/EDGE_X,135/EDGE_Z),mx=x=>220+x*ms,mz=z=>164+z*ms;
 const mapPalette={cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
  if(cemeteryFilm){pitMap.style.display='none';return;}
- if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;pitMap.style.width='145px';pitMap.style.top='12px';pitMap.style.right='12px';pitMap.style.transform='none';}pitMap.style.display='none';return;}
+ if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;layoutCourseMap(false);}pitMap.style.display='none';return;}
  pitMap.style.display='block';mc.clearRect(0,0,440,420);mc.textAlign='left';mc.fillStyle='#ffdfac';mc.font='bold 17px sans-serif';mc.fillText('DYLAN’S COURSE MAP',16,24);
  mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),EDGE_X*ms,EDGE_Z*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
  mc.strokeStyle='#a99575';mc.lineWidth=10;mc.lineJoin='round';mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.strokeStyle='#c5b28f';mc.lineWidth=2;mc.stroke();

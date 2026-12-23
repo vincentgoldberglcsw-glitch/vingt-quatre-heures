@@ -123,7 +123,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   {
     const fogC = new THREE.Color(haze), sunv = sunDir.clone().normalize();
     const range = (r0, h, col, hz, phase) => {
-      const NA = 240, NR = 9, P = [], idx = [];
+      const NA = 320, NR = 13, P = [], idx = [];
       for (let i = 0; i <= NA; i++) {
         const a = i / NA * Math.PI * 2, cx = Math.cos(a) * 7 + phase, cz = Math.sin(a) * 7 + phase;
         const peak = .18 + noise(cx, cz) * .55 + Math.abs(noise(cx * 3.1, cz * 3.1) - .5) * .7 + noise(cx * 9, cz * 9) * .12;
@@ -131,7 +131,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           const t = j / (NR - 1), gully = j && j < NR - 1 ? (noise(a * 38 + j * .7, j * 1.9 + phase) - .5) : 0;
           const rad = r0 + t * 130 + gully * 46 - noise(cx * 5, cz * 5) * 40 * (1 - t);
           const rise = t < .6 ? Math.pow(t / .6, 1.45) : 1 - (t - .6) * .9;
-          P.push(Math.cos(a) * rad, 9 + rise * h * peak * (1 + gully * .3), Math.sin(a) * rad);
+          const spur=(noise(cx*11+j*.31,cz*11-j*.17)-.5)*.17*Math.sin(Math.PI*t);
+          P.push(Math.cos(a) * rad, 9 + rise * h * peak * (1 + gully * .3+spur), Math.sin(a) * rad);
         }
         if (i < NA) for (let j = 0; j < NR - 1; j++) { const n = i * NR + j; idx.push(n, n + NR, n + 1, n + 1, n + NR, n + NR + 1); }
       }
@@ -306,12 +307,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // ---------- boulders and rock walls ----------
   const rockGeo = v => {
-    const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
+    const g = new THREE.IcosahedronGeometry(1, 3), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
     for (let i = 0; i < p.count; i++) {
       q.fromBufferAttribute(p, i);
       const f = .68 + noise(q.x * 1.6 + v * 9, q.y * 1.6 + q.z * 1.3) * .55 + noise(q.z * 4.1 + v, q.x * 4.1 + q.y * 3) * .18;
       q.multiplyScalar(f); q.y = Math.round(q.y * 5) / 5 * .5 + q.y * .5;                            // broken in layers
-      const seam=.032*Math.sin(q.y*36+noise(q.x*6,q.z*6)*3);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
+      const seam=.043*Math.sin(q.y*29+noise(q.x*6,q.z*6)*3)-.05*Math.pow(.5+.5*Math.sin(q.y*19+q.x*3),8);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
       c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.80 + noise(q.x*5,q.z*5+q.y*7)*.36+.12*Math.sin(q.y*38+noise(q.x*3,q.z*3)*2)); C.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
@@ -321,8 +322,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   let rs=991;const rr=()=>((rs=rs*16807%2147483647)/2147483647);
   for(let i=0;i<6500;i++){const g=65+Math.floor(rr()*120);rc.fillStyle='rgb('+g+','+g+','+g+')';rc.fillRect(rr()*256,rr()*256,1+rr()*3,1+rr()*2);}
   for(let j=0;j<24;j++){let y=rr()*256;rc.strokeStyle=j%3?'#686868':'#444';rc.lineWidth=.7+rr()*1.6;rc.beginPath();rc.moveTo(0,y);for(let x=0;x<=256;x+=8){y+=rr()*4-2;rc.lineTo(x,y);}rc.stroke();}
-  const rockBump=new THREE.CanvasTexture(rockCanvas);rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(2,2);
-  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true,envMapIntensity:.3,bumpMap:rockBump,bumpScale:.12});
+  const rockBump=new THREE.CanvasTexture(rockCanvas);rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(2,2);rockBump.colorSpace=THREE.NoColorSpace;
+  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true,envMapIntensity:.3,bumpMap:rockBump,bumpScale:.075});
   const fractureGeos=[rockGeo(11),rockGeo(17),rockGeo(23)];
   const rocks = [[], [], []];
   const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
@@ -333,7 +334,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     return entry;
   };
   {
-    for (let n = 0, k = 0; n < 150 && k < 3000; k++) { const q = n < 60 ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 6, HALF + 22)) : {x: R(-230, 230), z: R(-180, 180)}, s = R(.8, rnd() < .1 ? 3.6 : 2); if (clear(q.x, q.z, s + 3.5)) { rock(q.x, q.z, s); n++; } }
+    for (let n = 0, k = 0; n < 150 && k < 3000; k++) { const q = n < 60 ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 6, HALF + 22)) : {x: R(-EDGE_X*.94, EDGE_X*.94), z: R(-EDGE_Z*.94, EDGE_Z*.94)}, s = R(.8, rnd() < .1 ? 3.6 : 2); if (Math.hypot(q.x/EDGE_X,q.z/EDGE_Z)<.95&&clear(q.x, q.z, s + 3.5)) { rock(q.x, q.z, s); n++; } }
     // walls of rock either side of the big crest and the drop beyond it
     const crest = T.nearest(-88, -124);
     for (let k = crest - 40; k <= crest + 55; k += 3) for (const o of [-1, 1]) {
@@ -556,8 +557,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
     const sizes = lines.length > 1 ? [.44, .2] : [.56], ys = lines.length > 1 ? [.39, .72] : [.52];
     lines.forEach((t, i) => { x.font = '700 ' + H * sizes[i] + 'px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText(t, 512, H * ys[i], 1024 - H * .3); });
+    // Preliminary age pass: leave all existing lettering and layouts intact for photo-based replacement.
+    let sd=2719+Math.round(w*100+h*300);const sr=()=>((sd=sd*16807%2147483647)/2147483647);
+    x.fillStyle='rgba(195,174,138,.10)';x.fillRect(0,0,1024,H);
+    for(let i=0;i<450;i++){const a=sr()*1024,b=sr()*H,edge=Math.min(a,1024-a,b,H-b)<H*.10;if(!edge&&sr()>.24)continue;x.fillStyle=sr()>.5?'rgba(94,62,40,.18)':'rgba(218,199,157,.20)';x.fillRect(a,b,1+sr()*5,1+sr()*2.5);}
+    for(let i=0;i<16;i++){const a=sr()*1024,b=sr()*H*.18,len=H*(.08+sr()*.35);const f=x.createLinearGradient(a,b,a,b+len);f.addColorStop(0,'rgba(85,51,32,.25)');f.addColorStop(1,'rgba(85,51,32,0)');x.fillStyle=f;x.fillRect(a,b,1+sr()*3,len);}
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const g = new THREE.Group(), face = std({map: tex, roughness: .6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .12});
+    const g = new THREE.Group(), face = std({map: tex, roughness: .88, emissiveIntensity:0});
     const back = new THREE.Mesh(new THREE.BoxGeometry(w + .08, h + .08, .06), std({color: 0x3a302a})); g.add(back);
     for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), face); f.position.z = s * .035; if (s < 0) f.rotation.y = Math.PI; g.add(f); }
     back.castShadow = true; return g;

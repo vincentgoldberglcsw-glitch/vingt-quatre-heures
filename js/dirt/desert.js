@@ -1,18 +1,19 @@
 // Red sandstone around the basin, following the four terrain studies in DESERT-PLAN.
 // The course and its physics heightfield stay in track.js.
 import * as T from 'three';
-import {noise, HALF} from './track.js';
+import {noise, HALF, EDGE_X, EDGE_Z} from './track.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
 export function sandstone(scene){
   let seed=2156;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide});
+  const strataRelief=washTexture(true);strataRelief.repeat.set(2,2);
+  const rock=new T.MeshStandardMaterial({vertexColors:true,bumpMap:strataRelief,bumpScale:1.1,roughness:.96,side:T.DoubleSide});
   const strata=[0x743826,0xb95935,0xc46e49,0xa45336,0xe99463,0x984630,0xd28052,0xc16b42].map(c=>new T.Color(c));
   // Slightly dipping sedimentary bands; different heights of the same bed share a colour.
   function outcrop(x,z,rx,rz,h,shape){
-    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],cols=64,rows=65;
+    const geo=new T.BufferGeometry(),verts=[],colors=[],uv=[],indices=[],cols=64,rows=65;
     const phase=rand()*TAU,lean=(rand()-.5)*.35;
     for(let j=0;j<=rows;j++){
       const f=j/rows;
@@ -23,36 +24,37 @@ export function sandstone(scene){
       for(let i=0;i<cols;i++){
         const a=i*TAU/cols,u=Math.cos(a),v=Math.sin(a);
         const crack=1-.21*Math.pow(.5+.5*Math.cos(7*a+phase),9);
-        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*(j===rows?0:1);
+        const erosion=1-.13*Math.pow(.5+.5*Math.cos(11*a+phase+f*1.2),6)+.05*(noise(u*13+phase,v*13+f*5)-.5);
+        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*erosion*(j===rows?0:1);
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
         const y=6+h*f+Math.sin(X*.093+phase)*1.7+Math.cos(Z*.085)*1.65;
         const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
         const c=strata[Math.floor((y+Math.sin(X*.065)*2+Z*.12+80)*.51)%strata.length].clone();
         c.multiplyScalar(shade*band**5*(.62+.38*Math.min(1,f*4)));
-        verts.push(X,y,Z);colors.push(c.r,c.g,c.b);
+        verts.push(X,y,Z);colors.push(c.r,c.g,c.b);uv.push((X+Z*.27)/12,y/8);
         if(j<rows){const n=j*cols+i,m=j*cols+(i+1)%cols;indices.push(n,n+cols,m,m,n+cols,m+cols);}
       }
     }
     geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
     return geo;
   }
   for(let i=0;i<13;i++){
-    const a=TAU*i/13, x=Math.cos(a)*293,z=Math.sin(a)*246,parts=[];
+    const a=TAU*i/13, x=Math.cos(a)*(EDGE_X+82),z=Math.sin(a)*(EDGE_Z+79),parts=[];
     const tall=i%3!==2;
     parts.push(outcrop(x,z,51,40,28+rand()*27,tall?'ledge':'dome'));
     if(tall)for(let j=-2;j<=2;j++){
       parts.push(outcrop(x-j*17*Math.sin(a),z+j*17*Math.cos(a),11+rand()*14,15+rand()*9,
         (1.2-Math.abs(j)*.19)*(62+rand()*46),'spire'));
     }
-    for(let j=-3;j<=3;j++)parts.push(outcrop(x*.87-j*15*Math.sin(a),z*.88+j*15*Math.cos(a),16+rand()*13,15+rand()*13,10+rand()*18,j%2?'ledge':'dome'));
+    for(let j=-3;j<=3;j++)parts.push(outcrop(x*.95-j*15*Math.sin(a),z*.96+j*15*Math.cos(a),16+rand()*13,15+rand()*13,10+rand()*18,j%2?'ledge':'dome'));
     const m=new T.Mesh(mergeGeometries(parts),rock);m.name='Sandstone rim '+i;scene.add(m);
     parts.forEach(g=>g.dispose());
   }
 }
 
 // Fine wind ripples, grit and scattered angular fragments at tyre scale.
-export function washTexture(){
+export function washTexture(relief=false){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
   const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(512,512);
   let seed=1127;
@@ -60,7 +62,8 @@ export function washTexture(){
   for(let y=0;y<512;y++)for(let x=0;x<512;x++){
     const a=x*TAU/512,b=y*TAU/512;
     const ripple=Math.cos(26*b+4*Math.sin(2*a+b)+Math.sin(6*a-3*b));
-    const grit=203+rand()*38+11*ripple+8*Math.sin(a+2*b)+8*Math.sin(4*a-3*b);
+    const patches=noise(x/44,y/44)*16+noise(x/9+10,y/9)*12;
+    const grit=(relief?108:186)+rand()*(relief?52:26)+11*ripple+8*Math.sin(a+2*b)+8*Math.sin(4*a-3*b)+patches;
     pixels.data.set([grit,grit,grit,255],(512*y+x)*4);
   }
   ctx.putImageData(pixels,0,0);
@@ -69,7 +72,7 @@ export function washTexture(){
     ctx.fillStyle='#46231070';ctx.beginPath();ctx.ellipse(x,y,r,r*.73,rand()*3,0,TAU);ctx.fill();
     ctx.fillStyle='#fff4deab';ctx.fillRect(x-r*.6,y-r*.65,r,.7);
   }
-  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8;
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=relief?T.NoColorSpace:T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=8;
   return tex;
 }
 
