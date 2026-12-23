@@ -311,10 +311,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       q.fromBufferAttribute(p, i);
       const f = .68 + noise(q.x * 1.6 + v * 9, q.y * 1.6 + q.z * 1.3) * .55 + noise(q.z * 4.1 + v, q.x * 4.1 + q.y * 3) * .18;
       q.multiplyScalar(f); q.y = Math.round(q.y * 5) / 5 * .5 + q.y * .5;                            // broken in layers
-      const seam=.032*Math.sin(q.y*36+noise(q.x*6,q.z*6)*3);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
+      const strata=q.y*5+noise(q.x*2+v,q.z*2)*.42,ledge=strata-Math.floor(strata),seam=.025*Math.sin(q.y*36+noise(q.x*6,q.z*6)*3)-.032*(ledge-.5);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
       c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.80 + noise(q.x*5,q.z*5+q.y*7)*.36+.12*Math.sin(q.y*38+noise(q.x*3,q.z*3)*2)); C.push(c.r, c.g, c.b);
     }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); 
+    // Continuous sandstone layers over the same collision envelope, with locally coherent normals.
+    const uv=g.attributes.uv; if(uv)for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+p.getZ(i)*.35)*.65,p.getY(i)*.9);
+    g.computeVertexNormals(); return g;
   };
   // Fine sediment grain and fissures, in addition to the existing irregular sandstone geometry.
   const rockCanvas=document.createElement('canvas');rockCanvas.width=rockCanvas.height=256;const rc=rockCanvas.getContext('2d');rc.fillStyle='#888';rc.fillRect(0,0,256,256);
