@@ -81,7 +81,10 @@ function wheel(M, K) {
 
 export function build(M, {paint = 'navy'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
-  const COL = {navy: [0x182c60, .48, .22], rosso: [0x9c0f12, .12, .22], silver: [0xc3c8ca, .75, .26]};
+  const COL = {
+    navy: [0x182c60, .48, .22], rosso: [0x9c0f12, .12, .22], silver: [0xc3c8ca, .75, .26],
+    verde: [0x183c30, .35, .24], avorio: [0xe7dfc9, .04, .25], bordeaux: [0x551d2a, .28, .23]
+  };
   if (!COL[paint]) paint = 'navy';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.48}),
     chr = M.chrome, glass = M.glass, S = skin(), {sideX, topY, noseZ, tailZ} = S;
