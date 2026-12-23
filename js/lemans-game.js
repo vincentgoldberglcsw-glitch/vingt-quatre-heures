@@ -12862,6 +12862,7 @@ await BOOT.step("FIRST LIVE FRAME",.97);
 if(QS.has('warmshader')){try{renderer.compile(scene,camera);}catch(e){console.warn('Optional shader warmup failed',e);}}
 try{frame(true);}catch(e){BOOT.fail(e);throw e;}
 G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));
+if(QS.get('demo')==='watch'){const b=$('raceStart10');if(b){b.textContent='WATCH ONE LAP · AUTO';b.onclick=()=>{if(G.state!=='title'||!G.ready)return;SWR.ap=true;SWR.camT=0;SWR.camI=0;startRace();say('DEMO','ONE LAP · ESC TO LEAVE',3);};}}
 requestAnimationFrame(frame);
 await BOOT.finish();
 if(FILM&&window.TEASER&&QS.has("fastwarm"))setTimeout(()=>TEASER.warm(true),800);   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
