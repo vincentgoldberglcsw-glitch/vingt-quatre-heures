@@ -257,5 +257,38 @@ body.touch #raceStart10{position:sticky;bottom:0;min-height:48px;touch-action:ma
 </script>
 <script src="js/garage.js"></script><script src="js/swing-ui.js"></script>
 <script src="js/startbtn.js"></script>
+<style>
+/* HUD_917_STRIP_02: compact Porsche-style three-dial instrument strip, identical on mobile and desktop. */
+body.hud917 #br{position:fixed!important;left:auto!important;right:max(14px,env(safe-area-inset-right))!important;top:auto!important;bottom:max(10vh,env(safe-area-inset-bottom))!important;pointer-events:none}
+body.hud917 #gau,body.hud917 #shf{display:none!important}
+#hud917strip{display:none}
+body.hud917 #hud917strip{display:block;width:clamp(220px,22vw,390px);height:auto;filter:drop-shadow(0 2px 5px #0008)}
+body.hud917 #tr{top:max(10vh,env(safe-area-inset-top))!important;right:max(14px,env(safe-area-inset-right))!important}
+body.hud917.touch #br{bottom:max(18vh,env(safe-area-inset-bottom))!important}
+@media(max-height:460px){body.hud917 #hud917strip{width:clamp(180px,23vw,275px)}body.hud917.touch #br{bottom:24vh!important}}
+</style>
+<script>
+(()=>{const br=document.getElementById('br'),rpm=document.getElementById('rpmN'),speed=document.getElementById('spd'),gear=document.getElementById('gear');if(!br||!rpm||!speed||!gear)return;
+const cv=document.createElement('canvas');cv.id='hud917strip';cv.setAttribute('aria-label','Porsche 917 instrument strip: tachometer, simulated oil temperature and pressure, speed and gear');br.prepend(cv);const g=cv.getContext('2d');if(!g){cv.remove();return;}
+const W=660,H=276,cl=(x,a,b)=>Math.max(a,Math.min(b,x)),bg=document.createElement('canvas'),b=bg.getContext('2d');if(!b){cv.remove();return;}
+let d=0,last=0,temp=65,pressure=0;
+const circle=(c,x,y,r,fill)=>{c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+const arc=(v,min,max)=>Math.PI*.75+(v-min)/(max-min)*Math.PI*1.5;
+function face(c,x,y,r,min,max,step,label,unit,red){const a=c.createLinearGradient(x-r,y-r,x+r,y+r);['#e9e7df','#64676a','#c6c8c6','#4c4d4c','#b6b8b5'].forEach((s,i)=>a.addColorStop(i/4,s));circle(c,x,y,r,a);circle(c,x,y,r*.955,'#151514');const f=c.createRadialGradient(x-r*.25,y-r*.35,0,x,y,r*.91);f.addColorStop(0,'#242523');f.addColorStop(1,'#080909');circle(c,x,y,r*.9,f);
+if(red!==null){c.strokeStyle='#b33f2c';c.lineWidth=r*.065;c.beginPath();c.arc(x,y,r*.81,arc(red,min,max),arc(max,min,max));c.stroke();}
+const total=Math.round((max-min)/step)*5;c.textAlign='center';c.textBaseline='middle';for(let i=0;i<=total;i++){const v=min+(max-min)*i/total,a=arc(v,min,max),major=i%5===0;c.strokeStyle='#e7e3d0';c.lineWidth=major?r*.027:r*.011;c.beginPath();c.moveTo(x+Math.cos(a)*r*.85,y+Math.sin(a)*r*.85);c.lineTo(x+Math.cos(a)*r*(major?.69:.78),y+Math.sin(a)*r*(major?.69:.78));c.stroke();if(major){c.fillStyle='#efe8d7';c.font='700 '+Math.round(r*.16)+'px Arial';c.fillText(Math.round(v),x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55);}}
+c.fillStyle='#e8e2d0';c.font='700 '+Math.round(r*.16)+'px Arial';c.fillText(label,x,y-r*.30);c.font='600 '+Math.round(r*.115)+'px Arial';c.fillText(unit,x,y+r*.40);c.font='700 '+Math.round(r*.13)+'px Arial';c.fillText('VDO',x,y+r*.62);}
+function needle(x,y,r,v,min,max){const a=arc(cl(v,min,max),min,max),dx=Math.cos(a),dy=Math.sin(a);g.strokeStyle='#d6482b';g.lineWidth=r*.038;g.lineCap='round';g.beginPath();g.moveTo(x-dx*r*.17,y-dy*r*.17);g.lineTo(x+dx*r*.80,y+dy*r*.80);g.stroke();circle(g,x,y,r*.075,'#b8b6af');circle(g,x,y,r*.039,'#222');}
+function setup(){d=Math.min(2,devicePixelRatio||1);cv.width=bg.width=W*d;cv.height=bg.height=H*d;b.setTransform(d,0,0,d,0,0);b.clearRect(0,0,W,H);b.fillStyle='rgba(10,10,9,.83)';b.beginPath();b.roundRect(3,3,W-6,H-6,19);b.fill();b.strokeStyle='#9d998b';b.lineWidth=2;b.stroke();
+face(b,129,125,91,40,120,20,'TEMP','°C',110);face(b,330,121,113,0,10,1,'DREHZAHL','× 1000 U/MIN',8);face(b,531,125,91,1,10,3,'ÖLDRUCK','kp/cm²',null);
+b.fillStyle='#bdb7a4';b.font='700 13px Arial';b.textAlign='center';b.fillText('MPH',226,255);b.fillText('GEAR',446,255);}
+function tick(now){requestAnimationFrame(tick);if(br.classList.contains('hide')||document.body.classList.contains('opening10b')){last=now;return;}if(now-last<55)return;const dt=Math.min(.12,(now-last)/1000);last=now;if(!d||Math.min(2,devicePixelRatio||1)!==d)setup();
+const rr=Number(rpm.textContent)||0,km=Number(speed.textContent)||0,ge=gear.textContent.trim();temp+=(cl(67+rr*.0035+km*.035,65,115)-temp)*dt*.055;pressure+=(cl(rr*.00085,1,9.4)-pressure)*Math.min(1,dt*3);
+g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.drawImage(bg,0,0);g.setTransform(d,0,0,d,0,0);needle(129,125,91,temp,40,120);needle(330,121,113,rr/1000,0,10);needle(531,125,91,pressure,1,10);
+g.font='700 24px Arial';g.textAlign='center';g.fillStyle='#eee6d3';g.fillText(String(Math.round(km*.621371)),226,237);g.fillText(ge||'N',446,237);
+for(const [x,s,on]of [[286,'PET',false],[330,'LK',rr<600],[374,'OIL',pressure<1.5]]){circle(g,x,252,6,on?'#f6b44e':'#544632');g.font='600 10px Arial';g.fillStyle='#d8cbb5';g.fillText(s,x,268);} }
+document.body.classList.add('hud917');requestAnimationFrame(tick);
+})();
+</script>
 </body>
 </html>
