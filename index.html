@@ -175,6 +175,8 @@
 <style>
 #title:not(.hide){max-height:84dvh;overflow-y:auto}
 @media(max-width:600px){#title.lm{max-width:94vw}#card{max-height:44dvh;overflow:auto}}
+body.touch #card{max-height:calc(100dvh - 2 * max(14px,env(safe-area-inset-bottom)));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;bottom:max(12px,env(safe-area-inset-bottom))}
+body.touch #raceStart10{position:sticky;bottom:0;min-height:48px;touch-action:manipulation;z-index:2}
 </style></head>
 <body>
 <div id="load" role="status" aria-live="polite">
@@ -207,7 +209,7 @@
   <div id="card"><div class="ch"><span>24 HEURES DU MANS</span><span>13–14 JUIN 1970</span></div><div class="cp">PROGRAMME OFFICIEL · LES CONCURRENTS</div>
     <div style="display:flex;gap:4px;margin:0 0 8px;flex-wrap:wrap"><button class="classPick" data-carclass="race">RACERS</button><button class="classPick" data-carclass="classic">CLASSICS</button><button class="classPick" data-carclass="fiction">CONCEPTS</button><button class="classPick" data-carclass="misc">OFF-ROAD</button></div><div class="cn"><button id="cPrev" aria-label="Previous car">◄</button><div><em id="cNum"></em><h3 id="cName"></h3><i id="cYear"></i></div><button id="cNext" aria-label="Next car">►</button></div>
     <dl><dt>ENGINE</dt><dd id="cEng"></dd><dt>TOP SPEED</dt><dd id="cTop"></dd></dl><p id="cDesc"></p>
-    <div class="cl">LIVERY · <span id="cLiv"></span></div><div id="cSw"></div><div class="ck">◄ ► WALK THE GRID · A D COLOURS · OR CLICK A CAR</div><button id="garageOpen" type="button">ORDER CLASSICS</button><button type="button" onclick="document.querySelector('[data-carclass=misc]').click()" style="margin-top:6px">OFF-ROAD · DRIVE LE MANS</button><button type="button" onclick="location.href='vehicle-tests.html'" style="margin-top:6px">NEW MODEL INSPECTION</button><button id="raceStart10" type="button">START RACE · ENTER ↵</button></div>
+    <div class="cl">LIVERY · <span id="cLiv"></span></div><div id="cSw"></div><div class="ck">◄ ► WALK THE GRID · A D COLOURS · OR CLICK A CAR</div><button id="garageOpen" type="button">ORDER CLASSICS</button><button type="button" onclick="document.querySelector('[data-carclass=misc]').click()" style="margin-top:6px">OFF-ROAD · DRIVE LE MANS</button><button type="button" onclick="location.href='vehicle-tests.html'" style="margin-top:6px">NEW MODEL INSPECTION</button><button id="raceStart10" type="button">START RACE · ENTER ↵</button><a href="?montage=1" style="display:block;text-align:center;font:700 11px Arial;color:#594c35;margin:9px 0 2px">VIEW OPENING MONTAGE (OPTIONAL)</a></div>
   <div class="opt carOpt">◄ ► &nbsp;CAR<b id="oModel"></b><span id="oDesc"></span></div>
   <div class="opt">V &nbsp;CAR CLASS<b id="oCls"></b><span>V cycles Racers, Classics, Concepts and Off-road · G opens the garage.</span></div>
   <div class="opt carOpt">A D &nbsp;COLOURS<b id="oLiv"></b><span id="oLivD"></span></div>
