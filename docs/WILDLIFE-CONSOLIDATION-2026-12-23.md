@@ -35,3 +35,12 @@ Le Mans: separate sheep encounter; retain unchanged. Shared source definitions a
 
 Sources: assets/wildlife/manifest.json, js/wildlife/behavior.js, js/wildlife/population.js, js/wildlife/rig.js, js/alameda-game.js, js/lemans-game.js, js/dirt/main.js, js/dirt/final-encounters.js, js/dirt/scenery.js, js/dirt/toxic-fauna.js, js/dirt/pit.js.
 Limitations: preset availability is not proof of spawning, rendered fidelity, or production QA. No new behavior work in this pass. No deletion or disabling authorized by this register.
+
+## Owner-approved thresholds (2026-12-23)
+- Below 70 relative to the original turkey: UNDER DEVELOPMENT. Preserve sources; quarantine from new ordinary gameplay integration. Any removal from existing scripted scenes must preserve those scenes and be separately verified.
+- 70–89: REFINE. Prioritize abundant animals, geometry-first and reuse-first, then two QC passes.
+- 90–100: release eligible after actual multi-angle rendered comparison, reference fit, runtime and integration checks.
+- U: ungraded. Do not infer a numeric score from procedural source, old reference illustrations or deployment. No new release certification for ungraded models.
+- Consolidate warthog, feral pig and boar as one hog-family development workstream with distinct visual variants and existing behavior preserved. Existing legacy hogTemplate already shares its rig; do not misrepresent this as a new global migration of shared presets.
+- First candidate branch: refine/wildlife-common-20261223. Existing Alameda small-mammal/hog/roach and Dylan scorpion/millipede visual changes only. No behavioral additions or spawn edits. Scorpion: dry matte chitin, warm charcoal/umber and muted amber for contrast with desert, no emissive red barb.
+- Visual score status: original turkey = 100 relative baseline; all candidate models U pending genuine renders. Current inspection priority: hog family, raccoon, skunk, opossum, rat, cockroach, millipede, scorpion. No numerical 70–89 or below-70 classification is verified as of this entry.
