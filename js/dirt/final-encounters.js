@@ -153,7 +153,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  // Cliff warning at the right turn; loose sandstone forms a visibly unstable lip.
  const ledge=new THREE.Group(),rockMat=new THREE.MeshStandardMaterial({color:0xa95d39,roughness:1,flatShading:true});
  for(let i=0;i<28;i++){const x=68+R(-6,6),z=146+R(-1.3,1.3),m=new THREE.Mesh(new THREE.IcosahedronGeometry(R(.35,1.05),0),rockMat);m.position.set(x,ground(x,z)+R(.1,.8),z);m.scale.set(R(.6,1.5),R(.5,1.2),R(.7,1.4));ledge.add(m);}root.add(ledge);
- for(const [x,z,lines] of [[56,116,['DANGER','CLIFF AHEAD']],[78,120,['CLIFF EDGE','KEEP BACK']],[63,132,['DANGER','STEEP DROP']],[78,141,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(8,3.8),signTexture(lines));b.position.y=3.8;g.add(b);for(const a of [-2,2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.08,.10,3,7),wood);m.position.set(a,1.5,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
+ for(const [x,z,lines] of [[56,116,['DANGER','CLIFF AHEAD']],[78,120,['CLIFF EDGE','KEEP BACK']],[63,132,['DANGER','STEEP DROP']],[78,141,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(8,3.8),signTexture(lines));b.position.y=3.8;g.add(b);for(const a of [-3.2,3.2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,4.4,7),wood);m.position.set(a,2.2,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
  sites.push({x:CLIFF.x,z:CLIFF.z,label:'DANGER CLIFF',type:'cliff',radius:CLIFF.radius});let cliffDone=false,cliffPull=false;
  // Adapt Alameda's pale/black bands and tongue to a continuous slithering terrestrial body.
  for(const [i,f] of [.27,.53,.75].entries()){

@@ -326,7 +326,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   for(let i=0;i<6500;i++){const g=65+Math.floor(rr()*120);rc.fillStyle='rgb('+g+','+g+','+g+')';rc.fillRect(rr()*256,rr()*256,1+rr()*3,1+rr()*2);}
   for(let j=0;j<24;j++){let y=rr()*256;rc.strokeStyle=j%3?'#686868':'#444';rc.lineWidth=.7+rr()*1.6;rc.beginPath();rc.moveTo(0,y);for(let x=0;x<=256;x+=8){y+=rr()*4-2;rc.lineTo(x,y);}rc.stroke();}
   const rockBump=new THREE.CanvasTexture(rockCanvas);rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(2,2);
-  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true,envMapIntensity:.3,bumpMap:rockBump,bumpScale:.12});
+  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true,envMapIntensity:.3,bumpMap:rockBump,bumpScale:.19});
   const fractureGeos=[rockGeo(11),rockGeo(17),rockGeo(23)];
   const rocks = [[], [], []];
   const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
@@ -771,7 +771,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function hit(o, vx, vz) {
     if (o.hit) return;
     if (o.upper) hit(o.upper, vx, vz);
-    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>=(o.edgeRock?Math.max(4,o.breakSpeed||4):o.breakSpeed||5))fractureRock(o,Math.hypot(vx,vz));
+    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>=(o.edgeRock?Math.max(4,o.breakSpeed||4):Math.min(8,o.breakSpeed||5)))fractureRock(o,Math.hypot(vx,vz));
     if(o.plantHeight)fracture(o);
     if(o.treeHeight)fractureTree(o);
     o.hit = 1; loose.push(o); o.age = 0;

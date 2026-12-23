@@ -710,16 +710,17 @@ function stuntTick(dt){
  if(s.land&&s.t-s.land>(s.kind==='cliff'?5.8:2.6)){const k=s.k,old=s.prev;stunt=null;buildCar(true);place(k);cam=old;car.root.visible=true;say('BACK ON TRACK');}
 }
 buildLineup();buildCar();menu.style.visibility='hidden'; place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
-if (q.get('go')) start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);
+if (q.get('go')) {finishIntro();start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);}
 let last = performance.now(), acc = 0;
 const H = 1 / 120;
 function advance(dt, t) {
   if(!paused)updateLight(dt,mode==='desk'?(parked.get(sel)?.root.position||desk.position):P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw,car);
-  if((gravePreviewPending||openingPending)&&vultures.length){const opening=openingPending&&!gravePreviewPending;openingPending=false;gravePreviewPending=false;beginCemeteryFilm(opening);}
+  if((gravePreviewPending||openingPending)&&vultures.length){const opening=openingPending&&!gravePreviewPending;openingPending=false;gravePreviewPending=false;beginCemeteryFilm(opening);$('load')?.remove();}
   if(mode==='drive'&&!paused&&!cemeteryFilm&&!cemeterySeen&&!sw&&!stunt&&!pitLocked&&!P.air&&houseShot<=0&&!encounters.cloudView()&&Math.hypot(P.x-encounters.cemeteryScene.approach.x,P.z-encounters.cemeteryScene.approach.z)<22)beginCemeteryFilm();
   if(!paused)flyVultures(dt,t);
   if(cemeteryFilm){cemeteryCamera(dt,t);return;}
+  if((openingPending||gravePreviewPending)&&mode==='desk')return;
   encounters.cemeteryScene.wind(t);graveReplay.style.display=mode==='drive'&&!paused?'block':'none';
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
@@ -865,7 +866,7 @@ function swRing(g,r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,7);g.fill();}
 function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=wd*1.2;g.shadowOffsetX=wd*.7;g.shadowOffsetY=wd*.9;g.fillStyle=c;g.beginPath();g.moveTo(-wd/2,0);g.lineTo(-wd*.12,-len);g.lineTo(wd*.12,-len);g.lineTo(wd/2,0);g.lineTo(wd*.3,tail);g.lineTo(-wd*.3,tail);g.closePath();g.fill();if(tail>wd*3){g.beginPath();g.arc(0,tail,wd*.95,0,7);g.fill();}g.restore();}
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
-advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
+advance(H, 0); renderer.render(scene, camera); if(!openingPending&&!gravePreviewPending)$('load')?.remove(); requestAnimationFrame(frame);
 window.__dirt = {scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
