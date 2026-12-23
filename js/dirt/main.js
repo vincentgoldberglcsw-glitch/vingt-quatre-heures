@@ -151,10 +151,10 @@ fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',im
 function flyVultures(dt,t){
   for(const [i,v] of vultures.entries()){v.age+=dt;const q=v.rig.group;
     const grave=encounters.cemeteryScene,near=i<3;
-    if(near){const shot=cemeteryFilm?.t??-1,r=grave.ridge,dx=grave.grave.x-r.x,dz=grave.grave.z-r.z,len=Math.hypot(dx,dz)||1,off=(i-1)*1.5,px=r.x+dz/len*off,pz=r.z-dx/len*off,perch=cemeteryFilm?.opening?{x:px,z:pz,y:Math.max(ground(px,pz)+.1,r.y-Math.abs(off)*.25)}:grave.perches[i%grave.perches.length],dist=Math.hypot(P.x-perch.x,P.z-perch.z),rest=(!perch.rig||perch.rig.root.visible)&&(shot>=0?shot<2.5:mode==='desk'||dist>11)&&(shot>=0||v.age%28<19);
-      if(rest){q.position.set(perch.x,perch.y,perch.z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z),0);poseWinged(v.rig,{flying:false,height:0,state:'Perched',blend:0,phase:0,time:t},v.p,dt);continue;}
+    if(near){const shot=cemeteryFilm?.t??-1,r=grave.ridge,dx=grave.grave.x-r.x,dz=grave.grave.z-r.z,len=Math.hypot(dx,dz)||1,off=(i-1)*.86,px=r.x+dz/len*off,pz=r.z-dx/len*off,perch=cemeteryFilm?{x:px,z:pz,y:Math.max(ground(px,pz)+.1,r.y-Math.abs(off)*.10)}:grave.perches[i%grave.perches.length],dist=Math.hypot(P.x-perch.x,P.z-perch.z),rest=(!perch.rig||perch.rig.root.visible)&&(shot>=0?shot<4.2:mode==='desk'||dist>11)&&(shot>=0||v.age%28<19);
+      if(rest){q.position.set(perch.x,perch.y,perch.z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+(cemeteryFilm?[-.34,.12,.46][i]:0),0);poseWinged(v.rig,{flying:false,height:0,state:'Perched',blend:0,phase:i*.12,time:t},v.p,dt);continue;}
       v.center=grave.grave;
-      if(shot>=2.5&&shot<5.8){const u=Math.min(1,(shot-2.5)/3.3),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
+      if(shot>=4.2&&shot<7.8){const u=Math.min(1,(shot-4.2)/3.6),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
     }
     const cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
     const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+4*Math.sin(v.phase))*(1-blend)+Math.sin(a*2)*.7;
@@ -674,19 +674,20 @@ function cemeteryCamera(dt,t){
  const s=cemeteryFilm,g=encounters.cemeteryScene,grave=g.grave,ridge=g.ridge;s.t+=dt;const u=s.t,dir=new THREE.Vector3(grave.x-ridge.x,0,grave.z-ridge.z).normalize();if(dir.lengthSq()<.1)dir.set(0,0,1);const side=new THREE.Vector3(dir.z,0,-dir.x);
  const target=new THREE.Vector3(grave.x,grave.y+1.2,grave.z),eye=new THREE.Vector3(),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
  // First: a low telephoto shot over a perched vulture toward the cemetery.
- if(u<2.5){eye.set(ridge.x,ridge.y-.05,ridge.z).addScaledVector(dir,s.opening?-9+u*1.3:-3.8).addScaledVector(side,1.2-u*.2);const bird=new THREE.Vector3(ridge.x,ridge.y+.95,ridge.z);target.lerp(bird,s.opening?.98:.83);camera.fov=s.opening?48:43;}
+ if(u<2.8){eye.set(ridge.x,ridge.y+.48,ridge.z).addScaledVector(dir,7.5-u*.35).addScaledVector(side,.35);target.set(ridge.x,ridge.y+.45,ridge.z);camera.fov=23;}
+  else if(u<4.2){const k=smooth((u-2.8)/1.4),a=k*Math.PI;eye.set(ridge.x,ridge.y+.65+k*2.4,ridge.z).addScaledVector(dir,6.55*Math.cos(a)).addScaledVector(side,6.55*Math.sin(a)+.35);target.set(ridge.x,ridge.y+.45,ridge.z).lerp(new THREE.Vector3(grave.x,grave.y+1.2,grave.z),k*.85);camera.fov=23+24*k;}
  // Second: drift high over the ridge, descend as the startled birds take flight.
- else if(u<6.1){const k=smooth((u-2.5)/3.6);eye.set(ridge.x,ridge.y+13,ridge.z).lerp(new THREE.Vector3(grave.x-dir.x*19,grave.y+6.7,grave.z-dir.z*19),k);eye.addScaledVector(side,6*(1-k));camera.fov=52+7*k;}
+ else if(u<8.1){const k=smooth((u-4.2)/3.9);eye.set(ridge.x-dir.x*6.55,ridge.y+3.05,ridge.z-dir.z*6.55).lerp(new THREE.Vector3(grave.x-dir.x*19,grave.y+6.7,grave.z-dir.z*19),k);eye.addScaledVector(side,6*Math.sin(Math.PI*k));camera.fov=47+12*k;}
  // Third: low tracking past the markers and wrecks; dust remains grounded.
- else{const k=smooth((u-6.1)/3.2);eye.set(grave.x-dir.x*17,grave.y+4.1,grave.z-dir.z*17).addScaledVector(side,-19+38*k);camera.fov=60;}
+ else{const k=smooth((u-8.1)/3.4);eye.set(grave.x-dir.x*17,grave.y+4.1,grave.z-dir.z*17).addScaledVector(side,-19+38*k);camera.fov=60;}
  eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.05);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.updateProjectionMatrix();
  updateLight(dt,target);sun.target.position.copy(target);sun.position.copy(target).addScaledVector(SUNDIR,120);
- uSky.cov.value=.82;uSky.dayk.value*=.65;sun.intensity*=s.opening&&u<2.5?.12:.58;hemi.intensity*=s.opening&&u<2.5?.22:.9;scene.fog.near=42;scene.fog.far=470;
+ uSky.cov.value=.82;uSky.dayk.value*=.65;sun.intensity*=u<4.2?.95:.65;hemi.intensity*=u<4.2?1.2:.95;scene.fog.near=42;scene.fog.far=470;
  // Single soft distant lightning pulse, disabled for reduced-motion preference.
- const flash=calm?0:Math.max(0,1-Math.abs(u-2.48)/.22);uSky.fl.value=flash*.55;sun.intensity+=flash*1.5;
+ const flash=calm?0:Math.max(0,1-Math.abs(u-4.18)/.22);uSky.fl.value=flash*.55;sun.intensity+=flash*1.5;
  g.wind(t);if(u>2.7&&Math.floor(u*14)!==Math.floor((u-dt)*14)){const x=grave.x+R(-13,13),z=grave.z+R(-9,9);puff(x,ground(x,z)+.12,z,2.4,.45,R(.8,1.9),1.9,.17,0xc7aa7e);}dust(dt);
- graveTitle.style.opacity=String(Math.min(1,u*.9,Math.max(0,(9.5-u)*1.5)));
- if(u>=9.5)endCemeteryFilm();
+ graveTitle.style.opacity=String(Math.min(1,u*.9,Math.max(0,(11.5-u)*1.5)));
+ if(u>=11.5)endCemeteryFilm();
 }
 function beginStunt(kind){
  if(stunt||sw)return;
@@ -742,7 +743,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
-  looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);houseCamera();const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
+  looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
