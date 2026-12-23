@@ -130,21 +130,24 @@ function prototype(key, def, paint, env) {
       v.root.remove(node);hinges.push({name,group:node,closed:node.rotation.clone(),opened:opened[name]});
     }
   }
+  // Preserve the LPI's actual scissor-door hinge instead of baking the door shut.
+  const carDoors=[];
+  if(key==='lpi800'&&Array.isArray(v.doors))for(const d of v.doors){v.root.remove(d.pivot);const group=bake(d.pivot);group.position.copy(d.pivot.position);group.quaternion.copy(d.pivot.quaternion);carDoors.push({side:d.sd,group});}
   const body = bake(v.root);
   const seen = new Set();
-  for (const g of [body, steer, cargo, cab, ...parts.map(p => p.group), ...hinges.map(h=>h.group), ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
-  return CACHE[id] = {body, steer, cargo, cab, parts, hinges, wheels, M, cockpit: v.cockpit};
+  for (const g of [body, steer, cargo, cab, ...parts.map(p => p.group), ...hinges.map(h=>h.group), ...carDoors.map(d=>d.group), ...wheels.map(w => w.node)]) if (g) g.traverse(o => { if (o.isMesh && !seen.has(o.material)) { seen.add(o.material); env.shine(o.material); } });
+  return CACHE[id] = {body, steer, cargo, cab, parts, hinges, carDoors, wheels, M, cockpit: v.cockpit};
 }
 
 // the driver's own gloved hands and sleeves on the wheel, shown only from his seat (owner 2026-12-13: the cockpit is not to look empty; 2026-12-14: real hands, not sticks: js/body.js)
 // the wheel is the one of the car's period, whatever the model was built with
 function driverHands(steer, key, env) {
-  if (env.casual) {
+  if (env.casual || key==='lpi800' || key==='lp400') {
     // Keep each original wheel. Measure the rim before attaching the driver's arms.
     const box = new THREE.Box3();
     steer.traverse(m => { if (m.isMesh) { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); } });
     const rim = rimOf(key), radius = Math.max(.12, (box.max.x - box.min.x) / 2 - rim);
-    const hands = gripHands(radius, {key, rim, env, casual: true});
+    const hands = gripHands(radius, {key, rim, env, casual: !!env.casual});
     steer.add(hands);
     return hands;
   }
@@ -161,6 +164,8 @@ export function dressVehicle(key, def, o, env) {
   const copy = g => { const c = g.clone(true); c.traverse(m => { if (m.material === P.M.glass) m.material = glass; else if (m.material === P.M.red) m.material = tail; }); return c; };
   const hinges=(P.hinges||[]).map(h=>{const node=copy(h.group);root.add(node);return {...h,node};});
   function openTransporter(doors,ramps){for(const h of hinges){const t=h.name.startsWith('rear_door')?doors:ramps,e=t*t*(3-2*t);h.node.rotation.set(h.closed.x+(h.opened.x-h.closed.x)*e,h.closed.y+(h.opened.y-h.closed.y)*e,h.closed.z+(h.opened.z-h.closed.z)*e);}}
+  const carDoors=(P.carDoors||[]).map(d=>{const node=copy(d.group);root.add(node);return {side:d.side,node};});
+  const setDoors=carDoors.length?(left=0,right=left)=>{for(const d of carDoors)d.node.rotation.x=Math.max(0,Math.min(1,d.side>0?left:right))*1.28;}:null;
   root.add(copy(P.body));const cab=P.cab?copy(P.cab):null;if(cab)root.add(cab);let cabGone=false;
   let load=null, motion=null;if(P.cargo){load=new THREE.Group();const c=copy(P.cargo);c.scale.set(.90,1,.95);c.position.set(0,-2.18,1.52*.95);load.add(c);load.position.set(0,2.18,-1.52);root.add(load);motion=createCaneMotion();}
   // the sugarcane load can shed stalks (and the ring nodes tied to them): shed(n) takes up to n off and says where each one was, in the world
@@ -204,7 +209,7 @@ export function dressVehicle(key, def, o, env) {
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
   showDriver();
-  return {root, wheels, tail, spillLoad, loseCab, openTransporter, get cabGone(){return cabGone;}, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,env.dirtDamage?1.25+.93*load.scale.y:2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
+  return {root, wheels, tail, setDoors, spillLoad, loseCab, openTransporter, get cabGone(){return cabGone;}, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,env.dirtDamage?1.25+.93*load.scale.y:2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
     // each frame: clear glass from the driver's seat, and the steering wheel turns
     view(cock, turn) { if (cock !== inside) { inside = cock; showDriver(); glass.visible = !cock; glass.opacity = cock ? .1 : opacity; glass.userData.k = cock ? .2 : 1; glass.envMapIntensity *= cock ? .2 : 5; } if (steer) steer.rotation.z = turn; }};

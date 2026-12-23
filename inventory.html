@@ -48,6 +48,8 @@ import {road,dirt,development} from './js/vehicle-access.js';
 // key, name, year, group, source, status, where it shows today, note
 // status: dev = under development (off the menu), done = finished, work = needs work / rebuild, pick = two versions, choose one, hold = shelved or reserve
 const V = [
+ ['lp400','Lamborghini Countach LP400','1974','classic','Claude','done','Classic road cars','Recovered original Periscopio; drive-test release requested by owner.'],
+ ['lpi800','Lamborghini Countach LPI 800-4','2022','concept','ChatGPT','done','Concepts & sports','Owner-requested drive-test release of Candidate 03; benchmark certification pending.'],
  ['genesis','Genesis GMR-001','2026','race','Studio','dev','','Pending sign-off.'],
  ['dump','Green Tipper','Vintage','off','Studio','done','','Dimensions scaled from a render.'],
  ['gas','Gas Cylinder Delivery Truck','Vintage','off','Studio','dev','',''],
@@ -113,7 +115,7 @@ for (const row of V) {
   row[6]=games.join(' · ') || 'Archive';
   if(!['genesis','dump','gulf','soundstack'].includes(id))row[7]='';
 }
-const NOPIC = new Set(['o', 'lh', 't87', 'e24', 'ac']);
+const NOPIC = new Set(['lp400','lpi800','o', 'lh', 't87', 'e24', 'ac']);
 let filt = 'all';
 function draw() {
   const out = document.getElementById('out'); out.innerHTML = '';

@@ -46,6 +46,8 @@ const torqueAt = n => { const f = (n < 0 ? 0 : n > TMAX ? TMAX : n) * (NT / TMAX
 // the classics likewise. Changing one car's mass, downforce, grip or top speed means timing it again.
 const SPEC = {
   // Sports model-test configurations: gameplay estimates, not calibrated performance claims.
+  // Countach LPI 800-4: provisional driving tune; current engine uses rear-drive simulation.
+  lpi800:{m:1700,hp:803,cla:.28,wf:.43,mu:1.18,h:.46,L:2.70,tw:1.7465,R:.35545,red:8700,idle:900,launch:3400,down:4200,gears:[.26,.39,.51,.64,.77,.90,1.07],brakeG:1.26,gov:1,spr:[48,6],roll:.009,pitch:.009,steer:.83},
   t50:{m:986,hp:661,cla:.45,wf:.43,mu:1.20,h:.42,L:2.7,tw:1.556,R:.333,red:12100,idle:1000,launch:3500,down:5800,gears:[.27,.40,.55,.70,.85,1.07],brakeG:1.32,gov:1,spr:[50,6],roll:.008,pitch:.008,steer:.90},
   xkss:{m:921,hp:250,cla:0,wf:.49,mu:.93,h:.47,L:2.30,tw:1.245,R:.335,red:6000,idle:800,launch:2200,down:3000,gears:[.34,.52,.75,1.07],brakeG:.88,gov:1,spr:[38,6],roll:.013,pitch:.011,steer:.86},
   m6gt:{m:1000,hp:370,cla:.25,wf:.43,mu:1.12,h:.40,L:2.45,tw:1.35,R:.315,red:6700,idle:850,launch:2500,down:3200,gears:[.30,.46,.63,.83,1.07],brakeG:1.07,gov:1,spr:[45,6],roll:.010,pitch:.009,steer:.86},
