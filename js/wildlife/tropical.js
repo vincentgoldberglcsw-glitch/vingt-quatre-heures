@@ -28,7 +28,7 @@ function build(p){
   for(let i=0;i<105;i++){const t=i/104,ang=i*2.39996,x=Math.sin(ang)*W*.47,z=L*(t*.72-.36),y=H*.48+Math.cos(ang)*H*.25;ell(x,y,z,W*.024,H*.018,W*.025,torso,i%5===0?light:coat);}
  }else{
   const n=p.body.segments||16,milli=style==='millipede',step=L/n,y=H*.55;let parent=torso;
-  for(let i=0;i<n;i++){const z=L*.5-step*(i+.5),id=bone('segment_'+i,parent,0,y,z);chain.push(id);parent=id;ell(0,y,z,W*.48,H*.35,step*.64,id,i%2?coat:light);if(i===0){eyes(W*.24,y+H*.12,z+step*.22,W*.07,id);for(const s of [-1,1])tube(V(s*W*.2,y,z+step*.3),V(s*W*.75,y+H*.13,z+step*2.1),W*.035,W*.005,id,accent,6);}else for(const s of [-1,1])for(let j=0;j<(milli?2:1);j++){const zz=z+(j-.5)*step*.45,A=V(s*W*.32,y-H*.12,zz),B=V(s*W*(milli?.63:.95),H*.40,zz-step*.2),D=V(s*W*(milli?.65:1.18),H*.025,zz-step*.6);limb('leg_'+i+'_'+s+'_'+j,id,A,B,D,W*.053,s,i*.67+j*.5);}}
+  for(let i=0;i<n;i++){const z=L*.5-step*(i+.5),id=bone('segment_'+i,parent,0,y,z);chain.push(id);parent=id;ell(0,y,z,W*.48,H*.35,step*.64,id,i%2?coat:light);if(milli&&i>0){ell(0,y+H*.025,z-step*.30,W*.485,H*.343,step*.15,id,coat.clone().lerp(accent,.42));}if(i===0){eyes(W*.24,y+H*.12,z+step*.22,W*.07,id);for(const s of [-1,1])tube(V(s*W*.2,y,z+step*.3),V(s*W*.75,y+H*.13,z+step*2.1),W*.035,W*.005,id,accent,6);}else for(const s of [-1,1])for(let j=0;j<(milli?2:1);j++){const zz=z+(j-.5)*step*.45,A=V(s*W*.32,y-H*.12,zz),B=V(s*W*(milli?.63:.95),H*.40,zz-step*.2),D=V(s*W*(milli?.65:1.18),H*.025,zz-step*.6);limb('leg_'+i+'_'+s+'_'+j,id,A,B,D,W*.053,s,i*.67+j*.5);}}
  }
  const geo=mergeGeometries(parts,false);parts.forEach(x=>x.dispose());if(!geo)throw Error('Tropical mesh merge failed');geo.computeBoundingBox();geo.computeBoundingSphere();return{geo,defs,legs,chain,claws};
 }
