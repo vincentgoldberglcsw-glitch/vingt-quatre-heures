@@ -77,9 +77,9 @@ export function build(M, {paint = 'cream'} = {}) {
   const papaya = new THREE.Color(col).r > .8 && new THREE.Color(col).b < .3;
   const body = phys({color: new THREE.Color(col).getHex(), metalness: .05, roughness: .22, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .9});
   const mag = phys({color: 0x26272a, metalness: .6, roughness: .42}), polish = phys({color: 0xd8dadb, metalness: .95, roughness: .14});
-  const alu = phys({color: 0xb9bdbf, metalness: .85, roughness: .35}), seatM = phys({color: papaya ? 0x1b1c1e : 0x1c5a46, roughness: .85}), carpet = phys({color: 0x141414, roughness: .95});
+  const alu = phys({color: 0xb9bdbf, metalness: .85, roughness: .35}), seatM = phys({color: papaya ? 0x1b1c1e : 0x1c5a46, roughness: .72, sheen: .18, sheenRoughness: .7}), carpet = phys({color: 0x141414, roughness: .95});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  glass.color.set(0x1d262b); glass.opacity = .42;
+  glass.color.set(0x1d262b); glass.opacity = .35; glass.metalness = 0; glass.roughness = .05; glass.clearcoatRoughness = .04;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark); add(S.geo.glass, glass).castShadow = false;
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0022, m = M.dark) => tube(pts, r, m, {bend: .01, cap: false});
@@ -106,7 +106,8 @@ export function build(M, {paint = 'cream'} = {}) {
     { const cx = sd * .64, cy = .45, at = (t, r, o) => { const x = cx + .1 * r * Math.cos(t), y = cy + .075 * r * Math.sin(t); return [x, y, front(x, y) + o]; };
       sheet((u, v) => at(u * 2 * PI, v, .003), [48, 6], black, 4);
       const l = K.lamp(.06, cx, cy, front(Math.abs(cx), cy) + .004, {rings: 3}); l.rotation.y = sd * .2; l.rotation.x = -.35;
-      sheet((u, v) => at(u * 2 * PI, v, .006 + .04 * (1 - v * v)), [48, 6], glass.clone(), 5).material.opacity = .14;
+      const lensCover = glass.clone(); lensCover.color.set(0xe3e4df); lensCover.opacity = .14; lensCover.roughness = .035;
+      sheet((u, v) => at(u * 2 * PI, v, .006 + .04 * (1 - v * v)), [48, 6], lensCover, 5);
       tube(run(0, 2 * PI, 48).slice(1).map(t => at(t, 1.0, .005)), .003, M.dark, {closed: true, bend: .02}); }
     // the indicator under it
     rect(sd * .52, sd * .70, .27, .30, (x, y, o) => [x, y, front(Math.abs(x), y) + o], coat(phys({color: 0xe8901c, emissive: 0x7a3a00, emissiveIntensity: .5, roughness: .2})));

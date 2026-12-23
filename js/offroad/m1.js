@@ -105,10 +105,10 @@ export function build(M, {paint = 'orange'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, slab, prism, label} = K;
   const COL = {orange: 0xff5408, red: 0xe0120c, white: 0xefeee8, procar: 0xefeee8, noir: 0x141518, silver: 0x9a9ea2}, glow = paint === 'orange' || paint === 'red';
   const body = phys({color: COL[paint] ?? COL.orange, roughness: paint === 'silver' ? .3 : 0.226, metalness: paint === 'silver' ? .55 : .04, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.4, emissive: 0x000000, emissiveIntensity: 0}),
-    blk = phys({color: 0x0c0d0e, roughness: .42, metalness: .35, clearcoat: .5}),
+    blk = phys({color: 0x0c0d0e, roughness: .52, metalness: .06, clearcoat: .18}),
     glass = M.glass, mats = skin();
   if (paint === 'procar') procarStripes(body);
-  glass.color.set(0x25353a); glass.opacity = .56;
+  glass.color.set(0x25353a); glass.opacity = .48; glass.metalness = 0; glass.roughness = .055; glass.clearcoatRoughness = .045;
   add(mats.paint, body); add(mats.glass, glass).castShadow = false; add(mats.black, blk); add(mats.under, M.dark);
   recessRegion(K,mats.vent,M.dark,blk,.025);
   const line = (pts, r = .0036, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
@@ -184,6 +184,7 @@ export function build(M, {paint = 'orange'} = {}) {
   { const z = 2.02, g = new THREE.Group(); g.position.set(0, topY(z, 0) + .005, z); g.rotation.x = -PI / 2 + .32; K.root.add(g); add(new THREE.CircleGeometry(.046, 40), roundel(), 0, 0, .001, g); torus(.047, .004, M.chrome, 0, 0, .001, 'z', g); }
   // cabin: black dash and binnacle, three-spoke wheel, grey cloth seats with black bolsters
   const cloth = phys({color: 0x8d8f8c, roughness: .95, map: grain('#d0d0d0', ['rgba(255,255,255,.4)', 'rgba(60,60,60,.35)'], 6000, 1.6, {repeat: [3, 3]})}), trim = M.trim;
+  cloth.bumpMap = cloth.map; cloth.bumpScale = .0015;
   box(1.5, .04, 1.4, M.trim, 0, .36, -.22); box(1.52, .5, .05, M.trim, 0, .6, -.93);
   box(1.46, .13, .3, trim, 0, .72, .27, .05); box(.46, .12, .2, trim, .36, .8, .2, .045);
   for (const x of [.28, .44]) { add(new THREE.CircleGeometry(.048, 28), face(x > .4 ? 'km/h' : 'x1000', x > .4 ? 14 : 9), x, .8, .098).rotation.y = PI; torus(.049, .004, M.chrome, x, .8, .097); }

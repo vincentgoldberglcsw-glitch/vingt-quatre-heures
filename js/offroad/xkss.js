@@ -74,11 +74,11 @@ function wheel(M, K, alloy, r, wide, R) {
 export function build(M, {paint = 'brg'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   const col = /^#/.test(paint) ? paint : ({brg: '#163322', black: '#0d0e10', blue: '#151f3e'})[paint] || '#163322';
-  const body = phys({color: new THREE.Color(col).getHex(), metalness: .15, roughness: .2, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1});
-  const alloy = phys({color: 0xc9ccce, metalness: .85, roughness: .28}), tan = phys({color: 0x9c6a3e, roughness: .62, sheen: .4, sheenColor: new THREE.Color(0xd8a878)});
+  const body = phys({color: new THREE.Color(col).getHex(), metalness: .04, roughness: .22, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1});
+  const alloy = phys({color: 0xc9ccce, metalness: .85, roughness: .28}), tan = phys({color: 0x9c6a3e, roughness: .62, sheen: .25, sheenRoughness: .72, sheenColor: new THREE.Color(0xd8a878)});
   const wood = phys({color: 0x7d4a24, roughness: .3, clearcoat: .7}), hood = phys({color: 0x141414, roughness: .92});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  glass.color.set(0xb8c6cc); glass.opacity = .22;
+  glass.color.set(0xb8c6cc); glass.opacity = .22; glass.metalness = 0; glass.roughness = .045; glass.clearcoatRoughness = .035;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0022, m = M.dark) => tube(pts, r, m, {bend: .01, cap: false});
@@ -106,7 +106,8 @@ export function build(M, {paint = 'brg'} = {}) {
     { const cx = sd * .58, cy = .585, at = (t, r, o) => { const x = cx + .118 * r * Math.cos(t), y = cy + .108 * r * Math.sin(t); return [x, y, front(x, y) + o]; };
       sheet((u, v) => at(u * 2 * PI, v, .003), [48, 6], black, 4);
       const l = K.lamp(.08, cx, cy, front(Math.abs(cx), cy) + .004, {rings: 3}); l.rotation.y = sd * .3; l.rotation.x = -.35;
-      sheet((u, v) => at(u * 2 * PI, v, .006 + .05 * (1 - v * v)), [48, 6], glass.clone(), 5).material.opacity = .16;
+      const lensCover = glass.clone(); lensCover.color.set(0xe1e4e3); lensCover.opacity = .16; lensCover.roughness = .035;
+      sheet((u, v) => at(u * 2 * PI, v, .006 + .05 * (1 - v * v)), [48, 6], lensCover, 5);
       tube(run(0, 2 * PI, 48).slice(1).map(t => at(t, 1.0, .006)), .005, chr, {closed: true, bend: .02}); }
     // the bonnet's shut line round the front wing, behind the wheel and across the scuttle
     line(onSide(sd, [[.62, crest(.62)[1] - .01], [.60, .5], [.64, .25], [.66, .19]]));

@@ -71,7 +71,7 @@ export function build(M) {
   const body = wavy(phys({color: 0xaac96a, metalness: .5, roughness: .28, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.15}));
   const black = phys({color: 0x141517, roughness: .45, clearcoat: .35}), orange = phys({color: 0xf2641a, roughness: .25, clearcoat: 1});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  glass.color.set(0x8a6a34); glass.opacity = .5;
+  glass.color.set(0x8a6a34); glass.opacity = .5; glass.metalness = 0; glass.roughness = .045; glass.clearcoatRoughness = .035;
   add(S.geo.paint, body); add(S.geo.cap, black); add(S.geo.under, M.dark); add(S.geo.black, black); add(S.geo.orange, orange);
   add(S.geo.glass, glass).castShadow = false;
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
@@ -134,7 +134,7 @@ export function build(M) {
     box(.3, .14, .36, bright, 0, .28, TAIL + .24, .05); box(1.2, .03, .04, M.black, 0, .33, TAIL + .08, .008); }
 
   // ---- cockpit, left-hand drive: green ribbed leather seats and door trim, a black dash with a brushed panel, two dials, a three-spoke wheel, the gear lever
-  const leather = phys({color: 0x1f5a36, roughness: .55, clearcoat: .3}), trim = phys({color: 0x17181a, roughness: .75}), DX = .3;
+  const leather = phys({color: 0x1f5a36, roughness: .58, clearcoat: .16, sheen: .2, sheenRoughness: .7}), trim = phys({color: 0x17181a, roughness: .75}), DX = .3;
   box(1.3, .02, 1.3, M.dark, 0, .2, .06, .005); box(.2, .2, 1.0, trim, 0, .3, .05, .05); box(1.36, .5, .05, leather, 0, .46, RB - .03, .02);
   for (const sd of [-1, 1]) { box(.04, .36, .9, leather, sd * .72, .43, 0, .015); box(.06, .06, .5, trim, sd * .69, .46, .02, .02); }
   for (const x of [-.34, .34]) {
