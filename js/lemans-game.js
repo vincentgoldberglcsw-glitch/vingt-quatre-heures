@@ -43,8 +43,9 @@ const rr=(a,b)=>a+rnd()*(b-a), pick=a=>a[rnd()*a.length|0], R=(a,b)=>a+Math.rand
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
-const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(resolution(2));
+const LM_MOBILE_BOOT=matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent);
+const renderer = new THREE.WebGLRenderer({antialias:!LM_MOBILE_BOOT,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(resolution(2),LM_MOBILE_BOOT?1.25:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 /* owner 2026-12-14 (lag in Alameda): tens of thousands of parked-away, hidden things were having their positions worked out again every frame; a hidden branch of the scene is now skipped */
@@ -5688,7 +5689,7 @@ function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRI
 
 await BOOT.step('LOADING THE FILM',.92);
 /* ================= POST ================= */
-const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
+const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:LM_MOBILE_BOOT?0:4});
 const composer=new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
 composer.addPass(new RenderPass(scene,camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));
@@ -12823,15 +12824,11 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(resolution(2),G.state==='intro'?1.5:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
+  grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(resolution(2),G.state==='intro'?1.5:2,LM_MOBILE_BOOT&&G.state==='title'?1.25:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
   if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(G.state==='intro'&&INTRO&&!INTRO.hold&&INTRO.crtTime<8.5){try{if(!openingTV)openingTV=makeOpeningTV(renderer);openingTV.render(INTRO.crtTime);}catch(e){console.warn('CRT opening fallback',e);openingTV?.dispose();openingTV=null;INTRO.crtTime=8.5;}}else if(openingTV){openingTV.dispose();openingTV=null;}if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
-await BOOT.step("COMPILING SHADERS",.97);
-try{renderer.compile(scene,camera);}catch(e){}
-frame();
-await BOOT.finish();
-if(FILM&&window.TEASER&&QS.has("fastwarm"))setTimeout(()=>TEASER.warm(true),800);   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
+// Startup is performed after all module declarations below have initialized.   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
 // Oil tankers that blow up: every so often one of the tankers in view (anchored off the refinery by the Richmond-San Rafael Bridge, or out on the stormy sea along I-80)
 // goes up in a huge fireball, a second and third blast after it, then burns on with a tall column of black smoke (a BURN fire that never goes out).
 const OILV=new THREE.Vector3(),oilSeen=(p,c=.74)=>{camera.getWorldDirection(OILV);const dx=p.x-camera.position.x,dz=p.z-camera.position.z;return(dx*OILV.x+dz*OILV.z)/((Math.hypot(dx,dz)*Math.hypot(OILV.x,OILV.z))||1)>c;};   // is it in front of the camera, in the picture? (owner 2026-11-29: no explosions or words for what you can't see)
@@ -12844,4 +12841,10 @@ function oilTick(rdt){if(!DRIVE||G.state!=='race'||PL.crash)return;OILB.t-=rdt;
     for(let q=0;q<22;q++){const a=R(0,6.283),sp=R(1,7)*s;puff(V.set(p.x,p.y+6,p.z),Math.cos(a)*sp,R(10,26)*s,Math.sin(a)*sp,R(6,10)*s,R(24,44)*s,R(3,6),.75,0x151311);}   // and the black cloud over it
     BURN.push({x:p.x,y:p.y+1,z:p.z,s:3.2*s});
     const k2=clamp(1-d/1600,.15,1);G.shake=Math.max(G.shake,.55*k2);sfxThump(2.2*k2);sfxCrunch(k2);if(b.big&&d<900&&oilSeen(p))say('A TANKER BLOWS UP !','',2);}}
-G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
+await BOOT.step("FIRST LIVE FRAME",.97);
+if(QS.has('warmshader')){try{renderer.compile(scene,camera);}catch(e){console.warn('Optional shader warmup failed',e);}}
+try{frame(true);}catch(e){BOOT.fail(e);throw e;}
+G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));
+requestAnimationFrame(frame);
+await BOOT.finish();
+if(FILM&&window.TEASER&&QS.has("fastwarm"))setTimeout(()=>TEASER.warm(true),800);   // Enter does nothing until everything above has been built (a press during loading used to stop the load)

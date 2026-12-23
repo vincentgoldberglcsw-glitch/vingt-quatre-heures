@@ -227,7 +227,9 @@
 <div id="res"><h1>CLASSEMENT</h1><div id="resList"></div><div class="go">ENTER — RACE AGAIN</div></div>
 
 
-<script type="module" src="js/lemans-game.js"></script>
+<script type="module">
+  import('./js/lemans-game.js').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
+</script>
 <script src="js/garage.js"></script><script src="js/swing-ui.js"></script>
 <script src="js/startbtn.js"></script>
 </body>
