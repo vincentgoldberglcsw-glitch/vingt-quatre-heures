@@ -1049,8 +1049,8 @@ if(!DRIVE){ // hay bales
   const bales=new THREE.InstancedMesh(new THREE.BoxGeometry(.56,.5,1.9),std({map:straw,roughness:1}),idx.length*3);bales.castShadow=bales.receiveShadow=true;let k=0;
   BALE={im:bales,at:[],act:[]};
   const nearBend=i=>{for(let q=-9;q<=9;q+=3)if(Math.abs(kS[wrapI(i+q)])>.0018)return true;return false;};   /* owner 2026-12-05: a quarter fewer bales: the inner row stays unbroken everywhere; at the bends both rows stay with fewer stacked on top; on the straights the stacked ones go and the back row thins to every other bale */
-  for(const i of idx){const sd=Math.sin(i*.01)>0?1:-1,bend=nearBend(i);for(const[o,y]of[[10.00,.25],[10.40,.25],[10.20,.75]]){if(y>.5&&(rnd()<(bend?.7:1)||!bend))continue;if(!bend&&o>10.35&&i%2)continue;Q.setFromAxisAngle(YAX,yaw(i)+rr(-.06,.06)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-lmPitch(i)));M4.compose(off(i,sd*o,y,V),Q,S.set(1,1,1));bales.setMatrixAt(k,M4);const ky=i*2+(sd>0?1:0);(BALE.at[ky]=BALE.at[ky]||[]).push({k,p:V.clone(),q:Q.clone(),g:V.y-y,v:new THREE.Vector3(),w:new THREE.Vector3(),s:1,hit:0});k++;}}
-  bales.count=k;scene.add(bales);
+  for(const i of idx){const sd=Math.sin(i*.01)>0?1:-1,bend=nearBend(i);for(const[o,y]of[[10.00,.25],[10.40,.25],[10.20,.75]]){if(y>.5&&(rnd()<(bend?.7:1)||!bend))continue;if(!bend&&o>10.35&&i%2)continue;Q.setFromAxisAngle(YAX,yaw(i)+rr(-.06,.06)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-lmPitch(i)));off(i,sd*o,y,V);V.y=Math.max(V.y,groundAt(V.x,V.z)+y+.025);M4.compose(V,Q,S.set(1,1,1));bales.setMatrixAt(k,M4);const ky=i*2+(sd>0?1:0);(BALE.at[ky]=BALE.at[ky]||[]).push({k,p:V.clone(),q:Q.clone(),g:V.y-y,v:new THREE.Vector3(),w:new THREE.Vector3(),s:1,hit:0});k++;}}
+  bales.count=k;bales.frustumCulled=false;scene.add(bales);
   for(let i=0;i<NS;i++){for(const sd of [-1,1]){const q=sd>0?1:0;const hasBale=BALE.at[i*2+q];const rail=ARMS.map[i*2+q]>=0;
     const limit=hasBale?RW-.75:rail?RW-.53:legacyOpen(i)?RW+.38:RW-.27;
     if(sd>0)wallAt[i]=limit;else wallR[i]=(i>=PIT0&&i<=PIT1)?RW-.75:limit;
@@ -1253,10 +1253,10 @@ function baleKnock(bi,sd,spd){const B=BALE,q=sd>0?1:0,n=Nn[bi];let hn=0;for(let 
     for(let k=0;k<16;k++)puff(V.set(b.p.x+R(-.6,.6),b.p.y+R(-.1,.7),b.p.z+R(-.6,.6)),PL.vx*R(.05,.45)+R(-4,4),R(.6,5),PL.vz*R(.05,.45)+R(-4,4),R(.8,1.4),R(4,8),R(1.4,3),.62,k%3?0xd8c27a:0xab9468);}}
   if(hn){const f=Math.pow(.9988,Math.min(hn,4));PL.vx*=f;PL.vz*=f;sfxThump(clamp(spd/45,.25,.8));G.shake=Math.max(G.shake,.2);}}
 const BE=new THREE.Euler(0,0,0,'YXZ'),BQ=new THREE.Quaternion();
-function baleTick(dt){const B=BALE;if(!B||!B.act.length)return;for(let n=B.act.length-1;n>=0;n--){const b=B.act[n],fl=b.g+.25;b.v.y-=18*dt;b.p.addScaledVector(b.v,dt);b.q.multiply(BQ.setFromEuler(BE.set(b.w.x*dt,b.w.y*dt,b.w.z*dt)));
-    if(b.p.y<fl){b.p.y=fl;if(b.brk&&b.s){b.s=0;for(let k=0;k<24;k++)puff(V.copy(b.p),R(-5,5),R(.5,4.5),R(-5,5),R(.6,1.2),R(3.5,7),R(1.4,2.8),.6,k%3?0xd8c27a:0xab9468);}
+function baleTick(dt){const B=BALE;if(!B||!B.act.length)return;for(let n=B.act.length-1;n>=0;n--){const b=B.act[n];b.v.y-=18*dt;b.p.addScaledVector(b.v,dt);b.q.multiply(BQ.setFromEuler(BE.set(b.w.x*dt,b.w.y*dt,b.w.z*dt))).normalize();const q=b.q,x=q.x,y=q.y,z=q.z,w=q.w;const extent=(.28*Math.abs(2*(x*y+w*z))+.25*Math.abs(1-2*(x*x+z*z))+.95*Math.abs(2*(y*z-w*x)))*b.s;const floor=groundAt(b.p.x,b.p.z),fl=Math.max(floor,Math.min(b.g,floor+.12))+extent+.02;
+    if(b.p.y<fl){b.p.y=fl;if(b.brk&&b.s){b.s=.72;b.brk=false;for(let k=0;k<24;k++)puff(V.copy(b.p),R(-5,5),R(.5,4.5),R(-5,5),R(.6,1.2),R(3.5,7),R(1.4,2.8),.6,k%3?0xd8c27a:0xab9468);}
       if(b.v.y<-1.2){b.v.y*=-.66;b.v.x*=.85;b.v.z*=.85;b.w.multiplyScalar(.8);}else{b.v.y=0;const k=Math.exp(-2.6*dt);b.v.x*=k;b.v.z*=k;b.w.multiplyScalar(Math.exp(-6*dt));}}
-    const done=b.p.y<=fl+.01&&b.v.lengthSq()<.05;if(done){BE.setFromQuaternion(b.q,'YXZ');b.q.setFromEuler(BE.set(0,BE.y,0,'YXZ'));B.act.splice(n,1);}
+    const done=b.p.y<=fl+.01&&b.v.lengthSq()<.05;if(done){BE.setFromQuaternion(b.q,'YXZ');b.q.setFromEuler(BE.set(0,BE.y,0,'YXZ'));b.p.y=Math.max(floor,Math.min(b.g,floor+.12))+.25*b.s+.02;B.act.splice(n,1);}
     M4.compose(b.p,b.q,S.set(b.s,b.s,b.s));B.im.setMatrixAt(b.k,M4);}
   B.im.instanceMatrix.needsUpdate=true;}
 // Le Mans: loose stones and the odd empty wine bottle (spectators' litter), mostly along the edges of the road, a few out on it or on the grass. The car, or a rival, sends a stone flying with a knock; a bottle flies off and shatters into glass. Never a crash. Instanced: stones, bottles, and a small pool of glass shards
@@ -4188,7 +4188,7 @@ function makeCar(o){
   if(o.model==='p911'||o.model==='lr'||CNT)for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool&&!car.corners.includes(c))c.visible=false;   // 911: only its own body and the wheels
   if(OFFROAD[o.model]){   // the modelled vehicles (js/offroad): everything generic is hidden and the model, with its own wheels, goes in its place
     car.remove(can);for(const c of car.children)if(!c.isSprite&&c!==pool)c.visible=false;
-    const D=car.gm=dressOffroad(o.model,o,{shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});car.add(D.root);car.tail=D.tail;car.wheels=[];car.corners=[];car.knuckles=[];
+    const D=car.gm=dressOffroad(o.model,o,{raceDriver:!DRIVE,shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});car.add(D.root);car.tail=D.tail;car.wheels=[];car.corners=[];car.knuckles=[];
     for(const w of D.wheels){const sd=Math.sign(w.at.x),kn=new THREE.Group(),holder=new THREE.Group(),t=new THREE.Group(),un=new THREE.Group();kn.position.copy(w.at);holder.rotation.z=-sd*Math.PI/2;un.rotation.z=sd*Math.PI/2;un.add(w.node);t.add(un);holder.add(t);kn.add(holder);car.add(kn);t.userData.dir=sd*.33/(w.r*(M.hs||1));car.wheels.push(t);car.corners.push(kn);if(w.front)car.knuckles.push(kn);}
     let k=0;for(const c of car.children)if(c.isSprite)c.position.set((k++?1:-1)*D.lamp[0],D.lamp[1],D.lamp[2]);
     if(o.model==='swing')car.rig=attachSoundRig(THREE,car);
@@ -12291,7 +12291,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
     if(c==='KeyF'){return;}   // switch between the race and the free drive
     return;}
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
-  if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!(window.TEASER&&TEASER.first(startRace)))startRace();}
+  if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if((MKEYS===MISC||MKEYS===TEST_SPORTS))startRace();else startIntro();}
   if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
   if(c==='KeyC'){G.cam=[4,5,3,6,1,2,7,0][G.cam]||0;G.panT=7.6;say(['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER','ORBIT','LOW INSPECT'][G.cam],'',.9);} // six forward-facing driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
@@ -12590,16 +12590,16 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
     if(k>=1&&Math.random()<rdt*9){puff(V.set(cp.x-Math.sin(hy)*2.4,.4,cp.z-Math.cos(hy)*2.4),R(-.6,.6),R(.4,1.4),R(-.6,.6),.6,3,R(1.2,2.2),.32,0xb9bcc4);}});}
 // The opening: quick cuts between drivers' eyes, the clock and the cars, each shorter than the last, over a heartbeat, until four o'clock.
 let INTRO=null, openingTV=null;
-function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startIntro(true)))return;   // every race: the opening film from the storyboard (Space skips), then on to the grid
+function startIntro(seen){openingTV?.dispose();openingTV=null; // post-selection: CRT, original quick cuts, run to cars, final stopwatch. Track montage belongs only to pre-title.
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();resetStarter();hero.visible=true;
   const order=['vclock','eyes','car','tricolor','ign','clock','noses','exh','wheel','eyes','tach','crowd','noses','clock','ign','eyes','vclock','tricolor','exh','noses','eyes','clock','tach','crowd','eyes','vclock','noses','ign','clock','car','eyes','noses','tricolor','clock','eyes','clock']/* owner 2026-12-20: tighter cuts - the gloved hand at the switches, the exhausts, the rev counter, the bank of spectators */,seen_={};
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
-  if(FILM)FILM.studio.prepare();G.smkA=null;/* owner 2026-12-21 storyboard: 18 s of three beats open the film (aerial establish, forest S-curve, starter's flag); ?intro=classic restores the old opening */const OFF=QS.get('intro')==='classic'?0:18,shots=OFF?[{type:'aerial',t0:0,d:6,v:0},{type:'scurve',t0:6,d:6,v:0},{type:'tricolor',t0:12,d:6,v:0,k:0}]:[];shots.push({type:'sweep',t0:OFF,d:5.5,v:0});let t=OFF+5.5,n=0;while(t<15.8){const d=Math.max(.36,1.10*Math.pow(.94,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
+  if(FILM)FILM.studio.prepare();G.smkA=null;/* restore the original quick-cut window without the 18-second pre-title montage or grid sweep */const shots=[];let t=0,n=0;while(t<10.3){const d=Math.max(.36,1.10*Math.pow(.94,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.6,v:0});t+=3.6;shots.push({type:'clock',t0:t,d:1.40,v:99});t+=1.40;const quietAt=t-1.40;   /* owner 2026-12-14: tighter cuts, and the engines fire right on the last click */
-  INTRO={shots,T:t,i:-1,sw:OFF+5.5,quietAt,bumped:false,crtTime:OFF&&QS.has('tv')&&!QS.has('render')?0:8.5};G.state='intro';G.t=0;}
+  INTRO={shots,T:t,i:-1,sw:0,quietAt,bumped:false,crtTime:QS.has('render')||QS.get('tv')==='0'?8.5:0};G.state='intro';G.t=0;}
 function beginRace(){openingTV?.dispose();openingTV=null;INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door||e.car.gm?.setDoors){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
-  G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
-function introTick(rdt){const I=INTRO;if(!I.hold){const prev=I.crtTime;I.crtTime=Math.min(8.5,prev+rdt);G.t+=rdt-Math.max(0,Math.min(rdt,2.2-prev));}if(G.t>=I.T){beginRace();return null;}
+  G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=7.6;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
+function introTick(rdt){const I=INTRO;if(!I.hold){const prev=I.crtTime;I.crtTime=Math.min(8.5,prev+rdt);G.t+=rdt-Math.max(0,Math.min(rdt,8.5-prev));if(I.crtTime<8.5){const t=I.crtTime;return {type:t<4.4?'car':t<6.6?'exh':'wheel',t0:-t,d:8.5,v:0,k:0};}}if(G.t>=I.T){beginRace();return null;}
   let i=Math.max(I.i,0);while(i+1<I.shots.length&&I.shots[i+1].t0<=G.t)i++;const s=I.shots[i];
   if(i!==I.i){I.i=i;if(s.type==='clock'||s.type==='vclock')sfxTick();}
   const quiet=I.quietAt??(I.T-1.40),sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.lb=G.t;I.nb=G.t+lerp(1.12,.43,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead just before the engines
