@@ -1,6 +1,7 @@
 // BMW 507 (1957) with its hardtop on (preview stage). One lofted skin: long low bonnet between raised wings, the dip at the door,
 // the swelling rear haunch and a falling tail; the glass and the side vents are cut from the same surface so they sit flush.
 import * as THREE from 'three';
+import {frontGrille} from './classic-grille.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .342, ZF = 1.36, ZR = -1.12, RA = .405, NOSE = 2.17, TAIL = -2.17;
@@ -105,7 +106,7 @@ export function build(M, {paint = 'navy'} = {}) {
   const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.92, clearcoat: 1, clearcoatRoughness: 0.075, envMapIntensity: 1.48});
   const glass = M.glass, S = skin(open), shut = open ? skin(false) : S, {sideX, topY, noseZ, tailZ} = S, chr = M.chrome;
   glass.color.set(0x66797c); glass.opacity = .30; glass.metalness=0; glass.roughness=.045; glass.clearcoatRoughness=.035;
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);
+  add(S.geo.paint, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);
   if (!open) for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
   else {   // the windscreen alone, taken from the closed shape
     const p = shut.geo.glass.attributes.position.array, P = []; for (let i = 0; i < p.length; i += 9) if (p[i + 2] > -.4) for (let k = 0; k < 9; k++) P.push(p[i + k]);
@@ -176,14 +177,12 @@ export function build(M, {paint = 'navy'} = {}) {
   // the two grille openings, wide and low with rounded ends, laid onto the curve of the nose
   const kid = sd => [[.028, .388], [.05, .368], [.2, .36], [.35, .368], [.44, .398], [.478, .45], [.462, .502], [.39, .532], [.24, .545], [.07, .54], [.034, .522]].map(([x, y]) => [sd * x, y]);
   const onNose = (x, y, o) => [x, y, noseZ(x, y) + o];
+  frontGrille(K,S.geo.cap,body,M.dark,M.iron,NOSE,[-1,1].map(kid),.036);
   for (const sd of [-1, 1]) {
     const P = kid(sd), cuts = (v, i) => { const xs = []; for (let n = 0; n < P.length; n++) { const a = P[n].map(Math.abs), b = P[(n + 1) % P.length].map(Math.abs), j = 1 - i; if ((a[i] - v) * (b[i] - v) < 0) xs.push(a[j] + (b[j] - a[j]) * (v - a[i]) / (b[i] - a[i])); } return xs.length > 1 ? [Math.min(...xs), Math.max(...xs)] : null; };
-    const T = [], rows = run(.3605, .5445, 40).map(y => [y, cuts(y, 1)]).filter(r => r[1]), at = (r, t) => onNose(sd * (r[1][0] + (r[1][1] - r[1][0]) * t), r[0], .006);
-    for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 16; k++) { const a = at(rows[i], k / 16), b = at(rows[i], (k + 1) / 16), c = at(rows[i + 1], (k + 1) / 16), d = at(rows[i + 1], k / 16); T.push(...a, ...b, ...c, ...a, ...c, ...d); }
-    const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); gm.computeVertexNormals(); add(gm, M.dark);
     tube(P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return run(0, .875, 7).map(t => onNose(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, .013)); }), .0135, chr, {closed: true, bend: .008});
-    for (let y = .382; y < .535; y += .019) { const c = cuts(y, 1); if (c) tube(run(c[0] + .006, c[1] - .008, 12).map(x => onNose(sd * x, y, .013)), .0036, chr, {bend: .005}); }
-    for (let x = .095; x < .45; x += .062) { const c = cuts(x, 0); if (c) tube(run(c[0] + .006, c[1] - .006, 8).map(y => onNose(sd * x, y, .015)), .0028, chr, {bend: .005}); }
+    for (let y = .382; y < .535; y += .019) { const c = cuts(y, 1); if (c) tube(run(c[0] + .006, c[1] - .008, 12).map(x => onNose(sd * x, y, -.012)), .0036, chr, {bend: .005}); }
+    for (let x = .095; x < .45; x += .062) { const c = cuts(x, 0); if (c) tube(run(c[0] + .006, c[1] - .006, 8).map(y => onNose(sd * x, y, -.010)), .0028, chr, {bend: .005}); }
   }
   badge(.046, onNose(0, .612, .008), -.2);
   // front bumper: one bright blade right across and round the corners
