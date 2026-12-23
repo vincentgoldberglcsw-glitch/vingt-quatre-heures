@@ -103,17 +103,18 @@ export function desertLight(scene,track,sun,hemi,sky,dir){
   const select=document.getElementById('light');
   const masts=[],metal=new T.MeshStandardMaterial({color:0x51483f,metalness:.42});
   const lamp=new T.MeshStandardMaterial({color:0xeae1cb,emissive:0xffe4b7,emissiveIntensity:0});
-  const poles=[],panels=[];
+  const fallAxis=new T.Vector3(), up=new T.Vector3(0,1,0);
   for(let k=20;k<track.N;k+=45){
     const p=track.S[k],side=k%2?1:-1,o=side*(HALF+5),x=p.x+p.tz*o,z=p.z-p.tx*o;
     const y=track.ground(x,z);
-    poles.push(new T.CylinderGeometry(.11,.17,13,8).translate(x,y+6.4,z));
-    const yaw=Math.atan2(-p.tz*side,p.tx*side);
-    poles.push(new T.BoxGeometry(3,1.25,.32).rotateX(.59).rotateY(yaw).translate(x,y+13,z));
-    for(let i=-2;i<=2;i++)panels.push(new T.BoxGeometry(.48,1,.12).translate(i*.56,0,.17).rotateX(.59).rotateY(yaw).translate(x,y+13,z));
-    masts.push({pos:new T.Vector3(x,y+13,z),at:new T.Vector3(p.x,p.y,p.z)});
+    const g=new T.Group();g.position.set(x,y,z);scene.add(g);const yaw=Math.atan2(-p.tz*side,p.tx*side);
+    const mesh=(geo,mat)=>{const m=new T.Mesh(geo,mat);m.castShadow=true;g.add(m);return m;};
+    mesh(new T.CylinderGeometry(.11,.17,13,8).translate(0,6.4,0),metal);
+    mesh(new T.BoxGeometry(3,1.25,.32).rotateX(.59).rotateY(yaw).translate(0,13,0),metal);
+    for(let i=-2;i<=2;i++)mesh(new T.BoxGeometry(.48,1,.12).translate(i*.56,0,.17).rotateX(.59).rotateY(yaw).translate(0,13,0),lamp);
+    masts.push({x,y,z,g,t:0,fallen:false,axis:new T.Vector3(),pos:new T.Vector3(x,y+13,z),at:new T.Vector3(p.x,p.y,p.z)});
   }
-  scene.add(new T.Mesh(mergeGeometries(poles),metal),new T.Mesh(mergeGeometries(panels),lamp));
+  const attachCollisions=scenery=>{for(const m of masts){const o=scenery.parkedSolid(m.x,m.z,.42,13);o.onImpact=(P,sp)=>{if(m.fallen)return true;if(sp<1.8)return false;const d=Math.hypot(P.vx,P.vz)||1;m.axis.set(P.vz/d,0,-P.vx/d);m.fallen=true;o.hit=1;P.vx*=.82;P.vz*=.82;return true;};}};
   const beams=Array.from({length:3},()=>{
     const l=new T.SpotLight(0xffebcc,0,52,.93,.78,2);scene.add(l,l.target);return l;
   });
@@ -136,13 +137,13 @@ export function desertLight(scene,track,sun,hemi,sky,dir){
     sun.intensity=mix(5);hemi.intensity=mix(6);scene.environmentIntensity=mix(7);
     dir.set(.5,mix(8),-.45).normalize();
     lamp.emissiveIntensity=dark*4;
-    for(const m of masts)m.dist=m.at.distanceToSquared(pos);
+    for(const m of masts){if(m.fallen){m.t=Math.min(1.15,m.t+dt);m.g.quaternion.setFromAxisAngle(m.axis,Math.min(Math.PI*.49,m.t*m.t*1.2));m.pos.set(0,13,0).applyQuaternion(m.g.quaternion).add(m.g.position);}m.dist=m.fallen?Infinity:m.at.distanceToSquared(pos);}
     masts.sort((a,b)=>a.dist-b.dist);
     beams.forEach((l,j)=>{
       const m=masts[j];l.position.copy(m.pos);l.target.position.copy(m.at);
-      l.intensity=dark*3600*(1-T.MathUtils.smoothstep(m.dist,32**2,70**2));
+      l.intensity=m.fallen?0:dark*3600*(1-T.MathUtils.smoothstep(m.dist,32**2,70**2));
     });
   }
   select.onchange=()=>{elapsed=0;select.blur();};
-  return update;
+  update.attachCollisions=attachCollisions;return update;
 }
