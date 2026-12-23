@@ -34,7 +34,7 @@ function section(z, open) {
     p7 = flat ? [p6[0] - .035, p6[1] - .006] : [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), a + .08)], p8 = flat ? [p6[0] * .6, p6[1] + .004] : [X8(z), Y8(z)], p9 = [0, flat ? p6[1] + .008 : Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
   return [arc2('low', 9, sill, [w - .004, bo + (yc - bo) * .38], c), arc2('up', 12, c, mid(c, sh, .03), sh), arc2('sh', 9, sh, [w - .052, yw + .006], top),
-    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, mid(p6, p7, .022, .006), p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .004], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .008), p9)];
+    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, [Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]], p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .004], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .008), p9)];
 }
 
 const WIN = [[.05, .91], [-.17, 1.105], [-.25, 1.14], [-.36, 1.163], [-.6, 1.158], [-.69, 1.11], [-.715, .99], [-.7, .905]];
