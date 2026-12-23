@@ -255,7 +255,7 @@ export function makeDesk(scene, T, ground) {
   let broken=false,reaction=0;
   const splinterGeo=new THREE.BoxGeometry(1,1,1);
   function smash(P,car,fling){
-    if(broken||Math.hypot(P.vx,P.vz)<2.5||Math.abs(P.y-root.position.y)>3)return false;
+    if(broken||Math.hypot(P.vx,P.vz)<.65||Math.abs(P.y-root.position.y)>3)return false;
     const q=root.worldToLocal(new V3(P.x,P.y,P.z)),a=P.h-root.rotation.y,
       w=car.collisionWidth||1.3,l=car.collisionHalf||2;
     const wx=Math.abs(Math.cos(a))*w+Math.abs(Math.sin(a))*l,wz=Math.abs(Math.sin(a))*w+Math.abs(Math.cos(a))*l;
@@ -267,7 +267,7 @@ export function makeDesk(scene, T, ground) {
     for(let i=0;i<timberBoards.length;i++){
       const p=timberBoards[i],along=p.axis==='z'?p.d:p.w,n=along>2.4?2:1;
       for(let k=0;k<n;k++){
-       const s=along/n,offset=(k-(n-1)/2)*s,geo=splinterGeo.clone(),m=new THREE.Mesh(geo,p.mat);
+       const s=along/n,offset=(k-(n-1)/2)*s,geo=splinterGeo,m=new THREE.Mesh(geo,p.mat);
        m.scale.set(p.axis==='z'?p.w:s*.92,p.h,p.axis==='z'?s*.92:p.d);
        m.position.copy(root.localToWorld(new V3(p.x+(p.axis==='x'?offset:0),p.y,p.z+(p.axis==='z'?offset:0))));
        m.quaternion.copy(root.quaternion);m.castShadow=m.receiveShadow=true;parts.push({obj:m,r:.13,flat:false});
@@ -275,7 +275,7 @@ export function makeDesk(scene, T, ground) {
     }
     // Painted skull frontage is a timber-backed scenic shell, not masonry.
     for(let i=0;i<27;i++){
-      const x=(random()-.5)*3.4,y=.25+random()*3.1,z=2.1,m=new THREE.Mesh(splinterGeo.clone(),i%3?bone:planks[i%4]);
+      const x=(random()-.5)*3.4,y=.25+random()*3.1,z=2.1,m=new THREE.Mesh(splinterGeo,i%3?bone:planks[i%4]);
       m.scale.set(.18+random()*.44,.12+random()*.33,.045+random()*.07);
       m.position.copy(root.localToWorld(new V3(x,y,z)));m.rotation.set(random()*.5,root.rotation.y,random()*.4);m.castShadow=true;parts.push({obj:m,r:.12,flat:false});
     }
@@ -283,7 +283,7 @@ export function makeDesk(scene, T, ground) {
       const m=h.mesh.clone();m.geometry=h.mesh.geometry.clone();
       // Recenter the horn about its local bounding-box centre for the debris spin.
       m.geometry.computeBoundingBox();const c=m.geometry.boundingBox.getCenter(new V3());m.geometry.translate(-c.x,-c.y,-c.z);m.position.copy(root.localToWorld(c));m.quaternion.copy(root.quaternion);
-      m.castShadow=m.receiveShadow=true;h.mesh.visible=false;parts.push({obj:m,r:.50,flat:false});
+      m.castShadow=m.receiveShadow=true;h.mesh.visible=false;parts.push({obj:m,r:.50,flat:false,disposeGeometry:true});
     }
     fling(parts,P.vx,P.vz,.75);
     return true;

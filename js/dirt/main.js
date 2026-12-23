@@ -348,6 +348,7 @@ function step(dt) {
   if (!(++lastTick % 24) && T.dist(P.x, P.z) < HALF && Math.hypot(P.x - PIT.x, P.z - PIT.z) > PIT.R + 4) lastK = T.nearest(P.x, P.z);
 
   scenery.collide(P, car);
+  houseReaction(dt); // fixed-step impact detection, including high-speed contacts
 
   // Time actual displacement, not wheel speed: opposing contacts can leave the engine running in place.
   const pulling = !!I.gas !== !!(I.rev || I.brk);
@@ -730,7 +731,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
-  looseStep(dt); pose(dt, t); transporterTick(dt); if(!sw)houseReaction(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);houseCamera();const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
+  looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);houseCamera();const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
@@ -867,13 +868,13 @@ window.__dirt = {scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCem
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
 // A piece is flung with the vehicle's own speed plus a random kick, tumbles, bounces on the ground and then lies still, flat.
-function dropLoose(L) { scene.remove(L.m); }
+function dropLoose(L) { scene.remove(L.m); if(L.disposeGeometry)L.m.geometry?.dispose(); }
 function clearLoose() { LOOSE.forEach(dropLoose); LOOSE.length = 0; }
 function fling(list, vx, vz, power) {
   for (const e of list) {   // a stalk (geometry, material, matrix) or a whole piece of the vehicle (obj, its radius, whether it lies along its length)
     let m; if (e.obj) { m = e.obj; } else { m = new THREE.Mesh(e.geo, e.mat); e.matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; }
     scene.add(m);
-    LOOSE.push({m, rad: e.obj ? e.r : 0, explosive:!!e.explosive, flat: e.obj ? e.flat : true, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
+    LOOSE.push({m, rad: e.obj ? e.r : 0, disposeGeometry:!!e.disposeGeometry, explosive:!!e.explosive, flat: e.obj ? e.flat : true, vx: vx * .55 + R(-4, 4) * power, vy: R(3, 9) * power, vz: vz * .55 + R(-4, 4) * power, wx: R(-7, 7), wy: R(-3, 3), wz: R(-7, 7), rest: 0, bounces: 0});
   }
   while (LOOSE.length > 260) dropLoose(LOOSE.shift());
 }
