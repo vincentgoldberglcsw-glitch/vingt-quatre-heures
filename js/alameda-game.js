@@ -1667,13 +1667,14 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   const house=(x,y,z,rot,col,num,style)=>{const g=new THREE.Group(),craft=style==='craft',w=rr(8,10.5),d=rr(9,11),h=craft?rr(5.2,6.6):rr(6,7.4),mm=wallM(col),pm=plainM(col);
     B(w,h,d,mm,0,h/2+.5,0,0,g);B(w+.2,.5,d+.2,craft?brick:side,0,.25,0,0,g);
     const rf=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:d+1,bevelEnabled:false}),roofM);rf.scale.set(w/2+(craft?1.1:.6),craft?rr(1.8,2.4):rr(2.8,3.8),1);rf.position.set(0,h+.5,-(d+1)/2);g.add(rf);
-    const gab=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:.3,bevelEnabled:false}),pm);gab.scale.set(w/2,craft?1.8:2.5,1);gab.position.set(0,h+.5,d/2-.25);g.add(gab);
-    for(const s of[-1,1]){const bb=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(w/2,2.5)+.3,.16,.14),white);bb.position.set(s*w/4,h+1.75,d/2+.12);bb.rotation.z=-s*Math.atan2(2.5,w/2);g.add(bb);}
+    const gab=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:.3,bevelEnabled:false}),pm);gab.scale.set(w/2,rf.scale.y,1);gab.position.set(0,h+.5,d/2-.25);g.add(gab);
+    // Align rake boards with the actual seeded gable pitch.
+    for(const s of[-1,1]){const run=rf.scale.x,rise=rf.scale.y,bb=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(run,rise),.16,.16),white);bb.position.set(s*run/2,h+.5+rise/2,d/2+.52);bb.rotation.z=-s*Math.atan2(rise,run);g.add(bb);}
     B(w+.16,.2,d+.16,white,0,h*.52+.5,0,0,g);B(w*.62,.08,.08,white,-w*.14,1.35,d/2+2.5,0,g);
     if(style==='vic'&&!num&&rnd()<.4){const tw=new THREE.Mesh(cyl(1.5,1.5,h+2,10),mm);tw.position.set(w/2-.4,(h+2)/2+.5,d/2-.4);g.add(tw);const cn=new THREE.Mesh(new THREE.ConeGeometry(1.85,3.2,10),roofM);cn.position.set(w/2-.4,h+4.1,d/2-.4);g.add(cn);}
-    if(craft||num){const dm=new THREE.Group();B(3.4,1.8,2.6,mm,0,.9,0,0,dm);const dr=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:3.2,bevelEnabled:false}),roofM);dr.scale.set(2.2,1.3,1);dr.position.set(0,1.8,-1.6);dr.rotation.y=Math.PI/2;dm.add(dr);dm.position.set(0,h+.6,d/2-1.6);g.add(dm);}   // a dormer in the roof
+    if(craft||num){const dm=new THREE.Group();B(3.4,1.8,2.6,mm,0,.9,0,0,dm);const dr=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:3.2,bevelEnabled:false}),roofM);dr.scale.set(1.95,1.3,1);dr.position.set(0,1.8,-1.6);dm.add(dr);dm.position.set(0,h+.6,d/2-1.6);g.add(dm);}   // a dormer in the roof
     B(w*.62,.22,2.6,roofM,-w*.14,3.3,d/2+1.3,0,g);B(w*.62,.5,2.6,craft?brick:side,-w*.14,.25,d/2+1.3,0,g);
-    for(const px of[-w*.44,-w*.14,w*.16]){if(craft){B(.45,1.6,.45,white,px,2.4,d/2+2.45,0,g);B(.7,1.1,.7,brick,px,1.05,d/2+2.45,0,g);}else B(.18,2.8,.18,white,px,1.9,d/2+2.45,0,g);}
+    for(const px of[-w*.44,-w*.14,w*.16]){if(craft){const post=new THREE.Mesh(new THREE.CylinderGeometry(.30,.42,1.6,4,1,false,Math.PI/4),white);post.position.set(px,2.4,d/2+2.45);g.add(post);B(.7,1.1,.7,brick,px,1.05,d/2+2.45,0,g);}else B(.18,2.8,.18,white,px,1.9,d/2+2.45,0,g);}
     B(w*.3,h*.8,1.2,mm,w*.3,h*.42+.5,d/2+.6,0,g);B(.8,2.2,.8,brick,w*.25,h+2.6,-1,0,g);
     if(style==='vic'&&!num)vicDress(g,w,d,h,mm);   // bay windows, gable trim, and sometimes a Canary Island palm and a hedge (own random numbers)
     for(let s=0;s<3;s++)B(1.6,.17,.4,side,-w*.14,.08+s*.17,d/2+3.2-s*.4,0,g);

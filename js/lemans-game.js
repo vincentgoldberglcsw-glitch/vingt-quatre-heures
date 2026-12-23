@@ -763,9 +763,11 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
   // a house: walls, roof, windows with surrounds, shutters (some hanging off one hinge or gone), chimneys. ruin 0..1. Front is -z
   const house=(par,o)=>{const{L,D,fl}=o,H=fl*3+.4,rh=o.rh||D*.45,ru=o.ruin||0;mk(par,BX,o.wall,0,H/2,0,L,H,D);
     const rf=new THREE.Mesh(roofG(L+.7,D+.7,rh,o.ra!=null?o.ra:Math.max(.5,(L-D)/2)),o.roof);rf.position.y=H;rf.castShadow=rf.receiveShadow=true;par.add(rf);
+    // Solid eave edges, consistent with local slate and tile farm roofs.
+    for(const side of[-1,1])mk(par,BX,o.roof,0,H-.055,side*(D/2+.26),L+.7,.13,.17);
     if(o.ra!=null&&o.ra>=L/2-.5)for(const s of[-1,1]){const gb=new THREE.Mesh(gableG(D,rh*.97),o.wall);gb.rotation.y=Math.PI/2;gb.position.set(s*(L/2)-(s>0?.3:0),H,0);gb.position.x=s>0?L/2-.3:-L/2;gb.castShadow=true;par.add(gb);}
     const n=Math.max(2,Math.round(L/3.4));for(const s of[-1,1])for(let f=0;f<fl;f++)for(let k=0;k<n;k++){const x=(k-(n-1)/2)*L/n,y=f*3+1.75,door=f===0&&k===(n>>1)&&s<0;
-      if(o.surr)mk(par,BX,o.surr,x,door?1.2:y,s*(D/2+.02),door?1.55:1.3,door?2.5:1.8,.06);
+      if(o.surr){mk(par,BX,o.surr,x,door?1.2:y,s*(D/2+.02),door?1.55:1.3,door?2.5:1.8,.06);if(!door)mk(par,BX,o.surr,x,y-.78,s*(D/2+.095),1.38,.10,.19);}
       mk(par,BX,DARK,x,door?1.1:y,s*(D/2+.05),door?1.1:.9,door?2.2:1.4,.06);if(door)continue;
       for(const sd of[-1,1]){const r=cr();if(r<ru*.35)continue;const sh=mk(par,BX,o.shut,x+sd*.73,y,s*(D/2+.09),.52,1.42,.05);
         if(r<ru*.75){sh.rotation.z=sd*cR(.25,.7);sh.position.y-=.3;sh.position.x+=sd*.1;}else if(cr()<.35){sh.rotation.y=sd*s*cR(.5,1.1);sh.position.z+=s*.2;}}}
