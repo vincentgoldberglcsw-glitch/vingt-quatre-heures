@@ -22,18 +22,18 @@ const W = lin([[-2.07, .9], [-1.85, .935], [-1.5, .945], [1.4, .945], [1.85, .91
   // the underside: the nose is a thin blade whose chin sweeps back and down under it
   YB = lin([[-2.07, .27], [-1.9, .17], [-1.7, .15], [1.75, .15], [1.98, .17], [2.07, .23]]),
   // the waist crease, the widest line on the flank, from the tip of the nose to the tail
-  YK = lin([[-2.07, .6], [-1.6, .61], [.8, .55], [1.6, .47], [2.07, .39]]),
+  YK = lin([[-2.07, .6], [-1.6, .61], [.8, .55], [1.6, .445], [2.07, .34]]),
   // the shoulder: falling dead straight from the screen pillar to the nose, the beltline under the side glass, kicking up over the rear wings
-  YW = lin([[-2.07, .865], [-1.55, .9], [-1.05, .92], [-.82, .87], [-.58, .79], [0, .772], [SBS, .748], [1.6, .698], [2.07, .45]]),
+  YW = lin([[-2.07, .865], [-1.55, .9], [-1.05, .92], [-.82, .87], [-.58, .79], [0, .772], [SBS, .748], [1.25, .698], [1.6, .574], [1.9, .419], [2.07, .389]]),
   XW = lin([[-2.07, .84], [-1.8, .9], [-1, .91], [0, .89], [.9, .9], [1.6, .915], [2.07, .77]]),
   // the edge of the bonnet, the screen pillar, the roof edge and the top of the sails
   X7 = runs([[SBS, .74], [1.6, .8], [2.07, .72]], [[ST, .6], [SBS, .74]], [[RB, .6], [ST, .6]], [[-2.07, .74], [-1.1, .72], [RB, .6]]),
-  Y7 = runs([[SBS, .765], [1.6, .712], [2.07, .462]], [[ST, 1.045], [SBS, .765]], [[RB, 1.035], [ST, 1.045]], [[-2.07, .88], [-1.6, .915], [-1.1, .96], [RB, 1.035]]),
+  Y7 = runs([[SBS, .765], [1.25, .711], [1.6, .593], [1.9, .437], [2.07, .403]], [[ST, 1.045], [SBS, .765]], [[RB, 1.035], [ST, 1.045]], [[-2.07, .88], [-1.6, .915], [-1.1, .96], [RB, 1.035]]),
   // inside it: the bonnet crown, the screen, the roof, the sails beside the rear window and the engine lid
   X8 = runs([[SBC, .3], [1.4, .3], [2.07, .22]], [[ST, .28], [SBC, .3]], [[RB, .27], [ST, .28]], [[-2.07, .52], [-1.3, .46], [RW, .3], [RB, .27]]),
-  Y8 = runs([[SBC, .78], [1.6, .716], [2.07, .468]], [[ST, 1.065], [SBC, .78]], [[RB, 1.062], [ST, 1.065]], [[-2.07, .865], [-1.3, .91], [RW, .935], [RB, 1.062]]),
+  Y8 = runs([[SBC, .78], [1.25, .718], [1.6, .601], [1.9, .439], [2.07, .405]], [[ST, 1.065], [SBC, .78]], [[RB, 1.062], [ST, 1.065]], [[-2.07, .865], [-1.3, .91], [RW, .935], [RB, 1.062]]),
   // the centre line: the trough runs from the middle of the roof down into the rear window; the engine lid sits a little below the sails
-  Y9 = runs([[SBC, .784], [1.6, .719], [2.07, .47]], [[ST, 1.07], [SBC, .784]], [[RB, 1.02], [TRO - .06, 1.025], [TRO, 1.07], [ST, 1.07]], [[-2.07, .85], [-1.3, .895], [RW, .92], [RB, 1.02]]);
+  Y9 = runs([[SBC, .784], [1.25, .721], [1.6, .605], [1.9, .442], [2.07, .407]], [[ST, 1.07], [SBC, .784]], [[RB, 1.02], [TRO - .06, 1.025], [TRO, 1.07], [ST, 1.07]], [[-2.07, .85], [-1.3, .895], [RW, .92], [RB, 1.02]]);
 
 // slim trapezoid arches, tight round the tyres: a flat top and straight sloping sides; the rear one leans, longer on its back edge
 const ARCH = [[ZF, .635, .25, .41, .25, .41], [ZR, .655, .27, .42, .17, .49]];   // [centre, top, flat ahead, foot ahead, flat behind, foot behind]
@@ -68,7 +68,8 @@ function ductSegment(id,n,a,b,z){
   return {id,pts:ts.map(t=>{const y=a[1]+dy*t;return [a[0]+(b[0]-a[0])*t-ductDepth(z,y),y];})};
 }
 function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .015), yw = Math.max(YW(z), yc + .04), xw = Math.min(XW(z), w - .02),
+  const thin=smooth((z-1.15)/.22)*(1-smooth((z-1.59)/.10));
+  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .015-.006*thin), yw = Math.max(YW(z), yc + .04-.028*thin), xw = Math.min(XW(z), w - .02),
     sill = [w - .045, bo], c = [w, yc], sh = [xw, yw], top = [xw - .014, yw + .01], p6 = [xw - .04, yw + .014],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     tro = z < TRO && z > RW;
@@ -131,7 +132,34 @@ function wheel(M, K, rim) {
 // paint as photographed: [body, metalness, roughness]
 const COL = {giallo: [0xf7c600, .02, .18], rosso: [0xd23c18, .02, .2], blu: [0x2a54b4, .25, .22], argento: [0xb8bcbe, .6, .26]};
 
-export function build(M, {paint = 'giallo'} = {}) {
+// Reference-dimension candidate: remap only end regions outside the fixed wheel arch
+// footprints. Keep axle/steering/cockpit coordinates and central shell unchanged.
+// Published front/rear overhangs 0.933/0.757 m (LamboCars LP400 spec).
+const endMap = z => {
+  const front=z>1.66, start=front?1.66:-1.69, end=front?2.076:-2.08, delta=front?.107:.123;
+  const t=Math.max(0,Math.min(1,(z-start)/(end-start)));
+  return {z:z+delta*t*t*(3-2*t),slope:1+delta*6*t*(1-t)/(end-start)};
+};
+function fitEndCoachwork(root) {
+  root.updateMatrixWorld(true);
+  const point=new THREE.Vector3(), normal=new THREE.Vector3(), inverse=new THREE.Matrix4(), nWorld=new THREE.Matrix3(), nLocal=new THREE.Matrix3();
+  root.traverse(o=>{
+    if(!o.isMesh || !o.geometry?.attributes.position)return;
+    const g=o.geometry; if(!g.boundingBox)g.computeBoundingBox();
+    const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.min.z>=-1.69&&b.max.z<=1.66)return;
+    const copy=g.clone(),p=copy.attributes.position,n=copy.attributes.normal;
+    inverse.copy(o.matrixWorld).invert();nWorld.getNormalMatrix(o.matrixWorld);nLocal.getNormalMatrix(inverse);
+    for(let i=0;i<p.count;i++){
+      point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+      const m=endMap(point.z);if(m.z===point.z)continue;
+      point.z=m.z;point.applyMatrix4(inverse);p.setXYZ(i,point.x,point.y,point.z);
+      if(n){normal.fromBufferAttribute(n,i).applyMatrix3(nWorld);normal.z/=m.slope;normal.applyMatrix3(nLocal).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);}
+    }
+    p.needsUpdate=true;if(n)n.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;
+  });
+}
+
+export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
@@ -241,8 +269,9 @@ export function build(M, {paint = 'giallo'} = {}) {
     cyl(.045, .042, .04, M.black, 0, 0, .025, 'z', 28, w); cyl(.022, .022, .006, gold, 0, 0, .002, 'z', 20, w);
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
+  if(referenceFit) fitEndCoachwork(K.root);
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
-  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · from your photos · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
+  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · reference-fit candidate · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
 }
