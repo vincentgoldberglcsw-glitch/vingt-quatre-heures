@@ -5975,6 +5975,8 @@ function turkFeather(len,w,col,seg=7){const pos=[],cl=[],idx=[],C=new THREE.Colo
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));g.setIndex(idx);g.computeVertexNormals();return g;}
 // lay a feather on a part: quill at p, running towards dir, facing n
 function turkLay(par,geo,p,dir,n){const o=new THREE.Mesh(geo,CR_PH),Y=dir.clone().normalize(),Z=n.clone().addScaledVector(Y,-n.dot(Y)).normalize();o.position.copy(p);o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(Y,Z),Y,Z));par.add(o);return o;}
+// Reuse the turkey's shaped feather geometry on small bird patches, merged once per animated group.
+function birdDetailPatch(par,items){const p=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z);par.add(p);for(const [x,y,z,dx,dy,dz,len,w,c,tip,nx,ny,nz] of items){const f=turkFeather(len,w,u=>u>.82?tip:c,6);turkLay(p,f,V(x,y,z),V(dx,dy,dz),V(nx,ny,nz));}crMerge(p,CRB.birdDetail||(CRB.birdDetail=std({vertexColors:true,roughness:.83,side:THREE.DoubleSide})));}
 function turkeyTemplate(tom){const key=tom?'tom':'hen';if(CRC[key])return CRC[key];const g=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),C=h=>new THREE.Color(h);
   const DARK=tom?0x17100b:0x2a2018,EDGE=tom?0x070605:0x3a2c20,MIDS=tom?[0x8a4a1c,0x6a3414,0x3f4a26,0x9a5a22,0x54301c]:[0x6a5238,0x584430,0x746048,0x4a3a2a],GLINT=tom?0xd08a3a:0xc0a684,LEG=0xc4807a;
   const body=MIDS.map(m=>turkFeather(.15,.082,u=>u<.3?DARK:u<.74?m:u<.86?GLINT:EDGE));
@@ -6029,6 +6031,7 @@ function roosterTemplate(){if(CRC.roo)return CRC.roo;const g=new THREE.Group(),R
   for(let q=0;q<6;q++){const e=Math.sin(q/5*Math.PI);crBall(hd,0xd01c14,.016,.045+.02*e,.024,0,.31+.02*e,.02+q*.025);}
   for(const s of[-1,1]){crBall(hd,0xc81a12,.02,.045,.02,s*.016,.19,.12);crBall(hd,0xf2eee2,.012,.018,.008,s*.045,.24,.06);crBall(hd,0xd8901a,.012,.012,.012,s*.042,.275,.1);crBall(hd,0x080808,.006,.006,.006,s*.051,.276,.104);}
   crTube(hd,0xe2b444,[[0,.265,.125],[0,.255,.16],[0,.235,.18]],.016,u=>1-.85*u,4,6);
+  {const V=(x,y,z)=>new THREE.Vector3(x,y,z);for(const s of [-1,1])for(let row=0;row<4;row++)for(let j=0;j<8;j++){const p=V(s*(.13+.026*Math.sin(j/7*Math.PI)),.54-row*.045,-.20+j*.042);turkLay(g,turkFeather(.105,.038,u=>u>.84?SIC:row<2?GLD:RED),p,V(0,-.25,-1),V(s,.32,0));}for(let row=0;row<3;row++)for(let j=-3;j<=3;j++)turkLay(hd,turkFeather(.066,.023,u=>u>.8?RED:GLD),V(j*.020,.16-row*.045,.07),V(j*.08,-1,-.22),V(j*.12,0,1));}
   crFinish(g,CRB.roo||(CRB.roo=std({map:crTex('feather'),vertexColors:true,roughness:.45,metalness:.25})));return CRC.roo=g;}
 function sfxCock(v=1,lo=1){if(!AC)return;const t=AC.currentTime,o={lp:2400*lo,ft:'bandpass',q:2.5,a:.02,h:.6};tone('sawtooth',430*lo,t,.16,.12*v,master,{...o,to:560*lo});tone('sawtooth',560*lo,t+.18,.2,.12*v,master,{...o,to:620*lo});tone('sawtooth',640*lo,t+.4,.6,.14*v,master,{...o,to:520*lo});tone('sawtooth',500*lo,t+1.02,.35,.1*v,master,{...o,to:340*lo});}
 function sfxHaw(){if(!AC)return;const t=AC.currentTime;for(let k=0;k<6;k++)tone('sawtooth',R(120,150)-k*6,t+k*.21,.16,.2,master,{to:R(80,95),lp:900,ft:'bandpass',q:1.5,a:.02,h:.4});}   // a deep bellowing guffaw
@@ -6610,6 +6613,7 @@ function ibisMk(){const g=new THREE.Group(),M=(c,r=.75)=>std({color:c,roughness:
     const q=(pts,m,p,y=0)=>{const o=new THREE.Mesh(shape(pts.map(([x,z])=>[x*k,z])),m);o.position.y=y;p.add(o);};
     q([[0,.14],[.2,.17],[.37,.15],[.37,-.12],[.18,-.17],[0,-.17]],grey,sh);q([[0,.02],[.37,.0],[.37,-.12],[.18,-.17],[0,-.17]],dgrey,sh,.003);q([[0,.145],[.2,.175],[.37,.155],[.37,.1],[0,.09]],pale,sh,.004);
     q([[0,.15],[.2,.14],[.36,.09],[0,-.1]],dgrey,el);q([[0,.09],[.22,.09],[.44,.05],[.4,.02],[.46,-.02],[.38,-.03],[.4,-.08],[.3,-.07],[.28,-.13],[.19,-.1],[.14,-.15],[.07,-.11],[0,-.14]],blk,el,.004);   // the black fingered flight feathers
+    const P=[],Q=[];for(let j=0;j<9;j++){const u=j/8;P.push([k*(.045+.29*u),.016,.06, k*.16,0,-1,.19,.043,0x92908a,0x5f5c56,0,1,0]);Q.push([k*(.035+.22*u),.019,.045,k*(.7+.25*u),0,-.65,.22,.041,0x26262a,0x101014,0,1,0]);}birdDetailPatch(sh,P);birdDetailPatch(el,Q);
     return{sh,el,k};});
   g.traverse(o=>{o.castShadow=true;});g.scale.setScalar(2.3);g.rotation.order='YXZ';g.visible=false;scene.add(g);return g;}
 function sfxIbis(v){if(!AC||v<.03)return;const t=AC.currentTime;for(let k=0;k<4;k++)tone('square',R(520,600),t+k*.17,.09,.09*v,master,{to:R(400,450),a:.008,h:.4,lp:2200});}   // the hard, tinny honking call
@@ -10026,7 +10030,8 @@ function vultMk(){const g=new THREE.Group(),bk=std({color:0x191614,roughness:.9,
   const tail=new THREE.Mesh(new THREE.PlaneGeometry(.45,.6),bk);tail.position.set(0,.45,-.72);tail.rotation.x=-1.45;g.add(tail);
   for(const x of[-.16,.16]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.3,5),bn);l.position.set(x,.15,0);g.add(l);}
   const sh=new THREE.Shape();sh.moveTo(0,.32);sh.lineTo(1,.34);sh.lineTo(1.75,.12);for(let k=0;k<5;k++){sh.lineTo(2.05-k*.09,-.02-k*.12);sh.lineTo(1.72-k*.14,-.08-k*.1);}sh.lineTo(.5,-.5);sh.lineTo(0,-.36);const wg=new THREE.ShapeGeometry(sh).rotateX(Math.PI/2);
-  g.w=[1,-1].map(sx=>{const p=new THREE.Group();p.position.set(sx*.26,.7,0);const o=new THREE.Mesh(wg,bk);o.scale.x=sx;p.add(o);g.add(p);return p;});
+  g.w=[1,-1].map(sx=>{const p=new THREE.Group();p.position.set(sx*.26,.7,0);const o=new THREE.Mesh(wg,bk);o.scale.x=sx;p.add(o);g.add(p);const f=[];for(let j=0;j<10;j++){const u=j/9;f.push([sx*(.12+1.52*u),.022,-.03,sx*(.22+.57*u),0,-1,.44,.17,0x302923,0x171615,0,1,0]);}for(let row=0;row<2;row++)for(let j=0;j<11;j++)f.push([sx*(.12+.14*j),.04+row*.008,.18-row*.11,sx*.13,0,-1,.23,.12,0x3c332c,0x241e1b,0,1,0]);birdDetailPatch(p,f);return p;});
+  const mantle=[];for(let i=0;i<5;i++)for(let j=0;j<12;j++){const a=j/12*Math.PI*2;mantle.push([Math.cos(a)*.31,.55+Math.sin(a)*.28,.25-i*.12,Math.cos(a)*.12,-.12,-1,.18,.105,0x302923,0x181513,Math.cos(a),Math.sin(a),.15]);}birdDetailPatch(g,mantle);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
 /* owner 2026-12-13: after the stacks come down, the beetle's smaller kin strides up and boxes Lucy the elephant, one-two, one-two, till she falls apart: tin panels off her sides, then the timber frame
    inside her. Dust, but nothing of it is solid: you drive straight through */
