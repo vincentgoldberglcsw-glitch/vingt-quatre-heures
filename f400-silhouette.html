@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {baseMats,DETAIL} from './js/offroad/kit.js';
 import {build} from './js/offroad/f400.js';
+import {applyWeathering} from './js/offroad/weathering.js';
 const trace=[[112,331],[137,317],[162,307],[183,297],[209,288],[238,281],[274,275],[307,273],[334,274],[355,277],[371,271],[391,257],[416,241],[440,225],[462,218],[482,215],[517,215],[553,217],[583,220],[613,225],[635,230],[650,235],[678,247],[709,260],[739,273],[765,285],[800,299],[833,313],[858,324],[875,334],[883,344],[879,356],[868,369],[850,379],[826,384],[790,388],[755,390],[751,371],[745,352],[735,337],[722,327],[708,322],[690,320],[672,322],[655,330],[641,343],[632,360],[626,384],[625,395],[584,398],[530,398],[470,398],[410,398],[352,398],[326,397],[317,392],[312,371],[304,351],[294,336],[281,326],[264,320],[248,318],[232,320],[218,325],[205,335],[195,351],[190,370],[188,389],[170,386],[150,380],[133,367],[119,356],[111,346],[112,331]];
 // Pixel landmarks on the 1000 x 629 displayed source photograph, measured manually.
 // Both axle centers are matched using one similarity transform, never independent X/Y scaling.
@@ -20,7 +21,7 @@ try{
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;renderer.outputColorSpace=THREE.SRGBColorSpace;stage.insertBefore(renderer.domElement,overlay);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x30353c);const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;room.dispose();pmrem.dispose();
 scene.add(new THREE.HemisphereLight(0xe8f1ff,0x72675e,1.35));for(const [x,y,z,i] of [[5,7,6,2.4],[-6,3,-4,1.5]]){const l=new THREE.DirectionalLight(0xffffff,i);l.position.set(x,y,z);scene.add(l);}
-DETAIL.low=false;const car=build(baseMats(),{paint:paint.value});scene.add(car.root);
+DETAIL.low=false;const car=build(baseMats(),{paint:paint.value});if(!query.has('clean'))applyWeathering(car.root,'f400');scene.add(car.root);
 const camera=new THREE.OrthographicCamera(-3,3,1.2,-1.2,.01,100);camera.position.set(8,.70,0);camera.lookAt(0,.70,0);
 function draw(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;const halfH=Math.max(.92,2.72*h/w),halfW=halfH*w/h;camera.left=-halfW;camera.right=halfW;camera.top=halfH;camera.bottom=-halfH;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);renderer.setSize(w,h,false);car.root.visible=!el('only').checked;renderer.render(scene,camera);overlay.setAttribute('viewBox','0 0 '+w+' '+h);el('line').setAttribute('points',points.map(p=>{const v=p.clone().project(camera);return ((v.x+1)*w/2).toFixed(2)+','+((1-v.y)*h/2).toFixed(2);}).join(' '));overlay.style.display=el('show').checked?'block':'none';}
 paint.onchange=()=>{query.set('paint',paint.value);location.search=query.toString();};el('show').onchange=draw;el('only').onchange=()=>{if(el('only').checked)el('show').checked=true;draw();};new ResizeObserver(draw).observe(stage);draw();message.textContent='';

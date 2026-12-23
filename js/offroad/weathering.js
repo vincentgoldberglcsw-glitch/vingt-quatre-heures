@@ -7,18 +7,23 @@ export function wearProfile(key) {
   if(/^(f1|formula[-_ ]?1)/.test(k)) return {id:'formula',amount:.83};
   if(k==='cane')return {id:'haulage',amount:.87};
   if(race.has(k))return {id:'race',amount:.66};
+  if(k==='t50')return {id:'modern-road',amount:.38};
   if(working.has(k))return {id:'service',amount:.58};
   return {id:'road',amount:.27};
 }
+// Body-specific paint condition. Rust-coloured staining and oxide are confined to the aged Superamerica paint, not racing composites or glass.
+const f400PaintWear={rosso:.24,bordeaux:.38,navy:.48,verde:.61,avorio:.76,silver:1.0};
+export function paintWear(p){return {id:'f400-'+p,amount:f400PaintWear[p]??.48,patina:true};}
 const variants=new WeakMap();
 export function weatherMaterial(src,profile,onClone) {
   if(!src || (!src.isMeshStandardMaterial&&!src.isMeshPhysicalMaterial) || src.transparent || src.transmission>0 || src.userData?.driver || src.emissive?.getHex()>0 || src.userData?.vqhWear) return src;
+  if(src.userData?.vqhF400Paint)profile=paintWear(src.userData.vqhF400Paint);
   let cache=variants.get(src);if(!cache){cache=new Map();variants.set(src,cache);}
   if(cache.has(profile.id))return cache.get(profile.id);
   const m=src.clone(), old=src.onBeforeCompile, key=src.customProgramCacheKey();
   if(m.isMeshPhysicalMaterial){m.clearcoat*=1-profile.amount*.18;m.clearcoatRoughness=Math.max(m.clearcoatRoughness,.04+profile.amount*.16);}
   m.userData.vqhWear=profile.id;
-  const amount=profile.amount.toFixed(3);
+  const amount=profile.amount.toFixed(3), patina=profile.patina?1:0, raceWear=profile.id==='race'?1:0;
   m.onBeforeCompile=function(sh,renderer){
     old.call(this,sh,renderer);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vVqhWear;').replace('#include <begin_vertex>','#include <begin_vertex>\nvVqhWear = position;');
@@ -39,8 +44,23 @@ export function weatherMaterial(src,profile,onClone) {
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.065,.060,.052),vChip*.48);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.31,vRubber*.64);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.83+vec3(.04),vFine);
+      // Aged coachwork: large irregular oxidation, concentrated at lower edges and panel ends;
+      // preserve recognizable paint, with pale oxide and darker rust-coloured staining in severe areas.
+      float vAged=${patina}.0*wear;
+      float vRace=${raceWear}.0*wear;
+      float vPatch=vqhNoise(vpw*vec3(8.,12.,6.))*.68+vqhNoise(vpw*vec3(35.,43.,30.))*.32;
+      float vEdge=clamp(vLow*.78+smoothstep(1.2,2.2,abs(vpw.z))*.35,0.,1.);
+      float vOx=vAged*smoothstep(.42,.72,vPatch+vAged*.17)*(.35+.65*vEdge);
+      float vRust=smoothstep(.44,1.,vAged)*smoothstep(.49,.76,vPatch+vEdge*.18)*(.3+.7*vEdge);
+      float vScratch=smoothstep(.79,.94,vqhNoise(vpw*vec3(34.,180.,5.)))*(vAged*.65+vRace*.42);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.62+vec3(.12,.115,.104),vOx*.68);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.027,.012),vec3(.36,.12,.035),vqhNoise(vpw*85.)),vRust*.87);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.22,.22),vScratch*.65);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.38,vRace*smoothstep(.48,.75,vPatch)*vEdge*.55);
     `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-      roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.79),clamp(wear*.09+vSpray*.59+vStain*.40+vChip*.22,0.,.8));
+      roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.79),clamp(wear*.09+vSpray*.59+vStain*.40+vChip*.22+vOx*.65+vRust*.8+vRace*vEdge*.18,0.,.8));
+    `).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+      metalnessFactor *= 1.-clamp(vOx*.65+vRust*.95,0.,.92);
     `);
   };
   m.customProgramCacheKey=()=>`${key}|vqh-wear16-${profile.id}`;

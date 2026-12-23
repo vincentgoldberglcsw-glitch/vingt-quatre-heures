@@ -98,6 +98,24 @@ export function build(M, {paint = 'navy'} = {}) {
   if (!COL[paint]) paint = 'navy';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.48}),
     chr = M.chrome, glass = M.glass, S = skin(), {sideX, topY, noseZ, tailZ} = S;
+  body.userData.vqhF400Paint=paint;
+  // Localized shallow parking dents on the silver example only. Keep the original
+  // silhouette, wheel openings, trim, glass, steering and collision dimensions.
+  if(paint==='silver'){
+    const g=S.geo.paint,p=g.attributes.position,n=g.attributes.normal;
+    const dents=[[1,-.10,.50,.19,.055,.018],[-1,-.25,.50,.15,.06,.024],[1,-1.85,.59,.13,.07,.014]];
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(Math.abs(x)<.65)continue;
+      let dx=0,dy=0,dz=0;
+      for(const [side,cz,cy,wz,wy,depth] of dents){
+        if(Math.sign(x)!==side)continue;
+        const a=(z-cz)/wz,b=(y-cy)/wy;if(a*a+b*b>9)continue;
+        const d=-side*depth*Math.exp(-a*a-b*b);dx+=d;dy+=-2*b/wy*d;dz+=-2*a/wz*d;
+      }
+      if(dx!==0){p.setX(i,x+dx);if(n){const nx=n.getX(i),ny=n.getY(i)-dy*nx,nz=n.getZ(i)-dz*nx,L=Math.hypot(nx,ny,nz)||1;n.setXYZ(i,nx/L,ny/L,nz/L);}}
+    }
+    p.needsUpdate=true;if(n)n.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
+  }
   glass.color.set(0x55696b); glass.opacity = .30; glass.metalness=0;glass.roughness=.045;glass.clearcoatRoughness=.035;
   add(S.geo.paint, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.under, M.dark);
   const seam = phys({color: 0x04060c, roughness: .6}), line = (pts, r = .0027, m = seam) => tube(pts, r, m, {bend: .012, cap: false});
