@@ -86,6 +86,7 @@ sun.castShadow = true; sun.shadow.mapSize.set(mobileDirt?1024:2048,mobileDirt?10
 Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 300}); scene.add(sun, sun.target);
 
 // ---------- the ground ----------
+let desertSurface;
 {
   const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), idx = [];
   const sand = new THREE.Color(0xb28c63), pale = new THREE.Color(0xd0b28b), dirt = new THREE.Color(0xb48a60), rut = new THREE.Color(0x856142), rock = new THREE.Color(0x906b50), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
@@ -102,7 +103,7 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const tex = terrainMaps();
+  const tex = desertSurface = terrainMaps();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .075, roughness: .97, envMapIntensity: .19})); m.receiveShadow = true; scene.add(m);
 }
 const looseStones = [];
@@ -559,6 +560,36 @@ function setParking(i){
   const rig=parked.get(i);if(!rig)return;
   rig.root.visible=true;rig.launched=false;for(const c of rig.colliders)c.hit=0;
 }
+// Reuse the Four Realms concrete library and the local desert terrain textures.
+// One material for the entire lineup, with meter-scaled UVs and dust-tinted edges.
+const padConcrete=new THREE.MeshStandardMaterial({map:desertSurface.albedo,bumpMap:desertSurface.relief,bumpScale:.035,vertexColors:true,roughness:.98,envMapIntensity:.14});
+new THREE.TextureLoader().load(new URL('../../assets/realms-materials/concrete.png',import.meta.url).href,tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;padConcrete.map=tex;padConcrete.needsUpdate=true;},undefined,()=>{console.warn('Using desert material for parking hardstands');});
+const padSand=new THREE.MeshStandardMaterial({map:desertSurface.albedo,bumpMap:desertSurface.relief,bumpScale:.05,vertexColors:true,roughness:1,side:THREE.DoubleSide,envMapIntensity:.15});
+function makeHardstand(p,w,l,top,bot,yaw){
+  const h=top-bot,bevel=Math.min(.065,h*.22),g=new THREE.BoxGeometry(w*2,h,l*2,12,4,18),a=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,cols=[],color=new THREE.Color(),stone=new THREE.Color(0xc8bda9),dust=new THREE.Color(0xb89a77);
+  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),nx=n.getX(i),ny=n.getY(i);
+    const ix=clamp(x,-w+bevel,w-bevel),iy=clamp(y,-h*.5+bevel,h*.5-bevel),iz=clamp(z,-l+bevel,l-bevel);
+    const dx=x-ix,dy=y-iy,dz=z-iz,d=Math.hypot(dx,dy,dz)||1;
+    a.setXYZ(i,ix+dx/d*bevel,iy+dy/d*bevel,iz+dz/d*bevel);
+    if(Math.abs(ny)>.5)uv.setXY(i,x/2.2,z/2.2);else if(Math.abs(nx)>.5)uv.setXY(i,z/2.2,y/2.2);else uv.setXY(i,x/2.2,y/2.2);
+    const edge=Math.max(Math.abs(x)/w,Math.abs(z)/l),wear=ny>.5?clamp((edge-.58)*1.75,0,.75):clamp(.35-y/h,0,.85);
+    color.copy(stone).lerp(dust,wear).multiplyScalar(.89+.18*noise(x*1.1+p.x,z*.9+p.z));cols.push(color.r,color.g,color.b);
+  }
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
+  const slab=new THREE.Mesh(g,padConcrete);slab.position.set(p.x,(top+bot)*.5,p.z);slab.rotation.y=yaw;slab.receiveShadow=true;scene.add(slab);
+  // Low irregular windblown sand banks along the foot, leaving the display surface and tyres exposed.
+  const vertices=[],colors=[],texuv=[],indices=[],co=Math.cos(yaw),si=Math.sin(yaw),N=48;
+  for(let i=0;i<N;i++){const t=i/N*4,k=Math.floor(t),u=t-k;
+    const x=k===0?-w+2*w*u:k===1?w:k===2?w-2*w*u:-w;
+    const z=k===0?-l:k===1?-l+2*l*u:k===2?l:l-2*l*u;
+    const wx=p.x+co*x+si*z,wz=p.z-si*x+co*z,spread=.30+.28*noise(wx*1.7,wz*1.7);
+    for(let j=0;j<2;j++){const ex=x+(j?Math.sign(x)*spread:0),ez=z+(j?Math.sign(z)*spread:0),X=p.x+co*ex+si*ez,Z=p.z-si*ex+co*ez;
+      const gy=baseGround(X,Z),Y=j?gy+.025:Math.min(top-.085,gy+.10+.10*noise(X*2,Z*2));vertices.push(X,Y,Z);texuv.push(X/6,Z/6);
+      color.set(0xb28c63).lerp(new THREE.Color(0xd0b28b),noise(X/42,Z/42)).multiplyScalar(.91+.15*noise(X/9,Z/11));colors.push(color.r,color.g,color.b);}
+    const a=i*2,b=((i+1)%N)*2;indices.push(a,b,a+1,a+1,b,b+1);
+  }
+  const skirt=new THREE.BufferGeometry();skirt.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));skirt.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));skirt.setAttribute('uv',new THREE.Float32BufferAttribute(texuv,2));skirt.setIndex(indices);skirt.computeVertexNormals();const drift=new THREE.Mesh(skirt,padSand);drift.receiveShadow=true;scene.add(drift);
+}
 function buildLineup(){
   const choices=CHOICES.map((_,i)=>i).filter(allowed),rad=Math.max(25,choices.length*2.25);
   for(const [j,i] of choices.entries()){
@@ -571,7 +602,7 @@ function buildLineup(){
     const heights=[];for(const u of [-w,0,w])for(const v of [-l,0,l])heights.push(baseGround(p.x+across.x*u+forward.x*v,p.z+across.z*u+forward.z*v));
     const top=Math.max(...heights)+.16,bot=Math.min(...heights)-.12;
     parkingPads.push({x:p.x,z:p.z,w,l,top,cos:Math.cos(yaw),sin:Math.sin(yaw)});
-    const slab=new THREE.Mesh(new THREE.BoxGeometry(w*2,top-bot,l*2),new THREE.MeshStandardMaterial({color:0xa6977f,roughness:1}));slab.position.set(p.x,(top+bot)/2,p.z);slab.rotation.y=yaw;slab.receiveShadow=true;scene.add(slab);p.y=top-Math.min(0,bounds.min.y);
+    makeHardstand(p,w,l,top,bot,yaw);p.y=top-Math.min(0,bounds.min.y);
     rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
     rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
