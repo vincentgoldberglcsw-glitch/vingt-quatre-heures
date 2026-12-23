@@ -353,7 +353,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   {
     const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
     const joint = std({color: 0x24160f, roughness: .45}), red = new THREE.MeshPhysicalMaterial({color: 0xb3120a, roughness: .22, clearcoat: 1, emissive: 0x2a0000});
-    const root = new THREE.Group();
+    const root = new THREE.Group(), walkLegs=[];
     const add = (par, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
     const orb = new THREE.SphereGeometry(1, 24, 16);
     const oval = (par, mat, x, y, z, sx, sy, sz, rx = 0) => { const m = add(par, orb, mat, x, y, z); m.scale.set(sx, sy, sz); m.rotation.x = rx; return m; };
@@ -373,7 +373,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     oval(root, joint, 0, 1.3, -.6, 1, .32, 1.7);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {                                // eight legs, knees high, feet on the rock
       const z = 1.6 - i * .72, a = 1.05 - i * .72, ca = Math.cos(a), sa = Math.sin(a), q = (d, y) => [s * (.75 + d * ca), y, z + d * sa];
-      limb(root, [q(0, 1.3), q(1.3 + i * .12, 2.25 + i * .1), q(2.5 + i * .3, 1.15), q(3.1 + i * .42, .28), q(3.45 + i * .48, 0)], [.27, .23, .17, .11, .04]);
+      const hip=q(0,1.3),g=new THREE.Group();g.position.set(...hip);root.add(g);walkLegs.push({g,s,i});
+      limb(g, [q(0, 1.3), q(1.3 + i * .12, 2.25 + i * .1), q(2.5 + i * .3, 1.15), q(3.1 + i * .42, .28), q(3.45 + i * .48, 0)].map(p=>p.map((v,j)=>v-hip[j])), [.27, .23, .17, .11, .04]);
     }
     for (const s of [-1, 1]) {                                                            // the pincers
       const g = new THREE.Group(); root.add(g); g.position.set(s * .8, 1.45, 2.1); scorpion.claws.push(g);
@@ -415,6 +416,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     scorpion.spots = spots;
     // Moving scorpions share body meshes. Each articulated tail has six links and a hooked barb.
     const NC = 16, CS = .62, W = HALF + 7, live = [];
+    const ease=(a,b,dt,k)=>a+(b-a)*(1-Math.exp(-k*dt));
+    const turn=(a,b,dt,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*(1-Math.exp(-k*dt));
+    function crawlSide(k,o){const n=Math.floor(k),u=k-n,a=side(n,o),b=side(n+1,o);return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,ry:turn(a.ry,b.ry,1,-Math.log(Math.max(1e-8,1-u)))};}
     const extent=new THREE.Box3().setFromObject(root);
     const creatureR=CS*Math.max(Math.abs(extent.min.x),Math.abs(extent.max.x),Math.abs(extent.min.z),Math.abs(extent.max.z))+.35;
     function outside(x,z,P,pad){
@@ -430,10 +434,26 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
       return mesh;
     }
-    const cm = forms.map(f => instances(f.geo, f.mat, NC)), count = NC + spots.length;
-    const links = instances(new THREE.SphereGeometry(1, 12, 8), shell, count * 6);
-    const bulbs = instances(orb, red, count);
-    const barbs = instances(new THREE.ConeGeometry(1, 1, 10), red, count);
+    // Reuse the statue geometry, but separate its eight legs for walking animation.
+    const tinted=mat=>{const v=mat.clone();v.color.setHex(0xffffff);return v;};
+    const liveShell=tinted(shell),liveJoint=tinted(joint);
+    const collect=(obj,local=false,skipLegs=false)=>{const by=new Map(),inv=new THREE.Matrix4().copy(obj.matrixWorld).invert();obj.traverse(o=>{if(!o.isMesh||(skipLegs&&walkLegs.some(l=>o.parent===l.g)))return;let g=o.geometry.clone();g.applyMatrix4(local?new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld):o.matrixWorld);g.deleteAttribute('uv');if(g.index)g=g.toNonIndexed();if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(g);});return [...by].map(([mat,gs])=>({mat,geo:mergeGeometries(gs)}));};
+    const cm=collect(root,false,true).map(f=>({mesh:instances(f.geo,f.mat===shell?liveShell:liveJoint,NC),mat:f.mat}));
+    const legMeshes=walkLegs.map(l=>({...l,parts:collect(l.g,true).map(f=>({mesh:instances(f.geo,f.mat===shell?liveShell:liveJoint,NC),mat:f.mat}))}));
+    const count=NC+spots.length;
+    const links=instances(new THREE.SphereGeometry(1,12,8),liveShell,count*6);
+    const bulbs=instances(orb,tinted(red),count);
+    const barbs=instances(new THREE.ConeGeometry(1,1,10),tinted(red),count);
+    const palettes=[[0x171716,0x392a20,0x562418],[0xc79a54,0x896036,0xa35824],[0x786047,0x493325,0x70401e]];
+    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x0b0908,0x24160f,0xb3120a];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
+    const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4();
+    const mist=[],mistPos=new Float32Array(180*3),mistGeo=new THREE.BufferGeometry();
+    mistGeo.setAttribute('position',new THREE.BufferAttribute(mistPos,3));
+    const mistMat=new THREE.PointsMaterial({color:0xd9d7a1,size:.22,transparent:true,opacity:.34,depthWrite:false});
+    if(typeof document!=='undefined'){const cv=document.createElement('canvas');cv.width=cv.height=32;const ctx=cv.getContext('2d');if(ctx){const g=ctx.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,32,32);mistMat.map=new THREE.CanvasTexture(cv);}}
+    const mistCloud=new THREE.Points(mistGeo,mistMat);mistCloud.frustumCulled=false;scene.add(mistCloud);mistGeo.setDrawRange(0,0);
+    function emitMist(tip,target){const d=target.clone().sub(tip).normalize();for(let j=0;j<24&&mist.length<180;j++){const v=d.clone().multiplyScalar(R(3,6)).add(new V3(R(-.9,.9),R(-.6,.6),R(-.9,.9)));mist.push({p:tip.clone(),v,life:R(.4,.9)});}}
+    function updateMist(dt){for(let i=mist.length-1;i>=0;i--){const p=mist[i];p.life-=dt;if(p.life<=0){mist.splice(i,1);continue;}p.p.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-1.2*dt));p.v.y-=.7*dt;}mist.forEach((p,i)=>mistPos.set([p.p.x,p.p.y,p.p.z],i*3));mistGeo.attributes.position.needsUpdate=true;mistGeo.setDrawRange(0,mist.length);}
     const axis = new V3(0,1,0), delta = new V3(), bone = new THREE.Object3D();
     function segment(mesh, index, a, b, radius) {
       delta.subVectors(b, a);
@@ -457,16 +477,15 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       tailSafe(target,P,.27);const base = local(1.55,-2.3), tip = local(4.25,-1.08);
       const high = local(5.6,-2.5), back = local(2.85,-4.3);
       const reach = base.distanceTo(target);c.hitCooldown=Math.max(0,(c.hitCooldown||0)-dt);
-      if (!c.fly && reach < 6.2*scale && Math.abs(P.y-ground(P.x,P.z))<3) {
+      let spray=false;const aim=base.clone().lerp(target,Math.min(1,6.2*scale/Math.max(.01,reach)));
+      if (!c.fly && !c.crushed && reach < 6.2*scale && Math.abs(P.y-ground(P.x,P.z))<3) {
         c.attackTime = ((c.attackTime || 0) + dt) % 1.15;
-        const phase=c.attackTime,snap=phase<.22?0:phase<.37?clamp01((phase-.22)/.15):phase<.54?1:clamp01((.94-phase)/.40);
-        if(snap>.88&&!c.hitCooldown&&reach<5.8*scale){c.hitCooldown=1.1;strikeCar(c,P,mx.elements[12],mx.elements[14],scale>2?8:5);}
+        const phase=c.attackTime,raw=phase<.22?0:phase<.42?clamp01((phase-.22)/.20):phase<.54?1:clamp01((1.08-phase)/.54),snap=raw*raw*(3-2*raw);
+        if(snap>.88&&!c.hitCooldown&&reach<5.8*scale){c.hitCooldown=c.spray?3.5:2.1;if(c.spray)spray=true;else strikeCar(c,P,mx.elements[12],mx.elements[14],scale>2?8:Math.min(5,3*scale));}
 
-        c.strike = Math.max(snap,(c.strike||0)-dt*7);
-        tip.lerp(target,c.strike);
-        high.lerp(base.clone().lerp(target,.75).addScaledVector(axis,1.16*scale),c.strike);
-        back.lerp(base.clone().lerp(target,.23).addScaledVector(axis,1.65*scale),c.strike);
-      } else { c.strike = 0; c.attackTime = 0; }
+        c.strike=ease(c.strike||0,snap,dt,15);
+      } else {c.strike=ease(c.strike||0,0,dt,8);c.attackTime=0;}
+      if(!c.fly&&!c.crushed){tip.lerp(aim,c.strike);high.lerp(base.clone().lerp(aim,.75).addScaledVector(axis,1.16*scale),c.strike);back.lerp(base.clone().lerp(aim,.23).addScaledVector(axis,1.65*scale),c.strike);}
       tailSafe(tip,P,.24);tailSafe(high,P,.36);tailSafe(back,P,.36);const bulb = tip.clone().lerp(high,.24);
       bulb.y += .23*scale;tailSafe(bulb,P,.38*scale);
       const curve = new THREE.CubicBezierCurve3(base,back,high,bulb);
@@ -476,49 +495,60 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         segment(links,i*6+j,a,b,(.212-j*.014)*scale); a=b;
       }
       segment(bulbs,i,bulb,bulb.clone().lerp(tip,.58),.175*scale);
-      segment(barbs,i,bulb,tip,.115*scale);
+      segment(barbs,i,bulb,tip,.115*scale);if(spray)emitMist(tip,target);
     }
     const okK = k => { k = ((k % T.N) + T.N) % T.N; return Math.min(k, T.N - k) > 75 && Math.abs(k - (T.N + TENT_K) % T.N) > 25; };
     const newK = avoid => { for (let n = 0; n < 50; n++) { const k = rnd() * T.N | 0; if (!okK(k)) continue; if (avoid) { const q = at(k); if (Math.hypot(q.x - avoid.x, q.z - avoid.z) < 110) continue; } return k; } return T.N >> 1; };
-    for (let i = 0; i < NC; i++) live.push({k: newK(), o: R(-W, W), dir: pick([-1, 1]), v: R(2.6, 4.2), wait: R(0, 4), mid: false, run: 0});
-    scorpion.tick = (dt, P, t) => {
-      spots.forEach((p,i)=>{
-        const mx = matrixOf({x:p.x,y:ground(p.x,p.z)+.75,z:p.z,ry:p.ry,s:SC});
-        sting(p,NC+i,mx,P,dt,SC/CS);
-      });
-      live.forEach((c, i) => {
-        let x, y, z, ry, rx = 0, rz = 0;
-        if (c.fly) {
-          const f = c.fly; f.t += dt;
-          if (!f.down) { f.vy -= 18 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.rx += f.wx * dt; f.rz += f.wz * dt;
-            const g = yAt(f.x, f.z); if (f.y < g) { f.y = g; f.down = f.t; f.rx = Math.PI; f.rz = 0; } }
-          else if (f.t - f.down > 2.5) { c.fly = null; c.k = newK(P); c.o = pick([-1, 1]) * W; c.dir = -Math.sign(c.o); c.wait = R(1, 4); }
-          x = f.x; y = f.y + (f.down ? .25 : 0); z = f.z; ry = f.ry; rx = f.rx; rz = f.rz + (f.down ? Math.sin(f.t * 30) * .15 : 0);   // on its back, legs going
-        } else {
-          let q = side(c.k, c.o); const d = Math.hypot(q.x - P.x, q.z - P.z), sp = Math.hypot(P.vx, P.vz);
-          if (outside(q.x,q.z,P,creatureR+.1).hit && sp > 3 && Math.abs(P.y-yAt(q.x,q.z))<3) { if(!c.fly)strikeCar(c,P,q.x,q.z,Math.min(8,3+sp*.12)); c.fly = {x: q.x, y: yAt(q.x, q.z), z: q.z, vx: P.vx * .55 + R(-2, 2), vy: 5 + sp * .15, vz: P.vz * .55 + R(-2, 2), ry: q.ry, rx: 0, rz: 0, wx: R(-9, 9), wz: R(-9, 9), t: 0}; }
-          if (d < 32 && !c.fly) { c.wait = 0; c.run = .8; const left=side(c.k,c.o-1),right=side(c.k,c.o+1); c.dir=Math.hypot(right.x-P.x,right.z-P.z)<Math.hypot(left.x-P.x,left.z-P.z)?1:-1; const ahead=side(c.k+1,c.o),behind=side(c.k-1,c.o); if(d>3&&rnd()<dt*12)c.k+=Math.hypot(ahead.x-P.x,ahead.z-P.z)<Math.hypot(behind.x-P.x,behind.z-P.z)?1:-1; }                                    // something big is coming: run
-          if (c.wait > 0) c.wait -= dt;
-          else {
-            const v = c.run > 0 ? 18 : c.v; c.run -= dt; c.o += c.dir * v * dt;
-            if (!c.mid && Math.abs(c.o) < 1.5 && c.run <= 0 && rnd() < .5) { c.mid = true; c.wait = R(.6, 1.8); }
-            if (Math.abs(c.o) > W) { c.o = Math.sign(c.o) * W; c.dir = -c.dir; c.mid = false; c.wait = R(1.2, 5); c.v = R(2.6, 4.2);
-              if (d > 140) c.k = newK(P); else c.k += R(-6, 6) | 0; }
+    for(let i=0;i<NC;i++)live.push({k:newK(),o:R(-W,W),dir:pick([-1,1]),v:R(2.6,4.2),wait:R(0,4),size:[.30,.45,.62,.85][i%4],role:i%4,spray:i%3===1,speed:0,along:0,step:0});
+    scorpion.tick=(dt,P,t)=>{
+      spots.forEach((p,i)=>{const mx=matrixOf({x:p.x,y:ground(p.x,p.z)+.75,z:p.z,ry:p.ry,s:SC});sting(p,NC+i,mx,P,dt,SC/CS);});
+      live.forEach((c,i)=>{
+        const radius=creatureR*c.size/CS;
+        let q=crawlSide(c.k,c.o),x=q.x,z=q.z,y=yAt(x,z),ry=c.heading??q.ry,rx=0,rz=0,sy=1,gait=0;
+        const respawn=()=>{c.k=newK(P);c.o=pick([-1,1])*W;c.dir=-Math.sign(c.o);c.wait=R(1,4);c.fly=null;c.crushed=0;c.speed=0;c.along=0;c.heading=undefined;c.strike=0;};
+        if(c.crushed>0){c.crushed-=dt;x=c.deadX;z=c.deadZ;y=yAt(x,z);sy=.15;ry=c.deadH;if(c.crushed<=0)respawn();}
+        else if(c.fly){
+          const f=c.fly;f.t+=dt;
+          if(!f.down){f.vy-=18*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;f.rx+=f.wx*dt;f.rz+=f.wz*dt;const g=yAt(f.x,f.z);if(f.y<g){f.y=g;f.down=f.t;}}
+          else {f.rx=turn(f.rx,Math.PI,dt,4);f.rz=ease(f.rz,0,dt,4);if(f.t-f.down>2.5)respawn();}
+          x=f.x;y=f.y;z=f.z;ry=f.ry;rx=f.rx;rz=f.rz;
+        }else{
+          const d=Math.hypot(x-P.x,z-P.z),sp=Math.hypot(P.vx,P.vz);
+          c.wait=Math.max(0,c.wait-dt);
+          const near=d<26,attack=near&&c.role!==0,avoid=near&&c.role===0;
+          const left=crawlSide(c.k,c.o-1),right=crawlSide(c.k,c.o+1);
+          const bias=Math.hypot(left.x-P.x,left.z-P.z)-Math.hypot(right.x-P.x,right.z-P.z);
+          if((attack||avoid)&&Math.abs(bias)>.8){c.dir=(bias>0?1:-1)*(avoid?-1:1);c.wait=0;}
+          const ahead=crawlSide(c.k+1,c.o),behind=crawlSide(c.k-1,c.o);
+          const longitudinal=Math.hypot(behind.x-P.x,behind.z-P.z)-Math.hypot(ahead.x-P.x,ahead.z-P.z);
+          const targetSpeed=c.wait>0?0:c.dir*(attack?Math.min(7.2,3.2+2*d/15):avoid?5:c.v);
+          c.speed=ease(c.speed,targetSpeed,dt,4);c.along=ease(c.along,attack?Math.max(-3,Math.min(3,longitudinal*1.5)):0,dt,3);
+          c.o+=c.speed*dt;c.k+=c.along*dt/Math.max(.1,T.ds);
+          if(Math.abs(c.o)>W){c.o=Math.sign(c.o)*W;c.dir=-Math.sign(c.o);if(!near&&c.wait===0)c.wait=R(1.2,4);if(d>140)respawn();}
+          q=crawlSide(c.k,c.o);x=q.x;z=q.z;y=yAt(x,z);
+          gait=Math.min(1,Math.hypot(c.speed,c.along)/3);c.step+=dt*Math.hypot(c.speed,c.along)*2.1;
+          const vx=Math.cos(q.ry)*c.speed+Math.sin(q.ry)*c.along,vz=-Math.sin(q.ry)*c.speed+Math.cos(q.ry)*c.along;
+          let want=Math.hypot(vx,vz)>.1?Math.atan2(vx,vz):ry;
+          if(attack&&d<10)want=Math.atan2(P.x-x,P.z-z);
+          c.heading=turn(c.heading??want,want,dt,4);ry=c.heading;
+          y+=Math.abs(Math.sin(c.step))*gait*.025;
+          const contact=outside(x,z,P,radius+.07);
+          if(contact.hit&&Math.abs(P.y-y)<2.7){
+            if(sp>3){
+              if(c.size<=.45){c.crushed=3;c.deadX=contact.x;c.deadZ=contact.z;c.deadH=ry;sy=.15;onHit({creature:'scorpion'},.12);}
+              else{strikeCar(c,P,x,z,Math.min(7,2+sp*.10));c.fly={x:contact.x,y,z:contact.z,vx:P.vx*.42+R(-1,1),vy:2.5+sp*.09,vz:P.vz*.42+R(-1,1),ry,rx:0,rz:0,wx:R(-5,5),wz:R(-5,5),t:0};}
+            }
+            x=contact.x;z=contact.z;y=yAt(x,z);
+            const dx=x-q.x,dz=z-q.z;c.o+=dx*Math.cos(q.ry)-dz*Math.sin(q.ry);c.k+=(dx*Math.sin(q.ry)+dz*Math.cos(q.ry))/Math.max(.1,T.ds);
           }
-          q = side(c.k, c.o); const moving = c.wait <= 0;
-          x = q.x; z = q.z; y = yAt(x, z) + (moving ? Math.abs(Math.sin(t * 28 + i)) * .12 : 0); if(!c.fly&&d<6){const lunge=Math.max(0,Math.sin(t*7+i));const dx=P.x-x,dz=P.z-z,dd=Math.hypot(dx,dz)||1;x+=dx/dd*lunge*1.4;z+=dz/dd*lunge*1.4;y+=lunge*.85;rx=-lunge*.24;}
-          ry = q.ry + (c.dir > 0 ? -Math.PI / 2 : Math.PI / 2) + (moving ? Math.sin(t * 24 + i * 2) * .1 : Math.sin(t * 2 + i) * .05);
         }
-        c.grabCool=Math.max(0,(c.grabCool||0)-dt);if(!c.fly&&Math.hypot(P.x-x,P.z-z)<creatureR+bodyWidth+1.2&&Math.hypot(P.vx,P.vz)<12&&!c.grabCool&&rnd()<dt*.65){c.grab=1.7;c.grabCool=8;c.grabSide=Math.sign((x-P.x)*Math.cos(P.h)-(z-P.z)*Math.sin(P.h))||1;}if(c.grab>0&&!c.fly){c.grab-=dt;const f=Math.sin(P.h),g=Math.cos(P.h),r=bodyWidth+creatureR;x=P.x+g*r*c.grabSide;z=P.z-f*r*c.grabSide;y=yAt(x,z);P.vx*=Math.exp(-dt*1.5);P.vz*=Math.exp(-dt*1.5);P.vr+=Math.sin(t*35)*dt*13;P.vsq+=Math.sin(t*42)*dt*3;}
-        if (!c.fly && Math.hypot(P.x-x,P.z-z) < 10) ry = Math.atan2(P.x-x,P.z-z);
-        if(y<P.y+bodyHeight+2&&y+3>P.y){
-          const q=outside(x,z,P,creatureR);
-          if(q.hit){x=q.x;z=q.z;if(c.fly){c.fly.x=x;c.fly.z=z;const dx=x-P.x,dz=z-P.z,len=Math.hypot(dx,dz)||1;c.fly.vx=dx/len*Math.max(3,Math.hypot(c.fly.vx,c.fly.vz)*.65);c.fly.vz=dz/len*Math.max(3,Math.hypot(c.fly.vx,c.fly.vz)*.65);}else y=yAt(x,z);}
-        }
-        const mx = matrixOf({x, y, z, ry, rx, rz, s: CS});
-        sting(c,i,mx,P,dt); cm.forEach(m => m.setMatrixAt(i, mx));
+        // Keep bodies outside the rotating car footprint, including when airborne.
+        if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
+        const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
+        for(const l of legMeshes){const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,-l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);}
+        sting(c,i,mx,P,dt,c.size/CS);
       });
-      [...cm,links,bulbs,barbs].forEach(m => { m.instanceMatrix.needsUpdate = true; });
+      updateMist(dt);[...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs].forEach(m=>{m.instanceMatrix.needsUpdate=true;});
     };
     scorpion.live = live;
   }

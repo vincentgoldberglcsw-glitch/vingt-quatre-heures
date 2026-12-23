@@ -166,7 +166,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    snakes.push({p,m,head,tongue,x:p.x,z:p.z,h:p.ry,phase:i*2,cd:0});sites.push({...p,label:'SNAKE'});
  }
  // Embedded copies of the existing wildlife presets avoid network-dependent spawning.
- const millipedePreset={"speciesId":"FAUNA_R1_GiantMillipede_04","name":"Giant millipede","realm":"R1","category":"FAUNA","bodyClass":"segmented_spline_chain","meshRigProfile":"segmented_spline_chain","massKg":0.08,"body":{"length":0.46,"height":0.07,"width":0.07,"tailLength":0.02,"headReach":0.25,"legFraction":0.3,"coat":"48332b","light":"85604b","accent":"251b18","style":"millipede","specialRig":"millipede","segments":24},"moveSpeed":{"walk":0.12,"sprint":0.34},"spawn":{"zones":["r1_damp_undergrowth","r1_forest_edge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,2]},"roadAI":{"detectCarMeters":4,"reactionType":"freeze","reactionDelaySec":0.25,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":0.1,"upwardLiftFactor":0.08,"spineStiffness":0.95,"vehicleMassTransfer":0,"onHitEvent":"spiral_coil","jointLimitDeg":18,"tier":"light","coilOnImpact":true},"rigTuning":{"referenceRow":4,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.46,"legM":0.021,"tailM":0.02},"capsuleRadiiM":{"torso":0.0322,"head":0.0161,"leg":0.0053,"tail":0.0063},"jointLimitsDeg":{"spine":18,"neck":18,"leg":18,"tail":18}}};
+ const millipedePreset={"speciesId":"FAUNA_R1_GiantMillipede_04","name":"Giant millipede","realm":"R1","category":"FAUNA","bodyClass":"segmented_spline_chain","meshRigProfile":"segmented_spline_chain","massKg":0.08,"body":{"length":0.46,"height":0.07,"width":0.07,"tailLength":0.02,"headReach":0.25,"legFraction":0.3,"coat":"201915","light":"38251e","accent":"9a5334","style":"millipede","specialRig":"millipede","segments":24},"moveSpeed":{"walk":0.12,"sprint":0.34},"spawn":{"zones":["r1_damp_undergrowth","r1_forest_edge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,2]},"roadAI":{"detectCarMeters":4,"reactionType":"freeze","reactionDelaySec":0.25,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":0.1,"upwardLiftFactor":0.08,"spineStiffness":0.95,"vehicleMassTransfer":0,"onHitEvent":"spiral_coil","jointLimitDeg":18,"tier":"light","coilOnImpact":true},"rigTuning":{"referenceRow":4,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.46,"legM":0.021,"tailM":0.02},"capsuleRadiiM":{"torso":0.0322,"head":0.0161,"leg":0.0053,"tail":0.0063},"jointLimitsDeg":{"spine":18,"neck":18,"leg":18,"tail":18}}};
  const iguanaPreset={"speciesId":"FAUNA_R1_RoadsideIguana_03","name":"Roadside iguana","realm":"R1","category":"FAUNA","bodyClass":"sprawl_lizard_small","meshRigProfile":"sprawl_lizard_small","massKg":1.8,"body":{"length":0.36,"height":0.18,"width":0.15,"tailLength":0.48,"headReach":0.25,"legFraction":0.3,"coat":"6b7940","light":"a7a45e","accent":"40512f","style":"iguana","specialRig":"iguana"},"moveSpeed":{"walk":0.75,"sprint":4.2},"spawn":{"zones":["r1_drainage_edge","r1_village_edge","r1_coastal_verge"],"timeOfDay":["day","dusk","night"],"groupSize":[1,3]},"roadAI":{"detectCarMeters":10,"reactionType":"flee","reactionDelaySec":0.18,"headlightFreezeChance":0.05},"impactPhysics":{"breakImpulse":5,"upwardLiftFactor":0.19,"spineStiffness":0.6,"vehicleMassTransfer":0.003,"onHitEvent":"tail_curl","jointLimitDeg":55,"tier":"light"},"rigTuning":{"referenceRow":3,"referenceViews":["side","front_three_quarter","dorsal"],"boneScale":{"torsoM":0.36,"legM":0.054,"tailM":0.48},"capsuleRadiiM":{"torso":0.069,"head":0.0345,"leg":0.0112,"tail":0.0135},"jointLimitsDeg":{"spine":55,"neck":55,"leg":55,"tail":55}}};
  const lizards=[];
  const spawnQueue=[];
@@ -232,6 +232,33 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      const d=Math.hypot(a.x-P.x,a.z-P.z);a.coil=Math.max(0,a.coil-dt);
      const threat=P.sparkThreat,scared=threat?.t>0&&Math.hypot(a.x-threat.x,a.z-threat.z)<35;
      const fleeing=d<(a.giant?8:15);
+     if(a.giant){
+       // Off-road millipede patch: native rig speed is in unscaled metres. Use a persistent gait phase, as Alameda does.
+       const home=Math.hypot(a.x-a.site.x,a.z-a.site.z)>21;
+       const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):home?Math.atan2(a.site.x-a.x,a.site.z-a.z):a.phase+Math.sin(t*.23+a.phase)*.8;
+       const angle=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));
+       a.h+=Math.max(-1.5*dt,Math.min(1.5*dt,angle*(1-Math.exp(-2.4*dt))));
+       const target=a.coil?0:scared?3.5:fleeing?2.1:.85;
+       a.walkV=(a.walkV||0)+(target-(a.walkV||0))*(1-Math.exp(-3.6*dt));
+       a.x+=Math.sin(a.h)*a.walkV*dt;a.z+=Math.cos(a.h)*a.walkV*dt;
+       const safe=outsideVehicle(P,car,a.x,a.z,a.p.body.length*a.baseScale*.6,ground(a.x,a.z)+.15);
+       a.x=safe.x;a.z=safe.z;if(safe.hit&&speed>2&&!a.coil){a.coil=1.8;a.walkV=0;}
+       const native=a.walkV/a.baseScale,gait=Math.min(1,native/a.p.moveSpeed.sprint);
+       a.gaitPhase=(a.gaitPhase??a.phase)+dt*gait*12;
+       a.coilBlend=(a.coilBlend||0)+((a.coil>0?1:0)-(a.coilBlend||0))*(1-Math.exp(-5*dt));
+       const h=ground(a.x,a.z),r=a.p.body.length*a.baseScale*.32,fx=Math.sin(a.h),fz=Math.cos(a.h);
+       const pitch=-Math.atan2(ground(a.x+fx*r,a.z+fz*r)-ground(a.x-fx*r,a.z-fz*r),2*r);
+       a.pitch=(a.pitch||0)+(pitch-(a.pitch||0))*(1-Math.exp(-5*dt));
+       a.rig.group.position.set(a.x,h+.03,a.z);a.rig.group.rotation.set(a.pitch,a.h,0,'YXZ');
+       if(d<65){poseAnimal(a.rig,{state:'Walk',blend:0,velocity:native,lateral:0,phase:a.gaitPhase,time:t},a.p,dt);
+         // Avoid accumulated joint rotations in the 24-link chain; a gentle travelling wave, plus a deliberate impact coil.
+         const {m,bones}=a.rig;
+         for(const [j,k] of m.chain.entries()){bones[k].rotation.y=(1-a.coilBlend)*Math.sin(a.gaitPhase*.4-j*.47)*gait*.025+a.coilBlend*.22;bones[k].rotation.x=0;}
+         for(const l of m.legs){bones[l.u].rotation.y*=1-a.coilBlend;bones[l.l].rotation.x*=1-a.coilBlend;}
+         a.rig.mesh.skeleton.update();
+       }
+       continue;
+     }
      const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):a.phase+Math.sin(t*.6+a.phase);
      a.h+=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h))*Math.min(1,dt*(a.giant?5:9));
      const v=a.coil?0:scared?6.5:fleeing?(a.giant?2.5:7.5):(a.giant?.85:1.8);
