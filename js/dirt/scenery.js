@@ -453,7 +453,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const mistMat=new THREE.PointsMaterial({color:0xd9d7a1,size:.22,transparent:true,opacity:.34,depthWrite:false});
     if(typeof document!=='undefined'){const cv=document.createElement('canvas');cv.width=cv.height=32;const ctx=cv.getContext('2d');if(ctx){const g=ctx.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,32,32);mistMat.map=new THREE.CanvasTexture(cv);}}
     const mistCloud=new THREE.Points(mistGeo,mistMat);mistCloud.frustumCulled=false;scene.add(mistCloud);mistGeo.setDrawRange(0,0);
-    function emitMist(tip,target){const d=target.clone().sub(tip).normalize();for(let j=0;j<24&&mist.length<180;j++){const v=d.clone().multiplyScalar(R(3,6)).add(new V3(R(-.9,.9),R(-.6,.6),R(-.9,.9)));mist.push({p:tip.clone(),v,life:R(.4,.9)});}}
+    function emitMist(tip,target){const d=target.clone().sub(tip).normalize();for(let j=0;j<24&&mist.length<180;j++){const v=d.clone().multiplyScalar(R(7,10)).add(new V3(R(-.9,.9),R(-.6,.6),R(-.9,.9)));mist.push({p:tip.clone(),v,life:R(.65,1.1)});}}
     function updateMist(dt){for(let i=mist.length-1;i>=0;i--){const p=mist[i];p.life-=dt;if(p.life<=0){mist.splice(i,1);continue;}p.p.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-1.2*dt));p.v.y-=.7*dt;}mist.forEach((p,i)=>mistPos.set([p.p.x,p.p.y,p.p.z],i*3));mistGeo.attributes.position.needsUpdate=true;mistGeo.setDrawRange(0,mist.length);}
     const axis = new V3(0,1,0), delta = new V3(), bone = new THREE.Object3D();
     function segment(mesh, index, a, b, radius) {
@@ -479,10 +479,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const high = local(5.6,-2.5), back = local(2.85,-4.3);
       const reach = base.distanceTo(target);c.hitCooldown=Math.max(0,(c.hitCooldown||0)-dt);
       let spray=false;const aim=base.clone().lerp(target,Math.min(1,6.2*scale/Math.max(.01,reach)));
-      if (!c.fly && !c.crushed && reach < 6.2*scale && Math.abs(P.y-ground(P.x,P.z))<3) {
+      const attackReach=c.spray?10.5*scale+3:6.2*scale;
+      if (!c.fly && !c.crushed && reach < attackReach && Math.abs(P.y-ground(P.x,P.z))<3) {
         c.attackTime = ((c.attackTime || 0) + dt) % 1.15;
         const phase=c.attackTime,raw=phase<.22?0:phase<.42?clamp01((phase-.22)/.20):phase<.54?1:clamp01((1.08-phase)/.54),snap=raw*raw*(3-2*raw);
-        if(snap>.88&&!c.hitCooldown&&reach<5.8*scale){c.hitCooldown=c.spray?3.5:2.1;if(c.spray)spray=true;else strikeCar(c,P,mx.elements[12],mx.elements[14],scale>2?8:Math.min(5,3*scale));}
+        if(snap>.88&&!c.hitCooldown&&reach<(c.spray?attackReach:5.8*scale)){c.hitCooldown=c.spray?3.5:2.1;if(c.spray)spray=true;else strikeCar(c,P,mx.elements[12],mx.elements[14],scale>2?8:Math.min(5,3*scale));}
 
         c.strike=ease(c.strike||0,snap,dt,15);
       } else {c.strike=ease(c.strike||0,0,dt,8);c.attackTime=0;}
