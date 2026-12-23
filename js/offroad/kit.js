@@ -201,20 +201,27 @@ export const arc2 = (id, n, a0, c, a1) => ({id, pts: Array.from({length: n + 1},
 export const inPoly = (z, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && z < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
 // section(z) gives runs of [x,y] from the sill up to the centre line. pick(id, z, y, x) names the material of each facet.
 // nose and tail are closed by rings that shrink and bulge outward by front / rear metres, so neither end is a flat wall.
-export function loft({section, yb, zs, pick, wellX = .52, front = .06, rear = .05, wellInset = 0}) {
+export function loft({section, yb, zs, pick, wellX = .52, front = .06, rear = .05, wellInset = 0, outward = false}) {
   const Z = [...new Set(zs.map(z => +z.toFixed(4)))].sort((a, b) => b - a), S = Z.map(section), lists = {};
-  const tri = (k, a, b, c) => (lists[k] ||= []).push(...a, ...b, ...c);
+  const tri = (k, a, b, c) => {
+    if (outward) {
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      if (nx*nx+ny*ny+nz*nz < 1e-22) return;
+    }
+    (lists[k] ||= []).push(...a, ...b, ...c);
+  };
   const half = z => section(z).flatMap(r => r.pts);
   for (let j = 0; j < Z.length - 1; j++) for (const sd of [1, -1]) {
     S[j].forEach((r, ri) => { const r2 = S[j + 1][ri];
       for (let i = 0; i < r.pts.length - 1; i++) {
         const P = (q, z) => [sd * q[0], q[1], z], a = P(r.pts[i], Z[j]), b = P(r.pts[i + 1], Z[j]), c = P(r2.pts[i + 1], Z[j + 1]), d = P(r2.pts[i], Z[j + 1]),
           k = pick(r.id, (Z[j] + Z[j + 1]) / 2, (a[1] + b[1] + c[1] + d[1]) / 4, Math.abs(a[0] + b[0] + c[0] + d[0]) / 4);
-        if (sd > 0) { tri(k, a, b, c); tri(k, a, c, d); } else { tri(k, a, c, b); tri(k, a, d, c); }
+        if ((sd > 0) !== outward) { tri(k, a, b, c); tri(k, a, c, d); } else { tri(k, a, c, b); tri(k, a, d, c); }
       } });
     // wheel wells and the belly
     const u = k => { const s = S[k][0].pts[0], y = yb(Z[k]); return [[sd * s[0], s[1], Z[k]], [sd * wellX, Math.max(s[1]-wellInset, y), Z[k]], [sd * wellX, y, Z[k]], [0, y, Z[k]]]; };
-    const p = u(j), q = u(j + 1); for (let i = 0; i < 3; i++) { tri('under', p[i], q[i], q[i + 1]); tri('under', p[i], q[i + 1], p[i + 1]); }
+    const p = u(j), q = u(j + 1); for (let i = 0; i < 3; i++) { if(outward && sd>0){tri('under',p[i],q[i+1],q[i]);tri('under',p[i],p[i+1],q[i+1]);}else{tri('under', p[i], q[i], q[i + 1]); tri('under', p[i], q[i + 1], p[i + 1]);} }
   }
   const ends = [[Z[0], front], [Z[Z.length - 1], -rear]].map(([z, depth]) => {
     const p = half(z), ring = [[0, yb(z)], [wellX, yb(z)], ...p], cy = (yb(z) + p[p.length - 1][1]) / 2, N = 12;

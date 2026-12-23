@@ -44,6 +44,29 @@ const arch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d = Mat
 const seg = (id, n, a, b) => ({id, pts: Array.from({length: n + 1}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])});
 const along = (a, b, x) => { const t = (a[0] - x) / (a[0] - b[0]); return [x, a[1] + (b[1] - a[1]) * t]; };
 
+// Provisional recess in the original LP400 NACA footprint; no body rescaling.
+const DUCT_IN=.18, DUCT_OUT=-.82, DUCT_LIP=.008, DUCT_DEPTH=.045;
+const sat=t=>Math.max(0,Math.min(1,t));
+const smooth=t=>{t=sat(t);return t*t*(3-2*t);};
+function ductBand(z){
+  const s=sat((DUCT_IN-z)/(DUCT_IN-DUCT_OUT)),k=s**.9;
+  const hi=.655+.03*k,lo=hi-.17*k;
+  const ramp=z>DUCT_IN||z<DUCT_OUT-DUCT_LIP?0:s*(1-smooth((DUCT_OUT-z)/DUCT_LIP));
+  return {hi,lo,ramp,wall:Math.min(.009,(hi-lo)/3)};
+}
+function ductDepth(z,y){
+  const {hi,lo,ramp,wall}=ductBand(z);
+  if(wall<=0||ramp<=0||y<=lo||y>=hi)return 0;
+  return DUCT_DEPTH*ramp*smooth((y-lo)/wall)*smooth((hi-y)/wall);
+}
+function ductSegment(id,n,a,b,z){
+  const {hi,lo,wall}=ductBand(z),dy=b[1]-a[1];
+  const ts=Array.from({length:n+1},(_,i)=>i/n);
+  for(const y of [lo,lo+wall/2,lo+wall,(lo+hi)/2,hi-wall,hi-wall/2,hi])
+    ts.push(sat((y-a[1])/(dy||1)));
+  ts.sort((u,v)=>u-v);
+  return {id,pts:ts.map(t=>{const y=a[1]+dy*t;return [a[0]+(b[0]-a[0])*t-ductDepth(z,y),y];})};
+}
 function section(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .015), yw = Math.max(YW(z), yc + .04), xw = Math.min(XW(z), w - .02),
     sill = [w - .045, bo], c = [w, yc], sh = [xw, yw], top = [xw - .014, yw + .01], p6 = [xw - .04, yw + .014],
@@ -51,7 +74,7 @@ function section(z) {
     tro = z < TRO && z > RW;
   // the roof centre: flat out to the trough's edge, then a short wall down into it
   const q1 = tro ? [.17, p8[1]] : along(p8, p9, .17), q2 = tro ? [.13, p9[1]] : along(p8, p9, .13);
-  return [seg('low', 2, sill, c), seg('up', 3, c, sh), seg('sh', 1, sh, top), seg('led', 1, top, p6), seg('side', 10, p6, p7), seg('roofo', 8, p7, p8),
+  return [ductSegment('low',2,sill,c,z), ductSegment('up',3,c,sh,z), seg('sh', 1, sh, top), seg('led', 1, top, p6), seg('side', 10, p6, p7), seg('roofo', 8, p7, p8),
     {id: 'roofc', pts: [...seg('', 3, p8, q1).pts, q2, ...seg('', 4, q2, p9).pts.slice(1)]}];
 }
 
@@ -60,10 +83,11 @@ const WIN = [[.74, .795], [.02, 1.032], [-.52, 1.03], [-.64, .82], [-.62, .795]]
 const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inRear = (z, x) => z < RB - .01 && z > RW && x < .27;
 
 function skin() {
-  const zs = [NOSE, TAIL];
+  const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
-  return loft({section, yb: YB, zs, front: .006, rear: .01, wellX: .58, pick: (id, z, y, x) => {
+  return loft({section, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
+    if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
     if (id === 'roofc' && inRear(z, x)) return 'glass';
@@ -117,6 +141,7 @@ export function build(M, {paint = 'giallo'} = {}) {
   glass.color.set(0x141b20); glass.opacity = .66;
   add(S.geo.paint, body); add(S.geo.cap, body); if (S.geo.lower) add(S.geo.lower, body); if (S.geo.deck) add(S.geo.deck, body); add(S.geo.under, M.dark);
   for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
+  if(S.geo.intake) add(S.geo.intake,M.dark);
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
@@ -156,8 +181,7 @@ export function build(M, {paint = 'giallo'} = {}) {
     // the scissor door: its shut lines, the front edge behind the front wheel and the back edge behind the glass
     line(onSide(sd, [[.79, .79], [.8, .55], [.79, .2], [-.6, .2], [-.62, .5], [-.67, .8]]));
     // the NACA duct cut into the door, widening back into a deep black intake on the rear wing
-    sheet((u, v) => { const z = .18 - 1.0 * u, k = u ** .9, y = .655 - k * .17 * v + k * .03; return [sd * (sideX(z, y) + .003), y, z]; }, [20, 4], darkC, 4);
-    line(onSide(sd, run(.18, -.82, 20).map(z => { const k = ((.18 - z) / 1.0) ** .9; return [z, .655 + k * .03]; }), .004), .003, M.black);
+    // Intake is part of the continuous skin; no overlapping dark sheet.
     // the airbox on the rear wing behind the side window: a low painted wedge, tallest at its black forward mouth and dying away into the wing
     { const x0 = .76, z0 = -.74, z1 = -1.5, y0 = topY(z0, x0) - .015, y1 = topY(z1, x0) - .012, h = .075, s = new THREE.Shape();
       s.moveTo(z0, y0); s.lineTo(z0 - .05, y0 + h); s.lineTo(z0 - .3, y0 + h - .004); s.lineTo(z1, y1 + .014); s.lineTo(z1, y1 - .03); s.lineTo(z0, y0 - .04);
