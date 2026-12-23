@@ -226,7 +226,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
        if(!w.fall){w.fall=true;w.y=a.rig.group.position.y;w.vy=1;w.vx=Math.cos(w.angle)*4;w.vz=Math.sin(w.angle)*4;}
        w.vy-=18*dt;w.y+=w.vy*dt;a.x+=w.vx*dt;a.z+=w.vz*dt;const safe=outsideVehicle(P,car,a.x,a.z,.4,w.y);a.x=safe.x;a.z=safe.z;
        if(w.y>ground(a.x,a.z)+.05){a.rig.group.position.set(a.x,w.y,a.z);a.rig.group.rotation.x+=dt*3;continue;}
-       a.whirl=null;a.cool=9;a.rig.group.rotation.set(0,a.h,0);
+       a.whirl=null;a.cool=9;if(a.giant){a.walkV=0;a.pitch=0;}a.rig.group.rotation.set(0,a.h,0);
      }
      if(!a.cool){const d=funnels.find(d=>d.active&&Math.hypot(a.x-d.x,a.z-d.z)<(d.i%2?4.6:6.4));if(d){a.whirl={d,t:0,angle:Math.atan2(a.z-d.z,a.x-d.x)};continue;}}
      const d=Math.hypot(a.x-P.x,a.z-P.z);a.coil=Math.max(0,a.coil-dt);
@@ -234,7 +234,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      const fleeing=d<(a.giant?8:15);
      if(a.giant){
        // Off-road millipede patch: native rig speed is in unscaled metres. Use a persistent gait phase, as Alameda does.
-       const home=Math.hypot(a.x-a.site.x,a.z-a.site.z)>21;
+       const homeDist=Math.hypot(a.x-a.site.x,a.z-a.site.z);if(homeDist>23)a.returning=true;else if(homeDist<12)a.returning=false;const home=!!a.returning;
        const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):home?Math.atan2(a.site.x-a.x,a.site.z-a.z):a.phase+Math.sin(t*.23+a.phase)*.8;
        const angle=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));
        a.h+=Math.max(-1.5*dt,Math.min(1.5*dt,angle*(1-Math.exp(-2.4*dt))));

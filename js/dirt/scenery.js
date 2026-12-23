@@ -418,7 +418,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const NC = 16, CS = .62, W = HALF + 7, live = [];
     const ease=(a,b,dt,k)=>a+(b-a)*(1-Math.exp(-k*dt));
     const turn=(a,b,dt,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*(1-Math.exp(-k*dt));
-    function crawlSide(k,o){const n=Math.floor(k),u=k-n,a=side(n,o),b=side(n+1,o);return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,ry:turn(a.ry,b.ry,1,-Math.log(Math.max(1e-8,1-u)))};}
+    function crawlSide(k,o){const n=Math.floor(k),u=k-n,a=side(n,o),b=side(n+1,o);return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,ry:a.ry+Math.atan2(Math.sin(b.ry-a.ry),Math.cos(b.ry-a.ry))*u};}
     const extent=new THREE.Box3().setFromObject(root);
     const creatureR=CS*Math.max(Math.abs(extent.min.x),Math.abs(extent.max.x),Math.abs(extent.min.z),Math.abs(extent.max.z))+.35;
     function outside(x,z,P,pad){
@@ -446,6 +446,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const barbs=instances(new THREE.ConeGeometry(1,1,10),tinted(red),count);
     const palettes=[[0x171716,0x392a20,0x562418],[0xc79a54,0x896036,0xa35824],[0x786047,0x493325,0x70401e]];
     for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x0b0908,0x24160f,0xb3120a];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
+    for(const mesh of [...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4();
     const mist=[],mistPos=new Float32Array(180*3),mistGeo=new THREE.BufferGeometry();
     mistGeo.setAttribute('position',new THREE.BufferAttribute(mistPos,3));
@@ -492,10 +493,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       let a = base;
       for(let j=0;j<6;j++){
         const b = tailSafe(curve.getPoint((j+1)/6),P,.38*scale);
-        segment(links,i*6+j,a,b,(.212-j*.014)*scale); a=b;
+        segment(links,i*6+j,a,b,(.212-j*.014)*scale*(c.crushed?.42:1)); a=b;
       }
-      segment(bulbs,i,bulb,bulb.clone().lerp(tip,.58),.175*scale);
-      segment(barbs,i,bulb,tip,.115*scale);if(spray)emitMist(tip,target);
+      segment(bulbs,i,bulb,bulb.clone().lerp(tip,.58),.175*scale*(c.crushed?.42:1));
+      segment(barbs,i,bulb,tip,.115*scale*(c.crushed?.42:1));if(spray)emitMist(tip,target);
     }
     const okK = k => { k = ((k % T.N) + T.N) % T.N; return Math.min(k, T.N - k) > 75 && Math.abs(k - (T.N + TENT_K) % T.N) > 25; };
     const newK = avoid => { for (let n = 0; n < 50; n++) { const k = rnd() * T.N | 0; if (!okK(k)) continue; if (avoid) { const q = at(k); if (Math.hypot(q.x - avoid.x, q.z - avoid.z) < 110) continue; } return k; } return T.N >> 1; };
@@ -515,7 +516,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         }else{
           const d=Math.hypot(x-P.x,z-P.z),sp=Math.hypot(P.vx,P.vz);
           c.wait=Math.max(0,c.wait-dt);
-          const near=d<26,attack=near&&c.role!==0,avoid=near&&c.role===0;
+          const near=d<26,attack=near&&(c.role===1||c.role===3),avoid=near&&c.role===0;
+          if(!near)c.blocked=false;
+          if(near&&c.role===2&&Math.abs(c.o)<2&&!c.blocked){c.blocked=true;c.wait=1.5;}
           const left=crawlSide(c.k,c.o-1),right=crawlSide(c.k,c.o+1);
           const bias=Math.hypot(left.x-P.x,left.z-P.z)-Math.hypot(right.x-P.x,right.z-P.z);
           if((attack||avoid)&&Math.abs(bias)>.8){c.dir=(bias>0?1:-1)*(avoid?-1:1);c.wait=0;}
@@ -545,7 +548,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         // Keep bodies outside the rotating car footprint, including when airborne.
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
-        for(const l of legMeshes){const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,-l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);}
+        for(const l of legMeshes){const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);}
         sting(c,i,mx,P,dt,c.size/CS);
       });
       updateMist(dt);[...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs].forEach(m=>{m.instanceMatrix.needsUpdate=true;});
