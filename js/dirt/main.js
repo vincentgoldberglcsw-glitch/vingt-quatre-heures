@@ -141,11 +141,19 @@ const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, 
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 // Reuse the exact Realm I corbeaux preset and articulated feather rig.
 const vultures=[];
-fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('vulture preset');return r.json();}).then(p=>{
-  for(let i=0;i<6;i++){const rig=createWinged(p),center=T.S[Math.floor(T.N*(i<3?.33:.69))];scene.add(rig.group);vultures.push({rig,p,center,phase:i*2.39996,period:23+i*1.7,age:0});}
-}).catch(e=>console.warn('Realm I vulture asset unavailable',e));
+function spawnVultures(p){if(vultures.length)return;for(let i=0;i<6;i++){const rig=createWinged(p),center=T.S[Math.floor(T.N*(i<3?.33:.69))];scene.add(rig.group);vultures.push({rig,p,center,phase:i*2.39996,period:23+i*1.7,age:0});}}
+fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('vulture preset');return r.json();}).then(spawnVultures).catch(e=>{
+  console.warn('Using embedded Realm I vulture preset',e);spawnVultures({body:{length:.65,height:.53,width:.27,tailLength:.16,headReach:.25,legFraction:.3,coat:'26282b',light:'646469',accent:'171719',style:'black_vulture',winged:true,wingspan:1.48},rigTuning:{jointLimitsDeg:{shoulder:85}}});
+});
 function flyVultures(dt,t){
-  for(const v of vultures){v.age+=dt;const q=v.rig.group,cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
+  for(const [i,v] of vultures.entries()){v.age+=dt;const q=v.rig.group;
+    const grave=encounters.cemeteryScene,near=i<3;
+    if(near){const perch=grave.perches[i%grave.perches.length],shot=cemeteryFilm?.t??-1,dist=Math.hypot(P.x-perch.x,P.z-perch.z),rest=(!perch.rig||perch.rig.root.visible)&&(shot>=0?shot<2.5:mode==='desk'||dist>11)&&(shot>=0||v.age%28<19);
+      if(rest){q.position.set(perch.x,perch.y,perch.z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z),0);poseWinged(v.rig,{flying:false,height:0,state:'Perched',blend:0,phase:0,time:t},v.p,dt);continue;}
+      v.center=grave.grave;
+      if(shot>=2.5&&shot<5.8){const u=Math.min(1,(shot-2.5)/3.3),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
+    }
+    const cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
     const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+4*Math.sin(v.phase))*(1-blend)+Math.sin(a*2)*.7;
     const yaw=Math.atan2(-Math.sin(a),Math.cos(a));const safe=outsideVehicle(P,car,x,z,v.p.body.wingspan*.55,y);q.position.set(safe.x,y,safe.z);q.rotation.set(-.17*Math.sin(cycle*1.1)*blend,yaw,-.30*(1-blend)+.16*Math.sin(a*3),'YXZ');
     v.flightPhase=(v.flightPhase||0)+dt*(low?7:.9);
@@ -490,7 +498,7 @@ function startSound() {
 }
 function sound(gas) {
   if (!eng) return;
-  if (mode === 'desk' || sw) { eng.g.gain.setTargetAtTime(.0, AC.currentTime, .15); return; }
+  if (mode === 'desk' || sw || cemeteryFilm) { eng.g.gain.setTargetAtTime(.0, AC.currentTime, .15); return; }
   const s = Math.hypot(P.vx, P.vz), low = car.V.low || .55, gear = Math.min(4, s / 14 | 0), rev = .25 + (s - gear * 14) / 14 * .75, f = (38 + rev * 62 + gear * 6) * low + (P.air && gas ? 40 : 0), t = AC.currentTime;
   eng.o[0].frequency.setTargetAtTime(f, t, .08); eng.o[1].frequency.setTargetAtTime(f * (car.V.v12 ? 1.5 : .502), t, .08); eng.o[2].frequency.setTargetAtTime(f * (car.V.v12 ? .5 : 1), t, .08);
   eng.lp.frequency.setTargetAtTime(130 + rev * 260 + gas * 240 + (car.V.v12 ? 120 : 0), t, .1); eng.g.gain.setTargetAtTime(.06 + gas * .045, t, .1);
@@ -506,7 +514,7 @@ document.addEventListener('visibilitychange', () => { if (AC) (document.hidden |
 addEventListener('keydown', e => {
   if (e.target?.tagName === 'SELECT') return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
-  startSound(); keys[e.code] = true; if (e.repeat) return;
+  startSound(); if(cemeteryFilm){if(e.code==='Escape'||e.code==='Space'){e.preventDefault();endCemeteryFilm();}return;} keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') move(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') move(1);
     else if (e.code === 'Digit1' || e.code === 'Numpad1') start(0); else if (e.code === 'Digit2' || e.code === 'Numpad2') start(1); else if (e.code === 'Digit3' || e.code === 'Numpad3') start(2); else if (e.code === 'Digit4' || e.code === 'Numpad4') start(3); else if (e.code === 'Digit5' || e.code === 'Numpad5') start(4);
@@ -621,7 +629,7 @@ function start(i) {
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
   if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
-function toDesk() { desk.resetDamage();houseShot=0;houseCaption.style.display='none';clear917();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { if(cemeteryFilm)endCemeteryFilm();desk.resetDamage();houseShot=0;houseCaption.style.display='none';clear917();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
@@ -635,6 +643,40 @@ const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.i
 const stuntCloud=desertCloud(scene);
 let stunt=null;
 const encounters=finalEncounters(scene,T,scenery,key=>{const index=VEHICLES.findIndex(v=>v.key===key);return index>=0&&DIRT_MODELS[key]?makeRig(index,false,false):null;},fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
+// A location-triggered cutaway; the existing paddock intro and driving state are preserved.
+let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1';
+const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
+const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE GRAVEYARD';
+const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>endCemeteryFilm();graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
+const graveReplay=document.createElement('button');graveReplay.textContent='GRAVEYARD SHOT';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function beginCemeteryFilm(){
+ if(cemeteryFilm)return;
+ cemeterySeen=true;cemeteryFilm={t:0,eye:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov,state:window.VQH.state,menuVis:menu.style.visibility,skipDisplay:introSkip.style.display,captionDisplay:introCaption.style.display};
+ for(const k in keys)keys[k]=false;window.VQH.state='cinematic';menu.style.visibility='hidden';introSkip.style.display='none';introCaption.style.display='none';graveOverlay.style.display='block';graveReplay.style.display='none';acc=0;
+}
+function endCemeteryFilm(){
+ const s=cemeteryFilm;if(!s)return;cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
+ camera.position.copy(s.eye);camera.quaternion.copy(s.rot);camera.fov=s.fov;camera.updateProjectionMatrix();uSky.fl.value=0;updateLight(0,mode==='desk'?desk.position:P);for(const k in keys)keys[k]=false;acc=0;
+}
+function cemeteryCamera(dt,t){
+ const s=cemeteryFilm,g=encounters.cemeteryScene,grave=g.grave,ridge=g.ridge;s.t+=dt;const u=s.t,dir=new THREE.Vector3(grave.x-ridge.x,0,grave.z-ridge.z).normalize();if(dir.lengthSq()<.1)dir.set(0,0,1);const side=new THREE.Vector3(dir.z,0,-dir.x);
+ const target=new THREE.Vector3(grave.x,grave.y+1.2,grave.z),eye=new THREE.Vector3(),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ // First: a low telephoto shot over a perched vulture toward the cemetery.
+ if(u<2.5){eye.set(ridge.x,ridge.y+1.1,ridge.z).addScaledVector(dir,-3.8).addScaledVector(side,1.2-u*.2);const bird=new THREE.Vector3(ridge.x,ridge.y+.45,ridge.z);target.lerp(bird,.83);camera.fov=43;}
+ // Second: drift high over the ridge, descend as the startled birds take flight.
+ else if(u<6.1){const k=smooth((u-2.5)/3.6);eye.set(ridge.x,ridge.y+13,ridge.z).lerp(new THREE.Vector3(grave.x-dir.x*19,grave.y+6.7,grave.z-dir.z*19),k);eye.addScaledVector(side,6*(1-k));camera.fov=52+7*k;}
+ // Third: low tracking past the markers and wrecks; dust remains grounded.
+ else{const k=smooth((u-6.1)/3.2);eye.set(grave.x-dir.x*12,grave.y+2.8,grave.z-dir.z*12).addScaledVector(side,-12+24*k);camera.fov=54;}
+ eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.05);camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.updateProjectionMatrix();
+ updateLight(dt,target);sun.target.position.copy(target);sun.position.copy(target).addScaledVector(SUNDIR,120);
+ uSky.cov.value=.82;uSky.dayk.value*=.65;sun.intensity*=.58;hemi.intensity*=.9;scene.fog.near=42;scene.fog.far=470;
+ // Single soft distant lightning pulse, disabled for reduced-motion preference.
+ const flash=calm?0:Math.max(0,1-Math.abs(u-2.48)/.22);uSky.fl.value=flash*.55;sun.intensity+=flash*1.5;
+ g.wind(t);if(u>2.7&&Math.floor(u*14)!==Math.floor((u-dt)*14)){const x=grave.x+R(-13,13),z=grave.z+R(-9,9);puff(x,ground(x,z)+.12,z,2.4,.45,R(.8,1.9),1.9,.17,0xc7aa7e);}dust(dt);
+ graveTitle.style.opacity=String(Math.min(1,u*.9,Math.max(0,(9.5-u)*1.5)));
+ if(u>=9.5)endCemeteryFilm();
+}
 function beginStunt(kind){
  if(stunt||sw)return;
  const k=T.nearest(P.x,P.z),f=Math.sin(P.h),g=Math.cos(P.h);
@@ -672,7 +714,11 @@ const H = 1 / 120;
 function advance(dt, t) {
   if(!paused)updateLight(dt,mode==='desk'?(parked.get(sel)?.root.position||desk.position):P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw,car);
+  if(gravePreviewPending&&vultures.length){gravePreviewPending=false;beginCemeteryFilm();}
+  if(mode==='drive'&&!paused&&!cemeteryFilm&&!cemeterySeen&&!sw&&!stunt&&!pitLocked&&!P.air&&houseShot<=0&&!encounters.cloudView()&&Math.hypot(P.x-encounters.cemeteryScene.approach.x,P.z-encounters.cemeteryScene.approach.z)<22)beginCemeteryFilm();
   if(!paused)flyVultures(dt,t);
+  if(cemeteryFilm){cemeteryCamera(dt,t);return;}
+  encounters.cemeteryScene.wind(t);graveReplay.style.display=mode==='drive'&&!paused?'block':'none';
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
     desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);introTime=24;introSkip.style.display='none';introCaption.style.display='none';menu.style.visibility='visible';lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
@@ -692,8 +738,9 @@ pitMap.style.cssText='position:fixed;top:max(12px,env(safe-area-inset-top));righ
 let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;pitMap.style.width=mapBig?'min(91vw,78vh,650px)':'145px';pitMap.style.top=mapBig?'50%':'max(12px,env(safe-area-inset-top))';pitMap.style.right=mapBig?'50%':'max(12px,env(safe-area-inset-right))';pitMap.style.transform=mapBig?'translate(50%,-50%)':'none';pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
 pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
 const mc=pitMap.getContext('2d'),ms=.72,mx=x=>220+x*ms,mz=z=>164+z*ms;
-const mapPalette={jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
+const mapPalette={cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
+ if(cemeteryFilm){pitMap.style.display='none';return;}
  if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;pitMap.style.width='145px';pitMap.style.top='12px';pitMap.style.right='12px';pitMap.style.transform='none';}pitMap.style.display='none';return;}
  pitMap.style.display='block';mc.clearRect(0,0,440,420);mc.textAlign='left';mc.fillStyle='#ffdfac';mc.font='bold 17px sans-serif';mc.fillText('DYLAN’S COURSE MAP',16,24);
  mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),EDGE_X*ms,EDGE_Z*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
@@ -702,9 +749,9 @@ function drawPitMap(){
  const list=[{x:PIT.x,z:PIT.z,label:'MONSTER PIT',type:'cliff'},{x:desk.position.x,z:desk.position.z,label:'SKULL OFFICE',type:'landmark'},...encounters.sites,...scenery.powerSites(),...encounters.windSites()];
  if(mapBig)list.push(...encounters.creatureSites(),...scenery.scorpions.map(p=>({...p,label:'SCORPION',type:'creature'})));
  const labels=[];
- for(const p of list){if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;const x=mx(p.x),y=mz(p.z),minor=p.type==='minor'||p.type==='creature',power=p.type==='power';mc.fillStyle=p.done?'#595959':mapPalette[p.type]||(p.label==='FAT MAN'||p.label==='LITTLE BOY'||p.label==='TNT'?'#ff935d':'#f4efdf');mc.beginPath();mc.arc(x,y,minor?1.8:power?3:4.5,0,Math.PI*2);mc.fill();
-   if(mapBig&&!minor&&!power&&p.type!=='wind'&&p.label!=='SNAKE'){labels.push({x,y,label:p.label});}}
- if(mapBig){mc.font='bold 11px sans-serif';const used=[];for(const p of labels){const w=mc.measureText(p.label).width+4;let x=Math.min(435-w,p.x+6),y=p.y-5;for(let i=0;i<5&&used.some(q=>Math.abs(q.y-y)<12&&x<q.x+q.w&&x+w>q.x);i++)y+=12;used.push({x,y,w});mc.strokeStyle='#16120b';mc.lineWidth=3;mc.strokeText(p.label,x,y);mc.fillStyle='#f2eadb';mc.fillText(p.label,x,y);}}
+ for(const p of list){if(!Number.isFinite(p.x)||!Number.isFinite(p.z))continue;const x=mx(p.x),y=mz(p.z),minor=p.type==='minor'||p.type==='creature',power=p.type==='power';mc.fillStyle=p.done?'#595959':mapPalette[p.type]||(p.label==='FAT MAN'||p.label==='LITTLE BOY'||p.label==='TNT'?'#ff935d':'#f4efdf');mc.beginPath();mc.arc(x,y,p.type==='cemetery'?6.5:minor?1.8:power?3:4.5,0,Math.PI*2);mc.fill();
+   if((mapBig||p.type==='cemetery')&&!minor&&!power&&p.type!=='wind'&&p.label!=='SNAKE'){labels.push({x,y,label:p.label});}}
+ if(labels.length){mc.font='bold 11px sans-serif';const used=[];for(const p of labels){const w=mc.measureText(p.label).width+4;let x=Math.min(435-w,p.x+6),y=p.y-5;for(let i=0;i<5&&used.some(q=>Math.abs(q.y-y)<12&&x<q.x+q.w&&x+w>q.x);i++)y+=12;used.push({x,y,w});mc.strokeStyle='#16120b';mc.lineWidth=3;mc.strokeText(p.label,x,y);mc.fillStyle='#f2eadb';mc.fillText(p.label,x,y);}}
  mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.strokeStyle='#16120b';mc.lineWidth=2;mc.beginPath();mc.moveTo(0,9);mc.lineTo(-6,-6);mc.lineTo(6,-6);mc.closePath();mc.stroke();mc.fill();mc.restore();
  mc.fillStyle='#fff0ce';mc.font='bold 13px sans-serif';mc.fillText('YOU ▲',16,320);const near=list.filter(p=>p.type!=='minor'&&p.type!=='power'&&p.type!=='creature'&&p.type!=='wind').map(p=>({p,d:Math.hypot(P.x-p.x,P.z-p.z)})).sort((a,b)=>a.d-b.d).slice(0,2);mc.fillText(near.map(a=>a.p.label+' '+Math.round(a.d)+'m').join('  ·  '),76,320);
  const legend=[['#ff6c47','Danger'],['#f1c86c','Jump'],['#70d9ef','Transformer'],['#d9c59c','Dust devil'],['#8fce78','Wildlife'],['#f4efdf','Landmark']];mc.font='12px sans-serif';legend.forEach(([c,label],i)=>{const x=18+i%3*141,y=344+Math.floor(i/3)*21;mc.fillStyle=c;mc.beginPath();mc.arc(x,y-4,4,0,Math.PI*2);mc.fill();mc.fillStyle='#ece4d5';mc.fillText(label,x+10,y);});
@@ -815,7 +862,7 @@ function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
 advance(H, 0); renderer.render(scene, camera); $('load').remove(); requestAnimationFrame(frame);
-window.__dirt = {scenery, toxicFauna, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
