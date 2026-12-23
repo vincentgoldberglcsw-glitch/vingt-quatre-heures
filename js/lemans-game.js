@@ -325,7 +325,15 @@ const roadTex=canvas(1024,2048,(g,w,h)=>{
 const roadBump=canvas(512,512,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);for(let i=0;i<60000;i++){const v=Math.random()*255|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5);}},false);
 if(!DRIVE){const g=roadTex.image.getContext('2d');let seed10=271;const rr10=()=>((seed10=seed10*16807%2147483647)/2147483647);for(let n=0;n<105000;n++){const x=rr10()*1024,y=rr10()*2048;if((x>39&&x<57)||(x>967&&x<985)||(x>505&&x<518&&y<860))continue;g.fillStyle=rr10()<.5?'rgba(22,23,25,.25)':'rgba(171,166,151,.22)';g.fillRect(x,y,.7+rr10()*1.8,.7+rr10()*2.5);}roadTex.needsUpdate=true;roadTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());}
 roadTex.wrapS=roadTex.wrapT=roadBump.wrapS=roadBump.wrapT=THREE.RepeatWrapping;roadBump.repeat.set(6,6);roadBump.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-const roadMat=std({map:roadTex,bumpMap:roadBump,bumpScale:1.2,roughness:.72});
+// Le Mans only: granular, irregular shoulder wear and subdued rubber lanes; keep all painted markings intact.
+if(!DRIVE){const g=roadTex.image.getContext('2d');let q=18317;const r=()=> (q=q*16807%2147483647)/2147483647;
+  for(let i=0;i<160;i++){const side=i%2===0,x=side?65+r()*115:844+r()*110,y=r()*2048,rx=8+r()*34,ry=12+r()*75;
+    const z=g.createRadialGradient(x,y,1,x,y,rx);z.addColorStop(0,i%3?'rgba(151,140,115,.11)':'rgba(34,33,31,.12)');z.addColorStop(1,'rgba(100,96,82,0)');
+    g.save();g.beginPath();g.rect(side?58:790,0,side?172:175,2048);g.clip();g.translate(x,y);g.scale(1,ry/rx);g.translate(-x,-y);g.fillStyle=z;g.fillRect(x-rx,y-rx,rx*2,rx*2);g.restore();}
+  for(let i=0;i<2100;i++){const side=i%2===0,x=side?59+r()*90:875+r()*90,y=r()*2048;g.fillStyle=i%3?'rgba(170,157,129,.19)':'rgba(35,33,29,.23)';g.fillRect(x,y,.5+r()*2,.5+r()*2.6);}
+  roadTex.needsUpdate=true;
+}
+const roadMat=std({map:roadTex,bumpMap:roadBump,bumpScale:DRIVE?1.2:.32,roughness:DRIVE?.72:.87});
 let QK=null;
 // the Yerba Buena Island tunnel on the Bay Bridge, between the truss half and the suspension towers (pad: how far the island reaches beyond each portal)
 const YB=DRIVE?{a:Z.b0+Math.round((Z.b1-Z.b0)*.458),b:Z.b0+Math.round((Z.b1-Z.b0)*.494),pad:Math.round(120/SEG)}:null;
@@ -363,7 +371,10 @@ if(!DRIVE){const n=Math.floor(NS/2)*2,posts=new THREE.InstancedMesh(new THREE.Bo
 const grassTex=canvas(512,512,(g,w,h)=>{g.fillStyle='#62753c';g.fillRect(0,0,w,h);
   for(let i=0;i<60000;i++){const k=Math.random();g.fillStyle=k<.5?'rgba(52,78,36,.5)':k<.85?'rgba(120,130,60,.45)':'rgba(170,158,88,.4)';g.fillRect(Math.random()*w,Math.random()*h,1.5,3+Math.random()*5);}});
 grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(900,900);
-const groundMat=std({map:grassTex,color:0xe3e5d0,roughness:1,side:THREE.DoubleSide});
+if(!DRIVE){const g=grassTex.image.getContext('2d');let q=84911;const r=()=> (q=q*16807%2147483647)/2147483647;
+  for(let i=0;i<110;i++){const x=r()*512,y=r()*512,rad=6+r()*19;const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,i%2?'rgba(155,143,86,.14)':'rgba(40,61,34,.16)');gr.addColorStop(1,'rgba(80,90,52,0)');g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}grassTex.needsUpdate=true;
+}
+const groundMat=std({map:grassTex,color:DRIVE?0xe3e5d0:0xdde0c7,roughness:1,side:THREE.DoubleSide});
 grassTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 
 if(!DRIVE&&LMBANK.length){const gt=grassTex.clone();gt.repeat.set(1,1);gt.needsUpdate=true;const gm=std({map:gt,roughness:1,side:THREE.DoubleSide});   // Le Mans banked corners: the raised outside verge, and the grass bank down to the fields
@@ -487,8 +498,8 @@ function crowdTex(s0,density){let s=s0;const r=()=>{s=(s*16807)%2147483647;retur
       const face=pk(sk),fs=g.createLinearGradient(x-w*.27,0,x+w*.27,0);fs.addColorStop(0,'#a77860');fs.addColorStop(.48,face);fs.addColorStop(1,face);g.fillStyle=face;g.fillRect(x-w*.11,base+h*.81,w*.22,h*.06);g.fillStyle=fs;g.beginPath();g.ellipse(x,base+h*.915,w*.27,h*.082,0,0,7);g.fill();g.fillStyle='rgba(95,55,40,.28)';g.fillRect(x-w*.025,base+h*.884,w*.05,h*.037);g.fillRect(x-w*.09,base+h*.873,w*.18,h*.009);
       g.fillStyle="rgba(54,34,28,.45)";g.fillRect(x-w*.14,base+h*.925,w*.055,h*.012);g.fillRect(x+w*.085,base+h*.925,w*.055,h*.012);g.fillStyle=pk(hr);g.beginPath();g.ellipse(x,base+h*.968,w*.28,h*.042,0,0,7);g.fill();
       if(smoker()){g.fillStyle='#fbf8ee';g.fillRect(x+w*.1,base+h*.884,w*.5,3.6);g.fillStyle='#ff8a28';g.fillRect(x+w*.6,base+h*.884,4.5,3.6);}};   // owner 2026-12-12: many of them smoking
-    g.filter='blur(2px) brightness(.7)';for(let x=8;x<H;x+=20+r()*14)if(Math.sin(x*.011+s0)+r()>density)fig(x,26,.94);
-    g.filter='blur(1.3px)';for(let x=0;x<H;x+=24+r()*16)if(Math.sin(x*.008+s0*2)+r()>density)fig(x,0,1);g.filter='none';});
+    g.filter='blur(1.65px) brightness(.76)';for(let x=8;x<H;x+=20+r()*14)if(Math.sin(x*.011+s0)*.68+Math.sin(x*.027+s0*.31)*.32+r()>density)fig(x,26,.94);
+    g.filter='blur(.9px)';for(let x=0;x<H;x+=24+r()*16)if(Math.sin(x*.008+s0*2)*.70+Math.sin(x*.023+s0)*.30+r()>density)fig(x,0,1);g.filter='none';});
   t.wrapT=THREE.RepeatWrapping;return t;}
 if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.DoubleSide,roughness:1});
  const a=mk(11,1.6),b=mk(29,1.72),c=mk(47,.65),d=mk(83,.8);   // owner 2026-11-22: thinner crowds; 2026-11-23: the trackside rows halved again (grandstand stays full, as in the film)
@@ -742,7 +753,7 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
     for(let k=0;k<180;k++){const x=r()*w,y=r()*h,rx=2+r()*w*.09,ry=2+r()*h*.12;g.fillStyle=kind===0?'rgba(48,32,20,.10)':kind===1?'rgba(116,89,42,.10)':k%2?'rgba(52,48,37,.09)':'rgba(230,218,189,.09)';g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();}
     if(kind===0||kind===1){for(let k=0;k<10;k++){const x=k*w/10;g.fillStyle='rgba(55,40,25,.16)';g.fillRect(x,0,w*.013,h);g.fillStyle='rgba(239,208,144,.12)';g.fillRect(x+w*.013,0,w*.012,h);}}t.needsUpdate=true;}}
   const M=o=>std(Object.assign({roughness:.95},o)),FL=(t,u)=>M({map:t,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:u});   // each kind of ground a step further forward, so where they overlap they do not flicker
-  const PL1=M({map:plasterT}),PL2=M({map:plasterT,color:0xf3ddd0}),ST=M({map:stoneT}),SL=M({map:slateT,roughness:.75}),TL=M({map:tileT}),DARK=M({color:0x141517,roughness:1}),HAY=M({map:hayT,roughness:1});
+  const PL1=M({map:plasterT,bumpMap:plasterT,bumpScale:.018}),PL2=M({map:plasterT,color:0xf3ddd0,bumpMap:plasterT,bumpScale:.018}),ST=M({map:stoneT,bumpMap:stoneT,bumpScale:.045}),SL=M({map:slateT,bumpMap:slateT,bumpScale:.022,roughness:.88}),TL=M({map:tileT,bumpMap:tileT,bumpScale:.027}),DARK=M({color:0x141517,roughness:1}),HAY=M({map:hayT,roughness:1});
   const SHB=M({color:0x7d95a4}),SHG=M({color:0x8e9786}),SHW=M({color:0x9a958a}),WD=M({color:0x5c4734}),WDL=M({color:0x7c6649}),BR=M({color:0x8c5543}),IV=[M({color:0x3a5729}),M({color:0x4c6832})],RK=M({map:stoneT,color:0xd8d2c4}),IRON=M({color:0x262626,roughness:.6,metalness:.4});
   const GRV=FL(gravelT,-12),DRT=FL(dirtT,-16),SOIL=FL(soilT,-8),STB=FL(stubT,-4);
   const CL={red:M({color:0x8c3a2d}),blue:M({color:0x4a5e77}),brown:M({color:0x67503d}),cream:M({color:0xd8cdb2}),ochre:M({color:0xa3854b}),skin:M({color:0xc99a78}),dark:M({color:0x2c2824}),horse:M({color:0x5a3d27}),grey:M({color:0x9b9286})};
@@ -769,6 +780,10 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
     const n=Math.max(2,Math.round(L/3.4));for(const s of[-1,1])for(let f=0;f<fl;f++)for(let k=0;k<n;k++){const x=(k-(n-1)/2)*L/n,y=f*3+1.75,door=f===0&&k===(n>>1)&&s<0;
       if(o.surr){mk(par,BX,o.surr,x,door?1.2:y,s*(D/2+.02),door?1.55:1.3,door?2.5:1.8,.06);if(!door)mk(par,BX,o.surr,x,y-.78,s*(D/2+.095),1.38,.10,.19);}
       mk(par,BX,DARK,x,door?1.1:y,s*(D/2+.05),door?1.1:.9,door?2.2:1.4,.06);if(door)continue;
+      // Narrow painted wood mullions and frame: baked with the existing rural structures.
+      for(const u of[-.43,.43])mk(par,BX,o.shut,x+u,y,s*(D/2+.091),.045,1.4,.035);
+      for(const v of[-.68,0,.68])mk(par,BX,o.shut,x,y+v,s*(D/2+.091),.9,.038,.035);
+      mk(par,BX,o.shut,x,y,s*(D/2+.092),.04,1.4,.037);
       for(const sd of[-1,1]){const r=cr();if(r<ru*.35)continue;const sh=mk(par,BX,o.shut,x+sd*.73,y,s*(D/2+.09),.52,1.42,.05);
         if(r<ru*.75){sh.rotation.z=sd*cR(.25,.7);sh.position.y-=.3;sh.position.x+=sd*.1;}else if(cr()<.35){sh.rotation.y=sd*s*cR(.5,1.1);sh.position.z+=s*.2;}}}
     for(const s of[-1,1])for(let f=0;f<fl;f++)if(cr()<.6)mk(par,BX,DARK,s*(L/2+.05),f*3+1.75,cR(-D/5,D/5),.06,1.4,.9);

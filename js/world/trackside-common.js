@@ -25,6 +25,7 @@ export const railTex = () => tex(512, 128, (g, w, h) => {
   for (let i = 0; i < 90; i++) { const x = rnd() * w, y = h * rr(.8, 1), r = rr(2, 8); g.fillStyle = `rgba(${96 + rnd() * 30 | 0},${58 + rnd() * 16 | 0},${38 + rnd() * 10 | 0},${rr(.15, .5)})`; g.beginPath(); g.ellipse(x, y, r * 1.6, r, 0, 0, 7); g.fill(); }
   for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h * .7; g.strokeStyle = 'rgba(110,69,48,.35)'; g.lineWidth = rr(1, 2.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rr(-2, 2), y + rr(8, 30)); g.stroke(); }
   for (let i = 0; i < 18; i++) { g.fillStyle = 'rgba(70,52,36,.25)'; g.fillRect(rnd() * w, h * rr(.85, .95), rr(20, 60), rr(3, 8)); }   // road grime along the bottom
+  for(const y of [h*.12,h*.47,h*.83]){const z=g.createLinearGradient(0,y-7,0,y+7);z.addColorStop(0,'rgba(245,245,238,0)');z.addColorStop(.45,'rgba(245,245,238,.11)');z.addColorStop(1,'rgba(40,44,48,0)');g.fillStyle=z;g.fillRect(0,y-7,w,14);}
 }, {repeat: true});
 
 // a W-beam (two forward crests, flanges and middle valley at the back): its outline as a closed loop in (x, y), thickness t
@@ -76,6 +77,7 @@ export const plankTex = (base = COL.deck) => tex(512, 512, (g, w, h) => {
     g.fillStyle = 'rgba(20,16,12,.85)'; g.fillRect(0, y, w, 2.2);
     const j = rnd() * w; g.fillRect(j, y, 2, bw); for (const k of [j - 6, j + 6]) { g.fillStyle = 'rgba(30,30,30,.8)'; g.beginPath(); g.arc(k, y + bw * .3, 1.6, 0, 7); g.arc(k, y + bw * .7, 1.6, 0, 7); g.fill(); } }
   speck(g, w, h, 500, ['rgba(60,50,36,.25)', 'rgba(150,140,120,.15)'], .5, 2);
+  for(let b=0;b<nb;b++){const y=b*bw;g.fillStyle='rgba(223,207,181,.13)';g.fillRect(0,y+2,w,1.3);g.fillStyle='rgba(37,30,24,.13)';g.fillRect(0,y+bw-2,w,1.5);}
 }, {repeat: true});
 // old track concrete: grey, stained, small aggregate and a few cracks
 export const concreteTex = () => tex(512, 512, (g, w, h) => {

@@ -24,7 +24,7 @@ const barkTex = () => tex(128, 512, (g, w, h) => {
   const grd = g.createLinearGradient(0, h, 0, 0); grd.addColorStop(0, COL.bark); grd.addColorStop(.55, COL.bark); grd.addColorStop(.72, '#8a5634'); grd.addColorStop(1, '#b06a3c');
   g.fillStyle = grd; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 900; i++) { const y = rnd() * h, low = y / h > .4, x = rnd() * w;
-    if (low) { g.fillStyle = rnd() < .55 ? 'rgba(30,20,14,.55)' : 'rgba(150,128,104,.28)'; g.fillRect(x, y, rr(1, 3), rr(8, 40)); }
+    if (low) { g.fillStyle = rnd() < .55 ? 'rgba(30,20,14,.55)' : 'rgba(150,128,104,.28)'; const ww=rr(1,3),hh=rr(8,40);g.beginPath();g.moveTo(x,y);g.lineTo(x+ww,y+hh*.18);g.lineTo(x+ww*.6,y+hh);g.lineTo(x-ww*.35,y+hh*.72);g.closePath();g.fill(); }
     else { g.fillStyle = rnd() < .5 ? 'rgba(200,120,70,.35)' : 'rgba(70,40,25,.3)'; g.fillRect(x, y, rr(3, 9), rr(2, 6)); } }
 }, {repeat: true});
 // a spray of pine needles in bundles, pale grey so the material colour sets the green
@@ -133,7 +133,7 @@ function berm(nx = 26, nz = 14) {
   const W = 5, D = 3, H = 1.1, hgt = (x, z) => { const ex = Math.min(1, (W / 2 - x) / 1.4), ez = Math.min(1, (D / 2 - Math.abs(z)) / .9); return H * Math.sqrt(Math.max(0, ex)) * Math.sqrt(Math.max(0, ez)) * (1 + .05 * Math.sin(x * 3.1 + z * 2.2) + .04 * Math.sin(z * 5.3 - x)); };
   const top = new THREE.PlaneGeometry(W, D, nx, nz); top.rotateX(-Math.PI / 2);
   const p = top.attributes.position, col = [], gc = new THREE.Color(COL.grass), sc = new THREE.Color(COL.soil);
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = hgt(x, z); p.setY(i, y); const bare = Math.max(0, Math.sin(x * 2.3 + z * 3.7) * Math.sin(z * 1.9 - x * .7)) * .6 + (y < .12 ? .5 : 0); const c = gc.clone().lerp(sc, Math.min(1, bare)); col.push(c.r, c.g, c.b); }
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = hgt(x, z); p.setY(i, y); const bare = Math.max(0, Math.sin(x * 2.3 + z * 3.7) * Math.sin(z * 1.9 - x * .7)) * .6 + (y < .12 ? .5 : 0); const c = gc.clone().lerp(sc, Math.min(1, bare)); const v=.94+.075*Math.sin(x*1.63+z*.71)+.045*Math.sin(z*4.1-x*2.7);c.multiplyScalar(v);col.push(c.r, c.g, c.b); }
   top.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); top.computeVertexNormals();
   // the cut face at the -x end, from the bank's profile down to the ground
   const face = [], fuv = []; for (let j = 0; j < nz; j++) { const z0 = -D / 2 + D * j / nz, z1 = z0 + D / nz, x = -W / 2, y0 = hgt(x, z0), y1 = hgt(x, z1);
@@ -152,7 +152,7 @@ export function foliageKit() {
   const std = o => new THREE.MeshStandardMaterial({roughness: .95, ...o});
   const barkT = barkTex(), needleT = needleTex(), leafT = leafTex(), grassT = grassTex(), soilT = soilTex(), litterT = litterTex();
   const M = {
-    bark: std({map: barkT, color: 0xffffff}),
+    bark: std({map: barkT, bumpMap: barkT, bumpScale: .025, color: 0xffffff}),
     pine: std({map: needleT, color: COL.pine, alphaTest: .45, side: THREE.DoubleSide, roughness: .85}),
     young: std({map: needleT, color: COL.young, alphaTest: .45, side: THREE.DoubleSide, roughness: .85}),
     hedge: std({map: leafT, color: COL.hedge, alphaTest: .45, side: THREE.DoubleSide, roughness: .8}),
