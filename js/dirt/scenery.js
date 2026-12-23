@@ -599,11 +599,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
     const sizes = lines.length > 1 ? [.44, .2] : [.56], ys = lines.length > 1 ? [.39, .72] : [.52];
     lines.forEach((t, i) => { x.font = '700 ' + H * sizes[i] + 'px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText(t, 512, H * ys[i], 1024 - H * .3); });
+    // Dust and sun-bleached edges only; keep all warnings and approved lettering unobscured.
+    for(let n=0;n<48;n++){const u=8+(n*71.7)%1008,v=n%2?H*.025:H*.94;x.fillStyle=n%3?'rgba(196,165,118,.16)':'rgba(42,32,23,.13)';x.fillRect(u,v,2+n%7,Math.max(1,H*.018));}
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const g = new THREE.Group(), face = std({map: tex, roughness: .6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .12});
     const back = new THREE.Mesh(new THREE.BoxGeometry(w + .08, h + .08, .06), std({color: 0x3a302a})); g.add(back);
     for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), face); f.position.z = s * .035; if (s < 0) f.rotation.y = Math.PI; g.add(f); }
-    back.castShadow = true; return g;
+    back.castShadow = true; back.receiveShadow=true; return g;
   }
   const steel = std({color: 0x9aa0a6, metalness: .75, roughness: .4, envMapIntensity: .9});
   const bar = (list, a, b, r) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); list.push(g); };
@@ -730,7 +732,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const i = Math.floor(k), a = side(i, -HALF - 3.6), b = side(i + 1, -HALF - 3.6), f = k - i, x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f;
       bales.push({x, z, y: ground(x, z) + .36, ry: a.ry + R(-.05, .05)});
     }
-    const baleMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true});for(const p of bales){const obj=new THREE.Mesh(bale,baleMat);obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.ry;obj.castShadow=true;scene.add(obj);knock(p.x,p.z,.8,1.2,[{...p,obj,rx:0,rz:0,radius:.4}],.91);}
+    // Reuse the same bale mesh, collision and positions; fine straw flecks in a single shared map.
+    const hc=document.createElement('canvas');hc.width=256;hc.height=256;const hg=hc.getContext('2d');hg.fillStyle='#dedbd1';hg.fillRect(0,0,256,256);
+    for(let j=0;j<1200;j++){const x=(j*47.71)%256,y=(j*91.17)%256;hg.strokeStyle=j%3?'rgba(105,94,72,.19)':'rgba(255,255,250,.25)';hg.lineWidth=.6;hg.beginPath();hg.moveTo(x,y);hg.lineTo(x+1+Math.sin(j)*2,y+3+j%8);hg.stroke();}
+    const haySurface=new THREE.CanvasTexture(hc);haySurface.colorSpace=THREE.SRGBColorSpace;
+    const baleMat=new THREE.MeshStandardMaterial({vertexColors:true,map:haySurface,roughness:1,flatShading:true});for(const p of bales){const obj=new THREE.Mesh(bale,baleMat);obj.position.set(p.x,p.y,p.z);obj.rotation.y=p.ry;obj.castShadow=true;scene.add(obj);knock(p.x,p.z,.8,1.2,[{...p,obj,rx:0,rz:0,radius:.4}],.91);}
   }
 
   // ---------- bumping and knocking ----------
