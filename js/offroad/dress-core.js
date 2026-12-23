@@ -206,6 +206,18 @@ export function dressVehicle(key, def, o, env) {
   }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
   const hands = steer && (env.casual || !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key)) ? driverHands(steer, key, env) : null;
+  // Reuse the livery's period helmet colour for the seated exterior driver on closed cars.
+  // Existing authored drivers remain untouched; never display a duplicate or a face mesh.
+  if(env.raceDriver&&driver.length===0&&P.cockpit?.eye){
+    const [x,y,z]=P.cockpit.eye,g=new THREE.Group();g.position.set(x,y-.015,z);
+    const mat=(color,roughness)=>new THREE.MeshStandardMaterial({color,roughness,userData:{driver:true}});
+    const shell=mat(o.helmet||'#e6e1d0',.29),mask=mat(0x252524,.82),suit=mat(0xd7d3c8,.89);
+    const add=(geo,m,px,py,pz,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(geo,m);mesh.position.set(px,py,pz);mesh.scale.set(sx,sy,sz);g.add(mesh);driver.push(mesh);};
+    add(new THREE.SphereGeometry(.115,24,16),shell,0,.025,-.012,1,1.02,1.08);
+    add(new THREE.SphereGeometry(.10,20,12),mask,0,-.022,.034,.91,.70,.86);
+    add(new THREE.SphereGeometry(.17,16,12),suit,0,-.24,-.034,1.2,1.15,.68);
+    root.add(g);
+  }
   let inside = false, seated = false;
   const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
   showDriver();

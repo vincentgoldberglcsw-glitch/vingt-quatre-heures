@@ -17,7 +17,7 @@ function wheel(M, K) {
 export function build(M) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K, chr = M.chrome, glass = M.glass.clone(); glass.color.set(0x52686a); glass.opacity = .36;
   const gloss = (color, e = 0) => phys({color, roughness: .14, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: .85, emissive: color, emissiveIntensity: e}),
-    wine = gloss(0x4c0a12, .12), black = gloss(0x060607);
+    wine = gloss(0x4c0a12, 0), black = gloss(0x060607);wine.userData.vqhPhantomPaint=true;black.userData.vqhPhantomPaint=true;wine.roughness=.36;black.roughness=.42;
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n), L = (a, b, t) => a + (b - a) * t;
   const shape = (pts, P = new THREE.Shape()) => { P.moveTo(...pts[0]); for (const p of pts.slice(1)) p.length === 4 ? P.quadraticCurveTo(...p) : P.lineTo(...p); P.closePath(); return P; };
   // a side view (z, y) given thickness across the car, from x0 to x0 + d

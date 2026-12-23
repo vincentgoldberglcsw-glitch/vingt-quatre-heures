@@ -6,6 +6,8 @@ export function wearProfile(key) {
   const k=String(key||'').toLowerCase();
   if(/^(f1|formula[-_ ]?1)/.test(k)) return {id:'formula',amount:.83};
   if(k==='cane')return {id:'haulage',amount:.87};
+  if(k==='phantom')return {id:'phantom-age',amount:.72};
+  if(k==='swing')return {id:'swing-service',amount:.83};
   if(race.has(k))return {id:'race',amount:.66};
   if(k==='t50')return {id:'modern-road',amount:.38};
   if(working.has(k))return {id:'service',amount:.58};
@@ -16,8 +18,10 @@ const f400PaintWear={rosso:.24,bordeaux:.38,navy:.48,verde:.61,avorio:.76,silver
 export function paintWear(p){return {id:'f400-'+p,amount:f400PaintWear[p]??.48,patina:true};}
 const variants=new WeakMap();
 export function weatherMaterial(src,profile,onClone) {
-  if(!src || (!src.isMeshStandardMaterial&&!src.isMeshPhysicalMaterial) || src.transparent || src.transmission>0 || src.userData?.driver || src.emissive?.getHex()>0 || src.userData?.vqhWear) return src;
+  if(!src || (!src.isMeshStandardMaterial&&!src.isMeshPhysicalMaterial) || src.transparent || src.transmission>0 || src.userData?.driver || (src.emissive?.getHex()>0&&src.emissiveIntensity>0) || src.userData?.vqhWear) return src;
   if(src.userData?.vqhF400Paint)profile=paintWear(src.userData.vqhF400Paint);
+  if(profile.id==='phantom-age'&&src.userData?.vqhPhantomPaint)profile={id:'phantom-paint-patina',amount:.73,patina:true};
+  if(profile.id==='swing-service'&&src.userData?.vqhSwingSteel)profile={id:'swing-steel',amount:.76,patina:true};
   let cache=variants.get(src);if(!cache){cache=new Map();variants.set(src,cache);}
   if(cache.has(profile.id))return cache.get(profile.id);
   const m=src.clone(), old=src.onBeforeCompile, key=src.customProgramCacheKey();
