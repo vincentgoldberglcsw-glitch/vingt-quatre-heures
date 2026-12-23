@@ -1,6 +1,7 @@
 // Ferrari 400 Superamerica coupé aerodinamico (1962), built from the owner's photos (preview stage): exposed lamps, the wide egg-crate mouth
 // with its driving lamps, a long bonnet with a scoop, the fastback running down to a rounded tail, wire wheels and a tan cabin with a wood wheel.
 import * as THREE from 'three';
+import {frontGrille} from './classic-grille.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .338, ZF = 1.31, ZR = -1.29, RA = .402, NOSE = 2.18, TAIL = -2.3;
@@ -77,7 +78,7 @@ export function build(M, {paint = 'navy'} = {}) {
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.48}),
     chr = M.chrome, glass = M.glass, S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x55696b); glass.opacity = .30; glass.metalness=0;glass.roughness=.045;glass.clearcoatRoughness=.035;
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.under, M.dark);
+  add(S.geo.paint, body); add(S.geo.glass, glass).castShadow = false; add(S.geo.under, M.dark);
   const seam = phys({color: 0x04060c, roughness: .6}), line = (pts, r = .0027, m = seam) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
@@ -125,13 +126,13 @@ export function build(M, {paint = 'navy'} = {}) {
   // the badge on the nose
   label(.05, .068, shield, 0, topY(1.9, 0) + .004, 1.9, {rx: -PI / 2 + .2, px: 256});
   // the mouth: a wide rounded rectangle laid on the nose, egg-crate inside, a driving lamp at each end, the horse in the middle
-  { const hw = y => .5 - Math.max(0, Math.abs(y - .488) - .062) * 1.4, rows = run(.388, .588, 20), T = [];
-    for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 48; k++) { const P = (j, kk) => onNose((kk / 24 - 1) * hw(rows[j]), rows[j], .006); T.push(...P(i, k), ...P(i, k + 1), ...P(i + 1, k + 1), ...P(i, k), ...P(i + 1, k + 1), ...P(i + 1, k)); }
-    mesh(T, M.dark);
+  { const hw = y => .5 - Math.max(0, Math.abs(y - .488) - .062) * 1.4;
+    const opening=[[ -hw(.388),.388],[hw(.388),.388],[.5,.426],[.5,.55],[hw(.588),.588],[-hw(.588),.588],[-.5,.55],[-.5,.426]];
+    frontGrille(K,S.geo.cap,body,M.dark,M.iron,NOSE,[opening],.040);
     const edge = [...run(-1, 1, 40).map(u => onNose(u * hw(.388), .388, .012)), ...run(.388, .588, 8).map(y => onNose(hw(y), y, .012)), ...run(1, -1, 40).map(u => onNose(u * hw(.588), .588, .012)), ...run(.588, .388, 8).map(y => onNose(-hw(y), y, .012))];
     tube(edge, .0105, chr, {closed: true, bend: .006});
-    for (const y of run(.42, .556, 4)) tube(run(-1, 1, 36).map(u => onNose(u * (hw(y) - .01), y, .012)), .0032, M.alloy, {bend: .004});
-    for (const x of run(-.45, .45, 20)) tube(run(.394, .582, 8).map(y => onNose(x, y, .013)), .0028, M.alloy, {bend: .004});
+    for (const y of run(.42, .556, 4)) tube(run(-1, 1, 36).map(u => onNose(u * (hw(y) - .01), y, -.014)), .0032, M.alloy, {bend: .004});
+    for (const x of run(-.45, .45, 20)) tube(run(.394, .582, 8).map(y => onNose(x, y, -.012)), .0028, M.alloy, {bend: .004});
     for (const sd of [-1, 1]) { const x = sd * .405, y = .488, z = noseZ(x, y) + .035; cyl(.083, .083, .06, chr, x, y, z - .022, 'z', 40); torus(.074, .008, chr, x, y, z + .01, 'z', undefined, 48); dome(.071, x, y, z + .008, M.lens, .38); }
     label(.075, .095, (g, w, h) => { g.fillStyle = '#e6e9e7'; g.font = `900 ${h * .9}px "Segoe UI Symbol",Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♞', w / 2, h / 2); }, 0, .49, noseZ(0, .49) + .024, {px: 256, metal: .9, rough: .2}); }
   // slim front bumper, the valance slots under it
