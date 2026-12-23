@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
-const TR = .335, ZF = 1.44, ZR = -1.18, NOSE = 2.28, TAIL = -2.27, TRK = .755, AR = .39;
+const TR = .335, ZF = 1.405, ZR = -1.145, NOSE = 2.28, TAIL = -2.27, TRK = .755, AR = .39;
 const SBC = .7, SBS = .34, ST = -.08, RB = -.95, RW = -1.68;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window
 
 const W = curve([[-2.27, .82], [-2.18, .86], [-1.9, .89], [-1.2, .905], [0, .89], [1.0, .895], [1.6, .89], [1.95, .87], [2.15, .83], [2.28, .75]]),
