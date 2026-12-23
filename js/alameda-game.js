@@ -5926,11 +5926,12 @@ function critTemplate(kind){if(CRC[kind])return CRC[kind];
     if(kind==='raccoon')crBall(b,0xe8e6e0,.05*er,.065*er*1.3,.01,s*.065,y+.14,.364,0,0,-s*.35);
     if(kind==='possum')crBall(b,0x2a2626,.03,.028,.02,s*.05,y+.075,.455);
     for(let q=0;q<3;q++)crTube(b,0xe8e8e8,[[s*.03,y+.005-q*.008,sn-.04],[s*.15,y+.02-q*.03,sn-.06]],.0025,null,2,3);}   // whiskers
+  if(kind!=='rat'){for(const s of [-1,1]){crBall(b,0x302826,.006,.004,.006,s*.010,y-.002,sn+.021);crTube(b,kind==='possum'?0x8a6664:0x38312d,[[0,y-.020,sn+.004],[s*.027,y-.024,sn-.025],[s*.049,y-.013,sn-.065]],.0026,u=>1-.6*u,6,4);for(let j=0;j<4;j++)crTube(b,kind==='skunk'?0xaaa29b:0xe1d8c9,[[s*.032,y+.008-j*.007,sn-.032],[s*.079,y+.012-j*.012,sn-.021],[s*(.115+j*.008),y+.014-j*.020,sn-.055]],.0014,u=>1-.92*u,5,3);}}
   if(kind==='skunk'){for(const s of[-1,1])crBall(b,0xf2f0ea,.04,.02,.36,s*.055,y+.15+arch*.6,-.06,-.04);crBall(b,0xf2f0ea,.025,.02,.1,0,y+.145,.43,-.2);}   // the two white stripes and the blaze
   if(kind==='raccoon'){crBall(b,0x141414,.105,.035,.065,0,y+.07,.45);crBall(b,0xe8e6e0,.09,.02,.05,0,y+.115,.455);}   // the black mask, white brows
   [[-1,.2],[1,.2],[-1,-.24],[1,-.24]].forEach(([s,z],n)=>{const L=new THREE.Group();L.name='L'+n;L.userData.keep=1;L.position.set(s*.1,lg+.02,z);b.add(L);const fr=z>0;
     crBall(L,FU,.055,.085,.065,0,-.03,0);crTube(L,FU,[[0,-.06,0],[0,-lg*.55,fr?.012:-.025],[0,-lg+.02,.01]],.03,u=>1-.35*u,6,6);crBall(L,PA,.035,.02,.05,0,-lg,.025);
-    for(const tx of[-1,0,1]){crBall(L,PA,.0105,.0095,.024,tx*.017,-lg+.001,.058-Math.abs(tx)*.006);if(kind!=='skunk')crBall(L,0x1c1a18,.0035,.003,.011,tx*.017,-lg,.083-Math.abs(tx)*.006);}});   // toes and little dark claws
+    for(const tx of(kind==='rat'?[-1,0,1]:[-2,-1,0,1,2])){const dx=tx*(kind==='rat'?.017:.012),dz=Math.abs(tx)*.005;crBall(L,PA,kind==='rat'?.0105:.008,.0095,.024,dx,-lg+.001,.058-dz);if(kind!=='skunk')crBall(L,0x1c1a18,.0035,.003,.011,dx,-lg,.083-dz);else crBall(L,0x756e60,.0025,.0025,.009,dx,-lg,.081-dz);}});   // toes and little dark claws
   const tp=new THREE.Group();tp.name='tp';tp.userData.keep=1;tp.position.set(0,y+.04,-.4);b.add(tp);
   if(kind==='skunk'){crTube(tp,FU,[[0,0,0],[0,.12,-.14],[0,.34,-.2],[0,.5,-.1],[0,.56,.03]],.12,u=>.45+.75*Math.sin(Math.PI*(.12+.8*u)),16,10);crTube(tp,0xf2f0ea,[[0,.04,-.05],[0,.15,-.2],[0,.37,-.27],[0,.56,-.15],[0,.63,0]],.07,u=>.4+.6*Math.sin(Math.PI*(.12+.8*u)),16,8);}   // the big plume, white down its back
   else if(kind==='raccoon'){const a=new THREE.Color(0x1a1816),c=new THREE.Color(0xa8a296);crTube(tp,FU,[[0,0,0],[0,-.06,-.2],[0,-.1,-.42],[0,-.1,-.6]],.075,u=>.85+.25*Math.sin(Math.PI*u)-.3*u*u,16,9,u=>(u*5.5)%1<.5?a:c);}   // ringed and bushy
@@ -6113,9 +6114,11 @@ function hogTemplate(wt){const key=wt?'wart':'pig';if(CRC[key])return CRC[key];c
   for(const s of[-1,1]){crBall(hd,0x140e0c,.014,.012,.01,s*.032,-.21,.73);crBall(hd,0x0a0806,.024,.021,.018,s*.135,.08,.26);   // nostrils, small dark eyes
     crBall(hd,FU,.055,wt?.075:.12,.025,s*.12,.24,.04,-.2,0,-s*(wt?1.05:.32));   // ears
     if(wt){crTube(hd,0xe6dac0,[[s*.1,-.15,.46],[s*.2,-.08,.5],[s*.25,.05,.46],[s*.21,.15,.38]],.032,u=>1-.8*u,10,6);crBall(hd,SN,.055,.045,.07,s*.15,-.04,.42);crBall(hd,SN,.045,.055,.045,s*.16,.05,.22);crBall(hd,0xd8cdb8,.05,.04,.12,s*.15,-.12,.2);}   // the great tusks, the warts, pale whiskers along the jaw
-    else crTube(hd,0xe6dac0,[[s*.08,-.18,.5],[s*.12,-.11,.53],[s*.13,-.03,.51]],.02,u=>1-.8*u,6,5);}
+    else crTube(hd,0xe6dac0,[[s*.08,-.18,.5],[s*.12,-.11,.53],[s*.13,-.03,.51]],.02,u=>1-.8*u,6,5);
+    crTube(hd,0x352a23,[[s*.073,-.244,.71],[s*.098,-.245,.61],[s*.13,-.20,.48],[s*.15,-.15,.37]],.007,u=>1-.55*u,9,5);crBall(hd,SN,.026,.015,.03,s*.13,.096,.245);if(wt){crTube(hd,0xcbbda0,[[s*.075,-.185,.49],[s*.11,-.19,.53],[s*.135,-.145,.51]],.012,u=>1-.9*u,7,5);for(let j=0;j<5;j++)crTube(hd,0xb6a88f,[[s*.13,-.115-j*.009,.22+j*.02],[s*(.19+j*.005),-.15-j*.008,.15+j*.02]],.003,u=>1-.9*u,3,3);}}
+
   [[-1,.32],[1,.32],[-1,-.42],[1,-.42]].forEach(([s,z],k)=>{const L=new THREE.Group(),fr=z>0;L.name='L'+k;L.userData.keep=1;L.position.set(s*.14,y-.1,z);b.add(L);
-    crBall(L,FU,.09,.17,.13,0,-.04,fr?.01:-.03);crTube(L,FU,[[0,-.12,0],[0,-.36,fr?.025:-.05],[0,-.55,.01]],.042,u=>1-.3*u,8,6);crBall(L,0x1a1410,.045,.035,.055,0,-.575,.02);});   // longer legs and trotters
+    crBall(L,FU,.09,.17,.13,0,-.04,fr?.01:-.03);crTube(L,FU,[[0,-.12,0],[0,-.36,fr?.025:-.05],[0,-.55,.01]],.042,u=>1-.3*u,8,6);for(const toe of [-1,1])crBall(L,0x1a1410,.021,.034,.052,toe*.023,-.575,.023);crBall(L,0x2a211a,.013,.014,.019,0,-.53,-.025);});   // cloven trotters and dewclaw
   const tp=new THREE.Group();tp.name='tp';tp.userData.keep=1;tp.position.set(0,y+.16,-.68);b.add(tp);
   if(wt){crTube(tp,FU,[[0,0,0],[0,.18,-.05],[0,.38,-.04]],.022,null,6,5);crBall(tp,MN,.04,.09,.04,0,.45,-.04);}else{crTube(tp,FU,[[0,0,0],[0,-.1,-.06],[.02,-.3,-.06]],.026,u=>1-.4*u,6,5);crBall(tp,MN,.035,.07,.035,.02,-.35,-.06);}   // the tail and its tuft
   {let q_=7;const rn=()=>(q_=(q_*16807)%2147483647)/2147483647,C_=[FU,BE,MN,wt?0x9a8a70:0x5a4a3c,wt?0x54463a:0x1c1612];   /* owner 2026-12-13: a shaggy coat: hundreds of short hairs lying back over the whole body */
@@ -12339,22 +12342,22 @@ function lakeBuild(){const L=LAKE,g=new THREE.Group(),D2=THREE.DoubleSide,A=(geo
 // electric eels in the lake (owner 2026-11-29): three, 3-4 m long, smooth bodies that bend as they swim - dark olive-grey backs, an orange throat and belly,
 // a flat broad head with little eyes, and the long ribbon fin under the belly rippling. Every few seconds one discharges: it glows, blue arcs crackle off its body
 // (and, when it is close, across to the car: a jolt and a ZAP), the water flashes. One hand-made tube mesh per eel, its vertices swung by a travelling wave each frame.
-function eelBuild(L,g){const NL=72,NR=16,NF=56;L.eel=[];
+function eelBuild(L,g){const NL=72,NR=24,NF=56;L.eel=[];
   for(let k=0;k<3;k++){const len=R(3,4),Rr=len*.05,n=NL*NR,pos=new Float32Array(n*3),col=new Float32Array(n*3),base=new Float32Array(n*3),idx=[];
     const back=new THREE.Color(0x2a2e24),belly=new THREE.Color(0xd08a2c),dull=new THREE.Color(0x6a5a38),cc=new THREE.Color();
     const rad=t=>{const fh=Math.sqrt(Math.min(1,t/.07)),tp=t<.35?1:Math.pow(1-(t-.35)/.65,.9);const rx=Math.max(.002,Rr*fh*tp);return[rx*(t<.12?1.15:1),rx*(t<.12?.8:.85+.75*t)];};   // round snout, broad flat head, laterally flattened toward the tail
     for(let i=0;i<NL;i++){const t=i/(NL-1),[rx,ry]=rad(t);for(let j=0;j<NR;j++){const a=j/NR*Math.PI*2,v=i*NR+j,sn=Math.sin(a);
       base[v*3]=Math.cos(a)*rx;base[v*3+1]=sn*ry;base[v*3+2]=-t*len;
-      const b=clamp((-sn-.15)/.5,0,1)*(1-sst(t,.45,.8));cc.copy(back).lerp(t<.5?belly:dull,b);cc.multiplyScalar(.85+.3*Math.random());col[v*3]=cc.r;col[v*3+1]=cc.g;col[v*3+2]=cc.b;}}   // dark back, orange belly at the front; mottled
+      const b=clamp((-sn-.15)/.5,0,1)*(1-sst(t,.45,.8));cc.copy(back).lerp(t<.5?belly:dull,b);const mottling=.5+.5*Math.sin(t*95+Math.sin(a*7)*1.7)*Math.cos(a*11+t*61);cc.multiplyScalar(.92+.13*mottling);col[v*3]=cc.r;col[v*3+1]=cc.g;col[v*3+2]=cc.b;}}   // dark back, orange belly at the front; mottled
     for(let i=0;i<NL-1;i++)for(let j=0;j<NR;j++){const a=i*NR+j,b=i*NR+(j+1)%NR,c2=a+NR,d=b+NR;idx.push(a,c2,b,b,c2,d);}
     pos.set(base);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
-    const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.32,clearcoat:1,clearcoatRoughness:.15,emissive:0x000000});
+    const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.42,clearcoat:.67,clearcoatRoughness:.24,emissive:0x000000});
     const f=new THREE.Group(),body=new THREE.Mesh(geo,mat);body.frustumCulled=false;f.add(body);
     const fp=new Float32Array(NF*2*3),fb=[],fi=[];for(let i=0;i<NF;i++){const t=.18+.8*i/(NF-1),[,ry]=rad(t),h=Rr*1.3*Math.pow(Math.sin(Math.PI*(t-.18)/.8),.6);fb.push([t,-ry*.85,h]);}   // the ribbon fin along the underside
     for(let i=0;i<NF-1;i++){const a=i*2;fi.push(a,a+1,a+2,a+2,a+1,a+3);}const fgeo=new THREE.BufferGeometry();fgeo.setAttribute('position',new THREE.BufferAttribute(fp,3));fgeo.setIndex(fi);fgeo.computeVertexNormals();
     const fin=new THREE.Mesh(fgeo,std({color:0x4a3e26,roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.7}));fin.frustumCulled=false;f.add(fin);
     const eyes=new THREE.Group();f.add(eyes);const em=new THREE.MeshPhysicalMaterial({color:0x080808,roughness:.05,clearcoat:1}),es=new THREE.SphereGeometry(1,10,8);
-    {const[rx,ry]=rad(.05);for(const sd of[-1,1]){const e=new THREE.Mesh(es,em);e.scale.setScalar(Rr*.2);e.position.set(sd*rx*.82,ry*.45,-.05*len);eyes.add(e);}}
+    {const[rx,ry]=rad(.05),iris=std({color:0x766a43,roughness:.4}),lip=std({color:0x35271d,roughness:.63});for(const sd of[-1,1]){const ring=new THREE.Mesh(es,iris);ring.scale.setScalar(Rr*.19);ring.position.set(sd*rx*.94,ry*.43,-.05*len);eyes.add(ring);const e=new THREE.Mesh(es,em);e.scale.setScalar(Rr*.135);e.position.set(sd*rx*1.07,ry*.45,-.05*len);eyes.add(e);const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,-ry*.21,-len*.009),new THREE.Vector3(sd*rx*.62,-ry*.26,-len*.03),new THREE.Vector3(sd*rx*.86,-ry*.22,-len*.065)]),10,Rr*.022,5,false),lip);eyes.add(line);}}
     const arcs=[];for(let q=0;q<4;q++){const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12*3),3));const ln=new THREE.Line(ag,new THREE.LineBasicMaterial({color:q?0x9fe8ff:0xe8fbff,fog:false,transparent:true}));ln.frustumCulled=false;ln.visible=false;f.add(ln);arcs.push(ln);}
     f.visible=true;g.add(f);L.eel.push({f,body,fin,eyes,arcs,mat,base,fb,len,Rr,NL,NR,a:R(0,6.28),r:R(4.5,9),y:R(.6,3.2),sp:R(.12,.22)*(k%2?1:-1),w:R(0,6),fl:0});}}
 function eelTick(L,D,u,tm,c){if(!L.eel)return;const ox=c.x-L.g.position.x,oy=c.y-L.g.position.y,oz=c.z-L.g.position.z;if(!D.ez)D.ez=L.eel.map((e,k)=>2.6+k*1.6);
