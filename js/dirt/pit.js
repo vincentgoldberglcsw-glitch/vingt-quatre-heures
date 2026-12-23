@@ -65,19 +65,20 @@ export function makePit(scene, ground) {
     const dx=valid?target.x-PIT.x:0,dz=valid?target.z-PIT.z:0,dist=Math.hypot(dx,dz);
     const heading=valid&&Number.isFinite(target.h)?target.h:0;
     const fw=Math.max(.65,Math.min(3.4,vehicle?.collisionHalf||2)),ww=Math.max(.55,Math.min(2.2,vehicle?.collisionWidth||1.1));
-    const near=valid?ease((PIT.R+5-dist)/7):0;
+    const near=valid?ease((PIT.R+8-dist)/5):0;
+    const bodyCenter=vehicle?.collisionCenter||0,bodyHeight=Math.max(.9,vehicle?.collisionHeight||2.4);
+    const ax=Math.cos(heading),az=-Math.sin(heading),fx=Math.sin(heading),fz=Math.cos(heading);
     for(const k of tent){
       const {a,len,r0,phase,mesh,pos}=k,cos=Math.cos(a),sin=Math.sin(a);
       radial.set(cos,0,sin);side.set(-sin,0,cos);basePoint.set(cos*r0,yAt(r0)-.32,sin*r0);
       const align=dist>.1?(cos*dx+sin*dz)/dist:1;
-      const preference=ease((align+.12)/.82),want=valid?Math.max(near*.85,grab)*(.22+.78*preference):0;
+      const preference=ease((align+.12)/.82),want=valid?Math.max(near,grab)*(.12+.88*preference):0;
       k.reach+=(want-k.reach)*(1-Math.exp(-dt*(want>k.reach?3.5:2.2)));
       // Target the outside of the vehicle envelope; opposite arms stay curled over the throat.
       if(valid){
-        const ax=Math.cos(heading),az=-Math.sin(heading),fx=Math.sin(heading),fz=Math.cos(heading);
         const vx=basePoint.x-dx,vz=basePoint.z-dz,sgn=(vx*ax+vz*az)>=0?1:-1;
-        const fore=clamp((vx*fx+vz*fz)/(fw||1),-.8,.8)*fw;
-        worldTarget.set(dx+sgn*ax*(ww+.33)+fx*fore,target.y+.85,dz+sgn*az*(ww+.33)+fz*fore);
+        const fore=bodyCenter+clamp((vx*fx+vz*fz-bodyCenter)/(fw||1),-.8,.8)*fw;
+        worldTarget.set(dx+sgn*ax*(ww+.24)+fx*fore,target.y+Math.min(1.15,bodyHeight*.55),dz+sgn*az*(ww+.24)+fz*fore);
       }else worldTarget.copy(basePoint).addScaledVector(radial,-2).add(new V3(0,len*.75,0));
       k.focus.lerp(worldTarget,1-Math.exp(-dt*7));
       contact.copy(k.focus);
@@ -95,7 +96,17 @@ export function makePit(scene, ground) {
               tz=basePoint.z+ez*progress+cos*(wave*.7*arc+curl);
         let ty=basePoint.y+(contact.y-basePoint.y)*progress+lift*arc+.38*wave2*arc;
         if(u<.78&&u>.07)ty=Math.max(ty,ground(PIT.x+tx,PIT.z+tz)+.25);
-        points[i].set(idleX+(tx-idleX)*reach,basePoint.y+idleY+(ty-basePoint.y-idleY)*reach,idleZ+(tz-idleZ)*reach);
+        const point=points[i].set(idleX+(tx-idleX)*reach,basePoint.y+idleY+(ty-basePoint.y-idleY)*reach,idleZ+(tz-idleZ)*reach);
+        // Keep the reaching skin outside the rotating vehicle envelope where possible.
+        // This is a visual contact constraint, not an extra gameplay force.
+        if(valid&&reach>.25&&u>.12&&point.y>target.y-.15&&point.y<target.y+bodyHeight+.15){
+          const rx=point.x-dx,rz=point.z-dz,lat=rx*ax+rz*az,lon=rx*fx+rz*fz-bodyCenter;
+          const margin=.12+.55*Math.pow(1-u,.78),w=ww+margin,l=fw+margin;
+          if(Math.abs(lat)<w&&Math.abs(lon)<l){
+            if(w-Math.abs(lat)<l-Math.abs(lon)){const delta=(lat>=0?w:-w)-lat;point.x+=ax*delta;point.z+=az*delta;}
+            else{const delta=(lon>=0?l:-l)-lon;point.x+=fx*delta;point.z+=fz*delta;}
+          }
+        }
       }
       // Parallel-transported cross-sections keep the skin coherent through bends.
       normal.copy(radial);
