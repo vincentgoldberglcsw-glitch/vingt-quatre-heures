@@ -621,6 +621,7 @@ function paddockIntro(dt){
   introCaption.style.display='block';
   if(introTime<6.2){
     introCaption.style.bottom='12%';introCaption.style.fontSize='clamp(18px,4.5vw,44px)';introCaption.style.letterSpacing='.12em';
+    if(openingTitleShown)introCaption.style.display='none';
     if(introCaption.dataset.phase!=='title'){introCaption.dataset.phase='title';introCaption.innerHTML='DYLAN’S OFF-ROAD EXPERIENCE<span style="display:block;font-size:.56em;letter-spacing:.17em;margin-top:.65em;color:#efc17e">ENTER AT YOUR OWN RISK!</span>'; }
   }else{
     introCaption.style.bottom='8%';introCaption.style.fontSize='18px';introCaption.style.letterSpacing='.03em';
@@ -686,26 +687,41 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
 const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // A location-triggered cutaway; the existing paddock intro and driving state are preserved.
-let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=false;
+let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.get('go')&&q.get('intro')!=='0'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
 const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
-const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>endCemeteryFilm();graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
+const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>{const opening=cemeteryFilm?.opening;endCemeteryFilm();if(opening)finishIntro();};graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
 const graveReplay=document.createElement('button');graveReplay.textContent='CAR GRAVEYARD';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const graveWalker=desk.cinematicWalker();
 function beginCemeteryFilm(opening=false){
  if(cemeteryFilm)return;document.body.classList.add('grave-film');
  if(!opening)cemeterySeen=true;cemeteryFilm={opening,t:0,eye:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov,state:window.VQH.state,menuVis:menu.style.visibility,skipDisplay:introSkip.style.display,captionDisplay:introCaption.style.display};
- for(const k in keys)keys[k]=false;window.VQH.state='cinematic';menu.style.visibility='hidden';introSkip.style.display='none';introCaption.style.display='none';graveOverlay.style.display='block';graveReplay.style.display='none';acc=0;
+ for(const k in keys)keys[k]=false;window.VQH.state='cinematic';menu.style.visibility='hidden';introSkip.style.display='none';introCaption.style.display='none';graveOverlay.style.display='block';graveTitle.textContent=opening?'DYLAN’S OFF-ROAD EXPERIENCE':'THE CAR GRAVEYARD';graveTitle.style.fontSize='clamp(15px,3vw,28px)';graveTitle.style.bottom='5%';graveTitle.style.opacity=opening?'1':'0';graveReplay.style.display='none';acc=0;
 }
 function endCemeteryFilm(){
  const s=cemeteryFilm;if(!s)return;document.body.classList.remove('grave-film');graveWalker.hide();cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
  camera.position.copy(s.eye);camera.quaternion.copy(s.rot);camera.fov=s.fov;camera.updateProjectionMatrix();uSky.fl.value=0;updateLight(0,mode==='desk'?desk.position:P);for(const k in keys)keys[k]=false;acc=0;
 }
+// Independent pre-paddock title, reuse existing perched vultures.
+function openingTitleCamera(s,dt,u,dir,side,smooth,ridge){
+ const behind=new THREE.Vector3(ridge.x,ridge.y+.68,ridge.z).addScaledVector(dir,-8.7).addScaledVector(side,.23);
+ const gate=new THREE.Vector3(ridge.x,ridge.y+.78,ridge.z).addScaledVector(dir,2).addScaledVector(side,.58);
+ if(!s.wide){desk.introductionCamera(camera,0);s.wide={pos:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov};}
+ const eye=new THREE.Vector3(),target=new THREE.Vector3();
+ if(u<4.2){const k=smooth((u-1.9)/2.3);eye.copy(behind).lerp(gate,k);target.copy(eye).addScaledVector(dir,30);target.y=eye.y+.12-.8*k;camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.fov=32+8*k;}
+ else{const k=smooth((u-4.2)/3.8),a=gate.clone(),b=gate.clone().lerp(s.wide.pos,.35),c=gate.clone().lerp(s.wide.pos,.78);b.y=Math.max(a.y,s.wide.pos.y)+24;c.y=Math.max(s.wide.pos.y+12,ground(c.x,c.z)+10);const m=1-k;eye.copy(a).multiplyScalar(m*m*m).addScaledVector(b,3*m*m*k).addScaledVector(c,3*m*k*k).addScaledVector(s.wide.pos,k*k*k);eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.2);camera.position.copy(eye);target.copy(eye).addScaledVector(dir,25);target.y-=1.2;camera.lookAt(target);camera.quaternion.slerp(s.wide.rot,k);camera.fov=40+(s.wide.fov-40)*k;}
+ camera.updateProjectionMatrix();updateLight(dt,camera.position);
+ const bk=1-smooth((u-4.2)/3);sun.target.position.copy(camera.position);sun.position.copy(camera.position).addScaledVector(dir,110).add(new THREE.Vector3(0,38,0));hemi.intensity*=.3+.7*(1-bk);uSky.dayk.value*=.87+.13*(1-bk);
+ graveTitle.innerHTML='DYLAN’S OFF-ROAD EXPERIENCE<span style="display:block;font-size:.57em;letter-spacing:.14em;margin-top:.5em;color:#efc17e">ENTER AT YOUR OWN RISK!</span>';
+ graveTitle.style.fontSize='clamp(19px,4.4vw,48px)';graveTitle.style.bottom='9%';graveTitle.style.opacity=String(1-smooth((u-1.9)/1.2));
+ if(u>=8){openingTitleShown=true;endCemeteryFilm();desk.introductionCamera(camera,0);graveTitle.textContent='THE CAR GRAVEYARD';graveTitle.style.fontSize='clamp(15px,3vw,28px)';graveTitle.style.bottom='5%';}
+}
 function cemeteryCamera(dt,t){
  const s=cemeteryFilm,g=encounters.cemeteryScene,grave=g.grave,ridge=g.ridge;s.t+=dt;const u=s.t;
  const dir=new THREE.Vector3(grave.x-ridge.x,0,grave.z-ridge.z).normalize();if(dir.lengthSq()<.1)dir.set(0,0,1);
  const side=new THREE.Vector3(dir.z,0,-dir.x),smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+ if(s.opening){openingTitleCamera(s,dt,u,dir,side,smooth,ridge);return;}
  const aisle=g.aisle,travel=aisle.dir,yaw=Math.atan2(travel.x,travel.z),cross=new THREE.Vector3(travel.z,0,-travel.x);
  const start=aisle.start.clone().addScaledVector(travel,Math.max(0,(u-6.2))*.78);
  const actor=graveWalker.walk(start.x,start.z,yaw,Math.max(0,u-6.2));
@@ -776,7 +792,7 @@ function advance(dt, t) {
   if(mode==='drive'&&!paused&&!cemeteryFilm&&!cemeterySeen&&!sw&&!stunt&&!pitLocked&&!P.air&&houseShot<=0&&!encounters.cloudView()&&Math.hypot(P.x-encounters.cemeteryScene.approach.x,P.z-encounters.cemeteryScene.approach.z)<22)beginCemeteryFilm();
   if(!paused)flyVultures(dt,t);
   if(cemeteryFilm){cemeteryCamera(dt,t);return;}
-  if((openingPending||gravePreviewPending)&&mode==='desk')return;
+  if((openingPending||gravePreviewPending)&&mode==='desk'){openingWait+=dt;if(openingWait<4)return;openingPending=false;gravePreviewPending=false;$('load')?.remove();}
   encounters.cemeteryScene.wind(t);graveReplay.style.display=mode==='drive'&&!paused?'block':'none';
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
