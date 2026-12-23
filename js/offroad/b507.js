@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .342, ZF = 1.36, ZR = -1.12, RA = .405, NOSE = 2.17, TAIL = -2.17;
+// BMW Historic Motor Club: 1445 / 1425 mm track; keep 2480 mm wheelbase.
+const XF = .7225, XR = .7125;
 
 const W = curve([[-2.17, .6], [-2.07, .69], [-1.85, .765], [-1.5, .81], [-1.12, .825], [-.65, .8], [0, .79], [.6, .8], [1.0, .815], [1.36, .825], [1.75, .8], [2.0, .76], [2.17, .7]]),
   YB = curve([[-2.17, .42], [-1.9, .31], [-1.5, .235], [1.7, .235], [2.0, .27], [2.17, .33]]),
@@ -72,10 +74,24 @@ function wheel(M, K, disc) {
   K.add(T.merge(ribs), M.rubber, 0, 0, 0, g);
   const lathe = (pts, m) => K.add(new THREE.LatheGeometry(pts.map(p => V2(p[0], p[1])), 96).rotateZ(-PI / 2), m, 0, 0, 0, g);
   lathe([[.222, -.062], [.214, .052], [.228, .068], [.229, .077], [.218, .079], [.208, .068], [.2, .05], [.19, .056]], disc);
-  lathe([[.19, .056], [.17, .072], [.14, .078], [.12, .07]], disc);
+  // Four open rounded arc slots in a pressed disc, instead of concentric black rings.
+  lathe([[.19,.056],[.178,.067],[.174,.071]],disc);
+  lathe([[.136,.077],[.12,.07]],disc);
+  const slotFace=[],slotWall=[],n=96;
+  const pt=(r,x,a)=>[x,r*Math.cos(a),r*Math.sin(a)];
+  const tri=(arr,a,b,c,d)=>arr.push(...a,...b,...c,...a,...c,...d);
+  const radii=a=>{const q=((a+PI/4)%(PI/2)+PI/2)%(PI/2)-PI/4;const u=Math.abs(q)/.43;return u<1?.5*.038*Math.sqrt(Math.max(0,1-u*u)):0;};
+  const depth=r=>.077-(r-.136)*(.006/.038);
+  for(let i=0;i<n;i++){const a=i*2*PI/n,b=(i+1)*2*PI/n,ha=radii(a),hb=radii(b),lo=.155;
+    for(const [r0,r1,s0,s1] of [[.136,lo-ha,.136,lo-hb],[lo+ha,.174,lo+hb,.174]]){
+      tri(slotFace,pt(r0,depth(r0),a),pt(r1,depth(r1),a),pt(s1,depth(s1),b),pt(s0,depth(s0),b));
+    }
+    if(ha>0||hb>0)for(const sign of [-1,1]){const p=lo+sign*ha,q=lo+sign*hb;tri(slotWall,pt(p,depth(p),a),pt(q,depth(q),b),pt(q,.061,b),pt(p,.061,a));}
+  }
+  for(const [p,m] of [[slotFace,disc],[slotWall,M.iron]]){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.computeVertexNormals();K.add(geo,m,0,0,0,g);}
+  K.add(new THREE.CircleGeometry(.174,64),M.dark,.045,0,0,g).rotation.y=PI/2;
   lathe([[.216, .069], [.208, .083], [.196, .083], [.188, .068], [.188, .056]], M.chrome);
   lathe([[.122, .069], [.115, .082], [.106, .086], [.098, .083], [.088, .092], [.068, .106], [.045, .115], [.02, .119], [.001, .12]], M.chrome);
-  for (let i = 0; i < 4; i++) { const s = K.torus(.155, .0105, M.dark, .0765, 0, 0, 'x', g, 24, .85); s.rotation.x = i / 4 * PI * 2; s.scale.x = .3; s.position.x = .0765; }
   K.add(new THREE.CircleGeometry(.035, 36), roundel(), .1213, 0, 0, g).rotation.y = PI / 2;
   return g;
 }
@@ -88,7 +104,7 @@ export function build(M, {paint = 'navy'} = {}) {
   if (!COL[paint]) paint = 'navy';
   const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.92, clearcoat: 1, clearcoatRoughness: 0.075, envMapIntensity: 1.48});
   const glass = M.glass, S = skin(open), shut = open ? skin(false) : S, {sideX, topY, noseZ, tailZ} = S, chr = M.chrome;
-  glass.color.set(0x66797c); glass.opacity = .34;
+  glass.color.set(0x66797c); glass.opacity = .30; glass.metalness=0; glass.roughness=.045; glass.clearcoatRoughness=.035;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);
   if (!open) for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
   else {   // the windscreen alone, taken from the closed shape
@@ -101,6 +117,7 @@ export function build(M, {paint = 'navy'} = {}) {
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
   const badge = (r, p, rx, ry = 0) => { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(rx, ry, 0, 'YXZ'); K.root.add(g); add(new THREE.CircleGeometry(r, 40), roundel(), 0, 0, .003, g); torus(r + .001, r * .09, chr, 0, 0, .002, 'z', g); };
   const hide = phys({color: 0x8e130f, roughness: .55, clearcoat: .3, map: grain('#dcd6d2', ['rgba(255,255,255,.22)', 'rgba(90,60,55,.2)'], 5000, 1.8, {repeat: [3, 3]})}), ivory = phys({color: 0xe9dfc4, roughness: .28, clearcoat: .8});
+  hide.bumpMap=hide.map;hide.bumpScale=.0012;hide.sheen=.18;hide.sheenRoughness=.72;
   const pod = (R, x, y, z, m, seg = 40) => { const g = new THREE.LatheGeometry([[R * .8, -.11], [R, -.06], [R * 1.04, 0], [R * .96, .012]].map(p => V2(...p)), seg).rotateX(PI / 2); add(g, m, x, y, z); };
 
   for (const sd of [-1, 1]) {
@@ -196,6 +213,6 @@ export function build(M, {paint = 'navy'} = {}) {
   box(.8, .18, .36, M.iron, 0, .4, -1.72, .07); cyl(.07, .07, .7, M.iron, -.3, .25, -.3, 'z'); box(.3, .16, .5, M.iron, 0, .3, .5, .06); cyl(.025, .025, 1.3, M.iron, 0, .31, ZF, 'x');
   const w = wheel(M, K, painted ? body : phys({color: 0xd5d8d6, metalness: .9, roughness: .18, clearcoat: .6}));
   const wheels = [];
-  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, .708], [ZR, .7]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
-  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.34, 1.13, -.55], fov: 70}, name: 'BMW 507', sub: '1957 ' + (open ? 'roadster' : 'with its hardtop') + ' · from your photos · ' + paint, length: 4.5, height: 1.3, centre: .55, road: true};
+  for (const sd of [-1, 1]) for (const [z, x] of [[ZF, XF], [ZR, XR]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.34, 1.13, -.55], look: [.34,.88,2.2], fov: 70}, name: 'BMW 507', sub: '1957 ' + (open ? 'roadster' : 'with its hardtop') + ' · from your photos · ' + paint, length: 4.5, height: 1.3, centre: .55, road: true};
 }
