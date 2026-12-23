@@ -79,7 +79,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
   {
     const group=new THREE.Group();group.name='DESERT COURSE PERIMETER';scene.add(group);
-    const N=184,posts=[],lines=[],braces=[],markers=[];
+    const N=280,posts=[],lines=[],braces=[],markers=[];
     const steel=std({color:0x736b57,metalness:.36,roughness:.84});
     const timber=std({color:0x806141,roughness:1});
     for(let i=0;i<N;i++){
@@ -107,17 +107,17 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     ctx.fillStyle='#d9b65f';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#392d23';ctx.lineWidth=14;ctx.strokeRect(10,10,492,236);ctx.textAlign='center';ctx.fillStyle='#392d23';ctx.font='bold 48px Arial';ctx.fillText('END OF GAMEPLAY',256,100);ctx.font='bold 46px Arial';ctx.fillText('TURN BACK',256,184);
     const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
     const mat=std({map:tex,side:THREE.DoubleSide,emissive:0x7b5e25,emissiveIntensity:.12});
-    const geo=new THREE.PlaneGeometry(3.2,1.6);
-    for(let i=0;i<N;i+=8){const p=posts[i],m=new THREE.Mesh(geo,mat);m.position.set(p.x*.999,p.y+1.27,p.z*.999);m.rotation.y=Math.atan2(-p.x,-p.z);group.add(m);}
+    const geo=new THREE.PlaneGeometry(5.6,2.8);
+    for(let i=0;i<N;i+=7){const p=posts[i],m=new THREE.Mesh(geo,mat);m.position.set(p.x*.999,p.y+2.5,p.z*.999);m.rotation.y=Math.atan2(-p.x,-p.z);group.add(m);}
   }
 
   // ---------- the desert beyond the basin ----------
   {
     const shape = new THREE.Shape([[-1400, -1400], [1400, -1400], [1400, 1400], [-1400, 1400]].map(p => new THREE.Vector2(...p)));
-    shape.holes.push(new THREE.Path([[-237, -187], [-237, 187], [237, 187], [237, -187]].map(p => new THREE.Vector2(...p))));
+    shape.holes.push(new THREE.Path([[-EDGE_X-10,-EDGE_Z-10],[-EDGE_X-10,EDGE_Z+10],[EDGE_X+10,EDGE_Z+10],[EDGE_X+10,-EDGE_Z-10]].map(p => new THREE.Vector2(...p))));
     const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), std({color: 0xbd9265, roughness: 1})); m.position.y = 12.4; scene.add(m);
   }
-  const yAt = (x, z) => Math.abs(x) < 238 && Math.abs(z) < 188 ? ground(x, z) : 12.4;
+  const yAt = (x, z) => Math.abs(x) < EDGE_X+11 && Math.abs(z) < EDGE_Z+11 ? ground(x, z) : 12.4;
 
   // ---------- red-brown ranges ----------
   {
@@ -301,6 +301,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
       const list=[];for(let k=0;k<400&&list.length<18;k++){const q=side(rnd()*T.N|0,pick([-1,1])*R(HALF+14,HALF+32));if(clear(q.x,q.z,12)&&Math.hypot(q.x-PIT.x,q.z-PIT.z)>PIT.R+10)list.push({x:q.x,z:q.z,y:ground(q.x,q.z),ry:R(0,6.28),s:R(.8,1.6)});}
       scatter(g,std({vertexColors:true,side:THREE.DoubleSide,roughness:.95}),list,{cast:true,cell:90});
+      for(const p of list){const o=knock(p.x,p.z,.52*p.s,3.8*p.s,[p],.94);o.treeHeight=3.8*p.s;}
     }
   }
 
@@ -336,7 +337,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     return entry;
   };
   {
-    for (let n = 0, k = 0; n < 150 && k < 3000; k++) { const q = n < 60 ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 6, HALF + 22)) : {x: R(-230, 230), z: R(-180, 180)}, s = R(.8, rnd() < .1 ? 3.6 : 2); if (clear(q.x, q.z, s + 3.5)) { rock(q.x, q.z, s); n++; } }
+    for (let n = 0, k = 0; n < 235 && k < 5000; k++) { const q = n < 60 ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 6, HALF + 22)) : {x: R(-EDGE_X*.92, EDGE_X*.92), z: R(-EDGE_Z*.92, EDGE_Z*.92)}, s = R(.8, rnd() < .1 ? 3.6 : 2); if (Math.hypot(q.x/EDGE_X,q.z/EDGE_Z)<.94&&clear(q.x, q.z, s + 3.5)) { rock(q.x, q.z, s); n++; } }
     // walls of rock either side of the big crest and the drop beyond it
     const crest = T.nearest(-88, -124);
     for (let k = crest - 40; k <= crest + 55; k += 3) for (const o of [-1, 1]) {
@@ -654,10 +655,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // Large warning boards at the approach and around the sand-pit lip.
   {
-    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),m=board(6.8,2.6,lines,'#b82c1c','#fff0bd','#f1c84f');m.position.y=3;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);};
+    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),m=board(9,3.8,lines,'#b82c1c','#fff0bd','#f1c84f');m.position.y=4.1;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);};
     warning(PIT_JUMP.x-11,-52,Math.PI,['DANGER · MONSTER PIT','JUMP AHEAD →']);
     warning(PIT_JUMP.x+11,-34,Math.PI,['WARNING','SINKING SAND']);
-    for(const a of [.15,1.55,2.85]){const x=PIT.x+Math.cos(a)*(PIT.R+5),z=PIT.z+Math.sin(a)*(PIT.R+5);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['KEEP BACK','MONSTER PIT']);}
+    for(const a of [.15,1.2,2.25,3.3,4.35,5.4]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER: PHILIP','DEEP MONSTER PIT']);}
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,x=EDGE_X*.80*Math.cos(a),z=EDGE_Z*.80*Math.sin(a);warning(x,z,Math.atan2(-x,-z),['CAUTION','OUTER COURSE LIMIT AHEAD']);}
   }
   // ---------- the crowd by the finish ----------
   {
@@ -745,27 +747,39 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       place(part); return part;
     });
   }
+  function fractureTree(o){
+    const p=o.parts[0];if(!p?.mesh)return;
+    o.original=p;p.mesh.setMatrixAt(p.i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;
+    const h=o.treeHeight,s=p.s,bark=std({color:0x69513b,roughness:1}),cut=std({color:0xc3a173,roughness:1});o.parts=[];
+    for(let i=0;i<5;i++){const len=h*(i===0?.48:.27),r=s*(i===0?.18:.075),a=i*2.39996;
+      const obj=new THREE.Mesh(new THREE.CylinderGeometry(r*.65,r,len,7),[bark,cut,cut]);obj.castShadow=true;scene.add(obj);
+      const part={obj,x:p.x+Math.sin(a)*s*.45,y:p.y+len*.5+h*(i===0?0:.45),z:p.z+Math.cos(a)*s*.45,radius:r,rx:i===0?0:.5,ry:a,rz:i===0?0:.65};place(part);o.parts.push(part);
+    }
+    const canopy=new THREE.Mesh(p.mesh.geometry,p.mesh.material);canopy.scale.setScalar(s*.72);canopy.castShadow=true;scene.add(canopy);
+    const top={obj:canopy,x:p.x,y:p.y+h*.25,z:p.z,radius:s*.5,rx:0,ry:p.ry,rz:0};place(top);o.parts.push(top);
+  }
   function fractureRock(o,sp){
     const p=o.parts[0];if(!p?.mesh||p.s<.65||o.gravel)return;
     o.original=p;p.mesh.setMatrixAt(p.i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;
-    const count=sp>13?11:7;
+    const count=sp>13?8:5;
     o.parts=Array.from({length:count},(_,i)=>{
       const a=i*2.39996,s=p.s*R(.20,.46),off=p.s*R(.06,.48),x=p.x+Math.cos(a)*off,z=p.z+Math.sin(a)*off,y=Math.max(ground(x,z)+s*.55,p.y+R(-.2,.6)*p.s);
       const obj=new THREE.Mesh(fractureGeos[i%3],rockMat);obj.scale.set(s,s*R(.65,1.05),s*R(.8,1.18));obj.castShadow=obj.receiveShadow=true;scene.add(obj);
-      return{obj,x,y,z,radius:s*.57,rx:R(-.5,.5),ry:a,rz:R(-.5,.5)};
+      return{obj,x,y,z,radius:s*.57,fragmentSize:s,rx:R(-.5,.5),ry:a,rz:R(-.5,.5)};
     });
   }
   function hit(o, vx, vz) {
     if (o.hit) return;
     if (o.upper) hit(o.upper, vx, vz);
     if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>=(o.edgeRock?Math.max(4,o.breakSpeed||4):o.breakSpeed||5))fractureRock(o,Math.hypot(vx,vz));
-    if(o.plantHeight){const sp=Math.hypot(vx,vz);if(o.plantHeight>2&&sp<15){o.tip=true;}else fracture(o);}
+    if(o.plantHeight)fracture(o);
+    if(o.treeHeight)fractureTree(o);
     o.hit = 1; loose.push(o); o.age = 0;
     const sp = Math.hypot(vx, vz);
     o.parts.forEach((p, n) => {
       p.home ||= [p.x, p.y, p.z, p.rx || 0, p.ry || 0, p.rz || 0];
       p.vx = vx * R(.5, 1.1) + R(-2, 2); p.vz = vz * R(.5, 1.1) + R(-2, 2); p.vy = p.flat ? 1.5 : R(1.5, 3.5) + sp * .1 * (n + 1) * .5;
-      if (o.boulder || o.plantHeight) {
+      if (o.boulder || o.plantHeight || o.treeHeight) {
         const kick = Math.min(16, 4 + sp * .56) / Math.max(.001, sp);
         p.vx = vx * kick + R(-1.6, 1.6); p.vz = vz * kick + R(-1.6, 1.6);
         if(o.boulder) p.y = Math.max(p.y,yAt(p.x,p.z)+p.radius);
@@ -798,7 +812,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           const sp=Math.hypot(P.vx,P.vz);
           const nx=d>1e-4?dx/d:(sp>1e-4?-P.vx/sp:1),nz=d>1e-4?dz/d:(sp>1e-4?-P.vz/sp:0);
           const impact=Math.max(0,-(P.vx*nx+P.vz*nz));
-          if(o.plantHeight||o.gravel||(o.boulder&&impact>=(o.edgeRock?Math.max(4,o.breakSpeed||4):o.breakSpeed||5))){
+          if(o.plantHeight||o.treeHeight||o.gravel||(o.boulder&&impact>=Math.min(3,o.breakSpeed||5))){
             if(sp<.01&&o.gravel)continue;
             if(sp>.01){hit(o,P.vx,P.vz);P.vx*=o.drag;P.vz*=o.drag;
               onHit(o,Math.min(o.edgeRock?1.25:.8,sp*.035));
@@ -816,16 +830,18 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     if (scorpion.tick && P) scorpion.tick(Math.min(dt, .05), P, t);
     for (let n = loose.length - 1; n >= 0; n--) {
       const o = loose[n]; o.age += dt;
+      const splits=[];
       for (const p of o.parts) {
         if (!p.live) continue;
         if(o.tip){p.tipTime+=dt;const angle=Math.min(Math.PI/2,p.tipTime*1.9);p.rx=Math.sin(p.tipAngle)*angle;p.rz=-Math.cos(p.tipAngle)*angle;p.y=ground(p.x,p.z)+.03;place(p);if(angle>=Math.PI/2)p.live=false;continue;}
         p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;
         const g = yAt(p.x, p.z) + (p.radius || (p.flat ? .12 : .2));
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }               // a board goes over flat
-        if (p.y < g) { p.y = g; p.vy = -p.vy * (o.boulder ? .53 : .25); const k = o.boulder ? .68 : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
+        if (p.y < g) { if(o.boulder&&p.fragmentSize>.48&&!p.split&&p.vy<-5&&o.parts.length+splits.length<18){p.split=true;splits.push(p);} p.y = g; p.vy = -p.vy * (o.boulder ? .53 : .25); const k = o.boulder ? .68 : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
           if (Math.abs(p.vy) < .6 && Math.hypot(p.vx, p.vz) < .3) p.live = false; }
         place(p);
       }
+      for(const p of splits){const j=o.parts.indexOf(p);if(j<0)continue;scene.remove(p.obj);o.parts.splice(j,1);for(let i=0;i<2;i++){const s=p.fragmentSize*.68,a=(i?1:-1)*.8,obj=new THREE.Mesh(fractureGeos[i],rockMat);obj.scale.setScalar(s);obj.castShadow=true;scene.add(obj);o.parts.push({obj,x:p.x+a*s,y:p.y+s*.3,z:p.z,radius:s*.57,fragmentSize:s,split:true,rx:p.rx,ry:p.ry,rz:p.rz,vx:p.vx+a*2,vz:p.vz-a*2,vy:Math.max(1.5,p.vy),wx:p.wx,wz:p.wz,live:true});}}
       // set up again once you are well away
       if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) {
         if (o.original) {

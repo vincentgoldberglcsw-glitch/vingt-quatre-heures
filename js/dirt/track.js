@@ -3,15 +3,15 @@
 import * as THREE from 'three';
 
 export const HALF = 13;                      // half the width of the dirt
-export const PIT = {x: 14, z: 6, R: 17, mouth: 3.6, floor: -9};   // the sand pit in the middle of the course
+export const PIT = {x: 14, z: 6, R: 22, mouth: 5.2, floor: -26};   // the sand pit in the middle of the course
 // The northbound kicker points straight into the sand funnel; the regular line bends left around it.
 export const PIT_JUMP={x:14,z:-30,half:8};
 export const TENT_K = -12;                    // the entry tent stands beside the start straight at this point along the track
-export const CLIFF={x:68,z:146,radius:23,lipZ:146,landingZ:163};
+export const CLIFF={x:68,z:146,radius:30,lipZ:146,landingZ:163};
 export const JUMPS=[{f:.085,h:30,run:58,drop:7},{f:.24,h:10.8,run:34,drop:5},{f:.39,h:5.8,run:30,drop:5},{f:.515,h:12.6,run:40,drop:6},{f:.69,h:5.6,run:18,drop:5},{f:.93,h:12.8,run:34,drop:6}];
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
-export const EDGE_X=250, EDGE_Z=196;
-const X0 = -262.5, Z0 = -210, CELL = 1.25, NX = 421, NZ = 337;
+export const EDGE_X=400, EDGE_Z=310;
+const X0 = -412.5, Z0 = -325, CELL = 1.25, NX = 661, NZ = 521;
 
 // [x, z, height]: once round, starting on the straight and heading +x
 const CTRL = [[0, 112, 0], [70, 114, 0], [134, 92, 1], [168, 40, -5], [146, -14, 3], [158, -76, 6], [112, -118, 0],
@@ -84,7 +84,7 @@ export function makeTrack() {
     }
     // Shape the pit last, so road blending can never fill its funnel. The main road grazes the lip.
     const pr=Math.hypot(x-PIT.x,z-PIT.z);
-    const crater=-.65+PIT.floor*Math.pow(Math.max(0,1-pr/PIT.R),1.35);
+    const crater=-.65+PIT.floor*Math.pow(Math.max(0,1-pr/PIT.R),1.12);
     h=h+(crater-h)*(1-smooth(PIT.R-1,PIT.R+3,pr));
     const jx=Math.abs(x-PIT_JUMP.x),jz=z-PIT_JUMP.z;
     const width=1-smooth(PIT_JUMP.half-2,PIT_JUMP.half+2,jx);

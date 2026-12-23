@@ -1,7 +1,7 @@
 // Red sandstone around the basin, following the four terrain studies in DESERT-PLAN.
 // The course and its physics heightfield stay in track.js.
 import * as T from 'three';
-import {noise, HALF} from './track.js';
+import {noise, HALF, EDGE_X, EDGE_Z} from './track.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
@@ -38,7 +38,7 @@ export function sandstone(scene,track,mobile=false){
     return geo;
   }
   for(let i=0;i<13;i++){
-    const a=TAU*i/13, x=Math.cos(a)*370,z=Math.sin(a)*320,parts=[];
+    const a=TAU*i/13, x=Math.cos(a)*(EDGE_X+105),z=Math.sin(a)*(EDGE_Z+105),parts=[];
     const tall=i%3!==2;
     parts.push(outcrop(x,z,51,40,28+rand()*27,tall?'ledge':'dome'));
     if(tall)for(let j=-2;j<=2;j++){

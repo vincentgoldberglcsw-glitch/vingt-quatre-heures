@@ -12,7 +12,7 @@ export function makePit(scene, ground) {
   const hide = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .46, flatShading: false, envMapIntensity: .7});
 
   // the throat: black, so that what goes down is lost
-  { const m = new THREE.Mesh(new THREE.CircleGeometry(PIT.mouth * .62, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x050302})); m.position.y = floor + .15; root.add(m); }
+  { const m = new THREE.Mesh(new THREE.CircleGeometry(PIT.mouth * .75, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: 0x050302})); m.position.y = floor + .15; root.add(m); }
   // a collar of leathery lips round the mouth, in lobes
   { const P = [], C = [], idx = [], c = new THREE.Color(), N = 28, ROWS = 5;
     for (let j = 0; j < ROWS; j++) for (let i = 0; i < N; i++) {
@@ -37,7 +37,7 @@ export function makePit(scene, ground) {
   const tent = [];
   { const N = 7, SEG = 30, SIDES = 9;
     for (let n = 0; n < N; n++) {
-      const a = n / N * Math.PI * 2 + rnd() * .3, len = 8 + rnd() * 4, out = 1 + rnd() * .5, r0 = PIT.mouth * 1.4;
+      const a = n / N * Math.PI * 2 + rnd() * .3, len = 17 + rnd() * 7, out = 1 + rnd() * .5, r0 = PIT.mouth * 1.4;
       const pts = [[0, 0], [.6, 2.2], [1.2 * out, 4.6], [1.6 * out, 7], [.9 * out, len * .93], [-.8, len]].map(([x, y]) => new V3(x, y * (len / 9), 0));
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), P = [], C = [], idx = [], c = new THREE.Color(), q = new V3(), t = new V3(), nz = new V3(0, 0, 1), bx = new V3();
       for (let i = 0; i <= SEG; i++) {
