@@ -5,7 +5,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script></head>
 <body><header><h1>Car viewer</h1><div id="updates" hidden><span id="update-count" role="status" aria-live="polite"></span><button id="review-next">Review next</button><button id="seen-all">Clear</button></div><select id="car" aria-label="Choose car"></select><select id="paint" aria-label="Paint color" hidden></select><div id="change" hidden></div></header>
 <main id="stage"><div id="msg" role="status">Loading 3D viewer…</div></main>
-<footer><nav><button id="front">Front</button><button id="side">Side</button><button id="rear">Rear</button><button id="doors" hidden>Open doors</button><button id="quality">Full detail</button></nav><small id="status"></small><small>Drag to rotate · pinch to zoom. Models include development candidates, not necessarily playable. <a href="./inventory.html">Inventory</a></small></footer>
+<footer><nav><button id="front">Front</button><button id="side">Side</button><button id="rear">Rear</button><button id="doors" hidden>Open doors</button><button id="quality">Full detail</button><button id="neutral" aria-pressed="false">Gray QA</button><button id="cockpit" hidden>Cockpit</button></nav><small id="status"></small><small id="metrics" aria-live="polite"></small><small>Drag to rotate · pinch to zoom. Models include development candidates, not necessarily playable. <a href="./inventory.html">Inventory</a></small></footer>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -39,11 +39,12 @@ el('seen-all').onclick=()=>{if(busy)return;for(const c of pending()){reviewed.se
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){msg.textContent='3D graphics unavailable in this browser. Try Safari or Chrome.';throw e;}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x272b30);
+const grayMaterial=new THREE.MeshStandardMaterial({color:0x919191,roughness:.62,metalness:0});let neutral=false;
 const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pmrem.fromScene(room,.04);scene.environment=env.texture;room.dispose();pmrem.dispose();
 scene.add(new THREE.HemisphereLight(0xe8f1ff,0x72675e,1.35));
 for(const [x,y,z,i] of [[5,7,6,2.4],[-6,3,-4,1.5]]){const l=new THREE.DirectionalLight(0xffffff,i);l.position.set(x,y,z);scene.add(l);}
 const camera=new THREE.PerspectiveCamera(36,1,.04,250),controls=new OrbitControls(camera,renderer.domElement);
-controls.enablePan=false;controls.enableDamping=false;controls.maxPolarAngle=Math.PI*.495;
+controls.enablePan=false;controls.enableDamping=false;controls.maxPolarAngle=Math.PI/2;
 let doorsOpen=false;let model=null,box=null,full=false,busy=false,request=0,dirty=true,active=null;
 drawAlerts();
 const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const ctx=shadowCanvas.getContext('2d'),g=ctx.createRadialGradient(64,64,5,64,64,63);g.addColorStop(0,'rgba(0,0,0,.48)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
@@ -51,22 +52,26 @@ const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMate
 function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;}
 new ResizeObserver(size).observe(stage);size();controls.addEventListener('change',()=>dirty=true);
 function dispose(root,mats){const gs=new Set(),ms=new Set(Object.values(mats||{})),ts=new Set();root?.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)for(const m of [].concat(o.material))ms.add(m);});for(const g of gs)g.dispose();for(const m of ms){if(!m?.isMaterial)continue;for(const v of Object.values(m))if(v?.isTexture&&v!==env.texture)ts.add(v);m.dispose();}for(const t of ts)t.dispose();}
-function view(angle){if(!box)return;const centre=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),radius=sz.length()*.5;
+function view(angle,elevation=.22){if(!box)return;camera.fov=36;camera.updateProjectionMatrix();controls.enabled=true;const centre=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),radius=sz.length()*.5;
  const vf=THREE.MathUtils.degToRad(camera.fov/2),hf=Math.atan(Math.tan(vf)*camera.aspect),d=radius/Math.sin(Math.min(vf,hf))*1.04;
- controls.target.copy(centre);camera.position.set(centre.x+Math.sin(angle)*d,centre.y+d*.22,centre.z+Math.cos(angle)*d);controls.minDistance=radius*.42;controls.maxDistance=d*3;controls.update();dirty=true;}
+ controls.target.copy(centre);camera.position.set(centre.x+Math.sin(angle)*d,centre.y+d*elevation,centre.z+Math.cos(angle)*d);controls.minDistance=radius*.42;controls.maxDistance=d*3;controls.update();dirty=true;}
+function reportMetrics(){if(!model)return;model.root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(model.root,true),s=b.getSize(new THREE.Vector3());let triangles=0;model.root.traverse(o=>{if(o.isMesh&&o.geometry){const g=o.geometry;triangles+=(g.index?.count??g.attributes.position?.count??0)/3*(o.isInstancedMesh?o.count:1);}});const groups=[true,false].map(front=>(model.wheels||[]).filter(w=>!!w.front===front&&w.node).map(w=>w.node.getWorldPosition(new THREE.Vector3())));const avg=a=>a.reduce((v,p)=>v+p.z,0)/a.length;const track=a=>Math.max(...a.map(p=>p.x))-Math.min(...a.map(p=>p.x));const mm=n=>Math.round(n*1000);el("metrics").textContent=`Actual mesh envelope L/W/H ${mm(s.z)} / ${mm(s.x)} / ${mm(s.y)} mm (incl. appendages) · ${Math.round(triangles).toLocaleString()} triangles`+(groups.every(g=>g.length===2)?` · wheelbase ${mm(Math.abs(avg(groups[0])-avg(groups[1])))} mm · tracks ${mm(track(groups[0]))}/${mm(track(groups[1]))} mm`:"");}
+function setNeutral(on){neutral=on;scene.overrideMaterial=on?grayMaterial:null;shadow.visible=!on;el("neutral").setAttribute("aria-pressed",String(on));el("neutral").textContent=on?"Show finish":"Gray QA";dirty=true;}
+function cockpitView(){if(busy||!model?.cockpit)return;const {eye,look,fov=73}=model.cockpit;if(!eye||!look)return;setNeutral(false);controls.enabled=false;camera.fov=fov;camera.updateProjectionMatrix();camera.position.fromArray(eye);camera.lookAt(new THREE.Vector3().fromArray(look));dirty=true;}
 function updatePaint(c){paint.replaceChildren();for(const v of c.paints){const o=document.createElement('option');o.value=v;o.textContent=v;paint.append(o);}paint.hidden=!c.paints.length;if(c.paint)paint.value=c.paint;}
-async function load(){if(busy)return;busy=true;select.disabled=paint.disabled=el('quality').disabled=true;msg.textContent='Loading model…';status.textContent='';el('review-next').disabled=el('seen-all').disabled=true;el('change').hidden=true;let next=null,mats=null;
+async function load(){if(busy)return;busy=true;select.disabled=paint.disabled=el('quality').disabled=true;msg.textContent='Loading model…';status.textContent='';el('metrics').textContent='';el('review-next').disabled=el('seen-all').disabled=true;el('change').hidden=true;let next=null,mats=null;
  try{const c=cars.find(c=>c.id===select.value)||cars[0];DETAIL.low=!full;mats=baseMats();const mod=await import('./js/offroad/'+c.file);const opts={};if(!paint.hidden&&paint.value)opts.paint=paint.value;else if(c.paint)opts.paint=c.paint;
  next=mod.build(mats,opts);if(!next?.root)throw Error('Model did not return a root');next.root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(next.root);if(bounds.isEmpty()||!Number.isFinite(bounds.min.x)||!Number.isFinite(bounds.max.z))throw Error('Invalid model bounds');
- if(model){scene.remove(model.root);dispose(model.root,active);}model=next;active=mats;box=bounds;scene.add(model.root);doorsOpen=false;el('doors').hidden=typeof model.setDoors!=='function';el('doors').textContent='Open doors';
+ if(model){scene.remove(model.root);dispose(model.root,active);}model=next;active=mats;box=bounds;scene.add(model.root);doorsOpen=false;el('doors').hidden=typeof model.setDoors!=='function';el('doors').textContent='Open doors';el('cockpit').hidden=!model.cockpit;reportMetrics();
  const sz=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());shadow.scale.set(sz.x*1.5,sz.z*1.2,1);shadow.position.set(ctr.x,box.min.y-.015,ctr.z);
  view(.7);const change=reviewed.seen[c.id]!==revisions[c.id]?reviewed.kind[c.id]:null;el('change').hidden=!change;el('change').textContent=change==='NEW'?'Newly added to viewer':change==='UPDATED'?'Updated build — review this version':'';markSeen(c.id);status.textContent=(full?'Full':'Mobile')+' detail · '+(c.name.includes('candidate')?'development candidate':'actual model');msg.textContent='';dirty=true;const p=new URLSearchParams();p.set('car',c.id);if(!paint.hidden&&paint.value)p.set('paint',paint.value);if(full)p.set('detail','full');history.replaceState(null,'','?'+p.toString());
  }catch(e){dispose(next?.root,mats);msg.textContent='Could not load this model. Try another car or Mobile detail.';console.error(e);}
  finally{busy=false;select.disabled=paint.disabled=el('quality').disabled=false;el('review-next').disabled=el('seen-all').disabled=false;}
 }
 select.onchange=()=>{updatePaint(cars.find(c=>c.id===select.value));load();};paint.onchange=load;
-el('front').onclick=()=>view(.65);el('side').onclick=()=>view(Math.PI/2);el('rear').onclick=()=>view(Math.PI+.65);
+el('front').onclick=()=>view(.65);el('side').onclick=()=>view(Math.PI/2,0);el('rear').onclick=()=>view(Math.PI+.65);
 el('doors').onclick=()=>{if(busy||!model?.setDoors)return;doorsOpen=!doorsOpen;model.setDoors(doorsOpen);el('doors').textContent=doorsOpen?'Close doors':'Open doors';dirty=true;};
+el('neutral').onclick=()=>{if(!busy&&model)setNeutral(!neutral);};el('cockpit').onclick=cockpitView;
 el('quality').onclick=()=>{full=!full;el('quality').textContent=full?'Mobile detail':'Full detail';load();};
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();msg.textContent='Graphics memory limit reached. Reload in Mobile detail.';});renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 let last=0;renderer.setAnimationLoop(t=>{if(document.hidden)return;if(dirty||t-last>750){renderer.render(scene,camera);dirty=false;last=t;}});
