@@ -141,6 +141,7 @@ function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u =
 sandstone(scene,T,mobileDirt);
 const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
 const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => {if(o.blast)canisterBlast(o.blast);bump(v);}});
+updateLight.attachCollisions?.(scenery);
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 // Reuse the exact Realm I corbeaux preset and articulated feather rig.
 const vultures=[];
@@ -341,7 +342,7 @@ function step(dt) {
   }
   P.x += P.vx * dt; P.z += P.vz * dt;
   const e = Math.hypot(P.x / EDGE_X, P.z / EDGE_Z);                                   // the far edge of the basin: it takes away only the speed that is carrying you out
-  if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (EDGE_X * EDGE_X), nz = P.z / (EDGE_Z * EDGE_Z); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.2; P.vz -= nz * out * 1.2; } }
+  if (e > 1) { P.x /= e; P.z /= e; let nx = P.x / (EDGE_X * EDGE_X), nz = P.z / (EDGE_Z * EDGE_Z); const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl; const out = P.vx * nx + P.vz * nz; if (out > 0) { P.vx -= nx * out * 1.35; P.vz -= nz * out * 1.35; if(out>1.5&&performance.now()>(P.fenceCooldown||0)){P.fenceCooldown=performance.now()+650;scenery.fenceShock?.(P.x,P.z,nx,nz);fenceBuzz();bump(Math.min(.8,out*.05));say('ELECTRIC FENCE');} } }
   // the sand slides towards the mouth of the pit; a vehicle near the rim has the power to climb out, one in the throat does not
   { const mx = P.x - PIT.x, mz = P.z - PIT.z, md = Math.hypot(mx, mz) || 1;
     if(md<PIT.R && P.y<ground(P.x,P.z)+2.8){if(!pitLocked){pitLocked=true;say('SINKING SAND');} }
@@ -508,6 +509,7 @@ function sound(gas) {
   eng.o[0].frequency.setTargetAtTime(f, t, .08); eng.o[1].frequency.setTargetAtTime(f * (car.V.v12 ? 1.5 : .502), t, .08); eng.o[2].frequency.setTargetAtTime(f * (car.V.v12 ? .5 : 1), t, .08);
   eng.lp.frequency.setTargetAtTime(130 + rev * 260 + gas * 240 + (car.V.v12 ? 120 : 0), t, .1); eng.g.gain.setTargetAtTime(.06 + gas * .045, t, .1);
 }
+function fenceBuzz(){if(!AC||AC.state!=='running')return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='sawtooth';o.frequency.setValueAtTime(115,t);o.frequency.linearRampToValueAtTime(68,t+.28);g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.34);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.36);}
 function thump(v) {
   if (!AC || v <= .05) return;
   const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(30, t + .25);
@@ -742,7 +744,7 @@ function advance(dt, t) {
   stuntCloud.tick(dt);
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
-  pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .45 : 0);
+  pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .75 : 0, P, car);
   looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const blend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65));const eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100*blend,shot.z));camera.fov=68;camera.updateProjectionMatrix();}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
