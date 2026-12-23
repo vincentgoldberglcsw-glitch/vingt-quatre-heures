@@ -227,6 +227,17 @@ export function makeDesk(scene, T, ground) {
     standingHead.rotation.y=walking?.09*Math.sin(phase*.3):.27;standingHead.rotation.z=walking?.025*swagger:0;
     host.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs){for(const z of [-.04,.07,.14]){const foot=shin.localToWorld(new V3(0,-.43,z));const local=root.worldToLocal(foot.clone());const deck=Math.abs(local.x)<2.9&&Math.abs(local.z)<1.9;const floor=deck?Math.max(root.position.y,ground(foot.x,foot.z)):ground(foot.x,foot.z);correction=Math.min(correction,foot.y-floor);}}if(Number.isFinite(correction))host.position.y-=correction;
   }
+  // A separate animated copy for location films. The desk host never moves out of its approved opening.
+  function cinematicWalker(){
+    const actor=host.clone(true),map=new Map(),bind=(a,b)=>{map.set(a,b);a.children.forEach((q,i)=>bind(q,b.children[i]));};bind(host,actor);actor.visible=false;scene.add(actor);
+    function walk(x,z,yaw,time){actor.visible=true;actor.position.set(x,ground(x,z),z);const phase=time*5.5,swagger=Math.sin(phase*.5);actor.rotation.set(.022,yaw+.045*swagger,.035*swagger);
+      for(const {leg,shin,side} of legs){const swing=Math.sin(phase)*side,kick=Math.pow(Math.max(0,swing),4);map.get(leg).rotation.set(-.46*swing-.26*kick,0,side*(.06+.05*kick));map.get(shin).rotation.x=Math.max(0,-swing)*.66;}
+      for(const {arm,side} of arms){map.get(arm).rotation.set(Math.sin(phase)*side*.21+.06,0,side*(.10+.055*Math.sin(phase*.5+side)));}
+      map.get(standingHead).rotation.set(0,.09*Math.sin(phase*.3),.025*swagger);
+      actor.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs)for(const d of [-.04,.07,.14]){const foot=map.get(shin).localToWorld(new V3(0,-.43,d));correction=Math.min(correction,foot.y-ground(foot.x,foot.z));}if(Number.isFinite(correction))actor.position.y-=correction;
+      return actor.position.clone();}
+    return {walk,hide(){actor.visible=false;}};
+  }
   function hostWorld(){root.updateMatrixWorld(true);return root.localToWorld(host.position.clone());}
   function introductionCamera(camera,time){
     root.updateMatrixWorld(true);
@@ -299,5 +310,5 @@ export function makeDesk(scene, T, ground) {
   }
   function resetDamage(){broken=false;reaction=0;housePieces.forEach(o=>o.visible=true);horns.forEach(h=>{h.mesh.visible=true;h.mesh.position.y=0;});}
   const busy = () => { boy.visible=false; };   // he looks round at you, and about
-  return {cameraAt, introductionCamera,present,hostWorld,smash,reactionTick,resetDamage,get reaction(){return reaction;},hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
+  return {cameraAt, introductionCamera,present,hostWorld,cinematicWalker,smash,reactionTick,resetDamage,get reaction(){return reaction;},hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
