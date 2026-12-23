@@ -124,7 +124,9 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const weeds=Array.from({length:5},(_,i)=>{const m=new THREE.LineSegments(weedGeo,weedMat);m.scale.setScalar(.7+i*.15);root.add(m);return m;});
  function cemeteryWind(t){weeds.forEach((m,i)=>{const x=grave.x+((t*(1.25+i*.15)+i*7)%38)-19,z=grave.z+Math.sin(i*2.2+t*.2)*8+i-2;m.position.set(x,ground(x,z)+.5*m.scale.x,z);m.rotation.set(t*.23+i,t*.4,-t*(2+i*.15));});}
  cemeteryWind(0);
- const cemeteryScene={grave:yard,approach,ridge,perches,wind:cemeteryWind,yardCars};
+ const firstDepth=yardCars.length?Math.min(...yardCars.map(p=>p.depth)):12,lastDepth=yardCars.length?Math.max(...yardCars.map(p=>p.depth)):34;
+ const aisle={start:V(grave.x+away.x*Math.max(9,firstDepth-3),0,grave.z+away.z*Math.max(9,firstDepth-3)),end:V(grave.x+away.x*Math.min(lastDepth+3,firstDepth+16),0,grave.z+away.z*Math.min(lastDepth+3,firstDepth+16)),dir:away.clone()};
+ const cemeteryScene={grave:yard,approach,ridge,perches,wind:cemeteryWind,yardCars,aisle};
  // Oversized fictional roadside game props, sculpted exterior only.
  const bombProps=[],bombGreen=propWeather('paint',0x49583a,47,new THREE.MeshStandardMaterial({color:0x49583a,roughness:.78,metalness:.26})),finGreen=bombGreen.clone();finGreen.color.setHex(0xd3d3c9);
  for(const [i,name] of ['FAT MAN','LITTLE BOY'].entries()){
