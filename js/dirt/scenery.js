@@ -226,8 +226,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // ---------- barrel cacti, scrub and dry grass ----------
   {
     // barrel: ribbed globe with a red-gold crown of spines
-    const ball = column([new V3(0, -.05, 0), new V3(0, .45, 0), new V3(0, .9, 0)], .42, 16, 8, 0x74823a);
-    { const p = ball.attributes.position, c = ball.attributes.color, C = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i), u = clamp01(y / .9), f = .72 + Math.sin(u * Math.PI) * .45; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); if (y > .72) c.setXYZ(i, ...C.set(rnd() < .5 ? 0xc2662c : 0xd9a53c).toArray()); } ball.computeVertexNormals(); }
+    const ball = column([new V3(0, -.05, 0), new V3(0, .45, 0), new V3(0, .9, 0)], .42, 21, 24, 0x64783e);
+    { const p = ball.attributes.position, c = ball.attributes.color, C = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i), u = clamp01(y / .9), f = .72 + Math.sin(u * Math.PI) * .45; p.setX(i, p.getX(i) * f); p.setZ(i, p.getZ(i) * f); if (y > .81) c.setXYZ(i, ...C.set(hash(i,71)<.5 ? 0x8e6f35 : 0xc3a65d).toArray()); } ball.computeVertexNormals(); }
     const barrels = [];
     for (let n = 0, k = 0; n < 260 && k < 4000; k++) {
       const close = k % 2, q = close ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 3.6, HALF + 11)) : {x: R(-200, 200), z: R(-150, 150)};
@@ -235,7 +235,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const p = {x: q.x, z: q.z, y: ground(q.x, q.z) - .03, ry: R(0, 6), s: R(.6, 1.35)}; barrels.push(p);
       knock(q.x, q.z, .46 * p.s, p.s, [p], .997).plantHeight = .9 * p.s;
     }
-    scatter(ball, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .75, flatShading: true}), barrels, {cast: true, cell: 90});
+    // Fine radial spine clusters follow the rib crests; merged into one shared instanced asset.
+    const spines=[],spineColors=[],spineIndices=[],bp=ball.attributes.position,bn=ball.attributes.normal;
+    for(let i=0;i<bp.count;i+=2){if(bp.getY(i)<.08||hash(i,39)<.26)continue;const a=new V3().fromBufferAttribute(bp,i),n=new V3().fromBufferAttribute(bn,i).normalize(),u=new V3(n.z,0,-n.x).normalize(),v=new V3().crossVectors(n,u).normalize();if(u.lengthSq()<.1)continue;for(let j=0;j<3;j++){const ang=j*2.094+hash(i,81),tip=a.clone().addScaledVector(n,.055).addScaledVector(u,.045*Math.cos(ang)).addScaledVector(v,.045*Math.sin(ang)),k=spines.length/3;for(const q of [a.clone().addScaledVector(u,.006),a.clone().addScaledVector(u,-.006),tip]){spines.push(q.x,q.y,q.z);spineColors.push(.65,.48,.24);}spineIndices.push(k,k+1,k+2);}}
+    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(spines,3));sg.setAttribute('color',new THREE.Float32BufferAttribute(spineColors,3));sg.setIndex(spineIndices);sg.computeVertexNormals();
+    scatter(mergeGeometries([ball,sg]), new THREE.MeshStandardMaterial({vertexColors:true,roughness:.91,flatShading:false,side:THREE.DoubleSide,envMapIntensity:.17}), barrels, {cast:true,cell:90});
 
     // scrub: a tangle of twigs hung with small leaves
     const bush = (leaves, size) => {
@@ -308,11 +312,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // ---------- boulders and rock walls ----------
   const rockGeo = v => {
-    const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
+    const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
     for (let i = 0; i < p.count; i++) {
       q.fromBufferAttribute(p, i);
       const f = .70 + noise(q.x * 1.35 + v * 9, q.y * 1.4 + q.z * 1.1) * .52 + noise(q.z * 4.8 + v, q.x * 4.6 + q.y * 3) * .16;
-      q.multiplyScalar(f); q.y = Math.round(q.y * 5) / 5 * .5 + q.y * .5;                            // broken in layers
+      q.multiplyScalar(f); q.y = Math.round(q.y * 7) / 7 * .23 + q.y * .77;                            // broken in layers
       const strata=q.y*6+noise(q.x*2+v,q.z*2)*.32,ledge=strata-Math.floor(strata),seam=.035*Math.sin(q.y*36+noise(q.x*6,q.z*6)*2)-.075*Math.pow(1-ledge,5);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
       c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.80 + noise(q.x*5,q.z*5+q.y*7)*.36+.12*Math.sin(q.y*38+noise(q.x*3,q.z*3)*2)); C.push(c.r, c.g, c.b);
     }
@@ -327,7 +331,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   for(let i=0;i<6500;i++){const g=65+Math.floor(rr()*120);rc.fillStyle='rgb('+g+','+g+','+g+')';rc.fillRect(rr()*256,rr()*256,1+rr()*3,1+rr()*2);}
   for(let j=0;j<24;j++){let y=rr()*256;rc.strokeStyle=j%3?'#686868':'#444';rc.lineWidth=.7+rr()*1.6;rc.beginPath();rc.moveTo(0,y);for(let x=0;x<=256;x+=8){y+=rr()*4-2;rc.lineTo(x,y);}rc.stroke();}
   const rockBump=new THREE.CanvasTexture(rockCanvas);rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(2,2);
-  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:true,envMapIntensity:.3,bumpMap:rockBump,bumpScale:.19});
+  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:false,envMapIntensity:.22,bumpMap:rockBump,bumpScale:.15});
   const fractureGeos=[rockGeo(11),rockGeo(17),rockGeo(23)];
   const rocks = [[], [], []];
   const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
@@ -571,8 +575,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // ---------- tyre walls round the outside of the turns ----------
   {
     const tyres = [];
-    const geo = new THREE.TorusGeometry(.41, .2, 9, 18).rotateX(Math.PI / 2); geo.scale(1, 1.05, 1);
-    { const p = geo.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const rad = Math.hypot(p.getX(i), p.getZ(i)), tread = rad > .55 && i % 3 === 0; const v = tread ? .35 : rad < .3 ? .6 : 1; C.push(v, v, v); } geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); }
+    const geo = new THREE.TorusGeometry(.41, .2, 16, 48).rotateX(Math.PI / 2); geo.scale(1, 1.05, 1);
+    { const p = geo.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const rad=Math.hypot(p.getX(i),p.getZ(i)),a=Math.atan2(p.getZ(i),p.getX(i)),y=p.getY(i),outer=rad>.51;const groove=outer&&Math.abs(Math.sin(a*24+y*20))<.22;const dust=.12+.20*hash(Math.floor(a*21),Math.floor(y*50));const v=(groove?.43:rad<.32?.55:.78)+dust;C.push(v*.54,v*.50,v*.44);if(groove){p.setX(i,p.getX(i)*.977);p.setZ(i,p.getZ(i)*.977);} } geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); }
     for (const out of [-1, 1]) {
       let last = null;
       for (let k = 0; k < T.N * 2; k++) {
@@ -585,7 +589,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         tyres.push(...stack); knock(x, z, .62, 1.3, stack, .95);
       }
     }
-    scatter(geo, std({vertexColors: true, roughness: .82, envMapIntensity: .5}), tyres, {cast: true, cell: 70});
+    geo.computeVertexNormals();scatter(geo, std({vertexColors:true,roughness:.94,envMapIntensity:.22}), tyres, {cast:true,cell:70});
   }
 
   // ---------- lettering ----------
@@ -656,11 +660,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // Large warning boards at the approach and around the sand-pit lip.
   {
-    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),m=board(9,3.8,lines,'#b82c1c','#fff0bd','#f1c84f');m.position.y=4.1;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);};
+    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#c6a356':'#e0d7bf',caution?'#2b261c':'#6c211a',caution?'#332b1d':'#8d3829');m.position.y=3.35;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);};
     warning(PIT_JUMP.x-11,-52,Math.PI,['DANGER · MONSTER PIT','JUMP AHEAD →']);
     warning(PIT_JUMP.x+11,-34,Math.PI,['WARNING','SINKING SAND']);
-    for(const a of [.15,1.2,2.25,3.3,4.35,5.4]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER: PHILIP','DEEP MONSTER PIT']);}
-    for(let i=0;i<8;i++){const a=i*Math.PI/4,x=EDGE_X*.80*Math.cos(a),z=EDGE_Z*.80*Math.sin(a);warning(x,z,Math.atan2(-x,-z),['CAUTION','OUTER COURSE LIMIT AHEAD']);}
+    for(const a of [.15,2.25,4.35]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER: PHILIP','DEEP MONSTER PIT']);}
+    for(let i=0;i<6;i++){const a=i*Math.PI/3,x=EDGE_X*.80*Math.cos(a),z=EDGE_Z*.80*Math.sin(a);warning(x,z,Math.atan2(-x,-z),['CAUTION','OUTER COURSE LIMIT AHEAD']);}
   }
   // ---------- the crowd by the finish ----------
   {
