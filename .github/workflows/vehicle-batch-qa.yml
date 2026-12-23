@@ -1,0 +1,37 @@
+name: Vehicle batch render QA
+on:
+  workflow_dispatch:
+  push:
+    branches: ['qa/vehicle-batch-render-2026-12-23']
+permissions:
+  contents: read
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned renderer and browser
+        run: |
+          npm install --prefix /tmp/vehicle-qa-deps --no-save three@0.165.0
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Capture model evidence
+        run: python tools/batch-vehicle-render.py --shard ${{ matrix.shard }} --shards 4 --out qa-output
+      - name: Retain evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-render-shard-${{ matrix.shard }}
+          path: qa-output/
+          if-no-files-found: warn

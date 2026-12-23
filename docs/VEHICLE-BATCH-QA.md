@@ -1,0 +1,10 @@
+# Batch vehicle fidelity QA
+
+The previous one-car-at-a-time method is superseded by automated batch evidence collection for the historical top 20 plus four comparison controls. This branch changes **no vehicle geometry or game physics**.
+
+- Run all 24 actual model builds in four parallel CI jobs; each produces orthographic side (neutral), front/rear three-quarter, cockpit where available, and original-paint low-detail side JPEGs plus measurements and render errors. The mobile-sized viewport/low-detail build is a smoke check, not a physical phone or game drive.
+- The browser workshop also provides one-click side-view contact sheet + all measured dimensions and outline arrays in a single JSON file.
+- Reuse externally traced reference records by model ID in assets/vehicle-references/silhouettes.json. Each record needs source (exact variant and provenance), referenceAxles (front, rear), trace (nose to tail points), and optional referenceSize. Coordinate system must match the reference photograph's trace. Do not derive reference points from model output. No new reference records have been fabricated.
+- Compare results in one consolidated geometry pass: prioritize large dimensional/contour errors, use existing loft section stations, preserve approved body geometry and handling. Re-run changed cars and the three benchmarks, compare images at matched cameras/scale, then release a consolidated verified batch.
+- Missing reference/variant, invalid build, or missing cockpit remains explicitly unverified. Bounding boxes include trim/accessories; the 1% criterion requires matching measurement definitions. Triangle totals count submitted mesh geometry, not a benchmark grade.
+- Local runner: install playwright and Chromium; install Three.js 0.165.0 under /tmp/vehicle-qa-deps (or set THREE_PATH). Run `python tools/batch-vehicle-render.py --shards 1 --out qa-output`. CI automatically shards on pushes to this QA branch; artifacts contain real JPEGs and JSON. CI run status must be checked before claiming render success. Game drive QC remains separate.
