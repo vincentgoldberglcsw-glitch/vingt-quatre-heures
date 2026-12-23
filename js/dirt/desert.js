@@ -12,20 +12,20 @@ export function sandstone(scene,track,mobile=false){
   const strata=[0x8c553c,0xaf7955,0xc18d67,0x986346,0xcd9b73,0x80503d,0xb88762,0x9d6c50].map(c=>new T.Color(c));
   // Slightly dipping sedimentary bands; different heights of the same bed share a colour.
   function outcrop(x,z,rx,rz,h,shape){
-    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],uv=[],cols=mobile?22:36,rows=mobile?24:40;
+    const geo=new T.BufferGeometry(),verts=[],colors=[],indices=[],uv=[],cols=mobile?32:48,rows=mobile?32:56;
     const phase=rand()*TAU,lean=(rand()-.5)*.35;
     for(let j=0;j<=rows;j++){
       const f=j/rows;
       const profile=shape==='spire'?
-        .74+Math.exp(-f*7)*.75-.28*f+.08*Math.cos(f*16+phase):
-        shape==='ledge'?1.08-.49*f-.12*Math.floor(f*4)/4+.035*Math.sin(f*27+phase):Math.sqrt(Math.max(0,1-f*f))*1.14;
-      const band=1-.065*Math.pow(.5+.5*Math.cos(f*53+phase),5);
+        .62+Math.exp(-f*4.5)*.84-.21*f+.065*Math.cos(f*12+phase):
+        shape==='ledge'?1.13-.43*f-.12*T.MathUtils.smoothstep(f,.18,.36)-.13*T.MathUtils.smoothstep(f,.58,.82)+.035*Math.sin(f*27+phase):Math.sqrt(Math.max(0,1-f*f))*1.14;
+      const band=1-.085*Math.pow(.5+.5*Math.cos(f*53+phase),5);
       for(let i=0;i<cols;i++){
         const a=i*TAU/cols,u=Math.cos(a),v=Math.sin(a);
-        const crack=1-.21*Math.pow(.5+.5*Math.cos(7*a+phase),9);
-        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*(j===rows?0:1);
+        const crack=1-.16*Math.pow(.5+.5*Math.cos(7*a+phase+f*.9),8)-.07*Math.pow(.5+.5*Math.cos(13*a-phase+f*1.4),12);
+        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*Math.sqrt(Math.max(0,1-Math.pow(f,14)));
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
-        const base=track.ground(X,Z)-3.5;const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
+        const base=track.ground(x,z)-3.5+(track.ground(X,Z)-track.ground(x,z))*(1-f);const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
         const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
         const bed=(y+Math.sin(X*.065)*2+Z*.12+180)*.22,k=Math.floor(bed),t=bed-k;const c=strata[((k%strata.length)+strata.length)%strata.length].clone().lerp(strata[((k+1)%strata.length+strata.length)%strata.length],T.MathUtils.smoothstep(t,.72,1));
         c.multiplyScalar(shade*band**5*(.62+.38*Math.min(1,f*4)));
@@ -39,11 +39,11 @@ export function sandstone(scene,track,mobile=false){
   }
   for(let i=0;i<13;i++){
     const a=TAU*i/13, x=Math.cos(a)*(EDGE_X+105),z=Math.sin(a)*(EDGE_Z+105),parts=[];
-    const tall=i%3!==2;
+    const tall=i%4!==2;
     parts.push(outcrop(x,z,51,40,28+rand()*27,tall?'ledge':'dome'));
     if(tall)for(let j=-2;j<=2;j++){
       parts.push(outcrop(x-j*17*Math.sin(a),z+j*17*Math.cos(a),11+rand()*14,15+rand()*9,
-        (1.2-Math.abs(j)*.19)*(62+rand()*46),'spire'));
+        (1.12-Math.abs(j)*.16)*(48+rand()*42),j===0&&i%2===0?'ledge':'spire'));
     }
     for(let j=-3;j<=3;j++)parts.push(outcrop(x*.91-j*15*Math.sin(a),z*.92+j*15*Math.cos(a),16+rand()*13,15+rand()*13,10+rand()*18,j%2?'ledge':'dome'));
     const m=new T.Mesh(mergeGeometries(parts),rock);m.name='Sandstone rim '+i;scene.add(m);
@@ -120,7 +120,7 @@ export function desertLight(scene,track,sun,hemi,sky,dir){
   });
   const presets=[
     [0xded6be,0x5387bb,0xffedd0,0xc1dbef,0x84543d,4.2,1.23,.48,.43,.21],
-    [0xff9a5f,0x554875,0xffac64,0xd9a6b9,0x935041,2.95,1.05,.32,.12,.36],
+    [0xd9b49a,0x7e8da9,0xffd5ac,0xc4c9d8,0x99785c,2.8,1.12,.35,.15,.32],
     [0x334260,0x080f24,0x98bafd,0x7e96d3,0x424c6e,.45,.58,.1,.6,.09]
   ];
   const blend=new T.Color();let elapsed=0;
