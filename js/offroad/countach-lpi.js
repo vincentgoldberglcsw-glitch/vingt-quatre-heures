@@ -2,13 +2,14 @@
 import * as THREE from 'three';
 import {PI,V2,DETAIL,phys,canvasTex,makeKit,curve,arc2,loft,tyreParts,inPoly} from './kit.js';
 export const TARGET={length:4.870,width:2.099,height:1.139,wheelbase:2.700,frontTrack:1.784,rearTrack:1.709,frontTyre:[.255,.3305,.254],rearTyre:[.355,.35545,.2667]};
-const ZF=1.35,ZR=-1.35,N=2.315,T=-2.515,SB=1.09,ST=.18,DB=-.71,DF=.88;
+const ZF=1.35,ZR=-1.35,N=2.315,T=-2.515,SB=1.30,ST=.46,DB=-.71,DF=.88;
 const W=curve([[T,.935],[-2.3,.994],[-1.8,1.047],[-1.35,1.0495],[-.85,1.028],[-.35,.97],[.25,.96],[.9,1.015],[1.35,1.039],[1.75,1.02],[2.12,.975],[N,.89]]);
 const YB=curve([[T,.285],[-2.18,.19],[-1.85,.128],[-.8,.115],[.8,.115],[1.75,.126],[N,.16]]);
 const BELT=curve([[T,.73],[-2.0,.765],[-1.35,.785],[-.8,.78],[-.2,.731],[.5,.69],[1.05,.704],[1.35,.739],[1.65,.697],[2.0,.48],[N,.35]]);
-const DECK=curve([[T,.73],[-2.0,.79],[-1.35,.82],[-.8,.82],[-.25,.79],[.55,.70],[1.09,.675],[1.35,.706],[1.48,.697],[1.65,.647],[1.85,.49],[N,.35]]);
-const H=curve([[T,.74],[-2.1,.80],[-1.6,.87],[-1.15,.94],[-.78,1.045],[-.42,1.119],[-.16,1.139],[.18,1.118],[.47,1.00],[.8,.826],[SB,.679],[1.35,.707],[1.48,.697],[1.65,.647],[1.85,.49],[N,.35]]);
-const CW=curve([[T,.32],[-1.7,.34],[-1.15,.46],[-.78,.64],[-.4,.735],[.18,.745],[.62,.71],[SB,.65],[1.4,.57],[N,.49]]);
+const DECK=curve([[T,.765],[-2.0,.81],[-1.35,.847],[-.8,.835],[-.25,.79],[.55,.70],[1.09,.695],[1.35,.731],[1.48,.72],[1.65,.647],[1.85,.545],[2.1,.425],[N,.35]]);
+// Side-photo alignment: move the greenhouse crown forward and retain the long, shallow rear taper. Published axle separation and body length remain locked. Reference projection/overhang discrepancy is unresolved.
+const H=curve([[T,.79],[-2.1,.895],[-1.6,.975],[-1.15,1.025],[-.78,1.069],[-.42,1.104],[-.16,1.127],[.18,1.139],[ST,1.126],[.74,1.046],[1.02,.925],[SB,.807],[1.48,.752],[1.65,.673],[1.85,.56],[2.10,.432],[N,.35]]);
+const CW=curve([[T,.32],[-1.7,.38],[-1.15,.50],[-.78,.64],[-.4,.735],[.18,.745],[ST,.735],[.82,.705],[SB,.65],[1.48,.57],[N,.49]]);
 const arch=z=>{for(const [c,r,a] of [[ZF,.3305,.363],[ZR,.35545,.388]]){const q=Math.abs(z-c);if(q<a){const u=q/a;return r+Math.sqrt(1-u*u)*(a-.01);}}return 0;};
 const lerp=(a,b,t)=>a+(b-a)*t,run=(a,b,n)=>Array.from({length:n+1},(_,i)=>lerp(a,b,i/n));
 const intake=[[-.87,.72],[-.97,.68],[-.83,.43],[-.69,.405],[.49,.58],[-.62,.715]];
@@ -85,4 +86,4 @@ for(const x of [-.57,-.17,.17,.57]){box(.12,.038,.025,carbon,x,.601,.59,.006);fo
 const steer=new THREE.Group();steer.position.set(.38,.555,.36);steer.rotation.x=.20;K.root.add(steer);torus(.158,.017,leather,0,0,0,'z',steer,64);for(const a of [0,PI,PI*1.5]){const g=new THREE.Group();g.rotation.z=a;steer.add(g);box(.11,.043,.025,carbon,.09,0,0,.009,g);}cyl(.061,.057,.032,leather,0,0,-.008,'z',40,steer);cyl(.022,.022,.004,phys({color:0xc3a36b,metalness:.6}),0,0,-.028,'z',20,steer);for(const sd of [-1,1])box(.025,.105,.012,M.alloy,sd*.13,.015,.034,.005,steer);box(.06,.035,.11,carbon,0,.455,.20,.012);box(.034,.015,.04,red,0,.48,.22,.004);
 for(const x of [.31,.43])box(.052,.105,.018,M.alloy,x,.26,.91,.005).rotation.x=-.35;
 const wheels=[];for(const [z,x,t,front] of [[ZF,.892,TARGET.frontTyre,true],[ZR,.8545,TARGET.rearTyre,false]]){const of=wheel(M,K,t[1],t[0],t[2]);for(const sd of [1,-1]){const node=of.clone();node.position.set(sd*x,t[1],z);if(sd<0)node.rotation.y=PI;K.root.add(node);wheels.push({node,of,front,r:t[1]});}}
-return {root:K.root,wheels,steer,doors,setDoors,cockpit:{eye:[.38,.955,-.21],look:[.38,.72,4],fov:73},name:'Lamborghini Countach LPI 800-4',sub:'2022 · white / red and black · preview candidate',length:TARGET.length,height:TARGET.height,centre:.56,road:true};}
+return {root:K.root,wheels,steer,doors,setDoors,cockpit:{eye:[.38,.955,-.21],look:[.38,.72,4],fov:73},name:'Lamborghini Countach LPI 800-4',sub:'2022 · white / red and black · roof alignment candidate',length:TARGET.length,height:TARGET.height,centre:.56,road:true};}
