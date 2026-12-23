@@ -1,3 +1,4 @@
+(()=>{
 // Drive-to-Le-Mans animatic, built from the owner's three storyboard sheets (sheetA, sheetC, sheetP, 2000x1116 each).
 // Two styles share one shot list: STYLE 'pan' (slow Ken Burns pans and dissolves) and STYLE 'cut' (moving cuts with smoke,
 // radio static, shake, black and flash). Panels the owner marked wrong are left out; where the story needs one, a card says so.
@@ -114,7 +115,7 @@ async function animatic(STYLE, onDone) {
   }
 
   let audio = null, start = 0, last = 0, playing = false;
-  const btn = document.getElementById('ifPlay');
+  const btn = cv.parentElement?.querySelector('#ifPlay');if(!btn||!cv.isConnected)return;
   btn.onclick = () => { if (playing) return; audio = audio || makeAudio(); audio.AC.resume(); start = performance.now(); last = start; playing = true; btn.style.display = 'none'; smoke.length = 0; requestAnimationFrame(frame); };
   // a still of the first panel behind the play button
   g.fillStyle = '#000'; g.fillRect(0, 0, W, H); panel(shots[0], 0, 1);
@@ -147,7 +148,7 @@ async function animatic(STYLE, onDone) {
     const vg = g.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     if (audio) { audio.cue(s.black ? '' : s.snd || ''); audio.tick(t, t - s.t0, s.snd); }
     if (0) `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')} / ${Math.floor(TOTAL / 60)}:${String(Math.floor(TOTAL % 60)).padStart(2, '0')}`;
-    if (t < TOTAL + 2) requestAnimationFrame(frame); else { playing = false; audio.stop(); onDone && onDone(); }
+    if (!cv.isConnected) {playing=false;audio?.stop();return;} if (t < TOTAL + 2) requestAnimationFrame(frame); else { playing = false; audio.stop(); onDone && onDone(); }
   }
   window.ANIM = {seek(sec) { start = performance.now() - sec * 1000; }, shots, TOTAL};
 }
@@ -156,7 +157,7 @@ async function animatic(STYLE, onDone) {
 (function () {
   const q = new URLSearchParams(location.search);
   let seen = false; try { seen = sessionStorage.getItem('vqh-intro-film') === '1'; } catch (e) {}
-  if (seen || q.has('go') || q.has('auto') || q.has('render') || q.has('nofilm')) return;
+  if (!window.__playOptionalFilm && (seen || q.has('go') || q.has('auto') || q.has('render') || q.has('nofilm'))) return; window.__playOptionalFilm=false;
   const ov = document.createElement('div'); ov.id = 'introFilm';
   ov.innerHTML = '<style>#introFilm{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .9s}#introFilm canvas{width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh}' +
     '#introFilm button{position:absolute;font:600 24px "Arial Narrow",Arial,sans-serif;letter-spacing:3px;background:rgba(0,0,0,.6);color:#f1e6c8;border:2px solid #f1e6c8;padding:16px 36px;cursor:pointer}#ifPlay{left:50%;top:50%;transform:translate(-50%,-50%)}#ifSkip{right:24px;bottom:22px;font-size:14px!important;padding:8px 16px!important;opacity:.7}</style>' +
@@ -166,7 +167,9 @@ async function animatic(STYLE, onDone) {
     removeEventListener('keydown', key, true); ov.style.opacity = '0'; setTimeout(() => ov.remove(), 950); window.dispatchEvent(new Event('vqh-intro-done')); };
   const key = e => { if (gone) return; e.stopImmediatePropagation(); e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyS') done(); else if (e.code === 'Enter' || e.code === 'Space') document.getElementById('ifPlay').click(); };
   addEventListener('keydown', key, true);
-  function start() { document.getElementById('ifSkip').onclick = e => { e.stopPropagation(); done(); }; ov.addEventListener('pointerdown', e => e.stopPropagation()); animatic('cut', done); }
+  function start() { document.getElementById('ifSkip').onclick = e => { e.stopPropagation(); done(); }; ov.addEventListener('pointerdown', e => e.stopPropagation()); animatic('cut', done).catch(e=>{console.warn('Optional opening unavailable',e);done();}); }
   const mount = () => { document.body.appendChild(ov); start(); };
   if (document.body) mount(); else addEventListener("DOMContentLoaded", mount);
+})();
+
 })();

@@ -12578,7 +12578,7 @@ function startIntro(seen){if(seen!==true&&window.TEASER&&TEASER.first(()=>startI
   // first a slow sweep at eye height down the grid: drivers waiting behind their cars, photographers, gendarmes
   if(FILM)FILM.studio.prepare();G.smkA=null;/* owner 2026-12-21 storyboard: 18 s of three beats open the film (aerial establish, forest S-curve, starter's flag); ?intro=classic restores the old opening */const OFF=QS.get('intro')==='classic'?0:18,shots=OFF?[{type:'aerial',t0:0,d:6,v:0},{type:'scurve',t0:6,d:6,v:0},{type:'tricolor',t0:12,d:6,v:0,k:0}]:[];shots.push({type:'sweep',t0:OFF,d:5.5,v:0});let t=OFF+5.5,n=0;while(t<15.8){const d=Math.max(.36,1.10*Math.pow(.94,n));const ty=order[n%order.length],k=seen_[ty]=(seen_[ty]??-1)+1;shots.push({type:ty,t0:t,d,v:n,k,fl:n===2||n===6||(n>9&&n%4===1)});t+=d;n++;}
   shots.push({type:'run',t0:t,d:3.6,v:0});t+=3.6;shots.push({type:'clock',t0:t,d:1.40,v:99});t+=1.40;const quietAt=t-1.40;   /* owner 2026-12-14: tighter cuts, and the engines fire right on the last click */
-  INTRO={shots,T:t,i:-1,sw:OFF+5.5,quietAt,bumped:false,crtTime:OFF&&!QS.has('render')&&!QS.has('notv')?0:8.5};G.state='intro';G.t=0;}
+  INTRO={shots,T:t,i:-1,sw:OFF+5.5,quietAt,bumped:false,crtTime:OFF&&QS.has('tv')&&!QS.has('render')?0:8.5};G.state='intro';G.t=0;}
 function beginRace(){openingTV?.dispose();openingTV=null;INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door||e.car.gm?.setDoors){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
   G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=0;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
 function introTick(rdt){const I=INTRO;if(!I.hold){const prev=I.crtTime;I.crtTime=Math.min(8.5,prev+rdt);G.t+=rdt-Math.max(0,Math.min(rdt,2.2-prev));}if(G.t>=I.T){beginRace();return null;}
@@ -12831,7 +12831,7 @@ await BOOT.step("COMPILING SHADERS",.97);
 try{renderer.compile(scene,camera);}catch(e){}
 frame();
 await BOOT.finish();
-if(FILM&&window.TEASER&&!QS.has("render"))setTimeout(()=>TEASER.warm(QS.has("fastwarm")),800);   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
+if(FILM&&window.TEASER&&QS.has("fastwarm"))setTimeout(()=>TEASER.warm(true),800);   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
 // Oil tankers that blow up: every so often one of the tankers in view (anchored off the refinery by the Richmond-San Rafael Bridge, or out on the stormy sea along I-80)
 // goes up in a huge fireball, a second and third blast after it, then burns on with a tall column of black smoke (a BURN fire that never goes out).
 const OILV=new THREE.Vector3(),oilSeen=(p,c=.74)=>{camera.getWorldDirection(OILV);const dx=p.x-camera.position.x,dz=p.z-camera.position.z;return(dx*OILV.x+dz*OILV.z)/((Math.hypot(dx,dz)*Math.hypot(OILV.x,OILV.z))||1)>c;};   // is it in front of the camera, in the picture? (owner 2026-11-29: no explosions or words for what you can't see)
