@@ -16,7 +16,7 @@ const W = curve([[-2.09, .83], [-1.6, .875], [-1.13, .89], [-.6, .875], [0, .87]
 const Y7 = curve([[-2.09, .775], [-1.5, .845], [-1.0, .91], [RB, .958], [-.3, .975], [ST, .965], [.4, .86], [SB, .73], [1.22, .665], [1.7, .545], [2.08, .41]]),
   X7 = curve([[-2.09, .66], [-1.0, .56], [RB, .50], [ST, .48], [SB, .62], [1.22, .56], [2.08, .46]]);
 
-const arch = z => { for (const [c, R] of [[ZF, .365], [ZR, .375]]) { const d = Math.abs(z - c); if (d < R) return TR + Math.sqrt(R * R - d * d) * .97; } return 0; };
+const arch = z => { for (const [c,R] of [[ZF,.339],[ZR,.351]]) {const d=Math.abs(z-c);if(d<R){const a=TR+Math.sqrt(R*R-d*d)*.97;return c===ZR?Math.min(.646,a):a;}if(d<R+.035){const u=1-(d-R)/.035;return YB(z)+(TR-YB(z))*u*u;}}return 0;};
 
 function section(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), a + (z > 0 ? .012 : .045), bo + .012), yw = Math.max(YW(z), yc + .018),
@@ -38,7 +38,7 @@ function skin() {
   return loft({section, yb: YB, zs, front: .025, rear: .012, wellX: .55, pick: (id, z, y) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'glass';
     if ((id === 'roofo' || id === 'roofc') && z < SB && z > ST) return 'glass';
-    if (id === 'low') return 'black';
+    if (id === 'low' && y < .245) return 'black';
     if (z > 2.0 && y > .345) return 'orange';
     return 'paint';
   }});
@@ -60,19 +60,22 @@ function wheel(M, K, black, rim) {
   K.add(T.merge(ribs), M.rubber, 0, 0, 0, g);
   const lathe = (pts, m) => K.add(new THREE.LatheGeometry(pts.map(p => V2(p[0], p[1])), 72).rotateZ(-PI / 2), m, 0, 0, 0, g);
   lathe([[.207, -.105], [.198, .07], [.212, .092], [.208, .103], [.19, .102], [.17, .086], [.152, .078]], rim);
-  lathe([[.152, .078], [.13, .066], [.085, .068], [.07, .09], [.045, .098], [.001, .1]], black);
-  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, s = K.add(new THREE.CircleGeometry(.0095, 14).scale(1, 2, 1), rim, .077, Math.cos(a) * .128, Math.sin(a) * .128, g); s.rotation.set(-a, PI / 2, 0, 'XYZ'); }
+  lathe([[.152,-.016],[.10,-.025],[.001,-.025]],M.dark);
+  K.cyl(.139,.139,.012,phys({color:0x666969,metalness:.75,roughness:.48}),-.012,0,0,'x',48,g);
+  const face=new THREE.Shape();face.absarc(0,0,.158,0,PI*2,false);for(let i=0;i<16;i++){const a=i*PI/8,p=new THREE.Path();p.absellipse(Math.cos(a)*.128,Math.sin(a)*.128,.009,.018,0,PI*2,true,a-PI/2);face.holes.push(p);}K.add(new THREE.ExtrudeGeometry(face,{depth:.009,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0015,bevelSegments:1,curveSegments:12}).rotateY(PI/2),black,.061,0,0,g);
+  lathe([[.080,.072],[.065,.092],[.045,.098],[.001,.1]],black);
+  K.cyl(.004,.005,.017,M.iron,.109,.183,.018,'x',10,g);
   for (let i = 0; i < 5; i++) { const a = i / 5 * PI * 2 + .3; K.cyl(.01, .012, .022, rim, .1, Math.cos(a) * .05, Math.sin(a) * .05, 'x', 6, g); }
   return g;
 }
 
 export function build(M) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
-  const body = wavy(phys({color: 0xaac96a, metalness: .5, roughness: .28, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.15}));
+  const body = phys({color: 0x91bd43, metalness: .31, roughness: .22, clearcoat: 1, clearcoatRoughness: .085, envMapIntensity: 1.4, iridescence:.18,iridescenceIOR:1.3,iridescenceThicknessRange:[110,260]});
   const black = phys({color: 0x141517, roughness: .45, clearcoat: .35}), orange = phys({color: 0xf2641a, roughness: .25, clearcoat: 1});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  glass.color.set(0x8a6a34); glass.opacity = .5; glass.metalness = 0; glass.roughness = .045; glass.clearcoatRoughness = .035;
-  add(S.geo.paint, body); add(S.geo.cap, black); add(S.geo.under, M.dark); add(S.geo.black, black); add(S.geo.orange, orange);
+  glass.color.set(0xb39a55); glass.opacity=.40; glass.metalness=0; glass.roughness=.085; glass.clearcoatRoughness=.06;glass.envMapIntensity=1.2;
+  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark); add(S.geo.black, black); add(S.geo.orange, orange);
   add(S.geo.glass, glass).castShadow = false;
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .01, cap: false});
@@ -101,7 +104,7 @@ export function build(M) {
     line(onSide(sd, run(-.6, .76, 30).map(z => [z, YC(z)]), .002), .0024);
     cyl(.012, .012, .012, chr, sd * (sideX(-.4, .66) + .002), .66, -.4, 'x', 16);
     // wheel arch lips in black, squared off
-    for (const [c, R] of [[ZF, .365], [ZR, .375]]) tube(run(.03, PI - .03, 40).map(t => { const z = c - R * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .004), s[1] + .004, z]; }), .012, black, {bend: .006});
+    for(const [c,R] of [[ZF,.339],[ZR,.351]])tube(run(.015,PI-.015,56).map(t=>{const z=c-R*Math.cos(t),p=section(z)[0].pts[0];return [sd*(p[0]+.002),p[1]+.002,z];}),.0035,black,{bend:.005});
     // slim lamps under the nose lip and the amber marker at each corner
     { const x = sd * .5, y = .305, z = front(x, y); box(.2, .032, .03, M.lens, x, y, z - .006, .008); }
     { const z = 1.94, y = .34; box(.012, .028, .07, M.amber, sd * (sideX(z, y) + .002), y, z, .004); }
@@ -157,7 +160,7 @@ export function build(M) {
   add(new THREE.SphereGeometry(1, 28, 16).scale(.2, .15, .12), suit, DX, .57, -.24);
   for (const s of [-1, 1]) tube([[DX + s * .16, .6, -.2], [DX + s * .19, .5, .08], [DX + s * .12, .6, .39]], .042, suit, {bend: .04});
 
-  const rim = phys({color: 0xd0d3d4, metalness: .95, roughness: .2}), disc = phys({color: 0x18191b, metalness: .5, roughness: .4});
+  const rim = phys({color:0xc6cacc,metalness:.88,roughness:.24}),disc=phys({color:0x282b2b,metalness:.45,roughness:.36});
   const w = wheel(M, K, disc, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [DX, .84, -.2], look: [DX, .66, 2], fov: 74}, name: 'Alfa Romeo Carabo', sub: '1968 · from your reference pictures', length: 4.17, height: .99, centre: .48, road: true};
