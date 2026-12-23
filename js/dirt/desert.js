@@ -18,16 +18,16 @@ export function sandstone(scene,track,mobile=false){
       const f=j/rows;
       const profile=shape==='spire'?
         .62+Math.exp(-f*4.5)*.84-.21*f+.065*Math.cos(f*12+phase):
-        shape==='ledge'?1.13-.43*f-.12*T.MathUtils.smoothstep(f,.18,.36)-.13*T.MathUtils.smoothstep(f,.58,.82)+.035*Math.sin(f*27+phase):Math.sqrt(Math.max(0,1-f*f))*1.14;
-      const band=1-.085*Math.pow(.5+.5*Math.cos(f*53+phase),5);
+        shape==='ledge'?1.13-.33*f-.19*T.MathUtils.smoothstep(f,.12,.32)-.15*T.MathUtils.smoothstep(f,.55,.72)+.025*Math.sin(f*22+phase):Math.sqrt(Math.max(0,1-f*f))*1.14;
+      const band=1-.055*Math.pow(.5+.5*Math.cos(f*47+phase),5)-.04*Math.pow(.5+.5*Math.cos(f*23+phase),8);
       for(let i=0;i<cols;i++){
         const a=i*TAU/cols,u=Math.cos(a),v=Math.sin(a);
-        const crack=1-.16*Math.pow(.5+.5*Math.cos(7*a+phase+f*.9),8)-.07*Math.pow(.5+.5*Math.cos(13*a-phase+f*1.4),12);
+        const crack=1-.19*Math.pow(.5+.5*Math.cos(7*a+phase+f*.65),8)-.085*Math.pow(.5+.5*Math.cos(13*a-phase+f*.9),12);
         const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*Math.sqrt(Math.max(0,1-Math.pow(f,14)));
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
         const base=track.ground(x,z)-3.5+(track.ground(X,Z)-track.ground(x,z))*(1-f);const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
         const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
-        const bed=(y+Math.sin(X*.065)*2+Z*.12+180)*.22,k=Math.floor(bed),t=bed-k;const c=strata[((k%strata.length)+strata.length)%strata.length].clone().lerp(strata[((k+1)%strata.length+strata.length)%strata.length],T.MathUtils.smoothstep(t,.72,1));
+        const bed=(y+Math.sin(X*.032)*1.5+Z*.075+180)*.16,k=Math.floor(bed),t=bed-k;const c=strata[((k%strata.length)+strata.length)%strata.length].clone().lerp(strata[((k+1)%strata.length+strata.length)%strata.length],T.MathUtils.smoothstep(t,.72,1));
         c.multiplyScalar(shade*band**5*(.62+.38*Math.min(1,f*4)));
         verts.push(X,y,Z);colors.push(c.r,c.g,c.b);uv.push((a*rx)/6,y/6);
         if(j<rows){const n=j*cols+i,m=j*cols+(i+1)%cols;indices.push(n,n+cols,m,m,n+cols,m+cols);}

@@ -56,7 +56,7 @@ export function makeDesk(scene, T, ground) {
   const timberBoards=[];
   function timber(x,y,z,w,h,d,axis='x',base=0){
    const n=Math.max(1,Math.round(h/.205));for(let i=0;i<n;i++){
-    const p={x,y:y-h/2+(i+.5)*h/n,z,w,h:h/n-.009,d,axis,mat:planks[(base+i)%4]};timberBoards.push(p);
+    const p={x,y:y-h/2+(i+.5)*h/n,z,w,h:h/n-.012,d,axis,mat:planks[(base+i)%4]};timberBoards.push(p);
     boardAt(p.mat,p.x,p.y,p.z,p.w,p.h,p.d);
    }
   }

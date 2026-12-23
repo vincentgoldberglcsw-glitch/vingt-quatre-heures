@@ -127,9 +127,9 @@ function buildTile(tx, tz) {
     const steep = 1 - sst(ny, 0.82, 0.97), n1 = noise(x / 310, z / 310), n2 = noise(x / 90 + 7, z / 90 + 3);
     if (city) { const v = 0.82 + 0.3 * n2; col.push(v, v, v * 1.02); }
     else { // dry golden grass on the open tops, oak and bay woodland in the folds and on the shaded sides, bare earth where it is steep
-      const gold = sst(h, 12, 110) * (1 - 0.55 * sst(n1 + nx * il * 1.5, 0.45, 0.75)), wood = sst(n1 * 0.7 + n2 * 0.3 + nz * il, 0.5, 0.68) * sst(h, 6, 40);
-      let r = 1 + 0.75 * gold, g = 1 + 0.42 * gold, b = 1 - 0.1 * gold; r = r * (1 - wood) + 0.5 * wood; g = g * (1 - wood) + 0.74 * wood; b = b * (1 - wood) + 0.6 * wood;
-      const grain = noise(x / 43 + 15, z / 43 - 8), k = 0.84 + 0.24 * n2 + 0.12 * grain; col.push((r * (1 - steep) + 1.42 * steep) * k, (g * (1 - steep) + 1.13 * steep) * k, (b * (1 - steep) + 0.84 * steep) * k); } }
+      const gold = sst(h, 12, 110) * (1 - 0.55 * sst(n1 + nx * il * 1.5, 0.45, 0.75)), wood = sst(n1 * .78 + n2 * .22 + nz * il*.85, .48, .72) * sst(h, 6, 40);
+      let r = 1 + .70 * gold, g = 1 + .48 * gold, b = 1 - .15 * gold; r = r * (1 - wood) + 0.5 * wood; g = g * (1 - wood) + 0.74 * wood; b = b * (1 - wood) + 0.6 * wood;
+      const grain = noise(x / 43 + 15, z / 43 - 8), k = .87 + .20 * n2 + .10 * grain; col.push((r * (1 - steep) + 1.42 * steep) * k, (g * (1 - steep) + 1.13 * steep) * k, (b * (1 - steep) + 0.84 * steep) * k); } }
   for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) { const a = j * NV + i, q = (j + 1) * NB + i + 1;
     if (Math.max(HB[q], HB[q + 1], HB[q + NB], HB[q + NB + 1]) < 0.35) continue; idx.push(a, a + NV, a + 1, a + 1, a + NV, a + NV + 1); }
   // things standing on the hills, in the same mesh so they cost nothing extra to draw: trees on open land, houses in the city
@@ -143,7 +143,7 @@ function buildTile(tx, tz) {
       const w = 9 + r3 * 9, d = 9 + hash(k, tx + tz) * 8, hh = 6 + hash(tz, k * 3.3) * 9, yb = lo - 1, yt = y + hh, tints = [[1.9, 1.85, 1.7], [1.75, 1.8, 1.85], [1.9, 1.7, 1.55], [1.6, 1.75, 1.6], [2, 1.95, 1.85]], c = tints[(r3 * 5) | 0];
       quad(x - w, yb, z + d, x + w, yb, z + d, x + w, yt, z + d, x - w, yt, z + d, 0, 0, 1, c[0], c[1], c[2]); quad(x + w, yb, z - d, x - w, yb, z - d, x - w, yt, z - d, x + w, yt, z - d, 0, 0, -1, c[0] * 0.8, c[1] * 0.8, c[2] * 0.8);
       quad(x + w, yb, z + d, x + w, yb, z - d, x + w, yt, z - d, x + w, yt, z + d, 1, 0, 0, c[0] * 0.9, c[1] * 0.9, c[2] * 0.9); quad(x - w, yb, z - d, x - w, yb, z + d, x - w, yt, z + d, x - w, yt, z - d, -1, 0, 0, c[0] * 0.7, c[1] * 0.7, c[2] * 0.7);
-      quad(x - w, yt, z + d, x + w, yt, z + d, x + w, yt, z - d, x - w, yt, z - d, 0, 1, 0, 0.9, 0.78, 0.68);
+      if(r3<.63){const rise=hh*.20,hy=yt+rise,ny=d/Math.hypot(d,rise),nz=rise/Math.hypot(d,rise);quad(x-w,yt,z+d,x+w,yt,z+d,x+w,hy,z,x-w,hy,z,0,ny,nz,.92,.79,.67);quad(x+w,yt,z-d,x-w,yt,z-d,x-w,hy,z,x+w,hy,z,0,ny,-nz,.83,.71,.60);quad(x+w,yt,z+d,x+w,yt,z-d,x+w,hy,z,x+w,hy,z,1,0,0,c[0]*.9,c[1]*.9,c[2]*.9);quad(x-w,yt,z-d,x-w,yt,z+d,x-w,hy,z,x-w,hy,z,-1,0,0,c[0]*.7,c[1]*.7,c[2]*.7);}else quad(x - w, yt, z + d, x + w, yt, z + d, x + w, yt, z - d, x - w, yt, z - d, 0, 1, 0, 0.9, 0.78, 0.68);
       // Distant facades: two floors of inset-looking windows, at no extra draw call.
       // Keep them clear of sloping terrain and of the near-road authored buildings.
       for (const side of [-1, 1]) for (let row = 0; row < 2; row++) for (let bay = 0; bay < 3; bay++) {
