@@ -12599,7 +12599,7 @@ function startIntro(seen){openingTV?.dispose();openingTV=null; // post-selection
   INTRO={shots,T:t,i:-1,sw:0,quietAt,bumped:false,crtTime:QS.has('render')||QS.get('tv')==='0'?8.5:0};G.state='intro';G.t=0;}
 function beginRace(){openingTV?.dispose();openingTV=null;INTRO=null;if(FILM)FILM.unboard();ents.forEach(e=>{if(e.car.door||e.car.gm?.setDoors){setDoor(e.car,0);e.car.dA=0;}});for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');runners.forEach(r=>{r.visible=false;});
   G.smkA=0;G.state='race';first=true;PL.lapStart=0;PL.rpm=1200;say('PARTEZ !','',1.2);sfxRoar();if(!DRIVE)G.panT=7.6;G.waveT=tm+5;announce("Et c'est parti pour les vingt-quatre heures !");}
-function introTick(rdt){const I=INTRO;if(!I.hold){const prev=I.crtTime;I.crtTime=Math.min(8.5,prev+rdt);G.t+=rdt-Math.max(0,Math.min(rdt,8.5-prev));if(I.crtTime<8.5){const t=I.crtTime;return {type:t<4.4?'car':t<6.6?'exh':'wheel',t0:-t,d:8.5,v:0,k:0};}}if(G.t>=I.T){beginRace();return null;}
+function introTick(rdt){const I=INTRO;if(G.t>=I.T){beginRace();return null;}if(!I.hold){const prev=I.crtTime;I.crtTime=Math.min(8.5,prev+rdt);G.t+=rdt-Math.max(0,Math.min(rdt,8.5-prev));if(I.crtTime<8.5){const t=I.crtTime;return {type:t<4.4?'car':t<6.6?'exh':'wheel',t0:-t,d:8.5,v:0,k:0};}}if(G.t>=I.T){beginRace();return null;}
   let i=Math.max(I.i,0);while(i+1<I.shots.length&&I.shots[i+1].t0<=G.t)i++;const s=I.shots[i];
   if(i!==I.i){I.i=i;if(s.type==='clock'||s.type==='vclock')sfxTick();}
   const quiet=I.quietAt??(I.T-1.40),sw=I.sw||0;if(G.t>=sw&&G.t<quiet&&G.t>=(I.nb||0)){sfxHeart(1.9);I.lb=G.t;I.nb=G.t+lerp(1.12,.43,(G.t-sw)/(quiet-sw));}   // a loud heartbeat that quickens, then stops dead just before the engines
