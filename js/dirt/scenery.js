@@ -73,6 +73,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
   for(let i=0;i<Npole;i++){const p=poles[i],q=poles[(i+1)%Npole];for(const u of [-1.3,0,1.3]){const pts=[];for(let j=0;j<=12;j++){const t=j/12;pts.push(new V3(p.x+(q.x-p.x)*t+u*(Math.cos(p.heading)*(1-t)+Math.cos(q.heading)*t),p.y+(q.y-p.y)*t+8.45-.95*Math.sin(Math.PI*t),p.z+(q.z-p.z)*t-u*(Math.sin(p.heading)*(1-t)+Math.sin(q.heading)*t)));}const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat);scene.add(line);p.wires.push(line);q.wires.push(line);}}
   const arcLight=new THREE.PointLight(0xffb85b,0,72,2);scene.add(arcLight);let flash=0;
+  function fenceShock(x,z,nx,nz){const y=ground(x,z)+.9;arcLight.position.set(x,y,z);flash=.32;for(let j=0;j<52;j++){const a=R(0,Math.PI*2),v=R(1.5,7);sparks.push({x:x-nx*.6+R(-.6,.6),y:y+R(-.5,.6),z:z-nz*.6+R(-.6,.6),vx:-nx*3+Math.cos(a)*v,vy:R(1,8),vz:-nz*3+Math.sin(a)*v,t:R(.13,.65)});}while(sparks.length>240)sparks.shift();}
   function powerTick(dt,P){flash=Math.max(0,flash-dt*1.8);arcLight.intensity=flash*520;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,p.heading,-p.vx/d*angle,'XYZ');p.wires.forEach(w=>w.visible=false);
     if(p.tr&&p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},1.1);for(let j=0;j<190;j++){const a=R(0,6.28),v=R(3,24);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,24),vz:Math.sin(a)*v,t:R(.6,2.2)});}while(sparks.length>240)sparks.shift();}
   }for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t-=dt;if(p.t<=0){sparks.splice(i,1);continue;}p.vy-=19*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<ground(p.x,p.z)){p.y=ground(p.x,p.z);p.vy=Math.abs(p.vy)*.3;}}sparks.forEach((p,i)=>sparkPositions.set([p.x,p.y,p.z],i*3));sparkGeo.attributes.position.needsUpdate=true;sparkGeo.setDrawRange(0,sparks.length);if(P.sparkThreat)P.sparkThreat.t-=dt;}
@@ -310,9 +311,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
     for (let i = 0; i < p.count; i++) {
       q.fromBufferAttribute(p, i);
-      const f = .68 + noise(q.x * 1.6 + v * 9, q.y * 1.6 + q.z * 1.3) * .55 + noise(q.z * 4.1 + v, q.x * 4.1 + q.y * 3) * .18;
+      const f = .70 + noise(q.x * 1.35 + v * 9, q.y * 1.4 + q.z * 1.1) * .52 + noise(q.z * 4.8 + v, q.x * 4.6 + q.y * 3) * .16;
       q.multiplyScalar(f); q.y = Math.round(q.y * 5) / 5 * .5 + q.y * .5;                            // broken in layers
-      const strata=q.y*5+noise(q.x*2+v,q.z*2)*.42,ledge=strata-Math.floor(strata),seam=.025*Math.sin(q.y*36+noise(q.x*6,q.z*6)*3)-.032*(ledge-.5);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
+      const strata=q.y*6+noise(q.x*2+v,q.z*2)*.32,ledge=strata-Math.floor(strata),seam=.035*Math.sin(q.y*36+noise(q.x*6,q.z*6)*2)-.075*Math.pow(1-ledge,5);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
       c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.80 + noise(q.x*5,q.z*5+q.y*7)*.36+.12*Math.sin(q.y*38+noise(q.x*3,q.z*3)*2)); C.push(c.r, c.g, c.b);
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); 
@@ -854,7 +855,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
