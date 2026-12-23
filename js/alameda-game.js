@@ -13143,7 +13143,9 @@ function frame(manual){
   }
   if(BHILL.on){const c=camera.position,r=Math.hypot(c.x-BHILL.x,c.z-BHILL.z);if(r<47){const y=BHILL.y+clamp((46-r)*.4,0,12)+1.7;if(c.y<y)c.y=y;}}   // never let the camera sink into the burger hill
   if(GPA.cam){if(G.state!=='race')gpaOff();else gpaCam(rdt);}
-  if(DRIVE){openCam(rdt);cafeCam(rdt);gasCam(rdt);}
+  if(DRIVE){openCam(rdt);cafeCam(rdt);gasCam(rdt);
+    // Short eased impact push-in, then return to the driver's selected camera.
+    const F=PRIS.flock;if(F&&F.t<1.15&&G.state==='race'&&!PL.crash&&PRIS.on){const lead=PRIS.l.find(o=>o.fly?.slot.back===0);if(lead){const weight=sst(F.t,0,.55)*(1-sst(F.t,.55,1.15));at(lead.s,lead.lat,1.18+(lead.fly.y||0),V2);look.lerp(V2,weight*.68);camera.position.lerp(V2,weight*.16);camera.fov=lerp(camera.fov,43,weight*.7);}}}
   camera.updateProjectionMatrix();if(G.heave)camera.position.y+=G.heave;camera.lookAt(look);if(G.roll)camera.rotateZ(G.roll);smokesCam();first=false;if(window.__cam){camera.position.set(...window.__cam.p);camera.lookAt(...window.__cam.t);}   /* test hook: a fixed camera */
   if(rdt>0){camVel.copy(camera.position).sub(camPrev).divideScalar(rdt);if(camVel.length()>200)camVel.set(0,0,0);camPrev.copy(camera.position);}
   setTime(hour,tm);if(DRIVE){marinApproachFlare();if(G.uw>0)underwater(G.uw);else if(SEA.dome.visible){SEA.dome.visible=false;SEA.light.intensity=0;}
