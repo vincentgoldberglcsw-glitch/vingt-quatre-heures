@@ -124,20 +124,20 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   {
     const fogC = new THREE.Color(haze), sunv = sunDir.clone().normalize();
     const range = (r0, h, col, hz, phase) => {
-      const NA = 240, NR = 9, P = [], idx = [];
+      const NA = 640, NR = 30, P = [], idx = [];
       for (let i = 0; i <= NA; i++) {
         const a = i / NA * Math.PI * 2, cx = Math.cos(a) * 7 + phase, cz = Math.sin(a) * 7 + phase;
-        const peak = .18 + noise(cx, cz) * .55 + Math.abs(noise(cx * 3.1, cz * 3.1) - .5) * .7 + noise(cx * 9, cz * 9) * .12;
+        const peak=.24+noise(cx*.75,cz*.75)*.46+noise(cx*2.4,cz*2.4)*.19+noise(cx*5.6,cz*5.6)*.06;
         for (let j = 0; j < NR; j++) {
-          const t = j / (NR - 1), gully = j && j < NR - 1 ? (noise(a * 38 + j * .7, j * 1.9 + phase) - .5) : 0;
+          const t=j/(NR-1),gully=(noise(cx*4+t*3,cz*4+t*2+phase)-.5)*Math.sin(Math.PI*t);
           const rad = r0 + t * 130 + gully * 46 - noise(cx * 5, cz * 5) * 40 * (1 - t);
-          const rise = t < .6 ? Math.pow(t / .6, 1.45) : 1 - (t - .6) * .9;
+          const rise=Math.pow(Math.sin(Math.PI*t*.88),1.35);
           P.push(Math.cos(a) * rad, 9 + rise * h * peak * (1 + gully * .3), Math.sin(a) * rad);
         }
         if (i < NA) for (let j = 0; j < NR - 1; j++) { const n = i * NR + j; idx.push(n, n + NR, n + 1, n + 1, n + NR, n + NR + 1); }
       }
       const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setIndex(idx);
-      const g = g0.toNonIndexed(); g.computeVertexNormals();
+      const g=g0;g.computeVertexNormals();
       const p = g.attributes.position, n = g.attributes.normal, C = [], base = new THREE.Color(col), c = new THREE.Color();
       for (let i = 0; i < p.count; i++) {
         const y = p.getY(i), lit = Math.abs(n.getX(i) * sunv.x + n.getY(i) * sunv.y + n.getZ(i) * sunv.z), band = noise(y / 6.5, phase) - .5;
@@ -147,8 +147,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})));
     };
-    range(560, 125, 0x7c3a26, .08, 3);
-    range(860, 235, 0x6c4250, .3, 17);
+    range(560,112,0xa47f60,.20,3);
+    range(860,190,0x77778b,.48,17);
   }
 
   // ---------- saguaros ----------
