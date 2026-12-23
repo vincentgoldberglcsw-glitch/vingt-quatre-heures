@@ -72,7 +72,16 @@ export function makeTrack() {
       const s = S[I[n]], rx = x - s.x, rz = z - s.z, lat = rx * s.tz - rz * s.tx;                                // + = left of travel
       d = Math.sqrt(best[n]);
       const lc = Math.max(-HALF, Math.min(HALF, lat)), tilt = Math.max(-.2, Math.min(.2, s.k * 7));
-      const road = s.y - lc * tilt + (noise(x / 2.6, z / 2.6) - .5) * .16;
+      // Wind-packed washboard, worn wheel channels and irregular sand ridges.
+      // Taper away from launch lips, the start grid and the monster ramp.
+      const k=I[n],arc=k*ds;
+      let rough=1-smooth(0,1,Math.max(0,1-Math.abs(along(k,0))/38));
+      for(const j of JUMPS){const q=along(k,j.f);rough*=smooth(j.drop+4,j.drop+19,Math.abs(q));}
+      rough*=smooth(14,30,Math.hypot(x-PIT_JUMP.x,z-PIT_JUMP.z));
+      const washboard=.16*Math.sin(arc*.83+lat*.18+2*noise(x/15,z/15))+.09*Math.sin(arc*1.37+lat*.36);
+      const channels=-.115*Math.exp(-Math.pow((Math.abs(lat)-1.25)/.64,2))-.10*Math.exp(-Math.pow((Math.abs(lat)-5.1)/.9,2));
+      const irregular=(noise(x/4.1,z/4.1)-.5)*.48+(noise(x/2.6,z/2.6)-.5)*.18;
+      const road=s.y-lc*tilt+rough*(washboard+channels+irregular);
       h = road + (h - road) * smooth(HALF, HALF + 17, d);
       const outside = lat * s.k < 0 ? smooth(.008, .025, Math.abs(s.k)) : 0;                                     // a berm round the outside of the turns
       h += outside * 1.7 * Math.exp(-(((d - HALF - 1.6) / 1.7) ** 2));
@@ -89,8 +98,13 @@ export function makeTrack() {
       const a=x*.034+z*.015,b=z*.038-x*.012;
       const broad=noise(a,b),rib=1-Math.abs(2*noise(a*1.8+3,b*.8+7)-1);
       const wash=Math.abs(Math.sin((x+.42*z)/13+3*noise(x/51,z/48)));
-      h+=mask*(5.4*Math.pow(broad,1.8)+2.2*rib*rib-1.2-1.8*Math.pow(1-wash,7)+.34*(noise(x/4.6,z/4.6)-.5));
+      h+=mask*(5.4*Math.pow(broad,1.8)+2.2*rib*rib-1.2-1.8*Math.pow(1-wash,7)+.72*(noise(x/4.6,z/4.6)-.5));
     }
+    // Sand accumulates in irregular low drifts on the road shoulders and open basin.
+    // Preserve clear display pads, hazardous landmarks and the original jump geometry.
+    const driftMask=smooth(HALF-1,HALF+9,d)*paddockFade*pitFade*cliffFade*runoffFade*edgeFade;
+    if(driftMask>0){const wind=x*.16+z*.085+2.8*noise(x/22,z/22),crest=.5+.5*Math.sin(wind);
+      h+=driftMask*(.76*Math.pow(crest,3)*( .35+.65*noise(x/13,z/13))+.55*(noise(x/6.5,z/6.5)-.5)+.23*(noise(x/3.2,z/3.2)-.5));}
     // Shape the pit last, so road blending can never fill its funnel. The main road grazes the lip.
     const pr=Math.hypot(x-PIT.x,z-PIT.z);
     const crater=-.65+PIT.floor*Math.pow(Math.max(0,1-pr/PIT.R),1.12);
