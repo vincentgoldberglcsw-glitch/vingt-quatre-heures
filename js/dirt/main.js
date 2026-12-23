@@ -55,7 +55,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.07+3.1;a*=.5;}return s;}
    void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(hz,zn,pow(y,.42));
-   float s=max(dot(v,sun),0.);c+=vec3(1.,.72,.42)*(pow(s,6.)*.18+pow(s,60.)*.8+pow(s,1500.)*30.)*dayk*(1.-cov*.9);
+   float s=max(dot(v,sun),0.);c+=vec3(1.,.87,.68)*(pow(s,6.)*.10+pow(s,60.)*.55+pow(s,1500.)*24.)*dayk*(1.-cov*.9);
    c+=step(.9945,h(floor(v.xz/(max(v.y,0.)+.25)*150.)))*night*(1.-cov)*smoothstep(0.,.15,v.y)*1.4;
    vec2 q=v.xz/(max(v.y,0.)+.19)*1.75+vec2(drift,drift*.4);
    vec2 warp=vec2(n(q*.73+vec2(12.,3.)),n(q*.69+vec2(-4.,9.)))-.5;
@@ -64,7 +64,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float toward=fbm(q+sun.xz*.30+vec2(2.,7.));float lit=clamp(.45+(cl-toward)*3.5,0.,1.);
    float thickness=smoothstep(edge,edge+.25,cl);float rim=(1.-thickness)*pow(s,8.)*m*dayk;
    vec3 shadow=mix(vec3(.29,.35,.43),vec3(.18,.20,.24),dk);
-   vec3 bright=mix(vec3(.90,.94,1.02),vec3(1.28,1.08,.83),pow(s,5.)*.65);
+   vec3 bright=mix(vec3(.90,.94,1.02),vec3(1.13,1.04,.93),pow(s,5.)*.45);
    vec3 cc=mix(shadow,bright,clamp(lit*.78+(1.-thickness)*.36,0.,1.));
    cc=mix(cc,shadow,thickness*dk*.63)*mix(.09,1.,dayk);cc+=rim*vec3(.50,.35,.18);
    float high=fbm(v.xz/(max(v.y,0.)+.38)*4.2+vec2(-drift*.3,13.));
@@ -111,7 +111,7 @@ const looseStones = [];
   const n = Math.floor(T.N / 9), stakes = [0xb5271c, 0xf0ead8].map(col => new THREE.InstancedMesh(new THREE.BoxGeometry(.14, 1, .14), new THREE.MeshStandardMaterial({color: col, roughness: .8}), n));
   for (let k = 0; k < n; k++) { const s = T.S[k * 9]; stakes.forEach((m, side) => { const o = (side ? -1 : 1) * (HALF + .6), x = s.x + s.tz * o, z = s.z - s.tx * o; put(m, k, x, ground(x, z) + .5, z, Math.atan2(s.tx, s.tz)); }); }
   stakes.forEach(m => { m.castShadow = true; scene.add(m); });
-  const stones = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.45, 0), new THREE.MeshStandardMaterial({color: 0x9a7050, roughness: 1, flatShading: true}), 1400);
+  const pebbleGeo=new THREE.IcosahedronGeometry(.45,2),pp=pebbleGeo.attributes.position,pc=[],pv=new THREE.Color();for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i),f=.82+.18*Math.sin(x*13+y*5)*Math.cos(z*11-y*8);pp.setXYZ(i,x*f,y*f*.72,z*f*1.07);pv.set(0xa38a6e).lerp(new THREE.Color(0x6e5846),.25+.2*Math.sin(y*43+x*5));pc.push(pv.r,pv.g,pv.b);}pebbleGeo.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));pebbleGeo.computeVertexNormals();const stones = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false,envMapIntensity:.18}), 1400);
   for (let k = 0; k < 1400;) { const x = R(-215, 215), z = R(-165, 165); if (T.dist(x, z) < HALF + 3) continue; const y = ground(x,z)+.08, ry = R(0,6), scale = Math.random() < .04 ? R(2,4.5) : R(.25,1.1);
     looseStones.push({mesh:stones, i:k, x,y,z,ry, s:scale, radius:.45*scale});
     put(stones,k++,x,y,z,ry,scale); }
