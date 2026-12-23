@@ -37,7 +37,9 @@ function boat(k, std, sail) {
 
 export function goldenGate(w) {
   const {scene, Z, P, Nn, XW, H, off, yaw, std, canvas, TH} = w, k = kit(w), {box, cyl, bar, V, rr} = k;
-  const red = std({color: 0xc0392b, roughness: .55, metalness: .5}), shade = std({color: 0x8e2a20, roughness: .6, metalness: .4}), conc = std({color: 0xbdb6a6, roughness: .9});
+  // Existing owner-photo bridge: subdued painted steel and shared concrete finish; no shape or route changes.
+  const patina = canvas(128,256,(c,W,h)=>{c.fillStyle='#e9e9e9';c.fillRect(0,0,W,h);for(let n=0;n<72;n++){const x=(n*47.31)%W,y=(n*93.13)%h;const z=c.createLinearGradient(x,y,x,y+30);z.addColorStop(0,'rgba(58,55,48,.12)');z.addColorStop(1,'rgba(58,55,48,0)');c.fillStyle=z;c.fillRect(x,y,1+n%4,30);}for(let n=0;n<160;n++){c.fillStyle=n%2?'rgba(255,255,255,.15)':'rgba(50,46,40,.12)';c.fillRect((n*37.11)%W,(n*73.7)%h,1+n%2,1);}});
+  const red = std({color: 0xc0392b, roughness: .66, metalness: .38, map:patina}), shade = std({color: 0x8e2a20, roughness: .72, metalness: .32, map:patina}), conc = std({color: 0xbdb6a6, roughness: .95, map:patina});
   const a = Z.gg0, n = Z.gg1 - Z.gg0, at = f => a + Math.round(n * f), stand = i => { const g = new THREE.Group(); g.position.copy(P[i]); g.rotation.y = yaw(i); scene.add(g); return g; };
 
   // the two great towers: fluted crossbeams, stepped caps, X bracing below the deck and an oval concrete fender at the water
@@ -101,7 +103,7 @@ export function sfStreets(w) {
     for (let q = 0; q < streets.length; q++) cross.push(Math.round(lo + (hi - lo) * q / (streets.length - 1)));
     cross.forEach((i, q) => {
       for (let o = -5.6; o <= 5.6; o += 1.4) ribbon(o - .3, o + .3, .045, .045, white, 1, i, i + m(3.6));
-      const tex = canvas(256, 64, (c, W, h) => { c.fillStyle = '#1f6b46'; c.fillRect(0, 0, W, h); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(3, 3, W - 6, h - 6); c.fillStyle = '#fff'; c.font = '700 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(streets[q], W / 2, h / 2 + 2, W - 20); });
+      const tex = canvas(256, 64, (c, W, h) => { c.fillStyle = '#1f6b46'; c.fillRect(0, 0, W, h); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(3, 3, W - 6, h - 6); c.fillStyle = '#fff'; c.font = '700 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(streets[q], W / 2, h / 2 + 2, W - 20); for(let n=0;n<22;n++){c.fillStyle=n%2?'rgba(255,255,255,.16)':'rgba(30,37,30,.16)';c.fillRect(7+(n*31)%242,n%2?6:56,2+n%3,1);} });
       const g = new THREE.Group(), sd = q % 2 ? 1 : -1; off(i, sd * (9.3 + XW[i]), 0, g.position); g.rotation.y = yaw(i); scene.add(g);
       cyl(g, .09, .11, 5, 8, pole, 0, 2.5, 0); const face = new THREE.MeshBasicMaterial({map: tex, color: 0xd8d8d8});
       for (const z of [-.04, .04]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), face); p.position.set(-sd * 1.1, 4.7, z); p.rotation.y = z < 0 ? Math.PI : 0; g.add(p); }
@@ -141,7 +143,7 @@ export function sfStreets(w) {
   // ---- the Marina: long white Spanish-style buildings with red tile roofs behind the field, palms in front of them
   const front = canvas(512, 128, (c, W, h) => { c.fillStyle = '#f1ede0'; c.fillRect(0, 0, W, h); c.fillStyle = '#b5482e'; c.fillRect(0, 0, W, 7);
     for (let q = 0; q < 10; q++) { const x = 14 + q * 50; c.fillStyle = '#2b3a46'; c.fillRect(x, 26, 24, 30); c.beginPath(); c.arc(x + 12, 90, 13, Math.PI, 0); c.fill(); c.fillRect(x - 1, 90, 26, 32); c.fillStyle = '#f1ede0'; c.fillRect(x + 11, 26, 2, 30); } });
-  const wall = std({map: front, roughness: .9}), plain = std({color: 0xf1ede0, roughness: .9}), tile = std({color: 0xb0432a, roughness: .85}), trunkM = std({color: 0x7a6248, roughness: 1}), frond = std({color: 0x3f6a2c, roughness: .9, side: D2});
+  const wall = std({map: front, roughness: .94, bumpMap:front, bumpScale:.015}), plain = std({color: 0xf1ede0, roughness: .9}), tile = std({color: 0xb0432a, roughness: .85}), trunkM = std({color: 0x7a6248, roughness: 1}), frond = std({color: 0x3f6a2c, roughness: .9, side: D2});
   const roof = (g, W, L, h, y) => { const s = new THREE.Shape(); s.moveTo(-W / 2 - .6, 0); s.lineTo(W / 2 + .6, 0); s.lineTo(0, h); s.closePath(); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth: L + 1, bevelEnabled: false}), tile); o.position.set(0, y, -L / 2 - .5); o.castShadow = true; g.add(o); };
   for (let i = Z.marina + m(170), q = 0; i < Z.gg0 - m(360); i += m(62), q++) {
     const lat = 112 + XW[i] + (q % 3) * 12, g = new THREE.Group(); off(i, lat, 0, g.position); if (!farFromRoad(g.position.x, g.position.z, 70)) continue; g.rotation.y = yaw(i); scene.add(g);
