@@ -159,8 +159,11 @@ function flyVultures(dt,t){
       v.center=grave.grave;
       if(shot>=5.4&&shot<9.0){const u=Math.min(1,(shot-5.4)/3.6),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
     }
-    const cycle=(v.age+v.phase*2)%v.period,low=cycle>v.period-6,blend=low?Math.sin(Math.PI*(cycle-v.period+6)/6)**2:0,a=v.age*.29+v.phase,rad=25+6*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
-    const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+4*Math.sin(v.phase))*(1-blend)+Math.sin(a*2)*.7;
+    // Outside the locked cemetery cinematic, each trio shares a circling thermal and
+    // descends as a loose flock, with phase offsets and height stagger to keep wings apart.
+    const flock=i<3?0:1,slot=i%3,period=28+flock*5,cycle=(v.age+flock*8)%period,low=cycle>period-6,blend=low?Math.sin(Math.PI*(cycle-period+6)/6)**2:0;
+    const a=v.age*.29+slot*Math.PI*2/3+flock*.9,rad=25+2*Math.sin(v.phase),cx=v.center.x+(P.x-v.center.x)*blend*.75,cz=v.center.z+(P.z-v.center.z)*blend*.75;
+    const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+2*slot)*(1-blend)+slot*.55+Math.sin(a*2)*.7;
     const yaw=Math.atan2(-Math.sin(a),Math.cos(a));const safe=outsideVehicle(P,car,x,z,v.p.body.wingspan*.55,y);q.position.set(safe.x,y,safe.z);q.rotation.set(-.17*Math.sin(cycle*1.1)*blend,yaw,-.30*(1-blend)+.16*Math.sin(a*3),'YXZ');
     v.flightPhase=(v.flightPhase||0)+dt*(low?7:.9);
     poseWinged(v.rig,{flying:true,height:20,state:'Flight',blend:0,flightPhase:v.flightPhase,phase:v.age,time:t},v.p,dt);
