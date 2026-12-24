@@ -1,0 +1,67 @@
+name: P0 portrait engine captures
+on:
+  push:
+    branches: [review/dylan-sonnet-geometry-p1]
+    paths:
+      - 'js/people.js'
+      - 'js/portrait-sculpt.js'
+      - 'js/people-review-baseline.js'
+      - 'character-review-v2.html'
+      - '.github/workflows/p0-portrait-render.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned review dependencies
+        run: |
+          mkdir -p .portrait-qa
+          cd .portrait-qa
+          npm install --no-save --no-package-lock three@0.165.0 playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Render actual game modules
+        shell: bash
+        run: |
+          mkdir -p portrait-captures
+          python3 -m http.server 8765 > /tmp/portrait-server.log 2>&1 &
+          cat > .portrait-qa/capture.mjs <<'EOF'
+          import { chromium } from 'playwright';
+          import { readFile, writeFile } from 'node:fs/promises';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+          const errors=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js',async route=>route.fulfill({contentType:'application/javascript',body:await readFile(new URL('./node_modules/three/build/three.module.js',import.meta.url),'utf8')}));
+          try {
+            await page.goto('http://127.0.0.1:8765/character-review-v2.html',{waitUntil:'networkidle',timeout:90000});
+            await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('inspection angle')||document.querySelector('#status')?.textContent.includes('Unable to render'),{},{timeout:90000});
+            const status=await page.locator('#status').innerText();
+            if(!status.includes('inspection angle'))throw Error(status);
+            if(await page.locator('#grid canvas').count()!==12)throw Error('Expected six genuine before/after pairs');
+            for(const angle of [0,45,90,180]){
+              await page.locator('[data-angle="'+angle+'"]').click();
+              const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
+              await download.saveAs('portrait-captures/heads-'+angle+'.jpg');
+            }
+            const [all]=await Promise.all([page.waitForEvent('download'),page.locator('#save-all').click()]);
+            await all.saveAs('portrait-captures/heads-all-angles.jpg');
+            if(errors.length)throw Error(errors.join('; '));
+          } finally {
+            await writeFile('portrait-captures/qa.json',JSON.stringify({commit:process.env.GITHUB_SHA,errors,status:await page.locator('#status').textContent().catch(()=>null)},null,2));
+            await browser.close();
+          }
+          EOF
+          node .portrait-qa/capture.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-portrait-engine-captures
+          path: portrait-captures/
+          if-no-files-found: error
