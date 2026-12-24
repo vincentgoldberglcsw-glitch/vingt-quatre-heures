@@ -26,12 +26,12 @@ const PEOPLE={
  gendarme:{label:'GENDARME',hair:0x302720,brow:0x413126,lip:0xa76958,jaw:1.08,width:1.02,nose:1.10,neck:1.07,soft:.9,locks:1},
  photographer:{label:'PRESS',hair:0x6d4c32,brow:0x624630,lip:0xad7460,jaw:.90,width:.96,nose:.84,neck:.96,soft:.95,locks:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
- dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1,refine:1,sub:1,crease:50,alpha:.55,eyeRefine:1,hairRefine:1},
+ dylan:{label:'DYLAN',hair:0xb79b64,brow:0x967643,lip:0xb7806c,seam:0x9d6a59,shirt:0xb3261c,jaw:.83,width:.9,nose:.5,neck:.85,smile:0,refine:1,sub:1,crease:50,alpha:.55,eyeRefine:1,hairRefine:1},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
 let who='driver',P=PEOPLE.driver;
 function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
   if(i>=7&&i<=9&&j<=1){z-=(1-P.nose)*(j===0&&i===8?2.2:.5);if(j===1)x*=.7+.3*P.nose;}
-  if(who==='dylan'){y*=.86;if(i>=8&&i<=10&&j<=1)z-=.5;if(i<=4)y+=.3;x*=1.1;if(P.refine)for(const[a,b,dx,dy,dz]of DYL)if(a===i&&b===j){x+=dx;y+=dy;z+=dz;}}   // a child's face: big forehead, small nose and jaw
+  if(who==='dylan'){y*=.86;if(i>=8&&i<=10&&j<=1)z-=.5;if(i<=4)y+=.3;x*=1.1;if(P.refine){for(const[a,b,dx,dy,dz]of DYL)if(a===i&&b===j){x+=dx;y+=dy;z+=dz;}if(i===11&&j===2)y+=.18;if(i>=13&&i<=15&&j<=3){const k=1-j/4;y+=.35*k;z-=.38*k;}}}   // a child's face: big forehead, small nose and jaw
   if(who==='debbie'){if((i===3||i===4)&&j<=3)z-=.3;if(i===1&&j<=2)y+=.2;if(i>=14&&j<=2)y+=.35;if((i===10||i===12)&&j<=1)z+=.25;}
   if(P.smile){if(i===11&&j===2){y+=.75;}if(i===11&&j===1)y+=.3;if(i===10&&j<=1)y+=.15;if(i===12&&j<=1){y-=.45;z-=.15;}if(i===9&&(j===3||j===2))z+=.35;}
   if(P.beard){if(i>=13&&j<=3){y-=(i>=14?.9:.35);z+=.55;}else if(i>=11&&j>=2&&j<=5){x*=1.04;z+=.2;}}
@@ -132,41 +132,41 @@ function dylanHair(g,pos,col,o={}){
  const H=new THREE.Color(o.hair??0xd9b768),C=new THREE.Vector3(0,1.5,-1.8),W=new THREE.Vector3(0,10.6,-4);
  const N=Math.max(1,Math.min(150,o.count??150)),maxT=Math.max(0,Math.min(2800,o.maxTris??2800)),S=6;
  const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
- const hl=(x,z)=>(o.hl??6.5)+.7*sm(1,6,z)+.3*sm(-4,-8,z);
+ const hl=(x,z)=>2.4+4.4*sm(1,7,z)-3.1*sm(-2,-8,z);
  let seed=0x9e3779b9;
  const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  const geo0=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  const mat0=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),m=new THREE.Mesh(geo0,mat0);
  const rc=new THREE.Raycaster(),d=new THREE.Vector3(),og=new THREE.Vector3();
- const hit=v=>{d.copy(v).sub(C).normalize();if(d.lengthSq()<.5)return null;og.copy(C).addScaledVector(d,40);rc.set(og,d.clone().negate());
+ const hit=(v,fringe=false)=>{d.copy(v).sub(C).normalize();if(d.lengthSq()<.5)return null;og.copy(C).addScaledVector(d,40);rc.set(og,d.clone().negate());
   const h=rc.intersectObject(m)[0];if(!h||!h.face)return null;
   const scalp=[h.face.a,h.face.b,h.face.c].every(i=>Math.abs(col[3*i]-H.r)+Math.abs(col[3*i+1]-H.g)+Math.abs(col[3*i+2]-H.b)<.035);
-  if(!scalp)return null;
+  if(!scalp&&!(fringe&&h.point.z>5.8&&h.point.y>2.65&&Math.abs(h.point.x)<6.4))return null;
   const n=h.face.normal.clone();if(n.dot(d)<0)n.negate();return{p:h.point.clone(),n:n.lerp(d,.5).normalize()};
  };
  const P=[],Cl=[],I=[],c=new THREE.Color(),hsl={},b=new THREE.Vector3();H.getHSL(hsl);
  try{
  for(let a=0;a<N&&I.length/3+8<=maxT;a++){
-  const u=(a+.5)/N,th=1.38*Math.sqrt(u)+(R()-.5)*.05,ph=a*2.39996+(R()-.5)*.3;
+  const u=(a+.5)/N,th=1.86*Math.sqrt(u)+(R()-.5)*.05,ph=a*2.39996+(R()-.5)*.3;
   const q=new THREE.Vector3(Math.sin(th)*Math.sin(ph),Math.cos(th),Math.sin(th)*Math.cos(ph)).multiplyScalar(12).add(C);
   let h=hit(q);if(!h||h.p.y<hl(h.p.x,h.p.z)+.1)continue;
   let p=h.p,n=h.n;
-  const fw=sm(0,6,p.z),L=(3+2.2*R())*(1+.35*fw),vol=.15+.45*fw+.2*sm(9,11,p.y),ph0=R()*Math.PI*2;
-  const dir=new THREE.Vector3().subVectors(p,W).lerp(new THREE.Vector3(1,-.25,0),.7*fw),pts=[];
+  const fw=sm(0,6,p.z),L=(3.6+2.8*R())*(1+.58*fw),vol=.32+.75*fw+.34*sm(7,11,p.y),ph0=R()*Math.PI*2;
+  const dir=new THREE.Vector3().subVectors(p,W).lerp(new THREE.Vector3(.92,-.83,.18),.88*fw),pts=[];
   for(let k=0;k<=S;k++){
-   pts.push({p:p.clone().addScaledVector(n,.1+vol*Math.sin(Math.PI*Math.min(1,k/S*1.2)*.8)),n:n.clone()});
+   pts.push({p:p.clone().addScaledVector(n,.12+vol*Math.sin(Math.PI*Math.min(1,k/S)*.93)),n:n.clone()});
    if(k===S)break;
    dir.addScaledVector(n,-dir.dot(n));if(dir.lengthSq()<1e-8)break;dir.normalize();
    dir.applyAxisAngle(n,Math.sin(ph0+k*.83)*.3).y-=.04;
-   const h2=hit(p.clone().addScaledVector(dir,L/S));if(!h2||h2.p.y<hl(h2.p.x,h2.p.z)-.3)break;p=h2.p;n=h2.n;
+   const fringe=fw>.45;const h2=hit(p.clone().addScaledVector(dir,L/S),fringe);if(!h2||h2.p.y<(fringe&&h2.p.z>5.8?2.75:hl(h2.p.x,h2.p.z)-.3))break;p=h2.p;n=h2.n;
   }
   const maxPoints=Math.floor((maxT-I.length/3)/4)+1;if(pts.length>maxPoints)pts.length=maxPoints;
   if(pts.length<3)continue;
-  const base=P.length/3,w0=.5+.25*R(),tone=R(),e=pts.length-1;
+  const base=P.length/3,w0=.7+.36*R(),tone=R(),e=pts.length-1;
   pts.forEach((r,k)=>{
    const f=k/e,tg=pts[Math.min(k+1,e)].p.clone().sub(pts[Math.max(k-1,0)].p);
    b.crossVectors(tg,r.n).normalize();if(b.lengthSq()<.5)b.crossVectors(new THREE.Vector3(0,0,1),r.n).normalize();
-   const w=w0*(1-.92*f*f),t=.22*(1-.8*f),l=Math.min(.8,hsl.l*(.82+.3*tone+.12*f)),sat=Math.min(.8,Math.max(.45,hsl.s+(tone-.5)*.25)),hu=hsl.h+(R()-.5)*.02;
+   const w=w0*(1-.92*f*f),t=.22*(1-.8*f),l=Math.min(.8,hsl.l*(.72+.42*tone+.15*f)),sat=Math.min(.72,Math.max(.3,hsl.s+(tone-.5)*.18)),hu=hsl.h+(R()-.5)*.02;
    P.push(r.p.x-b.x*w,r.p.y-b.y*w,r.p.z-b.z*w,r.p.x+b.x*w,r.p.y+b.y*w,r.p.z+b.z*w,r.p.x+r.n.x*t,r.p.y+r.n.y*t,r.p.z+r.n.z*t);
    for(const k2 of[.88,.88,1]){c.setHSL(hu,sat,l*k2);Cl.push(c.r,c.g,c.b);}
   });
