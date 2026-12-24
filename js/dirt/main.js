@@ -587,6 +587,50 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 
 // ---------- Dylan's desk: which vehicle would you like? ----------
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
+/* Isolated owner-review entrance: real course terrain and existing skull office / start arch.
+   The sign is an original procedural mesh with light sand abrasion, not a photographic concept. */
+const entranceReview=new URLSearchParams(location.search).get('entrance')==='1';
+const entranceAt=k=>T.S[((Math.round(k)%T.N)+T.N)%T.N];
+const entranceSign=new THREE.Group();
+const entranceS=entranceAt(-33);
+const entranceX=entranceS.x-entranceS.tz*(13+5),entranceZ=entranceS.z+entranceS.tx*(13+5);
+if(entranceReview){
+  entranceSign.position.set(entranceX,ground(entranceX,entranceZ),entranceZ);
+  entranceSign.rotation.y=Math.atan2(-entranceS.tx,-entranceS.tz);
+  scene.add(entranceSign);
+  const eMat=(c,m=.35)=>new THREE.MeshStandardMaterial({color:c,roughness:.77,metalness:m});
+  const steel=eMat(0x72675a),cream=eMat(0xb8aa8b),teal=eMat(0x527f7b);
+  const mount=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;entranceSign.add(m);return m;};
+  mount(new THREE.BoxGeometry(.86,.24,.85),cream,0,.12,0);
+  mount(new THREE.CylinderGeometry(.18,.27,3.65,12),steel,0,1.94,0);
+  function panel(w,h,y,color,bg,paint){
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=384;
+    const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,1024,384);
+    for(let i=0;i<2600;i++){const a=Math.sin(i*91.37)*43758.54,b=Math.sin(i*13.79)*19437.3;ctx.fillStyle=i%4===0?'rgba(94,66,45,.15)':'rgba(231,204,152,.10)';ctx.fillRect((a-Math.floor(a))*1024,(b-Math.floor(b))*384,1+i%13,1+i%3);}
+    paint(ctx);const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+    mount(new THREE.BoxGeometry(w,h,.18),color,0,y,0);
+    mount(new THREE.PlaneGeometry(w*.985,h*.96),new THREE.MeshStandardMaterial({map:tex,roughness:.68,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.16}),0,y,.102);
+  }
+  panel(5.2,1.65,4.7,teal,'#477b78',c=>{c.textAlign='center';c.textBaseline='middle';c.font='italic bold 228px Georgia';c.lineWidth=10;c.strokeStyle='#ff7e4b';c.shadowColor='#ff6441';c.shadowBlur=18;c.strokeText('Dylan’s',512,198);c.fillStyle='#ffbd8e';c.fillText('Dylan’s',512,198);});
+  panel(4.6,.88,3.44,cream,'#c9b995',c=>{c.textAlign='center';c.textBaseline='middle';c.font='bold 96px Arial Narrow, Arial';c.fillStyle='#8b4938';c.fillText('OFF-ROAD EXPERIENCE',512,192,960);});
+  panel(3.3,.64,2.67,teal,'#638f87',c=>{c.textAlign='center';c.textBaseline='middle';c.font='bold 102px Arial Narrow, Arial';c.fillStyle='#4d3127';c.fillText('ENTER AT YOUR OWN RISK!',512,192,950);});
+  const neon=new THREE.MeshStandardMaterial({color:0xffa06a,emissive:0xff5424,emissiveIntensity:2.4,roughness:.3});
+  const curve=pts=>mount(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y,z])=>new THREE.Vector3(x,y,z))),30,.044,8,false),neon,0,0,0);
+  curve([[2.65,4.9,.16],[3.24,4.55,.16],[3.54,3.96,.16],[3.42,3.27,.16],[3.1,2.42,.16],[3.75,2.35,.16]]);
+  curve([[3.2,2.66,.16],[3.75,2.35,.16],[3.2,2.04,.16]]);
+  const light=new THREE.PointLight(0xff7e47,17,11,2);light.position.set(1,4.1,1.1);entranceSign.add(light);
+}
+function entranceCamera(time){
+ const V=THREE.Vector3, point=(k,side=0,height=2.8)=>{const s=entranceAt(k),x=s.x+s.tz*side,z=s.z-s.tx*side;return new V(x,ground(x,z)+height,z);};
+ const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+ let eye,look,fov=55;
+ if(time<4.5){const a=smooth(time/4.5);eye=point(-49,-10,4.8).lerp(point(-41,-13,3.7),a);look=entranceSign.position.clone().add(new V(0,3.85,0));fov=51;}
+ else if(time<8){const a=smooth((time-4.5)/3.5);eye=point(-33,0,3).lerp(point(-20,0,3),a);look=point(-8,0,2);fov=64;}
+ else if(time<14){const a=smooth((time-8)/6);eye=point(-21,0,4.2).lerp(point(-12,0,3.2),a);look=desk.position.clone().add(new V(0,2.5,0));fov=57;}
+ else{const a=smooth((time-14)/7);eye=point(-12,0,3.4).lerp(point(-5,0,4.3),a);look=point(0,0,5);fov=62;}
+ camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(look);camera.fov=fov;camera.updateProjectionMatrix();
+}
+
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
 
@@ -673,7 +717,7 @@ function paddockIntro(dt){
     introCaption.style.bottom='8%';introCaption.style.fontSize='18px';introCaption.style.letterSpacing='.03em';
     introCaption.textContent=introTime<8?'':introTime<12?'DYLAN: Welcome to my off-road experience!':introTime<21?'Come on — I’ll show you the cars.':'Here they are! Pick whichever one you want.';
   }
-  if(introTime<21){desk.introductionCamera(camera,introTime);}
+  if(introTime<21){if(entranceReview){entranceCamera(introTime);introCaption.style.display='none';}else desk.introductionCamera(camera,introTime);}
   else{
     const eye=parkCenter.clone().addScaledVector(parkForward,22);eye.y=ground(eye.x,eye.z)+21;
     const target=parkCenter.clone().addScaledVector(parkForward,-12);target.y=ground(target.x,target.z)+1.5;
@@ -733,7 +777,7 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
 const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // A location-triggered cutaway; the existing paddock intro and driving state are preserved.
-let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.get('go')&&q.get('intro')==='1'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
+let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!entranceReview&&!q.get('go')&&q.get('intro')==='1'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
 const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
 const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>{const opening=cemeteryFilm?.opening;endCemeteryFilm();if(opening)finishIntro();};graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
