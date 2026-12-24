@@ -25,7 +25,7 @@ const W = curve([[-2.03, .53], [-1.95, .64], [-1.8, .72], [-1.5, .77], [-1.2, .7
 
 // Batch A: retain the original opening inside its radius. A 25 mm smoothstep
 // return removes the discontinuous drop at both arch feet without changing axle or tyre size.
-const ARCH_RETURN=.025, ARCHES=[[ZF,.36,1],[ZR,.37,.82]];
+const ARCH_RETURN=.025, ARCHES=[[ZF,.36,1],[ZR,.37,.91]];
 const arch = z => { let y=0; for(const [c,r,k] of ARCHES){const d=Math.abs(z-c);if(d<=r)y=Math.max(y,TR+k*Math.sqrt(Math.max(0,r*r-d*d)));else if(d<r+ARCH_RETURN){const t=1-(d-r)/ARCH_RETURN;y=Math.max(y,TR*t*t*(3-2*t));}}return y; };
 
 function section(z) {
