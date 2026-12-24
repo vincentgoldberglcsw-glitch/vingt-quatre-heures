@@ -28,11 +28,16 @@ const W = curve([[-2.2, .82], [-2.1, .88], [-1.8, .912], [-1, .915], [0, .905], 
   Y8 = pieces([[SBC, .728], [1.3, .71], [1.7, .66], [2.0, .575], [2.2, .49]], [[ST, 1.095], [.2, .985], [.5, .865], [.8, .758], [SBC, .728]], [[RB, 1.095], [-.5, 1.11], [ST, 1.095]], [[-2.2, .845], [-1.8, .86], [-1.4, .87], [RW, .875], [RB, 1.095]]),
   Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, 1.0], [.5, .875], [.8, .765], [SBC, .732]], [[RB, 1.11], [-.5, 1.12], [ST, 1.11]], [[-2.2, .85], [-1.8, .862], [-1.3, .872], [RW, .878], [RB, 1.11]]);
 
+// Full-size RM Sotheby's chassis 35409 side photograph: the continuous
+// two-tone division is around y=.515-.535 m at the door and rear flank
+// after uniform wheel-centre registration. Keep the earlier YK as an
+// upper-surface construction constraint so the accepted roof trace stays put.
+const PAINT_SEAM=curve([[-2.2,.49],[-2.0,.533],[-1.55,.532],[-.8,.525],[0,.518],[.7,.515],[1.3,.510],[1.75,.505],[2.05,.500],[2.2,.470]]);
 const archR = r=>r+.021;
 const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<R){const y=r+Math.sqrt(R*R-d*d);return Math.max(base,y);} const reach=Math.sqrt(Math.max(0,R*R-(r-base)**2));if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
 
 function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .02), yw = Math.max(YW(z), yc + .06), xw = Math.min(XW(z), w - .04),
+  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), oldC = Math.max(YK(z), a + .02), yw = Math.max(YW(z), oldC + .06), yc = Math.max(a+.02,Math.min(PAINT_SEAM(z),yw-.055)), xw = Math.min(XW(z), w - .04),
     sill = [w - .07, bo], c = [w, yc], sh = [w - .012, yw - .05], top = [xw, yw],
     p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw + .012)],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
@@ -84,6 +89,18 @@ function lowerDisplacement(z,y,x) {
   return d*w;
 }
 
+// The uncropped side photo shows the black chin rolls rearward below the
+// red leading edge. Do not fit uncertain photographed overall overhangs
+// by changing wheelbase or the approved upper longitudinal stations.
+const unit=v=>Math.max(0,Math.min(1,v));
+const ease=v=>{v=unit(v);return v*v*(3-2*v);};
+function endReturn(z,y,x){
+  const frontBlend=ease((z-1.58)/.60),frontLow=ease((.50-y)/.36);
+  const rearBlend=ease((-z-1.92)/.26),rearLow=ease((.50-y)/.30);
+  const zShift=-.165*frontBlend*frontLow+.075*rearBlend*rearLow;
+  const tuck=.055*frontBlend*frontLow+.025*rearBlend*rearLow;
+  return [zShift,Math.sign(x)*tuck*Math.min(1,Math.abs(x)/.70)];
+}
 function applyProfile(root) {
   root.updateMatrixWorld(true);
   const invRoot=root.matrixWorld.clone().invert(), p=new THREE.Vector3(), q=new THREE.Vector3();
@@ -101,8 +118,9 @@ function applyProfile(root) {
       const [top,anchor,delta]=v;
       const w=Math.max(0,Math.min(1,(p.y-anchor)/Math.max(.012,top-anchor)));
       const low=lowerDisplacement(z,p.y,p.x);
-      if(w===0&&low===0)continue;
-      p.y+=delta*w*w*(3-2*w)+low;
+      const [zShift,xShift]=endReturn(z,p.y,p.x);
+      if(w===0&&low===0&&zShift===0&&xShift===0)continue;
+      p.y+=delta*w*w*(3-2*w)+low;p.z+=zShift;p.x-=xShift;
       q.copy(p).applyMatrix4(fromRoot);a.setXYZ(i,q.x,q.y,q.z);
     }
     a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
@@ -120,7 +138,7 @@ function skin() {
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
   for (const [c,r] of WHEELS) for (let i=0;i<=64;i++) zs.push(c-(archR(r)+.025)*Math.cos(i/64*PI));
   return loft({section, yb: YB, zs, front: .035, rear: .05, wellX: .52, pick: (id, z, y, x) => {
-    if (id === 'low') return y<YK(z)+.002?'lower':'paint';
+    if (id === 'low' || id === 'up') return y<PAINT_SEAM(z)+.002?'lower':'paint';
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
     if (id === 'roofc' && inRear(z)) return 'glass';
@@ -195,11 +213,13 @@ export function build(M, {paint = 'rosso'} = {}) {
   const lowerC = coat(lower), darkC = coat(M.dark), amberC = coat(M.amber);
 
   // ---- the black lower nose and tail: bumper, grille, the panel under the tail lamps
-  sheet((u, v) => { const y = .132 + (YK(2.1) - .132) * v, x = (2 * u - 1) * (.69 + .095 * Math.sin(v * PI / 2)); return [x, y, front(x, y) + .003]; }, [40, 10], lowerC);
-  sheet((u, v) => { const y = .195 + (YK(-2.1) - .195) * v, x = (2 * u - 1) * (.68 + .115 * Math.sin(v * PI / 2)); return [x, y, back(x, y) - .003]; }, [40, 10], lowerC);
-  // the grille: a dark mesh with thin horizontal bars, between the driving lamps
-  sheet((u, v) => { const x = (2 * u - 1) * (.68+.055*Math.sin(v*PI)), y = .197 + .155 * v; return [x, y, front(x, y) + .006]; }, [24, 4], darkC, 4);
-  for (let k = 0; k < 5; k++) { const y = .207 + k * .032; tube(run(-1, 1, 32).map(u => { const x = u * .70; return [x, y, front(x, y) + .009]; }), .0035, M.alloy, {bend: .01, cap: false}); }
+  sheet((u, v) => { const y = .132 + (PAINT_SEAM(2.1) - .132) * v, x = (2 * u - 1) * (.69 + .095 * Math.sin(v * PI / 2)); return [x, y, front(x, y) + .003]; }, [40, 10], lowerC);
+  sheet((u, v) => { const y = .195 + (PAINT_SEAM(-2.1) - .195) * v, x = (2 * u - 1) * (.68 + .115 * Math.sin(v * PI / 2)); return [x, y, back(x, y) - .003]; }, [40, 10], lowerC);
+  sheet((u,v)=>{const x=(2*u-1)*(.69+.05*Math.sin(v*PI));const y=.49+.244*v;return [x,y,back(x,y)-.006];},[32,12],darkC,3);
+  // the grille: a dark mesh with thin horizontal and vertical bars
+  sheet((u, v) => { const x = (2*u-1)*(.62+.085*Math.sin(v*PI/2)), y=.245+.208*v; return [x, y, front(x, y) + .006]; }, [24, 4], darkC, 4);
+  for(let k=0;k<5;k++){const y=.254+k*.045;tube(run(-1,1,32).map(u=>{const x=u*(.62+.075*k/4);return [x,y,front(x,y)+.009];}),.0025,M.alloy,{bend:.01,cap:false});}
+  for(let k=-5;k<=5;k++){const x=k*.115;tube(run(.26,.444,12).map(y=>[x,y,front(x,y)+.009]),.0021,M.alloy,{bend:.008,cap:false});}
   { const y = .372, z = front(0, y); add(new THREE.PlaneGeometry(.045, .055), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3, metalness: .3}), 0, y + .045, front(0, y + .045) + .008); }
   // the chin spoiler, a black lip under the nose
   { const pts = run(-1, 1, 30).map(u => { const x = u * .73; return [x, .115, front(x, .14) + .008]; }); tube(pts, .009, M.black, {bend: .04}); }
@@ -211,9 +231,9 @@ export function build(M, {paint = 'rosso'} = {}) {
     line(onSide(sd, [[.15,.777],[.04,.929]], .005), .007, M.black);
     tube(run(SBS, ST, 24).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .007, M.black, {bend: .008});
     // shut lines: the door, the front lid along the wing, the rear clamshell along the crease
-    line(onSide(sd, [[.47, .7], [.47, .4], [.46, .2], [.44, .16], [-.6, .16], [-.62, .2], [-.62, .4], [-.6, .7]]));
+    line(onSide(sd, [[.40,.77],[.49,.70],[.52,.61],[.52,.44],[.50,.29],[.46,.23],[.40,.21],[.12,.21],[-.19,.21],[-.36,.22],[-.43,.28],[-.48,.40],[-.51,.56],[-.55,.79]]),.0024);
     line(onTop(run(SBC + .03, 2.1, 30).map(z => [sd * Math.min(.7, X6(z) - .05), z])));
-    line(onSide(sd, run(-1.0, -2.15, 14).map(z => [z, YK(z) + .03])));
+    line(onSide(sd, [[-.995,1.015],[-1.065,.940],[-1.12,.86],[-1.15,.77],[-1.13,.67],[-1.09,.525]]),.0025);
     // the NACA duct in the black lower panel just ahead of the rear wheel, with a lip round its open back
     sheet((u, v) => { const z = -.6 - .4 * u, k = Math.pow(u, .7), y = .32 + (v - .5) * (.03 + .09 * k); return [sd * (sideX(z, y) + .004), y, z]; }, [14, 4], darkC, 4);
     line(onSide(sd, [[-1.0, .275], [-1.0, .385]], .006), .005, M.black);
@@ -226,11 +246,11 @@ export function build(M, {paint = 'rosso'} = {}) {
     // the pop-up headlamp lids, closed: shut lines round them on the bonnet
     line(onTop([[sd * .4, 1.52], [sd * .76, 1.52], [sd * .78, 1.92], [sd * .4, 1.95], [sd * .4, 1.52]], .003), .003);
     // the amber lamps on the leading edge of the nose, wrapping round the corner, in a chrome edge
-    sheet((u, v) => { const x = sd * (.44 + .38 * u), z = 1.97 + .22 * v - .05 * u * u, zz = Math.min(z, front(x, topY(z, x)) - .004); return [x, topY(zz, x) + .004, zz]; }, [10, 4], amberC, 4);
+    sheet((u,v)=>{const x=sd*(.445+.25*u),y=.448+.038*v;return [x,y,front(x,y)+.008];},[16,6],amberC,4);
     // driving lamps at the ends of the grille
-    { const x = sd * .66, y = .29, z = front(x, y); box(.17, .07, .03, chr, x, y, z - .004, .012); box(.155, .056, .02, M.lens, x, y, z + .006, .01); }
+    { const x=sd*.40,y=.353,z=front(x,y);cyl(.042,.042,.017,chr,x,y,z+.007,'z',28);cyl(.033,.033,.016,M.lens,x,y,z+.015,'z',28); }
     // tail: two round lamps a side in chrome rims, a small reversing lamp inboard; four pipes under the tail
-    for (const [x0, r] of [[.64, .062], [.47, .062]]) { const x = sd * x0, y = .64, z = back(x, y); cyl(r + .01, r + .01, .03, chr, x, y, z + .006, 'z', 28); add(new THREE.SphereGeometry(r, 24, 10, 0, PI * 2, 0, PI / 2).rotateX(-PI / 2).scale(1, 1, .45), M.red, x, y, z - .01); }
+    for (const [x0, r] of [[.64, .070], [.47, .070]]) { const x = sd * x0, y = .64, z = back(x, y); cyl(r + .01, r + .01, .03, chr, x, y, z + .006, 'z', 28); add(new THREE.SphereGeometry(r, 24, 10, 0, PI * 2, 0, PI / 2).rotateX(-PI / 2).scale(1, 1, .45), M.red, x, y, z - .01); }
     { const x = sd * .34, y = .64, z = back(x, y); cyl(.03, .03, .02, chr, x, y, z + .004, 'z', 20); add(new THREE.CircleGeometry(.024, 20), M.lens, x, y, z - .008).rotation.y = PI; }
     for (const x0 of [.24, .34]) { const x = sd * x0; cyl(.03, .03, .24, chr, x, .21, TAIL + .02, 'z', 20); add(new THREE.CircleGeometry(.024, 20), M.dark, x, .21, TAIL - .101).rotation.y = PI; }
     // wipers, parked
@@ -250,7 +270,7 @@ export function build(M, {paint = 'rosso'} = {}) {
   // ---- cockpit: red leather everywhere, a black hooded binnacle, the open gear gate, the black three-spoke wheel
   const leather = phys({color: 0xa01c16, roughness: .55, sheen: .4, sheenColor: 0xff8070, map: grain('#e6d8d4', ['rgba(255,255,255,.1)', 'rgba(60,0,0,.15)'], 4000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x7e1612, roughness: .97}), crinkle = phys({color: 0x141416, roughness: .75});
-  box(1.3, .02, 1.3, carpet, 0, .15, .12, .005); box(.22, .2, 1.0, leather, 0, .25, .06, .05);
+  box(1.24,.016,1.3,carpet,0,.201,.12,.005); box(.22,.156,1.0,leather,0,.272,.06,.05);
   box(.8, .012, .74, leather, 0, 1.085, -.5, .005); box(1.36, .55, .05, leather, 0, .45, RB + .02, .02); box(1.36, .03, .22, leather, 0, .74, RB - .09, .01);
   for (const sd of [-1, 1]) { box(.05, .42, 1.0, leather, sd * .74, .44, -.12, .02); box(.08, .05, .7, leather, sd * .74, .66, -.15, .02); for (let k = 0; k < 6; k++) box(.006, .1, .006, crinkle, sd * .714, .5, -.3 - k * .02, .002); }
   for (const x of [-.31, .31]) {
