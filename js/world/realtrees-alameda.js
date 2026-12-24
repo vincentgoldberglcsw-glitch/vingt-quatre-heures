@@ -4,6 +4,7 @@
 //   redwood - a huge many-stemmed conifer in a park: five great trunks curving up from one furrowed base, on bare mulch
 // Each is built once, in metres, standing on y = 0, and drawn as instances.
 import * as THREE from 'three';
+import {plantFoliage} from './lemans-foliage.js';
 import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // its own seeded numbers, so nothing else in the world moves
@@ -306,6 +307,47 @@ export function plantRealTrees(w) {
   // Small, irregularly spaced additions in verified gaps, using the same collidable tree donors.
   scatter(['oldtree', 'gumOrange', 'yucca', 'cypress', 'gumRed'], 16, alameda, 14, 37, true);
   scatter(['yucca', 'cypress', 'oldtree'], 10, rich, 16, 51, true);
+
+  // Owner-approved 7d64dc40 foliage: bounded, deterministic garden/park-edge
+  // infill only. Preserve existing street-tree knockdown and all planted donors.
+  const approved={pine:[],young:[],broad:[],hedge:[]}, anchors=[];
+  const mobile=typeof navigator!=='undefined'&&(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+  const limit=mobile?18:36;
+  let planted=0;
+  for(let i=0;i<NS;i+=3){
+    if(!alameda(i)&&!rich(i))continue;
+    if(w.curved(i)||Math.abs(i-Z.start)<m(45)||Math.abs(i-Z.shane)<m(75))continue;
+    for(const sd of [-1,1])anchors.push([hash(i*sd+803,sd*17),i,sd]);
+  }
+  anchors.sort((a,b)=>a[0]-b[0]);
+  const centers=[];
+  const occupied=(x,z,r)=>OBST.some(o=>Number.isFinite(o.x)&&Number.isFinite(o.z)&&Math.hypot(o.x-x,o.z-z)<r+Math.max(.35,o.r||.5)+.7);
+  for(const [h,i,sd] of anchors){
+    if(planted>=limit)break;
+    const base=rich(i)?24:15.8;
+    off(i,sd*(base+XW[i]),0,v);
+    if(centers.some(([x,z])=>Math.hypot(x-v.x,z-v.z)<28)||w.lotHas(v.x,v.z)||!w.farFromRoad(v.x,v.z,base-2))continue;
+    const center=[v.x,v.z];let n=0;
+    for(let j=0;j<3&&planted<limit;j++){
+      const k=i+m((j-1)*(3.5+hash(i,j+3)*2.1));
+      if(k<0||k>=NS||w.curved(k)||(!alameda(k)&&!rich(k)))continue;
+      const kind=rich(k)?(j===0?'pine':j===1?'young':'hedge'):(j===0?'broad':'hedge');
+      const scale=kind==='pine'?.53+hash(k,3)*.20:kind==='young'?.58+hash(k,4)*.24:kind==='broad'?.82+hash(k,5)*.33:.48+hash(k,6)*.26;
+      const lat=base+hash(k,j+21)*4;
+      off(k,sd*(lat+XW[k]),0,v);
+      const radius=({pine:2.5,young:1.7,broad:2.1,hedge:1.7})[kind]*scale;
+      if(!Number.isFinite(v.x+v.y+v.z)||w.lotHas(v.x,v.z)||!w.farFromRoad(v.x,v.z,Math.max(10,lat-2))||!clear(v.x,v.y,v.z,radius+.5)||occupied(v.x,v.z,radius))continue;
+      const yaw=hash(k,j+43)*Math.PI*2;
+      approved[kind].push([v.x,v.y,v.z,yaw,scale]);
+      if(kind==='hedge'){
+        // Three overlapping soft collision discs follow the actual long axis.
+        for(const d of [-.85,0,.85])OBST.push({x:v.x+Math.cos(yaw)*d*scale,z:v.z-Math.sin(yaw)*d*scale,r:.68*scale,soft:1});
+      }else OBST.push({x:v.x,z:v.z,r:Math.max(.32,scale*.55)});
+      planted++;n++;
+    }
+    if(n)centers.push(center);
+  }
+  if(planted){const g=new THREE.Group();g.name='approved-foliage-infill';scene.add(g);const kit=plantFoliage(g,approved,{cell:150});if(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-infill')){g.userData.infillQA={count:kit.count,limit,items:Object.entries(approved).flatMap(([kind,list])=>list.map(([x,y,z,yaw,scale])=>({kind,x,y,z,yaw,scale,clear:clear(x,y,z,({pine:2.5,young:1.7,broad:2.1,hedge:1.7})[kind]*scale+.5),roadClear:w.farFromRoad(x,z,10),lotClear:!w.lotHas(x,z),collider:OBST.some(o=>Math.hypot(o.x-x,o.z-z)<.001&&o.r>0)})))}};}
 
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0), S = V(1, 1, 1);
   for (const [kind, list] of Object.entries(spots)) {
