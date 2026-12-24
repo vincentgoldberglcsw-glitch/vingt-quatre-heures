@@ -41,11 +41,10 @@ function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
   return[x,y,z];}
 function paint(i,j){
   const H=P.hair,skin=SKIN;
-  if(P.smile&&i===11&&j<=1)return TEETH;
-  if(P.seam&&i===11&&j<=1)return P.seam;
-  if((i===10&&j<=1)||(i===12&&j===0&&!P.beard)||(i===12&&j<=1))return P.lip||LIP;
+  // Mouth color is now a separate continuous, surface-seated mesh rather than painted cage triangles.
+  if(i>=10&&i<=12&&j<=1)return P.beard?0x916b55:skin;
   if(P.beard){if(i>=9&&i<=14&&j<=5&&!(i===9&&j>=2)){return(i>=12&&j<=2)?0xb9b4ac:(i>=13&&j<=4)?0x8a8079:0x4a3628;}if(i>=8&&i<=10&&j===5)return 0x4a3628;}
-  if(i===3&&j>0&&j<=2)return who==='debbie'?0x7a4a30:P.brow||BROW;
+  if(i===3&&j>0&&j<=2)return skin;
   if(i===5&&(j===1||j===2)&&P.glasses!=='dark')return skin; // separate contoured eyes
   if(who==='dylan'){if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=5)return H; if((i===3||i===4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}   // a boy of eight: fair hair all round, no grey
   if(who==='rafe'){if(i===0)return j<=1||j>=4?H:skin; if(i===1)return j>=4?H:skin; if((i>=2&&i<=4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}
@@ -223,6 +222,40 @@ function addDebbieGroom(g){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(ix);geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68,side:THREE.DoubleSide}));mesh.name='continuous auburn groom';mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
 }
+// Candidate anatomy details using Sonnet's surface sampler. Dimensions are scaffold-derived, not photo landmarks.
+function adultFaceDetails(g,pos){
+ const surf=dylanSurface(pos),p=[],colors=[],indices=[],c=new THREE.Color();
+ const smooth=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t);};
+ const mix=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t).getHex();
+ const point=(x,y,offset,color)=>{
+  const z=surf.z(x,y);if(z===null||!Number.isFinite(z))return -1;
+  p.push(x,y,z+offset);c.setHex(color);colors.push(c.r,c.g,c.b);return p.length/3-1;
+ };
+ const tri=(a,b,c)=>{if(a<0||b<0||c<0)return;const x=p[b*3]-p[a*3],y=p[b*3+1]-p[a*3+1],u=p[c*3]-p[a*3],v=p[c*3+1]-p[a*3+1],n=x*v-y*u;if(Math.abs(n)<1e-8)return;if(n>0)indices.push(a,b,c);else indices.push(a,c,b);};
+ // Ribbon sampling with real, independently shaded lip volumes and a recessed-looking opening.
+ const ribbon=(n,m,fn)=>{const rows=[];for(let i=0;i<=n;i++){const u=i/n*2-1,row=[];for(let j=0;j<=m;j++)row.push(point(...fn(u,j/m)));rows.push(row);}
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=rows[i][j],b=rows[i+1][j],d=rows[i][j+1],e=rows[i+1][j+1];tri(a,b,d);tri(b,e,d);}};
+ const center=shape(11,0,R[11][0])[1],corner=shape(11,2,R[11][2]),w=corner[0]*(P.smile?1.02:.96),rise=Math.max(-.12,Math.min(.65,corner[1]-center));
+ const lip=P.lip||LIP,dark=P.beard?0x795044:mix(lip,0x5c322d,.42),light=mix(lip,SKIN,.25);
+ const y0=u=>center+rise*u*u, taper=u=>Math.pow(Math.max(0,1-u*u),.72),open=u=>(P.smile?.27:.065)*taper(u);
+ try{
+  ribbon(32,4,(u,t)=>{const a=taper(u),cup=.81+.19*Math.cos((Math.abs(u)-.28)*Math.PI*2),h=(P.smile?.36:.40)*a*cup;return[u*w,y0(u)+open(u)+h*t,.025+.115*a*Math.sin(Math.PI*t)+.035*a*(1-t),mix(dark,lip,smooth(0,.32,t)*(1-.28*smooth(.7,1,t)))];});
+  ribbon(32,4,(u,t)=>{const a=taper(u),h=(P.smile?.43:.38)*a;return[u*w,y0(u)-open(u)-h*t,.025+.13*a*Math.sin(Math.PI*t)+.032*a*(1-t),mix(dark,light,.72*Math.sin(Math.PI*t))];});
+  ribbon(32,2,(u,t)=>[u*w,y0(u)+open(u)*(2*t-1),.029+.018*taper(u),0x59332f]);
+  if(P.smile)ribbon(24,2,(u,t)=>{const v=u*.77,h=open(v),a=taper(u);return[v*w,y0(v)+h*(.06+.75*t*a),.055,mix(0xb6a79a,0xe4dacf,.70*t+.15)];});
+  // Nasal apertures: follow the alar base, avoid freestanding black spheres.
+  for(const side of [-1,1]){
+   const q=shape(9,1,R[9][1]),cx=side*q[0]*.67,cy=q[1]+.055;
+   ribbon(18,3,(u,t)=>{const a=taper(u);return[cx+side*u*.43,cy+.11*u+(.23*t-.10)*a,.025,mix(0x885a49,0x57372e,.55*Math.sin(Math.PI*t)*a)];});
+   if(P.glasses!=='dark'){
+    const q=shape(3,2,R[3][2]),inner=shape(3,1,R[3][1]),outer=shape(3,3,R[3][3]),bx=(inner[0]+outer[0])/2,bw=(outer[0]-inner[0])*.5;
+    ribbon(24,3,(u,t)=>{const a=taper(u),x=side*(bx+bw*u),y=q[1]-.21*u+.28*a;return[x,y+(.23*t-.10)*a,.025+.04*a*Math.sin(Math.PI*t),mix(P.brow||BROW,SKIN,.22+.20*Math.abs(u))];});
+   }
+  }
+ }finally{surf.dispose();}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.73,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));m.name='anatomical lips nostrils and brows';m.receiveShadow=true;g.add(m);
+}
 function build(id,shades=false){
   if(id==='dylan')return buildDylanSculpt(shades,portraitEyes);
   who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
@@ -272,6 +305,7 @@ function build(id,shades=false){
       if(s>0)bar([-1.1,.9,11],[1.1,.9,11],.17,0x3a2012);}
   }
   if(painted&&P.glasses!=='dark')portraitEyes(g,P.locks?pos:pos.slice(0,dylanFaceEnd),P.smile||0,{eyeX:3.3*P.width*(who==='driver'?1.07:1),eyeWidth:1.45*P.width});
+  if(painted)adultFaceDetails(g,P.locks?pos:pos.slice(0,dylanFaceEnd));
   return g;
 }
 
