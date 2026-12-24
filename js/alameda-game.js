@@ -34,7 +34,11 @@ import {createUnderwaterRoute} from './world/underwater-route.js';
 let underwaterRoute=null;
 import {makeState as makeWildlifeState} from './wildlife/behavior.js';
 let WILDLIFE=null;
-window.addEventListener('storage',e=>{if((e.key===WILDLIFE_STORAGE||e.key===null)&&WILDLIFE)loadWildlifePresets().then(p=>WILDLIFE.setPresets(p)).catch(console.warn);});
+// Owner 2026-12-23: reserve visibly crude large mammals until reference-render approval. Do not alter the shared library or underwater presets.
+const ALAMEDA_LARGE_MAMMAL_RESERVE=new Set(['wild_boar','warthog','feral_pig','grizzly_bear','capybara','giant_anteater','babirusa','lowland_tapir','nine_banded_armadillo','rocky_mountain_elk','asian_water_buffalo','texas_longhorn','blue_wildebeest','holstein_dairy_cow','domestic_beef_cow','ankole_watusi','scottish_highland_cattle','gaur']);
+const alamedaRoadPresets=p=>p.filter(x=>!ALAMEDA_LARGE_MAMMAL_RESERVE.has(x.speciesId));
+const ALAMEDA_LEGACY_LARGE_MAMMALS=false;
+window.addEventListener('storage',e=>{if((e.key===WILDLIFE_STORAGE||e.key===null)&&WILDLIFE)loadWildlifePresets().then(p=>WILDLIFE.setPresets(alamedaRoadPresets(p))).catch(console.warn);});
 const wildlifeReady=loadWildlifePresets().catch(e=>{console.warn('Wildlife presets unavailable; original encounters retained',e);return null;});
 
 import {plantFoliage} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
@@ -2395,7 +2399,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
       c.strokeStyle=fem?'#9e2a35':'#1d3f6a';c.lineWidth=14;c.strokeRect(7,7,w-14,h-14);});
     PBOARD(Z.emeryville+m(1350),-1,[[vis(0),2]],19);   // I-80, the long straight into Oakland
     PBOARD(Z.rb0-m(40),-1,[[vis(1),2]],19);}   // just before the Richmond-San Rafael bridge
-  {// the WANTED board before San Quentin: two aged bureau posters of the early 1980s pasted on tarred boards (owner 2026-12-04: layout and print look only). Everything on them is made up: the bureau,
+  if(false){// Archived at owner's request 2026-12-23; no art, supports or collisions instantiated. The WANTED board before San Quentin: two aged bureau posters of the early 1980s pasted on tarred boards (owner 2026-12-04: layout and print look only). Everything on them is made up: the bureau,
    // the names, the faces and the fingerprints; the two sitters are modelled in 3D here and "photographed" as mugshots. One is a man, the other the hammer-headed creature, more life-like than before
     let sd=40961;const q=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;},G=(v,s)=>Math.exp(-v*v/(s*s)),S01=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};
     const nz=(x,y,z)=>Math.sin(x*13.1+y*7.7+Math.sin(z*11.3)*1.7)*Math.sin(y*17.3-z*9.1+Math.sin(x*8.9)*1.3)*Math.sin(z*15.7+x*5.3);
@@ -3050,7 +3054,7 @@ await BOOT.step('SAN FRANCISCO',.55);
           if(k%2===0){c.fillStyle='rgba(235,225,200,.4)';c.fillRect(0,0,w,h);}   // sun-faded
           if(k%2===1)for(let b=0;b<7;b++){c.fillStyle='#0c0b0a';c.beginPath();c.arc(Math.random()*w,Math.random()*h,3+Math.random()*3,0,7);c.fill();}   // bullet holes
         });board(Z.sq+m(110+k*60),(k%2?1:-1)*12.5,5.4,4,tx,0,.05);});}
-    {const K=signKit();signPut(Z.sq-m(620),1,'gate',K.fed(),11,7.05,.85);signPut.q[signPut.q.length-1].on=sqBeacon;signPut(Z.sq-m(440),-1,'wall',K.plate('BEWARE',['ESCAPED PRISONERS','DO NOT STOP FOR HITCHHIKERS'],'BY ORDER OF THE BUREAU OF PRISONS'),10.6,5.96,.85);signPut.q[signPut.q.length-1].on=sqBeacon;}
+    {const K=signKit();/* Remove the oversized federal-warning gate; leave the left vista open. Replace the opposite wanted hoarding with a low, supported wayfinding plaque. */signPut(Z.sq-m(640),-1,'wall',K.plate('SAN QUENTIN',['STATE PRISON'],'AUTHORIZED ACCESS ONLY','#1f4a38'),3.6,1.95,.7);signPut(Z.sq-m(440),-1,'wall',K.plate('BEWARE',['ESCAPED PRISONERS','DO NOT STOP FOR HITCHHIKERS'],'BY ORDER OF THE BUREAU OF PRISONS'),10.6,5.96,.85);signPut.q[signPut.q.length-1].on=sqBeacon;}
     {const K=signKit(),FUEL='RICHMOND REFINING COMPANY';   /* refinery notices and invented petroleum houses, well spaced past the Leader's quarter */
       [['bunker',K.plate('DANGER',['FLAMMABLE VAPOURS','NO OPEN FLAME','NO SMOKING'],FUEL)],['gantry',K.ad('VOLTEX','SYNTHETIC LUBRICATING OILS','MOTOR OIL','Refined and sealed at Richmond, California')],['blast',K.plate('NO STOPPING',['REFINERY ZONE','PHOTOGRAPHY FORBIDDEN'],FUEL,'#14110c','#e9b80d')],
        ['wall',K.ad('SLICKO','PETROLEUM PREPARATIONS','PETROLEUM JELLY','Surgical and industrial grades','#1f5a45')],['pylon',K.plate('RESTRICTED',['AUTHORIZED VEHICLES ONLY','ALL OTHERS TURN BACK'],FUEL)],['tank',K.ad('KRONOS','PREMIUM UNLEADED SPIRIT','FUELING THE BAY','Richmond Refining Company  ·  Since 1902','#1c3a52')]
@@ -3186,13 +3190,13 @@ await BOOT.step('THE MARIN REDWOODS',.63);
         g.scale.setScalar(1.7);g.hd=hd;return g;};
       const nb=11;for(let q=0;q<nb;q++){const i=Z.gg1+m(170+q*85+Math.random()*40),sd=(q%3===1&&i>CLF[0]-50&&i<CLF[1]+50)?-1:(Math.random()<.5?-1:1);if(sd>0&&i>CLF[0]-50&&i<CLF[1]+50)continue;
         off(i,sd*R(12.2,14),0,V);V.y=groundNear(V.x,V.z);const tx=V.x,ty=V.y,tz=V.z,n=Nn[i],tn=T[i],climb=q%2===1,tr=new THREE.Mesh(cyl(1.35,1.6,40,10),bk);tr.position.set(tx,ty+20,tz);tr.castShadow=true;scene.add(tr);
-        const g=mkBear(),pv=new THREE.Group();pv.add(g);scene.add(pv);BEARS.push({g:pv,b:g,climb,tx,ty,tz,nx:n.x*sd,nz:n.z*sd,tx2:tn.x,tz2:tn.z,ph:R(0,6.3),sd});}
+        if(!ALAMEDA_LEGACY_LARGE_MAMMALS)continue;const g=mkBear(),pv=new THREE.Group();pv.add(g);scene.add(pv);BEARS.push({g:pv,b:g,climb,tx,ty,tz,nx:n.x*sd,nz:n.z*sd,tx2:tn.x,tz2:tn.z,ph:R(0,6.3),sd});}
     }
     {// the open field before the prison (the redwoods stop at the banked bend): tall grass, water buffalo grazing on the left, and more prison warnings
       const gs=std({color:0xffffff,roughness:1,side:D2}),gr=new THREE.InstancedMesh((()=>{const P_=[],C_=[];for(let k=0;k<22;k++){const a=k*2.4,r0=Math.random()*.28,len=.65+Math.random()*.6,out=.25+Math.random()*.6,w=.045+Math.random()*.035,ca=Math.cos(a),sa=Math.sin(a),pt=(t,sd)=>{const r=r0+out*t*t,hw=w*(1-t*.92)*sd;return[ca*r-sa*hw,len*(t-.42*t*t*out),sa*r+ca*hw];};for(let j=0;j<4;j++){const t0=j/4,t1=(j+1)/4;for(const[t,sd]of[[t0,-1],[t0,1],[t1,1],[t0,-1],[t1,1],[t1,-1]]){P_.push(...pt(t,sd));const c=.55+.55*t;C_.push(c,c,c*.9);}}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C_,3));g.computeVertexNormals();return g;})(),gs,1500);gs.vertexColors=true;   /* owner 2026-12-13: these read as cones; now tufts of long bent blades */let gk=0;const a0=Z.sq-m(590),a1=Z.sq-m(40),gc=[0x8a8a3a,0x9a9a48,0x7a8a3a,0xa8a050];
       for(let q=0;q<1500;q++){const i=a0+Math.floor(Math.random()*(a1-a0)),sd=Math.random()<.6?1:-1;if(sd>0&&i<CLF[1]+45)continue;off(i,sd*R(11,sd>0?75:40),0,V);V.y=groundNear(V.x,V.z);M4.compose(V,Q.setFromAxisAngle(YAX,R(0,6.3)),S.set(R(.9,1.6),R(1.1,2.1),R(.9,1.6)));gr.setMatrixAt(gk,M4);gr.setColorAt(gk++,new THREE.Color(gc[q%4]));}gr.count=gk;scene.add(gr);
       const bm=std({color:0x2c2622,roughness:1}),hm=std({color:0xd8d0b8,roughness:.6}),bg=new THREE.SphereGeometry(1,10,8);
-      for(let q=0;q<9;q++){const i=CLF[1]+m(35+q*36)+Math.floor(Math.random()*m(12));off(i,R(18,60),0,V);V.y=groundNear(V.x,V.z);const g=new THREE.Group(),B_=(geo,mt,x,y,z,sx,sy,sz,p=g)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o;};
+      for(let q=0;q<(ALAMEDA_LEGACY_LARGE_MAMMALS?9:0);q++){const i=CLF[1]+m(35+q*36)+Math.floor(Math.random()*m(12));off(i,R(18,60),0,V);V.y=groundNear(V.x,V.z);const g=new THREE.Group(),B_=(geo,mt,x,y,z,sx,sy,sz,p=g)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o;};
         B_(bg,bm,0,1.15,0,.62,.62,1.05);B_(bg,bm,0,1.55,.45,.55,.45,.5);const hd=new THREE.Group();hd.position.set(0,1.1,1.05);g.add(hd);B_(bg,bm,0,0,.1,.3,.33,.4,hd);for(const s of[-1,1]){const h=B_(new THREE.ConeGeometry(.07,.8,6),hm,s*.36,.12,.05,1,1,1,hd);h.rotation.z=-s*1.15;}
         for(const[x,z]of[[-.35,.6],[.35,.6],[-.35,-.6],[.35,-.6]])B_(new THREE.BoxGeometry(.22,.9,.24),bm,x,.45,z,1,1,1);
         g.position.copy(V);g.rotation.y=R(0,6.3);g.scale.setScalar(1.4);scene.add(g);BUFF.push({g,hd,ph:R(0,6.3)});}
@@ -6164,7 +6168,7 @@ function schoolHogs(rdt){const g=SCHL.g;if(!g)return;const near=Math.abs(wdiff((
     else{o.v=Math.min(11,o.v+14*rdt);o.z-=o.v*rdt;spd=o.v;if(o.z<=7.1){o.z=7.1;o.back=1;o.wait=R(.25,.6);o.far=R(11,17);if(Math.abs(wdiff((SCHL.q-PL.idx)*SEG))<70){sfxThump(.5);if(Math.random()<.4)sfxGrunt();}
         g.localToWorld(K.V.set(o.x,.8,6.3));NOGY=1;for(let q=0;q<6;q++)puff(K.V,R(-1.5,1.5),R(.5,2),R(-1.5,1.5),.5,R(1.5,3),R(.8,1.6),.6,0xb8a890);NOGY=0;}}
     g.localToWorld(o.g.position.set(o.x,0,o.z));o.g.rotation.set(spd>5?.12:0,g.rotation.y+Math.PI,0,'YXZ');o.ph+=rdt*spd*5/o.g.scale.x;crGait(o.legs,o.ph,spd>.1?Math.min(.75,.25+spd*.1):0);if(o.hd)o.hd.rotation.x=!o.back&&spd>3?.45:o.wait>0?.25:0;}}
-function hogTick(rdt){const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!K.init&&Z.tu0){K.init=1;hogZone(Z.start,Z.tu0-Math.round(40/SEG),.33);   /* owner 2026-12-06: half as many wild boar in Alameda */if(Z.rb1>0)hogZone(Z.rb1,Z.i80,.22);if(Z.marina>0){hogZone(Z.b1+Math.round(300/SEG),Z.hyde-Math.round(30/SEG),.55);HOG.zones[HOG.zones.length-1].car=.15;hogZone(Z.hyde-Math.round(30/SEG)+1,Z.marina,.3);Object.assign(HOG.zones[HOG.zones.length-1],{car:.15,max:1});}   /* owner 2026-12-12: San Francisco too, where they mostly chase the scooter riders */   /* owner 2026-12-06: Richmond at half Alameda again: at most 2 about */}   /* Alameda; Richmond can add its own */if(!K.zones.length)return;const zn=G.state==='race'?hogZoneAt(PL.idx):null,V=K.V,W=K.W,v=Math.abs(pe.v);
+function hogTick(rdt){if(!ALAMEDA_LEGACY_LARGE_MAMMALS)return;const K=HOG,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;if(!K.init&&Z.tu0){K.init=1;hogZone(Z.start,Z.tu0-Math.round(40/SEG),.33);   /* owner 2026-12-06: half as many wild boar in Alameda */if(Z.rb1>0)hogZone(Z.rb1,Z.i80,.22);if(Z.marina>0){hogZone(Z.b1+Math.round(300/SEG),Z.hyde-Math.round(30/SEG),.55);HOG.zones[HOG.zones.length-1].car=.15;hogZone(Z.hyde-Math.round(30/SEG)+1,Z.marina,.3);Object.assign(HOG.zones[HOG.zones.length-1],{car:.15,max:1});}   /* owner 2026-12-12: San Francisco too, where they mostly chase the scooter riders */   /* owner 2026-12-06: Richmond at half Alameda again: at most 2 about */}   /* Alameda; Richmond can add its own */if(!K.zones.length)return;const zn=G.state==='race'?hogZoneAt(PL.idx):null,V=K.V,W=K.W,v=Math.abs(pe.v);
   if(!K.l.length){if(!zn)return;for(let n=0;n<11;n++){const wt=n%3===0,o=crPick(hogTemplate(wt).clone());o.wt=wt;o.sc=R(1.25,1.55);o.g.scale.setScalar(o.sc);o.g.visible=false;scene.add(o.g);Object.assign(o,{st:0,s:0,lat:0,t:R(0,9),y:0,air:null,ry:0,ph:R(0,6),ms:0,ml:0,wa:0,fl:0});K.l.push(o);}}
   if(zn&&QS.get('demo')==='hog'&&!K.demoSeeded&&K.l.length){const k=K.l[0];K.demoSeeded=true;K.cd=120;Object.assign(k,{st:5,s:wrapS(pe.s+14),lat:pe.lat+1.8,air:null,rl:null,pv:0,bk:0,y:0,ms:0,ml:0,wa:1,go:50,xv:5,xs:0,tl:pe.lat,fl:5,ry:yaw(PL.idx)+Math.PI});k.g.visible=true;}
   K.cd-=rdt;if(K.rcd>0)K.rcd-=rdt;
@@ -7597,7 +7601,7 @@ const shadeMat=new THREE.MeshBasicMaterial({map:shadeTex,color:0,transparent:tru
 // Data-driven ambient wildlife: isolated from authored animal and character scripts.
 let wildlifeRequested=false;
 function wildlifeTick(rdt){
- if(!wildlifeRequested){wildlifeRequested=true;wildlifeReady.then(p=>{if(p){WILDLIFE=new WildlifePopulation(scene,p);window.__wildlife=WILDLIFE;}});}
+ if(!wildlifeRequested){wildlifeRequested=true;wildlifeReady.then(p=>{if(p){WILDLIFE=new WildlifePopulation(scene,alamedaRoadPresets(p));window.__wildlife=WILDLIFE;}});}
  if(!WILDLIFE||G.paused)return;const pe=ents.find(e=>e.player);if(!pe)return;
  const idx=s=>wrapI(Math.floor(wrapS(s)/SEG));
  const zone=s=>{const i=idx(s),z=zoneOf(i);return z==='town'||z==='return'?'town':z==='forest'?'forest':z==='hills'?(i>=Z.rb1?'rural_edge':'pasture_road'):z==='bridge'?'coastal_highway':z==='tunnel'?'tunnel':z==='city'?'harbor_pier':null;};
@@ -11257,8 +11261,13 @@ function sirenTick(rdt){if(!AC)return;const a=Z.sq+Math.round(260/SEG),i=PL.idx,
   SIR.o[0].frequency.setTargetAtTime(620+320*(.5+.5*Math.sin(t*1.6)),ct,.06);SIR.o[1].frequency.setTargetAtTime(540+280*(.5+.5*Math.sin(t*1.15+2)),ct,.06);   // two sirens wailing up and down, out of step
   SIR.g.gain.setTargetAtTime(.045*v*(.7+.3*Math.sin(t*.45)),ct,.3);
   if(v<=0){SIR.z+=rdt;if(SIR.z>3){for(const o of SIR.o)o.stop();SIR.g.disconnect();SIR.o=null;}}else SIR.z=0;}
+// Optional, user-initiated link to the existing standalone off-road course. No terrain or physics import in this batch.
+let sqOffroadLink=null;
+function updateSqOffroadLink(){const near=DRIVE&&G.state==='race'&&!PL.crash&&!underwaterRoute&&Z.sq>0&&Math.abs((PL.idx-Z.sq)*SEG-430)<300;if(near&&!sqOffroadLink){const a=document.createElement('a');a.href='offroad.html';a.textContent="DYLAN’S OFF-ROAD TRACK · ENTER";a.setAttribute('aria-label',"Open Dylan's Off-Road Track");Object.assign(a.style,{position:'fixed',top:'12%',left:'50%',transform:'translateX(-50%)',zIndex:'40',padding:'9px 14px',background:'#292923',color:'#fff4ce',border:'1px solid #a48f60',font:'bold 12px Arial,sans-serif',letterSpacing:'.07em',textDecoration:'none',whiteSpace:'nowrap'});document.body.appendChild(a);sqOffroadLink=a;}if(sqOffroadLink)sqOffroadLink.hidden=!near;}
 function polBuild(){const a=Z.sq+Math.round(260/SEG);POLX.l=[];const gm=[0xff2020,0x2050ff].map(c=>new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));POLX.gm=gm;
-  for(const[dm,off,ry]of[[-170,2.4,.9],[-70,3,-.7],[-25,2.2,2.5],[45,1.8,-1.3],[120,3.2,.35],[0,1.4,0]]){const v=TRAF.mkPol(),g=v.g;for(const[k,x]of[[0,-.33],[1,.33]]){const s=new THREE.Sprite(gm[k]);s.position.set(x,1.65,0);s.scale.setScalar(3.2);g.add(s);}
+  // Use the shared, game-detail 1971 Plymouth Fury rather than the primitive traffic sedan. Build once, clone its baked geometry and retain POLX collision/siren scripts.
+  let patrol;try{const d=dressOffroad('fury',{base:'#1b3b2b'},{shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});patrol=d.root;for(const w of d.wheels){w.node.position.copy(w.at);patrol.add(w.node);}patrol.traverse(o=>{if(!o.isMesh||!o.material?.emissive||!TRAF.pol)return;const h=o.material.emissive.getHex();if(h===0x9d0900)o.material=TRAF.pol[0];else if(h===0x895000)o.material=TRAF.pol[1];});}catch(e){console.warn('San Quentin vintage patrol build unavailable; generic patrol withheld',e);return;}
+  for(const[dm,off,ry]of[[-170,2.4,.9],[-70,3,-.7],[-25,2.2,2.5],[45,1.8,-1.3],[120,3.2,.35],[0,1.4,0]]){const g=patrol.clone(true);for(const[k,x]of[[0,-.43],[1,.43]]){const s=new THREE.Sprite(gm[k]);s.position.set(x,1.65,-.16);s.scale.setScalar(3.2);g.add(s);}
     g.visible=false;scene.add(g);const c={g,s:a*SEG+dm,off,ry,mv:ry===0&&dm===0,ob:{x:1e9,z:1e9,r:2.3,soft:1}};OBST.push(c.ob);POLX.l.push(c);}}   // parked at odd angles on the shoulder by the prison yard; the last one cruises slowly along it
 function polTick(rdt){const a=Z.sq+Math.round(260/SEG),i=PL.idx,m_=x=>Math.round(x/SEG),near=G.state==='race'&&i>a-m_(1000)&&i<a+m_(600);
   if(!POLX.l){if(!near||!TRAF.mkPol)return;polBuild();}const tm=tmNow(),f=(tm*7|0)%2,gl=.3+.55*(1-clamp(wx.sunK,0,1));POLX.gm[0].opacity=f?gl:.03;POLX.gm[1].opacity=f?.03:gl;   // glows brighter in the dark
@@ -13097,6 +13106,7 @@ function frame(manual){
   else if(walk){walkCam(rdt);const opening=document.getElementById('show');if(opening?.classList.contains('live10b')){const ss=Number(opening.dataset.shot||0)%5,u=opening.dataset.motion==='1'?clamp((performance.now()-Number(opening.dataset.started||performance.now()))/6500,0,1):0,p=ents.find(e=>e.player).s;mcq.visible=false;switch(ss){case 0:at(p-22+u*5,-3.5,5.2,camera.position);at(p+22,1.5,.65,look);camera.fov=47;break;case 1:hero.localToWorld(camera.position.set(-3.5+u*.7,1.3,5.2));hero.localToWorld(look.set(0,.55,0));camera.fov=39;break;case 2:hero.localToWorld(camera.position.set(-3.6,1.6,-5.1+u*.6));hero.localToWorld(look.set(0,.55,0));camera.fov=40;break;case 3:at(S0+6+u*2,-RW+2,2.1,camera.position);at(S0+32,0,1.2,look);camera.fov=38;break;default:at(S0-47+u*5,1,3.5,camera.position);at(S0+20,2,.6,look);camera.fov=36;}}}
   else if(gridShot){ // the 1970 start photograph: long lens, high behind the grid, looking down the pit straight
     at(S0-96+Math.sin(tm*.15)*2,8.6,6.2,camera.position);camera.fov=25;at(S0+30,1.5,.4,look);hero.canopy.visible=true;interior.visible=false;}
+  else if(DRIVE&&G.paused&&idle){const a=hero.rotation.y-.85+tm*.18,r=20,x=hero.position.x+Math.sin(a)*r,z=hero.position.z+Math.cos(a)*r,base=hero.position.y,terrain=groundNear(x,z);camP.set(x,Math.max(base+5.5+Math.sin(tm*.18)*.8,Number.isFinite(terrain)?terrain+3.2:base+5.5),z);camera.position.copy(camP);camera.fov=60;look.copy(hero.position).add(new THREE.Vector3(0,1.1,0));}
   else if(idle){const a=QS.has('a')?+QS.get('a'):G.state==='title'?-.85+Math.sin(tm*.12)*.55:-.85+tm*.2;camP.set(hero.position.x+Math.sin(hero.rotation.y+a)*8.8,1.15+Math.sin(tm*.2)*.2,hero.position.z+Math.cos(hero.rotation.y+a)*8.8);camera.position.copy(camP);camera.fov=27;look.copy(hero.position).setY(.75);V.set(G.state==='title'?-1.5:-.5,0,.6);look.add(V.applyAxisAngle(YAX,hero.rotation.y));}
   else if(diving&&PL.crash.lake)lakeCam(PL.crash,rdt,jx);
   else if(diving){const D=PL.crash;   // watch the fall from the deck, then come down to the water for the rescue
@@ -13144,15 +13154,15 @@ function frame(manual){
     look.set(-PL.steer*.5,height-(hood?.60:.22),front+34);hero.localToWorld(look);
   }
   if(BHILL.on){const c=camera.position,r=Math.hypot(c.x-BHILL.x,c.z-BHILL.z);if(r<47){const y=BHILL.y+clamp((46-r)*.4,0,12)+1.7;if(c.y<y)c.y=y;}}   // never let the camera sink into the burger hill
-  if(GPA.cam){if(G.state!=='race')gpaOff();else gpaCam(rdt);}
-  if(DRIVE){openCam(rdt);cafeCam(rdt);gasCam(rdt);}
+  if(GPA.cam&&!G.paused){if(G.state!=='race')gpaOff();else gpaCam(rdt);}
+  if(DRIVE&&!G.paused){openCam(rdt);cafeCam(rdt);gasCam(rdt);}
   camera.updateProjectionMatrix();if(G.heave)camera.position.y+=G.heave;camera.lookAt(look);if(G.roll)camera.rotateZ(G.roll);smokesCam();first=false;if(window.__cam){camera.position.set(...window.__cam.p);camera.lookAt(...window.__cam.t);}   /* test hook: a fixed camera */
   if(rdt>0){camVel.copy(camera.position).sub(camPrev).divideScalar(rdt);if(camVel.length()>200)camVel.set(0,0,0);camPrev.copy(camera.position);}
   setTime(hour,tm);if(DRIVE){marinApproachFlare();if(G.uw>0)underwater(G.uw);else if(SEA.dome.visible){SEA.dome.visible=false;SEA.light.intensity=0;}
     ggwSky();
     if(G.smk>.01&&G.tun>.2){const k=G.smk*G.tun;scene.fog.color.multiplyScalar(1-k*.93);scene.fog.near=lerp(scene.fog.near,1.5,k);scene.fog.far=lerp(scene.fog.far,26,k);}   // black smoke building up in the tube
     const fk=sst(PL.idx,Z.b0-250,Z.b0-70)*(1-sst(PL.idx,Z.b0+110,Z.b0+330))*sst(hour,6,8)*(1-sst(hour,17.5,19.5))*(1-G.brg*.7)*(PL.crash?0:1);$('flare').style.opacity=(fk*(.8+.1*Math.sin(tm*2.3))).toFixed(3);}   // low sun in your eyes on the climb to the bridge
-  if(DRIVE)smoothTick(rawDt);
+  if(DRIVE){smoothTick(rawDt);updateSqOffroadLink();}
   updatePrecip(rdt,tm);updateFx(dt>0?dt:(G.state==='title'||G.paused?rdt:0),rdt);
   if(DRIVE){const cp=camera.position;for(const o of CULL){const s=o.boundingSphere||o.geometry.boundingSphere,r=3000+s.radius;o.visible=cp.distanceToSquared(s.center)<r*r;}}   // scenery beyond 3 km is in the fog anyway
   sky.position.copy(camera.position);hills.position.copy(camera.position).setY(DRIVE?camera.position.y+93:95);
