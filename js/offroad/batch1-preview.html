@@ -27,8 +27,8 @@ import {baseMats, grain, canvasTex, rnd} from './kit.js';
 import {applyWeathering} from './weathering.js';
 
 const q = new URLSearchParams(location.search), car = q.get('car') || 'k', view = q.get('view') || 'front', mode = q.get('mode') || 'solid', clean = q.has('shot'), wire = mode === 'wire';
-const FILES={cw311:'./cw311.js',cw311b:'./cw311-batch1.js',carabo:'./carabo.js',caraboGpt:'./carabo-gpt.js',carabob:'./carabo-batch1.js',conceptc:'./conceptc.js',conceptcb:'./conceptc-batch1.js',p911gpt:'./p911-gpt.js',p911b:'./p911-batch1.js',k:'./k917.js'};
-const ROAD=Object.keys(FILES), PAINT={cw311:'weiss',cw311b:'weiss',p911gpt:'blue',p911b:'blue',k:'gulf'}, names={cw311:'CW311 original',cw311b:'CW311 candidate',carabo:'Carabo original',caraboGpt:'Carabo dimensional original',carabob:'Carabo candidate',conceptc:'Audi original',conceptcb:'Audi candidate',p911gpt:'911 RS original',p911b:'911 RS candidate',k:'917K benchmark'};
+const FILES={cw311:'./cw311.js',cw311b:'./cw311-batch1.js',carabo:'./carabo.js',caraboGpt:'./carabo-gpt.js',conceptc:'./conceptc.js',conceptcb:'./conceptc-batch1.js',p911gpt:'./p911-gpt.js',p911b:'./p911-batch1.js',k:'./k917.js'};
+const ROAD=Object.keys(FILES), PAINT={cw311:'weiss',cw311b:'weiss',p911gpt:'blue',p911b:'blue',k:'gulf'}, names={cw311:'CW311 original',cw311b:'CW311 candidate',carabo:'Carabo original',caraboGpt:'Carabo dimensional original',conceptc:'Audi original',conceptcb:'Audi candidate',p911gpt:'911 RS original',p911b:'911 RS candidate',k:'917K benchmark'};
 if(!clean){const bar=document.getElementById('bar');const home=document.createElement('a');home.href='../../batch1-workshop.html';home.textContent='WORKSHOP';bar.append(home);
  for(const [k,v,list] of [['car',car,Object.keys(FILES)],['view',view,['front','rear','side','cockpit']],['mode',mode,['solid','wire']]])for(const o of list){const a=document.createElement('a'),p=new URLSearchParams(location.search);p.set(k,o);if(k==='car')p.delete('paint');a.href='?'+p;a.textContent=k==='car'?names[o]:o.toUpperCase();if(o===v)a.className='on';bar.append(a);}}
 const R = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
