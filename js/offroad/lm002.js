@@ -1,7 +1,7 @@
 // Lamborghini LM002 (1986): the V12 pickup. Angular flared arches, lamps in black boxes, the tall bonnet hump, tube guards, the spare on the tail,
 // and a leather-and-walnut cockpit. Paint 'red' (cream leather) or 'white' (the desert car, red leather).
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, canvasTex, makeKit, tyreParts, rnd} from './kit.js';
+import {V, V2, PI, phys, grain, canvasTex, makeKit, tyreParts, rnd, DETAIL} from './kit.js';
 
 const TR = .445, WX = .82, ZF = 1.47, ZR = -1.5;
 
@@ -38,7 +38,12 @@ function wheel(M, K) {
 }
 
 export function build(M, {paint = 'red'} = {}) {
-  const K = makeKit(M), {add, box, cyl, torus, tube, plate, prism, slab, window: win, rivets, lamp, label, inset} = K;
+  const K = makeKit(M), {add, box: rawBox, cyl: rawCyl, torus: rawTorus, tube: rawTube, plate, prism, slab, window: win, rivets, lamp, label, inset} = K;
+  const economical=(f,args,cond)=>{const prev=DETAIL.low;if(cond)DETAIL.low=true;try{return f(...args);}finally{DETAIL.low=prev;}};
+  const box=(...a)=>economical(rawBox,a,Math.min(a[0],a[1],a[2])<=.18||(a[7]??.008)<=.02);
+  const cyl=(...a)=>economical(rawCyl,a,Math.max(a[0],a[1])<.08);
+  const torus=(...a)=>economical(rawTorus,a,a[0]<.1);
+  const tube=(...a)=>economical(rawTube,a,a[1]<=.032);
   const white = paint === 'white';
   const body = phys({color: white ? 0xe8e0c6 : 0xd6210a, roughness: .27, metalness: white ? .12 : .25, clearcoat: 1, clearcoatRoughness: .05}),
     blk = phys({color: 0x0e0f10, roughness: .38, metalness: .4, clearcoat: .5}),
@@ -55,7 +60,7 @@ export function build(M, {paint = 'red'} = {}) {
     // front wing, doors, rear quarter: one deep side with squared arches
     prism([[2.17, .62], [2.19, 1.13], [2.1, 1.19], [.78, 1.31], [.78, .62], [.84, .62], [1.14, 1.02], [1.8, 1.02], [2.05, .62]], x(.66), x(W), body, {r: .018, bev: .016});
     prism([[.77, .6], [.77, 1.31], [-1.18, 1.31], [-1.18, .6]], x(.83), x(W), body, {r: .02, bev: .014});
-    prism([[-.98, .6], [-1.18, 1.31], [-2.33, 1.29], [-2.36, 1.22], [-2.36, .60], [-2.14, .60], [-1.82, 1.02], [-1.18, 1.02], [-.98, .60]], x(.72), x(W), body, {r: .018, bev: .016});
+    prism([[-.98, .6], [-1.18, 1.31], [-2.33, 1.29], [-2.36, 1.22], [-2.36, .60], [-2.14, .60], [-1.82, 1.02], [-1.18, 1.02]], x(.72), x(W), body, {r: .018, bev: .016});
     box(.4, .26, .86, M.dark, x(.52), .88, ZF); box(.4, .26, .86, M.dark, x(.5), .88, ZR);
     // the flared arches: broad angular blades standing proud of the body
     for (const [pts, z0] of [[[[2.05, .62], [1.8, 1.02], [1.14, 1.02], [.84, .6]], ZF], [[[-.98, .6], [-1.18, 1.02], [-1.82, 1.02], [-2.14, .6]], ZR]]) {
