@@ -110,7 +110,7 @@ const COL = {giallo: [0xf7c600, .02, .18], rosso: [0xd23c18, .02, .2], blu: [0x2
 export function build(M, {paint = 'giallo'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
-  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
+  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: Math.max(.43, rough + .22), clearcoat: .42, clearcoatRoughness: .32, envMapIntensity: .83});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   // light breaks hard wherever two panels meet at more than a few degrees
   for (const k of ['paint', 'glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .14);
