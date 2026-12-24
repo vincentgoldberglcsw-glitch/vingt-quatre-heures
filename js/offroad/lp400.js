@@ -185,7 +185,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   for (const k of ['paint', 'glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .23);
   glass.color.set(0x141b20); glass.opacity = .66;
   add(S.geo.paint, body); add(S.geo.cap, body); if (S.geo.lower) add(S.geo.lower, body); if (S.geo.deck) add(S.geo.deck, body); add(S.geo.under, M.dark);
-  for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
+  for (const [region,g] of [['windscreen-and-rear-glass',S.geo.glass],['side-window',S.geo.pane]]) { const mesh=add(g,glass); mesh.castShadow=false; mesh.userData.ownerAlignmentRegion=region; }
   if(S.geo.intake) add(S.geo.intake,M.dark);
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
