@@ -1,0 +1,864 @@
+{
+  "car": "Lamborghini Countach LP400",
+  "baseline": "1b566707ef751d2610b90f6707caf649b2e4ff24",
+  "schema": "lp400-cabin-v1",
+  "wheelbase_mm": 2450,
+  "reference": "https://cdn.rmsothebys.com/2/5/1/6/4/d/25164d8ff6bf539cd129988acd5198ccf7a6697c.webp",
+  "referenceAxles": null,
+  "priorEndAlignment": "docs/qa/lp400-owner-front-rear-consolidated.json",
+  "regions": [
+    {
+      "region": "roofline",
+      "points": [
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 200,
+          "world_y_mm": 792,
+          "delta_station_mm": 16,
+          "height_delta_mm": 10
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 256,
+          "world_y_mm": 815,
+          "delta_station_mm": 5,
+          "height_delta_mm": -4
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 312,
+          "world_y_mm": 881,
+          "delta_station_mm": -23,
+          "height_delta_mm": -56
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 363,
+          "world_y_mm": 857,
+          "delta_station_mm": -74,
+          "height_delta_mm": 18
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 420,
+          "world_y_mm": 876,
+          "delta_station_mm": -125,
+          "height_delta_mm": 3
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 476,
+          "world_y_mm": 899,
+          "delta_station_mm": -150,
+          "height_delta_mm": -19
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 532,
+          "world_y_mm": 923,
+          "delta_station_mm": -202,
+          "height_delta_mm": -49
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 583,
+          "world_y_mm": 946,
+          "delta_station_mm": -250,
+          "height_delta_mm": -99
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 640,
+          "world_y_mm": 970,
+          "delta_station_mm": -233,
+          "height_delta_mm": -97
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 696,
+          "world_y_mm": 988,
+          "delta_station_mm": -137,
+          "height_delta_mm": -56
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 752,
+          "world_y_mm": 1016,
+          "delta_station_mm": -50,
+          "height_delta_mm": -26
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 803,
+          "world_y_mm": 1031,
+          "delta_station_mm": -39,
+          "height_delta_mm": -16
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 860,
+          "world_y_mm": 1059,
+          "delta_station_mm": -64,
+          "height_delta_mm": -36
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 916,
+          "world_y_mm": 1068,
+          "delta_station_mm": -81,
+          "height_delta_mm": -29
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 972,
+          "world_y_mm": 1068,
+          "delta_station_mm": -86,
+          "height_delta_mm": -9
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1023,
+          "world_y_mm": 1068,
+          "delta_station_mm": -137,
+          "height_delta_mm": 13
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1080,
+          "world_y_mm": 1068,
+          "delta_station_mm": -177,
+          "height_delta_mm": 12
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1136,
+          "world_y_mm": 1068,
+          "delta_station_mm": -231,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1192,
+          "world_y_mm": 1068,
+          "delta_station_mm": 4,
+          "height_delta_mm": 2
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1243,
+          "world_y_mm": 1068,
+          "delta_station_mm": 3,
+          "height_delta_mm": 2
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1300,
+          "world_y_mm": 1068,
+          "delta_station_mm": 3,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1356,
+          "world_y_mm": 1068,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1412,
+          "world_y_mm": 1068,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1463,
+          "world_y_mm": 1073,
+          "delta_station_mm": 1,
+          "height_delta_mm": -4
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1520,
+          "world_y_mm": 1063,
+          "delta_station_mm": -51,
+          "height_delta_mm": 5
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1576,
+          "world_y_mm": 1063,
+          "delta_station_mm": -104,
+          "height_delta_mm": 9
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1632,
+          "world_y_mm": 1063,
+          "delta_station_mm": -139,
+          "height_delta_mm": 9
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1683,
+          "world_y_mm": 1063,
+          "delta_station_mm": -188,
+          "height_delta_mm": 3
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1740,
+          "world_y_mm": 1063,
+          "delta_station_mm": -101,
+          "height_delta_mm": -1
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1796,
+          "world_y_mm": 1063,
+          "delta_station_mm": -23,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "roof",
+          "station_mm_from_front_axle": 1852,
+          "world_y_mm": 1063,
+          "delta_station_mm": 18,
+          "height_delta_mm": 0
+        }
+      ]
+    },
+    {
+      "region": "side-window",
+      "points": [
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 331,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 387,
+          "world_y_mm": 806,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 438,
+          "world_y_mm": 829,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 494,
+          "world_y_mm": 853,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 551,
+          "world_y_mm": 881,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 607,
+          "world_y_mm": 909,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 658,
+          "world_y_mm": 928,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 714,
+          "world_y_mm": 946,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 771,
+          "world_y_mm": 970,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 827,
+          "world_y_mm": 993,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 878,
+          "world_y_mm": 1012,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 934,
+          "world_y_mm": 1045,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 991,
+          "world_y_mm": 1045,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1047,
+          "world_y_mm": 1045,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1098,
+          "world_y_mm": 1045,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1154,
+          "world_y_mm": 1045,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1211,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1267,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1318,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1375,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1431,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1487,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1538,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1595,
+          "world_y_mm": 1040,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1651,
+          "world_y_mm": 1035,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1707,
+          "world_y_mm": 1035,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1758,
+          "world_y_mm": 1035,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1815,
+          "world_y_mm": 928,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1871,
+          "world_y_mm": 848,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1871,
+          "world_y_mm": 834,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1815,
+          "world_y_mm": 829,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1758,
+          "world_y_mm": 825,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1707,
+          "world_y_mm": 820,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1651,
+          "world_y_mm": 815,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1595,
+          "world_y_mm": 815,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1538,
+          "world_y_mm": 810,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1487,
+          "world_y_mm": 806,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1431,
+          "world_y_mm": 801,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1375,
+          "world_y_mm": 801,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1318,
+          "world_y_mm": 796,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1267,
+          "world_y_mm": 792,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1211,
+          "world_y_mm": 792,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1154,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1098,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1047,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 991,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 934,
+          "world_y_mm": 782,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 878,
+          "world_y_mm": 782,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 827,
+          "world_y_mm": 782,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 771,
+          "world_y_mm": 801,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 714,
+          "world_y_mm": 796,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 658,
+          "world_y_mm": 792,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 607,
+          "world_y_mm": 792,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 551,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 494,
+          "world_y_mm": 792,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 438,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 387,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 331,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        }
+      ]
+    },
+    {
+      "region": "windshield",
+      "points": [
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 195,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 260,
+          "world_y_mm": 810,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 326,
+          "world_y_mm": 839,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 391,
+          "world_y_mm": 867,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 457,
+          "world_y_mm": 895,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 518,
+          "world_y_mm": 918,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 583,
+          "world_y_mm": 946,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 649,
+          "world_y_mm": 974,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 714,
+          "world_y_mm": 998,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 780,
+          "world_y_mm": 1026,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 846,
+          "world_y_mm": 1049,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 846,
+          "world_y_mm": 1031,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 780,
+          "world_y_mm": 1002,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 714,
+          "world_y_mm": 974,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 649,
+          "world_y_mm": 946,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 583,
+          "world_y_mm": 913,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 518,
+          "world_y_mm": 885,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 457,
+          "world_y_mm": 862,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 391,
+          "world_y_mm": 829,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 326,
+          "world_y_mm": 806,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 260,
+          "world_y_mm": 773,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 195,
+          "world_y_mm": 787,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        }
+      ]
+    },
+    {
+      "region": "rear-glass",
+      "points": [
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1889,
+          "world_y_mm": 1054,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 1955,
+          "world_y_mm": 1021,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 2021,
+          "world_y_mm": 993,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "upper",
+          "station_mm_from_front_axle": 2086,
+          "world_y_mm": 965,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 2086,
+          "world_y_mm": 946,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 2021,
+          "world_y_mm": 970,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1955,
+          "world_y_mm": 993,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        },
+        {
+          "edge": "lower",
+          "station_mm_from_front_axle": 1889,
+          "world_y_mm": 1016,
+          "delta_station_mm": 0,
+          "height_delta_mm": 0
+        }
+      ]
+    }
+  ]
+}
