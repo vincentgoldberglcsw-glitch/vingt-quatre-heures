@@ -1148,7 +1148,7 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
   let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[wrapI(i-1)]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20||i>LMBR-20&&i<LMS1)continue;const sd=-Math.sign(kS[i]);
     for(let j=i+4;j<i+48&&j<NS;j+=9)board(j,sd*10.6,.95,8,1.1,sd>0);}}
   // two tall poster boards on the long straight, from the owner's photos of old posters (a red devil in a ring of light bulbs for a lamp maker; a brandy bottle, a bull and a glass): photo cropped to the poster, on two legs, lit at night
-  {const fr=std({color:0x2b2f33,roughness:.5,metalness:.6}),TL=new THREE.TextureLoader();
+  {const fr=std({color:0x2b2f33,bumpMap:armTex,bumpScale:.022,roughness:.79,metalness:.42}),TL=new THREE.TextureLoader();
     const pst=(f,cx,cy,cw,ch,i,sd,H)=>{const c=document.createElement('canvas');c.width=cw*2;c.height=ch*2;const g=c.getContext('2d');g.fillStyle='#222';g.fillRect(0,0,c.width,c.height);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;
       TL.load('assets/billboards/'+f,s=>{g.drawImage(s.image,cx,cy,cw,ch,0,0,c.width,c.height);t.needsUpdate=true;});
       const W=H*cw/ch,y0=3,G=new THREE.Group(),mm=std({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.45,roughness:.6});
@@ -1432,8 +1432,8 @@ if(!DRIVE){ // roadside advertising boards, as on the old circuit: cigarettes, w
 }
 if(DRIVE){
   const D2=THREE.DoubleSide,m=x=>Math.round(x/SEG),MC={},mat=(k,o)=>MC[k]||(MC[k]=std(o)),A0=scene.children.length;
-  const side=std({color:0xb9b3a2,roughness:.9,side:D2}),hedge=std({roughness:.8,side:D2,alphaTest:.5,map:(()=>{const t=canvas(64,64,(g)=>{g.clearRect(0,0,64,64);g.fillStyle='#f4f1e8';for(let y=1;y<64;y+=8){g.fillRect(0,y,54,5);g.beginPath();g.moveTo(54,y);g.lineTo(62,y+2.5);g.lineTo(54,y+5);g.fill();}g.fillRect(14,0,5,64);g.fillRect(40,0,5,64);});t.wrapT=THREE.RepeatWrapping;return t;})()}),jersey=std({color:0xa9a69a,roughness:.9,side:D2}),
-    steelM=std({color:0x8b9196,roughness:.55,metalness:.5}),railM=std({color:0x7f868b,roughness:.5,metalness:.6,side:D2}),cream=std({color:0xe2cfa8,roughness:.85,side:D2}),white=std({color:0xf4f1e8,roughness:.8});
+  const side=std({color:0xb9b3a2,bumpMap:roadBump,bumpScale:.025,roughness:.96,side:D2}),hedge=std({roughness:.8,side:D2,alphaTest:.5,map:(()=>{const t=canvas(64,64,(g)=>{g.clearRect(0,0,64,64);g.fillStyle='#f4f1e8';for(let y=1;y<64;y+=8){g.fillRect(0,y,54,5);g.beginPath();g.moveTo(54,y);g.lineTo(62,y+2.5);g.lineTo(54,y+5);g.fill();}g.fillRect(14,0,5,64);g.fillRect(40,0,5,64);});t.wrapT=THREE.RepeatWrapping;return t;})()}),jersey=std({color:0xa9a69a,roughness:.9,side:D2}),
+    steelM=std({color:0x8b9196,bumpMap:armTex,bumpScale:.025,roughness:.76,metalness:.45}),railM=std({color:0x7f868b,bumpMap:armTex,bumpScale:.018,roughness:.72,metalness:.5,side:D2}),cream=std({color:0xe2cfa8,roughness:.85,side:D2}),white=std({color:0xf4f1e8,roughness:.8});
   const faceRoad=(i,sd)=>Math.atan2(-sd*Nn[i].x,-sd*Nn[i].z),curved=i=>Math.abs(kS[wrapI(i)])>.004;
   const B=(sx,sy,sz,mm,x,y,z,ry=0,par=scene)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mm);o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=o.receiveShadow=true;par.add(o);return o;};
   const sign=(w,h,txt,bg,fg,font,sub)=>canvas(w,h,(c)=>{c.fillStyle=bg;c.fillRect(0,0,w,h);c.strokeStyle=fg;c.lineWidth=Math.max(4,h*.05);c.strokeRect(c.lineWidth,c.lineWidth,w-c.lineWidth*2,h-c.lineWidth*2);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.font=font;c.fillText(txt,w/2,sub?h*.38:h*.54,w*.92);if(sub){c.font=font.replace(/\d+px/,m0=>Math.round(parseInt(m0)*.62)+'px');c.fillText(sub,w/2,h*.74,w*.92);}});
@@ -1674,7 +1674,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   const homeRoof=canvas(256,256,(g,w,h)=>{g.fillStyle='#dedede';g.fillRect(0,0,w,h);detail(g,w,h,'asphalt_weathered.png',.72,2,2);for(let y=0;y<h;y+=16){g.fillStyle='#a4a4a4';g.fillRect(0,y,w,1.5);for(let x=-(y/16%2)*12;x<w;x+=24)g.fillRect(x,y,1,16);}});homeRoof.wrapS=homeRoof.wrapT=THREE.RepeatWrapping;homeRoof.repeat.set(3,3);
   const homeRoofRelief=homeRoof.clone();homeRoofRelief.colorSpace=THREE.NoColorSpace;homeRoofRelief.needsUpdate=true;
   const tri=new THREE.Shape();tri.moveTo(-1,0);tri.lineTo(1,0);tri.lineTo(0,1);
-  const VIC=[0x8fa9a3,0xc9cdc4,0xe6dcc0,0x7d9a9c,0xb4bfc0,0xd8d2b8,0x9db3ad,0xa7b3b8,0xe8e0c8],CRAFT=[0x4a4f55,0x5b4a3a,0x6f7a5a,0x7a4a36,0x3e4a52,0x8a7a5a,0x56604a],roofM=std({map:roofT,bumpMap:roofRelief,bumpScale:.022,roughness:.94}),brick=std({color:0x8a4a38,map:brickSurface,bumpMap:brickSurface,bumpScale:.034,roughness:.95}),lawnM=std({color:0x5f7a3a,roughness:1});
+  const VIC=[0x8fa9a3,0xc9cdc4,0xe6dcc0,0x7d9a9c,0xb4bfc0,0xd8d2b8,0x9db3ad,0xa7b3b8,0xe8e0c8],CRAFT=[0x4a4f55,0x5b4a3a,0x6f7a5a,0x7a4a36,0x3e4a52,0x8a7a5a,0x56604a],roofM=std({map:roofT,bumpMap:roofRelief,bumpScale:.022,roughness:.94}),brick=std({color:0x8a4a38,map:brickSurface,bumpMap:brickSurface,bumpScale:.034,roughness:.95}),lawnM=std({color:0x5f7a3a,map:quickGrassTex(),roughness:1});
   const wallM=c=>mat('w'+c,{map:wallT,bumpMap:sidingRelief,bumpScale:.024,color:c,roughness:.94}),plainM=c=>mat('p'+c,{map:plasterSurface,bumpMap:plasterSurface,bumpScale:.018,color:c,roughness:.94});
   // Victorian dressing, as on the old Alameda streets: canted two-storey bay windows in white frames, a small gable over the bay, white gingerbread brackets and a finial on the main gable,
   // and in front of some a big Canary Island date palm (thick trunk, wide fan of arching fronds) and a clipped yellow-green hedge. Own random numbers, so the shared ones run on as before.
@@ -1872,7 +1872,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     const line=[];for(let k=0;k<80;k++){const i=q+m(2+k*.75),p=mkPerson(R(.9,1.05));line.push(p);at(i*SEG+R(-.15,.15),-(8.3+XW[i])+R(-.3,.3),.13,p.position);p.rotation.y=yaw(i)+Math.PI+R(-.4,.4);if(k%5===2){p.legs[0].rotation.x=-.25;p.knees[0].rotation.x=.4;}p.tor.rotation.y=R(-.35,.35);p.hd.rotation.y=R(-.8,.8);scene.add(p);}bakeStatic(line,new Set());   // the queue for the picture, along the pavement from the box office
   }
   { // ---- the Fuzzy Caterpillar Preschool on Central (after the owner's photos: a cream two-storey clapboard house, blue window frames, wooden planter boxes, a little lending-library box, a blue sign), and its giant friendly caterpillar (about twice the length of a car), who crawls out of the front door to say hello as you come by
-    const q=Z.central+m(320),sg=new THREE.Group(),cream=mat('schCream',{color:0xefe4c4,roughness:.9}),blu=mat('schBlue',{color:0x2338b8,roughness:.5}),wdM=mat('schWood',{color:0x9a5634,roughness:.85}),dk=mat('schDark',{color:0x15130f,roughness:1});
+    const q=Z.central+m(320),sg=new THREE.Group(),cream=mat('schCream',{color:0xefe4c4,map:quickSidingTex(),bumpMap:sidingRelief,bumpScale:.018,roughness:.94}),blu=mat('schBlue',{color:0x2338b8,roughness:.5}),wdM=mat('schWood',{color:0x9a5634,roughness:.85}),dk=mat('schDark',{color:0x15130f,roughness:1});
     const clap=canvas(256,256,(c,w,h)=>{c.fillStyle='#efe4c4';c.fillRect(0,0,w,h);c.fillStyle='rgba(90,80,50,.28)';for(let y=0;y<h;y+=16)c.fillRect(0,y,w,2);});clap.wrapS=clap.wrapT=THREE.RepeatWrapping;clap.repeat.set(3,2);const cl=std({map:clap,roughness:.9});
     const W=13,D=10,fz=D/2;B(W,3.5,D,cl,0,1.75,0,0,sg);B(W+.3,.25,D+.3,cream,0,3.6,0,0,sg);B(W,3.1,D,cl,0,5.25,0,0,sg);   // two storeys
     {const rf=new THREE.Mesh(new THREE.ConeGeometry(1,1,4,1),mat('schRoof',{color:0x2a2a2c,roughness:.8}));rf.rotation.y=Math.PI/4;rf.scale.set((W+1.6)*.71,2.6,(D+1.6)*.71);rf.position.y=6.8+1.3;sg.add(rf);}
@@ -2349,7 +2349,7 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
       B(3.2,2.4,.12,std({color:0x3a3630}),0,3,-.08,0,sn);const fc=new THREE.Mesh(new THREE.PlaneGeometry(3.1,2.32),new THREE.MeshBasicMaterial({map:mp}));fc.position.set(0,3,.01);sn.add(fc);B(.18,3,.18,stl,0,1.2,-.16,0,sn);
       off(k,-(RW+XW[k]+1.9),0,sn.position);sn.rotation.y=yaw(k)+Math.PI+.25;scene.add(sn);});}
   {// the owner's photo billboards (the newest pictures, so the biggest boards, set close to the road and turned towards the oncoming driver): steel legs, a frame, a catwalk and lamps; lit at night
-    const TL=new THREE.TextureLoader(),fr=std({color:0x2b2f33,roughness:.5,metalness:.6});
+    const TL=new THREE.TextureLoader(),fr=std({color:0x2b2f33,bumpMap:armTex,bumpScale:.022,roughness:.79,metalness:.42});
     // a picture cropped to [x,y,w,h] (pixels) on a canvas, small patches painted over with a nearby colour (phone badges)
     const pic=(f,cx,cy,cw,ch,patch=[],paint)=>{const c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.fillStyle='#222';g.fillRect(0,0,cw,ch);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;
       TL.load('assets/billboards/'+f,src=>{g.drawImage(src.image,cx,cy,cw,ch,0,0,cw,ch);for(const[x,y,w,h,sx,sy]of patch){const d=g.getImageData(sx-cx,sy-cy,1,1).data;g.fillStyle=`rgb(${d[0]},${d[1]},${d[2]})`;g.fillRect(x-cx,y-cy,w,h);}if(paint)paint(g,(x,y)=>{const d=g.getImageData(x,y,1,1).data;return`rgb(${d[0]},${d[1]},${d[2]})`;});t.needsUpdate=true;});return t;};
@@ -3677,10 +3677,10 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
           if(!TOX.dg){TOX.dg=new THREE.Group();scene.add(TOX.dg);}TOX.dg.add(d);TOX.dr.push({m:d,p0:d.position.clone(),r0:d.rotation.clone(),s:k===1?s:s+(k-1)*1.2,gy:d.position.y-(k===1?.3:.45),st:0,vx:0,vy:0,vz:0,sp:0});}   // a band of glowing slime round each drum; the drums stay loose (unbaked) so the car can knock them flying
         TOX.l.push({s,lat:ol,rs:4.2,rl:2.7});}}
     // the Posey Tube: oil-drum fires along both walls, their smoke hanging under the roof
-    {const drum=std({color:0x4a3a2c,roughness:.8,metalness:.4});for(let k=0;k<8;k++){const i=Z.tu0+m(40)+Math.round(k*(Z.tu1-Z.tu0-m(80))/7),sd=k%2?1:-1;off(i,sd*4.6,0,V);
+    {const drum=std({color:0x4a3a2c,bumpMap:armTex,bumpScale:.035,roughness:.9,metalness:.3});for(let k=0;k<8;k++){const i=Z.tu0+m(40)+Math.round(k*(Z.tu1-Z.tu0-m(80))/7),sd=k%2?1:-1;off(i,sd*4.6,0,V);
       const d=fireDrum(drum);d.position.set(V.x,V.y+.45,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1,z:V.z,s:.45});}}
     // San Francisco downtown: tents and tarps along the backs of the pavements, with oil-drum fires and small fires on the kerb between them
-    {const drum=std({color:0x4a3a2c,roughness:.8,metalness:.4}),tarps=[0x2f5d8a,0x3f6b3a,0x8a6d2f,0x6b2f2f,0x5a5f66,0x8a8a7a,0x2b3d5a].map(c=>std({color:c,roughness:.9,side:THREE.DoubleSide})),dome=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2),ridge=new THREE.ConeGeometry(1,1,4,1,true).rotateY(Math.PI/4).translate(0,.5,0);
+    {const drum=std({color:0x4a3a2c,bumpMap:armTex,bumpScale:.035,roughness:.9,metalness:.3}),tarps=[0x2f5d8a,0x3f6b3a,0x8a6d2f,0x6b2f2f,0x5a5f66,0x8a8a7a,0x2b3d5a].map(c=>std({color:c,roughness:.9,side:THREE.DoubleSide})),dome=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2),ridge=new THREE.ConeGeometry(1,1,4,1,true).rotateY(Math.PI/4).translate(0,.5,0);
       for(const sd of[-1,1])for(let i=Z.b1+m(310+rr(0,20));i<Z.downtown-m(30);i+=m(rr(9,20))){if(sd>0&&SFX.some(c=>Math.abs(i-c)<m(12)))continue;const r=rnd(),lat=sd*(8.9+XW[i]);
         if(r<.5){const tm=pick(tarps),g=new THREE.Mesh(r<.32?dome:ridge,tm);off(i,lat,0,g.position);g.position.y+=.13;g.scale.set(rr(1.2,1.6),rr(1.1,1.5),rr(1.4,2));g.rotation.y=yaw(i)+rr(-.4,.4);g.castShadow=true;scene.add(g);OBST.push({x:g.position.x,z:g.position.z,r:1});
           if(rnd()<.4){const t2=new THREE.Mesh(ridge,pick(tarps));off(i+m(2.6),lat,0,t2.position);t2.position.y+=.13;t2.scale.set(1.1,1.2,1.6);t2.rotation.y=yaw(i)+rr(-.6,.6);scene.add(t2);}}
@@ -8983,7 +8983,7 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),lr=(()=>{let s=4471;return()=>(s=(s*1680
   const grassT=canvas(256,256,(g,w,h)=>{g.fillStyle='#4d682c';g.fillRect(0,0,w,h);const C=['#5d7a34','#41572a','#6c8b3e','#38491f','#7a8a44'];for(let k=0;k<3200;k++){g.fillStyle=C[k%5];g.fillRect(lr()*w,lr()*h,1+lr()*2,2+lr()*6);}});
   grassT.wrapS=grassT.wrapT=THREE.RepeatWrapping;grassT.repeat.set(8,1);
   add(ribbon(i=>edgeAt[i]+.3,95,.06,.06,std({map:grassT,roughness:1}),10,a,b));
-  const woodM=std({color:0x6e5a44,roughness:1,side:D2});for(const y of[.62,1.08])add(ribbon(i=>edgeAt[i]+1.4,i=>edgeAt[i]+1.4,y,y+.12,woodM,10,a,b));
+  const woodM=std({color:0x6e5a44,map:quickSidingTex(),roughness:1,side:D2});for(const y of[.62,1.08])add(ribbon(i=>edgeAt[i]+1.4,i=>edgeAt[i]+1.4,y,y+.12,woodM,10,a,b));
   {const n=Math.ceil((b-a)/2)+2,posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,1.35,.13),woodM,n),M=new THREE.Matrix4(),V=new THREE.Vector3();let k=0;
    for(let i=a;i<=b&&k<n;i+=2){off(i,edgeAt[i]+1.4,.67,V);M.makeTranslation(V.x,V.y,V.z);posts.setMatrixAt(k++,M);}posts.count=k;posts.castShadow=true;G1.add(posts);}
   // the cows: a small herd in two loose groups, Holsteins and a few browns

@@ -1,6 +1,7 @@
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
 import {resolution, sizeInstrument} from './resolution.js';
 import * as THREE from 'three';
+import {concreteTex as standConcreteTex, timberTex as standTimberTex} from './world/trackside-common.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -537,10 +538,13 @@ const lampMat=std({color:0x222222,emissive:0xffe2a8,emissiveIntensity:0});
 const POOLM=new THREE.MeshBasicMaterial({map:canvas(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);}),
   color:0xffc98a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
 if(!DRIVE){ // grandstand
-  const n=GS1-GS0,tiers=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,1,2.06),concrete,n*6),roof=new THREE.InstancedMesh(new THREE.BoxGeometry(11.5,.18,2.06),std({color:0x8a2f24,roughness:.7}),n),
-   back=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,8.6,2.06),std({color:0xd9d2bd,roughness:.9}),n),rail=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.06,2.06),steel,n*6),
+  const concreteGrain=standConcreteTex(); concreteGrain.anisotropy=4;
+  const benchGrain=standTimberTex('#665849'); benchGrain.anisotropy=4;
+  const standConcrete=std({color:0xb9b3a2,bumpMap:concreteGrain,bumpScale:.045,roughness:.97}),standWood=std({map:benchGrain,roughness:.97}),standSteel=std({color:0x54564f,bumpMap:armTex,bumpScale:.022,roughness:.78,metalness:.45});
+  const n=GS1-GS0,tiers=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,1,2.06),standConcrete,n*6),roof=new THREE.InstancedMesh(new THREE.BoxGeometry(11.5,.18,2.06),std({color:0x8a2f24,bumpMap:armTex,bumpScale:.025,roughness:.82}),n),
+   back=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,8.6,2.06),std({color:0xd9d2bd,bumpMap:concreteGrain,bumpScale:.035,roughness:.96}),n),rail=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.06,2.06),standSteel,n*6),
    lamps=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.1,1.2),lampMat,n);let k=0,pc=0;
-  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,9,.18),steel,Math.ceil(n/5)*2);
+  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,9,.18),standSteel,Math.ceil(n/5)*2);
   for(let i=GS0;i<GS1;i++){Q.setFromAxisAngle(YAX,yaw(i));
     for(let t=0;t<6;t++){const hh=.7+t*.6;M4.compose(off(i,15.4+t*1.5,hh/2,V),Q,S.set(1,hh,1));tiers.setMatrixAt(k,M4);M4.compose(off(i,14.7+t*1.5,hh+.45,V),Q,S.set(1,1,1));rail.setMatrixAt(k++,M4);}
     M4.compose(off(i,15.2,8.9,V),Q,S.set(1,1,1));lamps.setMatrixAt(i-GS0,M4);
@@ -549,9 +553,9 @@ if(!DRIVE){ // grandstand
     if((i-GS0)%5===0){M4.compose(off(i,14.4,4.5,V),Q,S.set(1,1,1));posts.setMatrixAt(pc++,M4);M4.compose(off(i,24.3,4.5,V),Q,S.set(1,1,1));posts.setMatrixAt(pc++,M4);}}
   posts.count=pc;for(const m of[tiers,roof,back,posts]){m.castShadow=m.receiveShadow=true;}scene.add(tiers,roof,back,rail,posts,lamps);
   // Raised bench boards and shadowed supports give the seating real depth.
-  const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(.52,.085,2.00),wood,n*6),
-    seatLegs=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.38,.10),steel,n*6*2),
-    roofJoists=new THREE.InstancedMesh(new THREE.BoxGeometry(10.1,.24,.16),steel,Math.ceil(n/3));
+  const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(.52,.085,2.00),standWood,n*6),
+    seatLegs=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.38,.10),standSteel,n*6*2),
+    roofJoists=new THREE.InstancedMesh(new THREE.BoxGeometry(10.1,.24,.16),standSteel,Math.ceil(n/3));
   let sc=0,sl=0,jc=0;
   for(let i=GS0;i<GS1;i++){Q.setFromAxisAngle(YAX,yaw(i));
     if((i-GS0)%12!==0)for(let t=0;t<6;t++){const y=.7+t*.6,lat=15.12+t*1.5;
