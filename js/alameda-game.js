@@ -30,6 +30,7 @@ import {applyWeathering} from './offroad/weathering.js';
 import {loadPresets as loadWildlifePresets, STORAGE as WILDLIFE_STORAGE} from './wildlife/behavior.js';
 import {WildlifePopulation} from './wildlife/population.js';
 import {groundTilt} from './wildlife/contact.js';
+import {createAmanita} from './wildlife/amanita.js';
 import {createAnimal,poseAnimal} from './wildlife/rig.js';
 import {createUnderwaterRoute} from './world/underwater-route.js';
 let underwaterRoute=null;
@@ -3736,6 +3737,34 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   if(DRIVE){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().makeScale(0,0,0),a=Z.tu0-Math.round(440/SEG),b=Z.tu0-Math.round(240/SEG);   // ... nor on the road and the forecourt at the Quik Mart (owner 2026-12-12)
     for(const im of scene.children){if(!im.isInstancedMesh||!(im.material===tuftMat||im.material.map===poppyTex))continue;for(let k=0;k<im.count;k++){im.getMatrixAt(k,M_);const x=M_.elements[12],z=M_.elements[14];for(let j=a;j<=b;j+=2){const dx=x-P[j].x,dz=z-P[j].z;if(Math.abs(dx*T[j].x+dz*T[j].z)<4){const la=dx*Nn[j].x+dz*Nn[j].z;if(la<RW+XW[j]+.5&&la>-(RW+XW[j]+25)){im.setMatrixAt(k,Z0);break;}}}}im.instanceMatrix.needsUpdate=true;}}
   for(const o of [...scene.children])if(o.isInstancedMesh&&o.frustumCulled&&o.count>60)splitInstanced(o);
+  // Amanita fast-track: isolated in-game review; no random-state or physics changes.
+  if(DRIVE&&QS.get('amanita')==='1'){
+    const groups=[],placed=[],pt=new THREE.Vector3(),mk=d=>Math.round(d/SEG);
+    const put=(name,index,locations,base,park=false)=>{
+      const g=new THREE.Group();g.name='Amanita: '+name;
+      for(let j=0;j<locations.length;j++){
+        const [along,lat,height]=locations[j],i=index+mk(along);
+        if(i<0||i>=NS)continue;
+        off(i,lat,0,pt);
+        if(!farFromRoad(pt.x,pt.z,13)||lotHas(pt.x,pt.z))continue;
+        if(!park&&Terrain.landAt(pt.x,pt.z)<.2)continue;
+        if(OBST.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<(o.r||1)+height*.55))continue;
+        if(placed.some(o=>Math.hypot(o.x-pt.x,o.z-pt.z)<(o.h+height)*.6))continue;
+        const y=park?.055:Math.max(groundNear(pt.x,pt.z),Terrain.heightAt(pt.x,pt.z));
+        if(!Number.isFinite(y))continue;
+        const mushroom=createAmanita({seed:base+j*7919,height,lod:ALAMEDA_MOBILE?'low':'high',maturity:.7+(j%3)*.15});
+        mushroom.position.set(pt.x,y,pt.z);
+        g.add(mushroom);placed.push({x:pt.x,z:pt.z,h:height,zone:name});
+      }
+      if(g.children.length){scene.add(g);groups.push(g);}
+    };
+    const parkMid=Math.round(((PARU*SEG+7.5)+(Z.start+mk(184))*SEG)*.5/SEG);
+    put('San Antonio park',parkMid,[[-8,18,2.7],[-3,19,1.7],[1,17,2.15],[-5,43,1.95]],2412,true);
+    put('Marin open field',Z.sq,[[-285,30,3.0],[-279,34,2.1],[-272,31,1.65],[-255,42,2.55]],4219);
+    put('Richmond open field',Z.richmond,[[65,32,2.8],[73,35,1.8],[81,31,2.4],[97,36,1.65]],8275);
+    window.__amanitaReview={groups,placed};
+    console.info('Amanita review:',placed);
+  }
 }
 
 await BOOT.step('ROLLING OUT THE CARS',.78);
