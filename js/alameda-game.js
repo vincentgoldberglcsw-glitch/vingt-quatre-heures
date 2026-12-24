@@ -5924,9 +5924,20 @@ function crGait(legs,ph,amp){if(legs.length===6){for(let n=0;n<6;n++)legs[n].rot
 function critTemplate(kind){if(CRC[kind])return CRC[kind];
   const[FU,BE,HD,EA,NO,PA,LL]={rat:[0x5e4c3c,0x8c7a64,0x5e4c3c,0xc98a84,0xd08a86,0xd09a90,.75],skunk:[0x121114,0x121114,0x121114,0x121114,0x0a0a0a,0x0d0d0d,.8],possum:[0x9a958c,0xd8d2c6,0xeeeae2,0x1e1c1c,0xd89a9a,0xd8b0a8,.8],raccoon:[0x77726a,0x9a958a,0x8a857a,0x4a453e,0x111111,0x2a2826,1]}[kind];
   const g=new THREE.Group(),b=new THREE.Group();b.name='b';g.add(b);const lg=.26*LL,y=lg+.08,arch=kind==='skunk'||kind==='raccoon'?.04:0,sn=kind==='possum'?.66:kind==='rat'?.62:.57;
-  crBall(b,FU,.165,.16,.43,0,y+arch*.5,-.03);crBall(b,FU,.165,.17,.2,0,y+arch,-.22);crBall(b,FU,.14,.145,.17,0,y,.16);crBall(b,BE,.13,.1,.32,0,y-.06,0);   // barrel, haunches, shoulders, belly
+  // Species-specific sectioned body surface, using the existing reference-sheet silhouettes.
+  // One continuous mesh rather than four intersecting ellipsoids; keep gait pivots and rest scale.
+  const shapes={
+    raccoon:[[-.46,.002,.002,.015],[-.40,.105,.115,.045],[-.28,.174,.181,.045],[-.13,.170,.167,.022],[.03,.154,.151,0],[.18,.145,.146,.005],[.30,.106,.117,.03],[.39,.002,.002,.05]],
+    possum:[[-.46,.002,.002,.005],[-.39,.111,.108,.022],[-.24,.174,.166,.036],[-.08,.155,.149,.012],[.07,.139,.126,-.005],[.21,.111,.104,.01],[.32,.079,.085,.03],[.39,.002,.002,.04]],
+    skunk:[[-.46,.002,.002,.025],[-.38,.123,.133,.04],[-.24,.157,.150,.035],[-.06,.158,.140,.015],[.10,.143,.127,.004],[.23,.121,.112,.014],[.32,.091,.091,.028],[.39,.002,.002,.04]],
+    rat:[[-.46,.002,.002,.002],[-.38,.112,.110,.018],[-.24,.171,.170,.035],[-.08,.158,.146,.018],[.08,.129,.112,-.004],[.23,.093,.090,.008],[.32,.071,.075,.026],[.39,.002,.002,.04]]
+  };
+  const sec=shapes[kind],bodyAt=z=>{let j=0;while(j<sec.length-2&&z>sec[j+1][0])j++;const a=sec[j],d=sec[j+1],t=Math.max(0,Math.min(1,(z-a[0])/(d[0]-a[0])));return [a[1]+(d[1]-a[1])*t,a[2]+(d[2]-a[2])*t,y+a[3]+(d[3]-a[3])*t];};
+  {const p=[],uv=[],idx=[],rgb=[],N=40,M=36,co=new THREE.Color(FU),be=new THREE.Color(BE);
+    for(let j=0;j<=M;j++){const z=-.46+.85*j/M,[rx,ry,cy]=bodyAt(z);for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,si=Math.sin(a);p.push(rx*Math.cos(a),cy+ry*si,z);uv.push(i/N,j/M);const q=co.clone().lerp(be,Math.max(0,(-si-.16)*.86));if(kind==='skunk'&&si>.62&&Math.abs(Math.cos(a))>.18&&Math.abs(Math.cos(a))<.63)q.setHex(0xf2f0ea);rgb.push(q.r,q.g,q.b);if(j&&i){const v=(j-1)*(N+1)+i-1;idx.push(v,v+1,v+N+1,v+1,v+N+2,v+N+1);}}}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.setIndex(idx);geo.computeVertexNormals();const o=new THREE.Mesh(geo,CR_PH);o.userData.col=FU;b.add(o);}
   const headW=kind==='raccoon'?.112:kind==='rat'?.080:kind==='possum'?.087:.098;
-  crBall(b,FU,.11,.11,.12,0,y+.03,.3);crBall(b,HD,headW,.095,.12,0,y+.05,.39);   // neck and head
+  crBall(b,FU,kind==='raccoon'?.116:kind==='skunk'?.096:.084,kind==='raccoon'?.108:.086,.12,0,y+.03,.3);crBall(b,HD,headW,kind==='raccoon'?.103:kind==='rat'?.081:.090,kind==='possum'?.132:.12,0,y+.05,.39);   // distinct neck and skull
   const muzzleW=kind==='rat'?.046:kind==='possum'?.050:kind==='skunk'?.054:.062;
   crTube(b,kind==='raccoon'?0xd8d4cc:HD,[[0,y+.04,.43],[0,y+.02,.5],[0,y-.005,sn]],muzzleW,u=>1-.6*u,10,10);crBall(b,NO,kind==='rat'?.015:.022,.018,.019,0,y-.005,sn+.005);   // the snout and nose
   for(const s of[-1,1]){crBall(b,0x060606,.019,.019,.017,s*.056,y+.075,.465);crBall(b,0xffffff,.006,.006,.004,s*.062,y+.085,.48);   // glossy black eyes
@@ -5934,8 +5945,8 @@ function critTemplate(kind){if(CRC[kind])return CRC[kind];
     if(kind==='raccoon')crBall(b,0xe8e6e0,.05*er,.065*er*1.3,.01,s*.065,y+.14,.364,0,0,-s*.35);
     if(kind==='possum')crBall(b,0x2a2626,.03,.028,.02,s*.05,y+.075,.455);
     for(let q=0;q<3;q++)crTube(b,0xe8e8e8,[[s*.03,y+.005-q*.008,sn-.04],[s*.15,y+.02-q*.03,sn-.06]],.0025,null,2,3);}   // whiskers
-  if(kind==='skunk'){for(const s of[-1,1])crBall(b,0xf2f0ea,.04,.02,.36,s*.055,y+.15+arch*.6,-.06,-.04);crBall(b,0xf2f0ea,.025,.02,.1,0,y+.145,.43,-.2);}   // the two white stripes and the blaze
-  if(kind==='raccoon'){crBall(b,0x141414,.105,.035,.065,0,y+.07,.45);crBall(b,0xe8e6e0,.09,.02,.05,0,y+.115,.455);}   // the black mask, white brows
+  if(kind==='skunk'){crBall(b,0xf2f0ea,.025,.02,.1,0,y+.145,.43,-.2);}   // the two white stripes and the blaze
+  if(kind==='raccoon'){crBall(b,0x141414,.105,.035,.065,0,y+.07,.45);crBall(b,0xe8e6e0,.09,.02,.05,0,y+.115,.455);for(const s of[-1,1])crBall(b,0x9a958a,.055,.055,.072,s*.075,y+.015,.425,0,s*.16,0);}   // the black mask, white brows
   [[-1,.2],[1,.2],[-1,-.24],[1,-.24]].forEach(([s,z],n)=>{const L=new THREE.Group();L.name='L'+n;L.userData.keep=1;L.position.set(s*.1,lg+.02,z);b.add(L);const fr=z>0;
     crBall(L,FU,.055,.085,.065,0,-.03,0);crTube(L,FU,[[0,-.06,0],[0,-lg*.55,fr?.012:-.025],[0,-lg+.02,.01]],.03,u=>1-.35*u,6,6);crBall(L,PA,.035,.02,.05,0,-lg,.025);
     const toes=kind==='rat'&&fr?[-1.5,-.5,.5,1.5]:[-2,-1,0,1,2];
@@ -5947,7 +5958,11 @@ function critTemplate(kind){if(CRC[kind])return CRC[kind];
   {/* owner 2026-12-15: much better fur (as on the boars): hundreds of short hairs lying back over the body, a ruff round the cheeks, tufts in the ears; a pale chest and, on the raccoon, banded guard hairs */
     let q_=kind.length*131+7;const rn=()=>(q_=(q_*16807)%2147483647)/2147483647,C_=kind==='raccoon'?[FU,BE,0x4a453e,0xb8b2a6,0x2a2826,0x8a857a]:kind==='possum'?[FU,BE,0xe6e1d6,0xc8c2b6,0x7a766e]:kind==='skunk'?[FU,0x1c1b1e,0x0c0c0e,0x232226]:[FU,BE,0x7a6652,0x4a3c30],N=kind==='rat'?70:200,hair=(cx,cy,cz,rx,ry,rz,n,l0,l1,pal,fz=1)=>{for(let k=0;k<n;k++){const a=rn()*6.283,v=rn()*2-1,c=Math.sqrt(1-v*v),px=Math.cos(a)*c*rx,py=v*ry,pz=Math.sin(a)*c*rz*fz,L=l0+rn()*(l1-l0);
       crTube(b,pal[(rn()*pal.length)|0],[[cx+px*.96,cy+py*.96,cz+pz*.96],[cx+px*(1+L/(rx*2.4)),cy+py*(1+L/(ry*2.4))+.006,cz+pz-L*.8]],.0058,u=>1-.8*u,2,3);}};
-    hair(0,y+arch*.5,-.03,.165,.16,.43,N*1.5,.018,.042,C_);hair(0,y+arch,-.22,.165,.17,.2,N*.6,.018,.04,C_);hair(0,y,.16,.14,.145,.17,N*.6,.016,.036,C_);
+    // Attach the original fur detail to the new section surface instead of old sphere locations.
+    for(let k=0;k<N*3;k++){const z=-.40+rn()*.73,a=rn()*6.283,[rx,ry,cy]=bodyAt(z),ca=Math.cos(a),si=Math.sin(a),x=rx*ca,yy=cy+ry*si,len=.016+rn()*.024;
+      const stripe=kind==='skunk'&&si>.62&&Math.abs(ca)>.18&&Math.abs(ca)<.63,pal=stripe?[0xf2f0ea,0xe6e2d9]:C_;
+      crTube(b,pal[(rn()*pal.length)|0],[[x*.98,cy+(yy-cy)*.98,z],[x+ca*len*.48,yy+si*len*.48,z-len*.72]],kind==='rat'?.0036:.0052,u=>1-.86*u,2,3);}
+
     hair(0,y+.05,.39,.1,.095,.12,kind==='rat'?24:70,.02,.045,kind==='raccoon'?[0x9a958a,0xd8d4cc,0x77726a]:C_);   // the head and its cheek ruff
     for(const s of[-1,1])for(let q=0;q<5;q++)crTube(b,kind==='raccoon'?0xe8e4dc:kind==='possum'?0xeeeae2:C_[0],[[s*(.08+q*.003),y+.03-q*.012,.4],[s*(.13+q*.006),y-.01-q*.018,.37-q*.02]],.006,u=>1-.8*u,3,4);}   // the ruff of longer hair at each cheek
   crFinish(b,crMat('fur'));return CRC[kind]=g;}
