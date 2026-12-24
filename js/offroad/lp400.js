@@ -1,5 +1,5 @@
 // Lamborghini Countach LP400 "Periscopio" (1974), from the owner's photos of chassis 1120168 in Giallo Fly.
-// The skin is flat panels meeting at hard creases, like the real car's beaten-aluminium-and-steel shell: a sharp flat wedge with the bonnet
+// The wedge is defined by selected character creases, not a flat slab. Crowned coachwork and curved shoulders carry the bonnet
 // running straight on into the windscreen, the pop-up headlamps shut under flat lids, slim parking lamps and indicators in the nose and a
 // black grille slot under it; a short roof with the periscope trough down its middle into the letterbox rear window between two sails;
 // scissor doors (shut lines only) with a NACA duct cut into each; a low wedge airbox on each rear wing; slim trapezoid arches with no flares and
@@ -7,15 +7,14 @@
 // "Telephone dial" five-hole alloys on plain tyres. Inside, black leather, a single hooded binnacle and a three-spoke wheel.
 import * as THREE from 'three';
 import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, inPoly, rnd} from './kit.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, arc2, inPoly, rnd} from './kit.js';
 
 const TR = .32, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
 const SBC = 1.06, SBS = 1.00, ST = .36, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
 
-// every line along the body is straight between its keys, so each panel is flat and every key is a crease
+// Use the same shape-preserving station interpolation as the Superamerica. Preserve knots; only explicit runs define panel breaks.
 const KEYS = new Set();
-const lin = keys => { const k = [...keys].sort((a, b) => a[0] - b[0]); k.forEach(p => KEYS.add(p[0]));
-  return z => { if (z <= k[0][0]) return k[0][1]; for (let i = 0; i < k.length - 1; i++) if (z <= k[i + 1][0]) return k[i][1] + (k[i + 1][1] - k[i][1]) * (z - k[i][0]) / (k[i + 1][0] - k[i][0]); return k[k.length - 1][1]; }; };
+const lin = keys => { keys.forEach(p=>KEYS.add(p[0])); return curve(keys); };
 const runs = (...rs) => { const f = rs.map(lin), lo = rs.map(r => Math.min(...r.map(p => p[0]))), order = f.map((_, i) => i).sort((a, b) => lo[b] - lo[a]); return z => f[order.find(i => z >= lo[i] - 1e-9) ?? order[order.length - 1]](z); };
 
 const W = lin([[-2.07, .9], [-1.85, .935], [-1.5, .945], [1.4, .945], [1.85, .91], [2.07, .8]]),
@@ -23,7 +22,7 @@ const W = lin([[-2.07, .9], [-1.85, .935], [-1.5, .945], [1.4, .945], [1.85, .91
   YB = lin([[-2.07, .36], [-1.96, .28], [-1.80, .19], [-1.70, .15], [1.75, .15], [1.98, .17], [2.07, .23]]),
   // the waist crease, the widest line on the flank, from the tip of the nose to the tail
   YK = lin([[-2.07, .64], [-1.76, .64], [-1.20, .60], [-.5, .57], [.8, .55], [1.6, .445], [2.07, .34]]),
-  // the shoulder: falling dead straight from the screen pillar to the nose, the beltline under the side glass, kicking up over the rear wings
+  // shoulder crown: retain reference landmarks while easing the longitudinal transitions
   YW = lin([[-2.07, .765], [-1.55, .81], [-1.05, .835], [-.82, .827], [-.58, .81], [0, .773], [SBS, .748], [1.25, .698], [1.6, .574], [1.9, .419], [2.07, .389]]),
   XW = lin([[-2.07, .84], [-1.8, .9], [-1, .91], [0, .89], [.9, .9], [1.6, .915], [2.07, .77]]),
   // the edge of the bonnet, the screen pillar, the roof edge and the top of the sails
@@ -65,7 +64,7 @@ function ductSegment(id,n,a,b,z,rounding=0){
   for(const y of [lo,lo+wall/2,lo+wall,(lo+hi)/2,hi-wall,hi-wall/2,hi])
     ts.push(sat((y-a[1])/(dy||1)));
   ts.sort((u,v)=>u-v);
-  return {id,pts:ts.map(t=>{const y=a[1]+dy*t;return [a[0]+(b[0]-a[0])*t+rounding*Math.sin(Math.PI*t)**2-ductDepth(z,y),y];})};
+  return {id,pts:ts.map(t=>{const y=a[1]+dy*t;const x=Math.min(Math.max(a[0],b[0]),a[0]+(b[0]-a[0])*t+rounding*Math.sin(Math.PI*t)**2);return [x-ductDepth(z,y),y];})};
 }
 function section(z) {
   const thin=smooth((z-1.15)/.22)*(1-smooth((z-1.59)/.10));
@@ -75,8 +74,12 @@ function section(z) {
     tro = z < TRO && z > RW;
   // the roof centre: flat out to the trough's edge, then a short wall down into it
   const q1 = tro ? [.17, p8[1]] : along(p8, p9, .17), q2 = tro ? [.13, p9[1]] : along(p8, p9, .13);
-  return [ductSegment('low',7,sill,c,z,.012), ductSegment('up',9,c,sh,z,.009), seg('sh', 1, sh, top), seg('led', 1, top, p6), seg('side', 10, p6, p7), seg('roofo', 8, p7, p8),
-    {id: 'roofc', pts: [...seg('', 3, p8, q1).pts, q2, ...seg('', 4, q2, p9).pts.slice(1)]}];
+  // Curvature resides in each section, before the loft, so surface queries and trim follow it.
+  // Keep all boundary landmarks, wheel openings and the deliberate periscope trough.
+  const mid=(a,b,dx=0,dy=0)=>[Math.min(Math.max(a[0],b[0]),Math.max(Math.min(a[0],b[0]),(a[0]+b[0])*.5+dx)),Math.min(Math.max(a[1],b[1]),Math.max(Math.min(a[1],b[1]),(a[1]+b[1])*.5+dy))];
+  const crown=(id,n,a,b,dx,dy)=>arc2(id,n,a,mid(a,b,dx,dy),b);
+  return [ductSegment('low',7,sill,c,z,.028), ductSegment('up',9,c,sh,z,.022), crown('sh',4,sh,top,.005,.0035), crown('led',5,top,p6,.004,.0025), crown('side',10,p6,p7,.018,.007), crown('roofo',8,p7,p8,.012,.008),
+    {id: 'roofc', pts: [...(tro?seg('',3,p8,q1):crown('',3,p8,q1,.004,.003)).pts,q2,...(tro?seg('',4,q2,p9):crown('',4,q2,p9,.004,.003)).pts.slice(1)]}];
 }
 
 // the side glass: the door glass up to the roof edge, behind the screen pillar
@@ -87,7 +90,7 @@ function skin(rebuildRoof=false) {
   const sec=rebuildRoof?roofSection:section;
   const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .012) zs.push(z);
   if(rebuildRoof)for(const [station] of OWNER_ROOF_TARGETS)zs.push(ZF-station/1000);
   return lp400Loft({section:sec, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
     if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
@@ -300,8 +303,9 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   if (!COL[paint]) paint = 'giallo';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
   const S = skin(rebuildRoof), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  // light breaks hard wherever two panels meet at more than a few degrees
-  for (const k of ['paint', 'glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .23);
+  // The loft already calculates paint normals at its selective crease threshold.
+  // A second 13-degree split was exposing facets across the crowned panels.
+  for (const k of ['glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .23);
   glass.color.set(0x141b20); glass.opacity = .66;
   add(S.geo.paint, body); add(S.geo.cap, body); if (S.geo.lower) add(S.geo.lower, body); if (S.geo.deck) add(S.geo.deck, body); add(S.geo.under, M.dark);
   for (const [region,g] of [['windscreen-and-rear-glass',S.geo.glass],['side-window',S.geo.pane]]) { const mesh=add(g,glass); mesh.castShadow=false; mesh.userData.ownerAlignmentRegion=region; }
