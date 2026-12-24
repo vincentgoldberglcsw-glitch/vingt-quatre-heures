@@ -377,6 +377,7 @@ function step(dt) {
   }
 }
 
+const dustWheelCenter=new THREE.Vector3();
 function pose(dt, t) {
   const V = car.V, fx = Math.sin(P.h), fz = Math.cos(P.h), speed = P.vx * fx + P.vz * fz;
   // the ground under each wheel, in the vehicle's frame
@@ -416,9 +417,21 @@ function pose(dt, t) {
     w.spin.rotation.x += (speed + (V.skid ? -Math.sign(w.at.x) * P.steer * 4 : 0)) / w.r * dt;
   });
   car.D.tail.emissiveIntensity = keys.ArrowDown || keys.Space || keys.KeyS ? 5 : 1.4;
-  // dust off the back wheels
+  // Dust follows the loaded, trailing tyres, not fixed offsets beneath the chassis.
   const s = Math.hypot(P.vx, P.vz);
-  if (!P.air && s > 2.5) for (const w of car.wheels) if (w.at.z < 0 && Math.random() < dt * Math.min(mobileDirt?32:48,s*2.1)) {const x=P.x+fx*(w.at.z-.35)+fz*w.at.x,z=P.z+fz*(w.at.z-.35)-fx*w.at.x,off=T.dist(x,z)>HALF+1,side=clamp(P.vx*fz-P.vz*fx,-14,14);puff(x,ground(x,z)+.14,z,-fx*s*.13+fz*side*.15+R(-.7,.7),-fz*s*.13-fx*side*.15+R(-.7,.7),R(.65,1.15)*(off?1.25:1),R(mobileDirt?1.5:1.8,mobileDirt?2.7:3.1),clamp(s/38,.13,.43),off?0xcda97b:0xb99a73);if(!mobileDirt&&s>12&&Math.random()<.35)puff(x,ground(x,z)+.12,z,-fx*s*.08+R(-1,1),-fz*s*.08+R(-1,1),R(1.3,2.1),R(2,3.3),.12,0xd2b58e);}
+  if (!P.air && s > 2.5) {
+    const dx=P.vx/s,dz=P.vz/s,reverse=speed<-.5,side=clamp(P.vx*fz-P.vz*fx,-14,14);
+    for(const w of car.wheels){
+      if((reverse?w.at.z<=0:w.at.z>=0)||Math.random()>=dt*Math.min(mobileDirt?32:48,s*2.1))continue;
+      dustWheelCenter.copy(w.pivot.position).applyQuaternion(car.root.quaternion).add(car.root.position);
+      const cx=dustWheelCenter.x,cz=dustWheelCenter.z;
+      const gap=dustWheelCenter.y-w.r-ground(cx,cz);
+      if(!Number.isFinite(gap)||gap>Math.max(.18,w.r*.18))continue;
+      const x=cx-dx*.35,z=cz-dz*.35,off=T.dist(x,z)>HALF+1,y=ground(x,z);
+      puff(x,y+.14,z,-dx*s*.13+fz*side*.10+R(-.7,.7),-dz*s*.13-fx*side*.10+R(-.7,.7),R(.65,1.15)*(off?1.25:1),R(mobileDirt?1.5:1.8,mobileDirt?2.7:3.1),clamp(s/38,.13,.43),off?0xcda97b:0xb99a73);
+      if(!mobileDirt&&s>12&&Math.random()<.35)puff(x,y+.12,z,-dx*s*.08+R(-1,1),-dz*s*.08+R(-1,1),R(1.3,2.1),R(2,3.3),.12,0xd2b58e);
+    }
+  }
   // exhaust: a little light grey-blue smoke from the pipe, more under throttle
   { const ex = car.V.exh || [[.5, .5, -2.3]], gas = keys.ArrowUp || keys.KeyW || auto.on ? 1 : 0;
     const sm = V.smoke || 0;   // the trucks burn thick black diesel smoke
