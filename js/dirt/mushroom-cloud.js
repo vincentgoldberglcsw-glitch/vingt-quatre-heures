@@ -1,17 +1,20 @@
 import * as THREE from 'three';
-// Original Alameda gas station/tanker mushroom cloud, adapted only for the desert's scale and local light.
+// Original Alameda gas station/tanker mushroom cloud, adapted for the desert.
+// Immutable geometry is shared across independent events; material, timing and transform stay per cloud.
+const geometryCache=new Map();
+function sharedGeometry(key,build){if(!geometryCache.has(key))geometryCache.set(key,build());return geometryCache.get(key);}
 export function desertCloud(scene){const R=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),sst=(v,a,b)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);};const TNK={v:new THREE.Vector3()},G={shake:0},boom=new THREE.PointLight(0xffa04c,0,250,2);scene.add(boom);
 function tnkCloudBuild(){const lump=(geo,a)=>{const p=geo.attributes.position,nm=geo.attributes.normal,c=[];for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=Math.sin(x*3.7+y*1.3)*Math.sin(y*4.1-z*2.2)*Math.sin(z*3.3+x*2.9)+.5*Math.sin(x*7.9-z*6.1+y*5.3);
       p.setXYZ(i,x+nm.getX(i)*a*n,y+nm.getY(i)*a*n,z+nm.getZ(i)*a*n);const v=.68+.32*clamp(n*.8+.5,0,1);c.push(v,v,v);}geo.setAttribute('color',new THREE.Float32BufferAttribute(c,3));return geo;},
     mk=(geo,vc=true)=>{const o=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:vc,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));o.visible=false;o.frustumCulled=false;scene.add(o);return o;};
   const M=TNK.mc={on:0,t:0,c:new THREE.Color(),cs:[0xfff2a8,0xffa030,0xd8461a,0x6a2214,0x2c2826].map(h=>new THREE.Color(h))};
-  M.fb=mk(lump(new THREE.SphereGeometry(1,28,18),.16));M.cap=mk(lump(new THREE.SphereGeometry(1,28,18),.15));
-  M.roll=mk(lump(new THREE.TorusGeometry(1,.5,16,36).rotateX(Math.PI/2),.13));M.glow=mk(lump(new THREE.TorusGeometry(1,.42,12,30).rotateX(Math.PI/2),.12));
-  M.stem=mk(lump(new THREE.CylinderGeometry(.7,1,1,18,8,true).translate(0,.5,0),.1));M.surge=mk(lump(new THREE.TorusGeometry(1,.35,10,36).rotateX(Math.PI/2),.2));
-  M.shock=mk(new THREE.RingGeometry(.9,1,80).rotateX(-Math.PI/2),false);M.shock.material.color.setHex(0xfff4dc);M.surge.material.color.setHex(0xb8b2a8);
+  M.fb=mk(sharedGeometry('fb',()=>lump(new THREE.SphereGeometry(1,28,18),.16)));M.cap=mk(sharedGeometry('cap',()=>lump(new THREE.SphereGeometry(1,28,18),.15)));
+  M.roll=mk(sharedGeometry('roll',()=>lump(new THREE.TorusGeometry(1,.5,16,36).rotateX(Math.PI/2),.13)));M.glow=mk(sharedGeometry('glow',()=>lump(new THREE.TorusGeometry(1,.42,12,30).rotateX(Math.PI/2),.12)));
+  M.stem=mk(sharedGeometry('stem',()=>lump(new THREE.CylinderGeometry(.7,1,1,18,8,true).translate(0,.5,0),.1)));M.surge=mk(sharedGeometry('surge',()=>lump(new THREE.TorusGeometry(1,.35,10,36).rotateX(Math.PI/2),.2)));
+  M.shock=mk(sharedGeometry('shock',()=>new THREE.RingGeometry(.9,1,80).rotateX(-Math.PI/2)),false);M.shock.material.color.setHex(0xfff4dc);M.surge.material.color.setHex(0xb8b2a8);
   M.all=[M.fb,M.cap,M.roll,M.glow,M.stem,M.surge,M.shock];
   /* owner 2026-12-05: more detail - 22 billows rolling round the cap (up the outside, in over the top, down the inside), 10 rising up the stem and 12 in the base surge; as it dies each is carried off on the wind on its own, spreading and thinning */
-  const lg=lump(new THREE.IcosahedronGeometry(1,3),.2);M.lb=[];for(let k=0;k<44;k++){const o=mk(lg);o.rotation.set(R(0,6.3),R(0,6.3),0);M.lb.push({o,k:k<22?0:k<32?1:2,a:k<22?k/22*6.283+R(-.12,.12):k<32?R(0,6.283):(k-32)/12*6.283+R(-.2,.2),ph:R(0,6.283),f:(k-22)/10,s:R(.75,1.25),sh:R(.2,1)});M.all.push(o);}}
+  const lg=sharedGeometry('billow',()=>lump(new THREE.IcosahedronGeometry(1,3),.2));M.lb=[];for(let k=0;k<44;k++){const o=mk(lg);o.rotation.set(R(0,6.3),R(0,6.3),0);M.lb.push({o,k:k<22?0:k<32?1:2,a:k<22?k/22*6.283+R(-.12,.12):k<32?R(0,6.283):(k-32)/12*6.283+R(-.2,.2),ph:R(0,6.283),f:(k-22)/10,s:R(.75,1.25),sh:R(.2,1)});M.all.push(o);}}
 function tnkHeat(m,k){const M=TNK.mc,s=M.cs,f=clamp(k,0,.999)*4,i=Math.floor(f);m.color.copy(s[i]).lerp(s[i+1],f-i);}   // hot yellow > orange > deep red > dark smoke as k goes 0 > 1
 function tnkCloud(rdt){const M=TNK.mc,W=M.base??TNK.wat,S=M.sc||1,V=TNK.v;M.t+=rdt*1.7;const u=M.t;if(u>74){tnkCloudOff();return;}
   const D=sst(u,18,60),fo=1-sst(u,28,70),dr=Math.max(0,u-5)*(1.3+1.6*D),x=M.x+Math.cos(M.wd)*dr,z=M.z+Math.sin(M.wd)*dr,   // fades and drifts off with the wind
