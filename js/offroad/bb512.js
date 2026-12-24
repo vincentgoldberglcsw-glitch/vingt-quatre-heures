@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
-// Geometry refinement candidate, 2026-12-24: source corrections only; rendered fidelity gate remains pending.
+// Geometry refinement candidate, 2026-12-24: preliminary profile calibration against supplementary RM Sotheby's 1978 chassis 24669 side photo; approximate thumbnail trace, not certified render QA.
 // Factory 1976 fitment: 215/70 VR15 front, 225/70 VR15 rear; 1500/1563 mm tracks.
 const RF=.341, RR=.348, ZF=.98,ZR=-1.52,NOSE=2.165,TAIL=-2.15, TF=.750,TR=.7815;
 const WHEELS=[[ZF,RF,TF,.215,true],[ZR,RR,TR,.225,false]];
@@ -17,17 +17,17 @@ const W = curve([[-2.2, .82], [-2.1, .88], [-1.8, .912], [-1, .915], [0, .905], 
   // the crease round the car, where the paint meets the black lower body (and the widest line)
   YK = curve([[-2.2, .44], [-1.8, .42], [0, .4], [1.6, .42], [2.0, .43], [2.2, .42]]),
   // the shoulder: the top of the front wings, the waist under the side glass, the rear wings rising into the sails
-  YW = curve([[-2.2, .84], [-1.9, .86], [-1.5, .84], [-1.1, .78], [-.8, .7], [-.4, .665], [0, .66], [.5, .665], [.9, .68], [1.3, .67], [1.7, .62], [2.0, .53], [2.2, .45]]),
+  YW = curve([[-2.2, .82], [-1.9, .85], [-1.5, .84], [-1.1, .78], [-.8, .7], [-.4, .665], [0, .66], [.5, .665], [.9, .68], [1.3, .67], [1.7, .62], [2.0, .53], [2.2, .45]]),
   XW = curve([[-2.2, .76], [-1.8, .85], [-1, .86], [0, .85], [1, .86], [1.7, .84], [2.0, .78], [2.2, .64]]),
   X6 = curve([[-2.2, .72], [-1.5, .8], [-1, .8], [0, .79], [.6, .79], [1.5, .78], [2.0, .7], [2.2, .57]]),
-  Y6 = curve([[-2.2, .865], [-1.9, .885], [-1.5, .87], [-1.1, .82], [-.8, .725], [-.4, .69], [0, .685], [.5, .69], [.9, .7], [1.3, .69], [1.7, .64], [2.0, .55], [2.2, .47]]),
+  Y6 = curve([[-2.2, .84], [-1.9, .87], [-1.5, .87], [-1.1, .82], [-.8, .725], [-.4, .69], [0, .685], [.5, .69], [.9, .7], [1.3, .69], [1.7, .64], [2.0, .55], [2.2, .47]]),
   // the edge of the bonnet, the screen pillar, the roof edge and the crest of each sail
   X7 = pieces([[SBS, .66], [.9, .7], [1.5, .72], [2.0, .64], [2.2, .5]], [[ST, .56], [.2, .6], [SBS, .66]], [[RB, .6], [-.5, .58], [ST, .56]], [[-2.2, .7], [-1.8, .73], [-1.4, .71], [RB, .6]]),
-  Y7 = pieces([[SBS, .72], [.9, .715], [1.3, .7], [1.7, .65], [2.0, .565], [2.2, .48]], [[ST, 1.06], [.2, .92], [SBS, .72]], [[RB, 1.06], [-.5, 1.07], [ST, 1.06]], [[-2.2, .885], [-1.9, .92], [-1.5, .97], [-1.2, 1.025], [RB, 1.06]]),
+  Y7 = pieces([[SBS, .72], [.9, .715], [1.3, .7], [1.7, .65], [2.0, .565], [2.2, .48]], [[ST, 1.06], [.2, .89], [SBS, .72]], [[RB, 1.06], [-.5, 1.07], [ST, 1.06]], [[-2.2, .85], [-1.9, .89], [-1.5, .95], [-1.2, 1.005], [RB, 1.06]]),
   // inside it: the bonnet crown, the screen, the roof, the foot of each sail on the engine lid; and the centre line
   X8 = pieces([[SBC, .3], [1.2, .25], [2.2, .1]], [[ST, .28], [SBC, .3]], [[RB, .28], [ST, .28]], [[-2.2, .5], [-1.5, .5], [RW, .46], [RB, .28]]),
-  Y8 = pieces([[SBC, .728], [1.3, .71], [1.7, .66], [2.0, .575], [2.2, .49]], [[ST, 1.095], [.2, .985], [.5, .865], [.8, .758], [SBC, .728]], [[RB, 1.095], [-.5, 1.11], [ST, 1.095]], [[-2.2, .845], [-1.8, .86], [-1.4, .87], [RW, .875], [RB, 1.095]]),
-  Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, 1.0], [.5, .875], [.8, .765], [SBC, .732]], [[RB, 1.11], [-.5, 1.12], [ST, 1.11]], [[-2.2, .85], [-1.8, .862], [-1.3, .872], [RW, .878], [RB, 1.11]]);
+  Y8 = pieces([[SBC, .728], [1.3, .71], [1.7, .66], [2.0, .575], [2.2, .49]], [[ST, 1.095], [.2, .93], [.5, .80], [.8, .744], [SBC, .728]], [[RB, 1.095], [-.5, 1.11], [ST, 1.095]], [[-2.2, .825], [-1.8, .85], [-1.4, .87], [RW, .875], [RB, 1.095]]),
+  Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, .945], [.5, .817], [.8, .751], [SBC, .732]], [[RB, 1.11], [-.5, 1.12], [ST, 1.11]], [[-2.2, .83], [-1.8, .852], [-1.3, .872], [RW, .878], [RB, 1.11]]);
 
 const archR = r=>r+.021;
 const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<=R){const y=r+Math.sqrt(Math.max(0,R*R-d*d));return Math.max(base,y);} if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
