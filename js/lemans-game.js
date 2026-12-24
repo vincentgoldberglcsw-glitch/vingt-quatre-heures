@@ -45,7 +45,7 @@ const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
 const LM_MOBILE_BOOT=matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({antialias:!LM_MOBILE_BOOT,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(resolution(2),LM_MOBILE_BOOT?1.25:2));
+renderer.setPixelRatio(Math.min(resolution(2),LM_MOBILE_BOOT?1:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 /* owner 2026-12-14 (lag in Alameda): tens of thousands of parked-away, hidden things were having their positions worked out again every frame; a hidden branch of the scene is now skipped */
@@ -4724,7 +4724,7 @@ if(!DRIVE){const c=hillTex.image,g=c.getContext('2d');c.width=2048;c.height=256;
 hillTex.wrapS=THREE.RepeatWrapping;hillTex.repeat.x=3;
 const hills=new THREE.Mesh(new THREE.CylinderGeometry(3000,3000,300,64,1,true),new THREE.MeshBasicMaterial({map:hillTex,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));hills.renderOrder=-1;scene.add(hills);
 if(DRIVE){hills.material.map=Terrain.panorama();hills.material.needsUpdate=true;}   // free drive: the true skyline from where the car is, drawn from the survey
-const sun=new THREE.DirectionalLight(0xffdcae,3.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xffdcae,3.4);sun.castShadow=true;sun.shadow.mapSize.set(LM_MOBILE_BOOT?1024:2048,LM_MOBILE_BOOT?1024:2048);
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
@@ -5739,11 +5739,9 @@ function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRI
 
 await BOOT.step('LOADING THE FILM',.92);
 /* ================= POST ================= */
-const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:LM_MOBILE_BOOT?0:4});
-const composer=new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
-composer.addPass(new RenderPass(scene,camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));
-composer.addPass(new OutputPass());
+const rt=LM_MOBILE_BOOT?null:new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
+const composer=LM_MOBILE_BOOT?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
+if(!LM_MOBILE_BOOT){composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));composer.addPass(new OutputPass());}
 // grade: muted 1970 print — soft contrast, olive greens, cool shadows, cream highlights, grain
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},titleSharp:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -12766,7 +12764,7 @@ function frame(manual){
   const pe=ents.find(e=>e.player);swingTick(rdt,pe);railTick(dt);
   if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);sfxBeep(false);}else{say('PARTEZ !','',1.2);sfxBeep(true);sfxRoar();G.waveT=tm+5;G.state='race';first=true;announce("Et c'est parti pour les vingt-quatre heures !");}}placeAll(0);
     // drivers sprint across the road to their cars; engines fire and smoke as they arrive
-    if(MKEYS!==MISC)runStart(clamp(G.t/2.7,0,1),rdt);}
+    if(!LM_MOBILE_BOOT&&MKEYS!==MISC)runStart(clamp(G.t/2.7,0,1),rdt);else if(LM_MOBILE_BOOT)runners.forEach(r=>{r.visible=false;});}
   else if(G.state!=='intro'&&runners[0].visible)runners.forEach(r=>{r.visible=false;});
   if(!DRIVE){gridSmoke(rdt);folkTick(rdt);}
   let shot=null;if(G.state==='intro')shot=introTick(rdt);
@@ -12804,6 +12802,7 @@ function frame(manual){
   const gridShot=G.state==='count',walk=G.state==='title'&&!DRIVE&&!QS.has('a');
   if(shot&&G.state==='intro')introCam(shot);
   else if(walk){walkCam(rdt);const opening=document.getElementById('show');if(opening?.classList.contains('live10b')){const ss=Number(opening.dataset.shot||0)%5,u=opening.dataset.motion==='1'?clamp((performance.now()-Number(opening.dataset.started||performance.now()))/6500,0,1):0,p=ents.find(e=>e.player).s;mcq.visible=false;switch(ss){case 0:at(p-22+u*5,-3.5,5.2,camera.position);at(p+22,1.5,.65,look);camera.fov=47;break;case 1:hero.localToWorld(camera.position.set(-3.5+u*.7,1.3,5.2));hero.localToWorld(look.set(0,.55,0));camera.fov=39;break;case 2:hero.localToWorld(camera.position.set(-3.6,1.6,-5.1+u*.6));hero.localToWorld(look.set(0,.55,0));camera.fov=40;break;case 3:at(S0+6+u*2,-RW+2,2.1,camera.position);at(S0+32,0,1.2,look);camera.fov=38;break;default:at(S0-47+u*5,1,3.5,camera.position);at(S0+20,2,.6,look);camera.fov=36;}}}
+  else if(gridShot&&LM_MOBILE_BOOT){const p=ents.find(e=>e.player);at(p.s-10,p.lat,3.5,camera.position);at(p.s+12,p.lat,1,look);camera.fov=55;hero.canopy.visible=true;interior.visible=false;}
   else if(gridShot){ // the 1970 start photograph: long lens, high behind the grid, looking down the pit straight
     at(S0-96+Math.sin(tm*.15)*2,8.6,6.2,camera.position);camera.fov=25;at(S0+30,1.5,.4,look);hero.canopy.visible=true;interior.visible=false;}
   else if(G.paused&&idle){const a=hero.rotation.y-.85+tm*.18,r=Math.max(20,(hero.M.CL||4.2)*2.6),x=hero.position.x+Math.sin(a)*r,z=hero.position.z+Math.cos(a)*r,base=hero.position.y,terrain=groundNear(x,z);camP.set(x,Math.max(base+5.5+Math.sin(tm*.18)*.8,Number.isFinite(terrain)?terrain+3.2:base+5.5),z);camera.position.copy(camP);camera.fov=60;look.copy(hero.position);look.y+=1.1;}
@@ -12875,7 +12874,7 @@ function frame(manual){
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
-  grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(resolution(2),G.state==='intro'?1.5:2,LM_MOBILE_BOOT&&G.state==='title'?1.25:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
+  grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(resolution(2),G.state==='intro'?1.5:2,LM_MOBILE_BOOT?1:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
   if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(G.state==='intro'&&INTRO&&!INTRO.hold&&INTRO.crtTime<8.5){try{if(!openingTV)openingTV=makeOpeningTV(renderer);openingTV.render(INTRO.crtTime);}catch(e){console.warn('CRT opening fallback',e);openingTV?.dispose();openingTV=null;INTRO.crtTime=8.5;}}else if(openingTV){openingTV.dispose();openingTV=null;}if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
