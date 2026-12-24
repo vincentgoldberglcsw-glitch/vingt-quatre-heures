@@ -59,8 +59,8 @@ export function build(M, {paint: pk = 'sand'} = {}) {
     const x = v => sd * v, P = (z, y, o = 0) => [sd * (X(y) + o), y, z];
     // the deep body side with its squared wheel arches
     prism([[2.13, .98], [2.15, 1.32], [2.07, 1.385], [.8, 1.5], [.76, 1.56], [-2.37, 1.56], [-2.4, 1.5], [-2.4, 1.0], [-2.33, .98], [-2.13, 1.19], [-1.24, 1.19], [-.98, .74], [.93, .74], [1.19, 1.19], [2.02, 1.19]], x(.76), x(1.07), paint, {r: .045, bev: .028});
-    // wheel arch lips, moulded flares
-    for (const a of [[[2.13, .96], [2.02, 1.2], [1.19, 1.2], [.92, .73]], [[-.97, .73], [-1.24, 1.2], [-2.13, 1.2], [-2.37, .96]]]) tube(a.map(([z, y]) => [x(1.075), y, z]), .024, paint, {bend: .07});
+    // The lifted tyres extend past the flat body. Form a real tapered fender return over their measured width, not a floating tube.
+    for(const a of [[[2.13,.98],[2.02,1.19],[1.19,1.19],[.93,.74]],[[-.98,.74],[-1.24,1.19],[-2.13,1.19],[-2.33,.98]]]){const outer=a.map(([z,y],i)=>[z+(i===0?.04:i===3?-.04:0),y+(i===1||i===2?.075:.012)]);prism([...a,...outer.reverse()],x(1.065),x(1.205),paint,{r:.012,bev:.012});tube(a.map(([z,y])=>[x(1.195),y+.005,z]),.009,guard,{bend:.03});}
     box(.5, .3, 1.0, M.dark, x(.6), 1.0, ZF); box(.5, .3, 1.0, M.dark, x(.6), 1.0, ZR);
     // glazed upper side: three windows in one pressed panel
     const wins = [[[.62, 1.65], [.485, 2.045], [-.27, 2.045], [-.27, 1.65]], [[-.43, 1.65], [-.43, 2.045], [-1.2, 2.045], [-1.2, 1.65]], [[-1.4, 1.66], [-1.4, 2.03], [-2.2, 2.03], [-2.22, 1.66]]].map(w => w.map(([z, y]) => P(z, y)));
@@ -130,7 +130,7 @@ export function build(M, {paint: pk = 'sand'} = {}) {
     box(.84, .03, .76, M.black, 0, .006, 0, .012, g); box(.76, .008, .68, M.dark, 0, .022, 0, .003, g);
     for (let k = 0; k < 11; k++) box(.72, .014, .026, M.black, 0, .028, -.3 + k * .06, .005, g).rotation.x = -.3;
     for (const x of [-.18, .18]) box(.02, .022, .69, M.black, x, .03, 0, .006, g); }
-  for (const sd of [-1, 1]) { tube([[sd * .805, 1.4, 2.08], [sd * .805, 1.545, .8]], .006, M.dark);
+  for (const sd of [-1, 1]) { tube([[sd * .805, hy(2.07), 2.07], [sd * .805, hy(.8), .8]], .004, M.dark);
     tube([[sd * .52, hy(2.0) + .004, 2.0], [sd * .5, hy(.9) + .004, .9]], .017, paint);
     box(.06, .03, .13, M.black, sd * .84, hy(1.93) - .03, 1.93); cyl(.025, .025, .03, M.black, sd * .72, hy(.92) + .015, .92);
     bar([[sd * .62, hy(1.8), 1.8], [sd * .62, hy(1.76) + .05, 1.76], [sd * .62, hy(1.62) + .05, 1.62], [sd * .62, hy(1.58), 1.58]], .012); }
