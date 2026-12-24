@@ -20,7 +20,10 @@ const W = curve([[-2.17, .6], [-2.07, .69], [-1.85, .765], [-1.5, .81], [-1.12, 
   Y8 = pieces([[-2.17, .667], [-2.0, .758], [-1.75, .828], [-1.35, .89], [-1.2, .915]], [[-1.2, .915], [-.86, 1.222]], [[-.86, 1.222], [-.5, 1.256], [-.19, 1.226]], [[-.19, 1.226], [.19, .93]], [[.19, .93], [.6, .915], [1.36, .88], [1.8, .815], [2.17, .716]]),
   Y9 = pieces([[-2.17, .668], [-2.0, .76], [-1.75, .83], [-1.35, .895], [-1.22, .92]], [[-1.22, .92], [-.84, 1.242]], [[-.84, 1.242], [-.5, 1.272], [-.18, 1.248]], [[-.18, 1.248], [.23, .934]], [[.23, .934], [.6, .925], [1.36, .89], [1.8, .822], [2.17, .72]]);
 
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < RA) return TR + Math.sqrt(RA * RA - d * d) * .99; } return 0; };
+// Batch A: retain the original opening inside its radius. A 25 mm smoothstep
+// return removes the discontinuous drop at both arch feet without changing axle or tyre size.
+const ARCH_RETURN=.025, ARCHES=[[ZF,RA,.99],[ZR,RA,.99]];
+const arch = z => { let y=0; for(const [c,r,k] of ARCHES){const d=Math.abs(z-c);if(d<=r)y=Math.max(y,TR+k*Math.sqrt(Math.max(0,r*r-d*d)));else if(d<r+ARCH_RETURN){const t=1-(d-r)/ARCH_RETURN;y=Math.max(y,TR*t*t*(3-2*t));}}return y; };
 
 // open = the roadster: between the scuttle and the rear deck the top is dropped to the sills, and left out of the skin
 function section(z, open) {
@@ -43,7 +46,7 @@ const SCREEN = x => [.2 - .1 * (x / .62) ** 2, -.15 - .035 * (x / .55) ** 2], RE
 function skin(open) {
   const zs = [NOSE, TAIL, .16, -.19, -.88, -1.18, -1.2, .019, .021, -.899, -.901, .23, -.18, -.84, -1.22];
   for (let z = TAIL; z < NOSE; z += .017) zs.push(z);
-  for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - RA * Math.cos(i / 48 * PI));
+for(const [c,r] of ARCHES){for(let i=0;i<=48;i++){const z=c-r*Math.cos(i/48*PI);zs.push(z);}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.push(z);}}
   return loft({section: z => section(z, open), yb: YB, zs, front: .085, rear: .07, pick: (id, z, y, x) => {
     if (open && (id === 'side' || id === 'roofo' || id === 'roofc') && z < .02 && z > -.9) return 'skip';
     if (!open && id === 'side' && (inPoly(z, y, WIN) || inPoly(z, y, WIN2))) return 'pane';
