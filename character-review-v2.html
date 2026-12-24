@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Character review · gameplay heads</title><style>body{margin:24px auto;padding:0 18px;max-width:1400px;background:#151618;color:#e8e5df;font:16px system-ui}h1{font-size:25px;margin-bottom:8px}p{color:#b9b8b4}header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}button{padding:9px 15px;border:1px solid #777;background:#292a2d;color:white;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:#e5e0d6;color:#161616}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}article{background:#242527;border:1px solid #414244;border-radius:8px;overflow:hidden}canvas{width:100%;height:auto;display:block}h2{font-size:17px;margin:12px 15px}small{display:block;margin:0 15px 14px;color:#b9b8b4}#status{color:#d5b77e}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"}}</script></head><body><h1>Character review — existing vs first geometry candidate</h1><p>Direct engine comparison. Left: current gameplay asset. Right: first shared geometry candidate using the same existing likeness template. Candidate is not integrated into gameplay, and is not a final likeness.</p><header><button data-angle="0" aria-pressed="true">Front</button><button data-angle="45" aria-pressed="false">Three-quarter</button><button data-angle="90" aria-pressed="false">Profile</button><button data-angle="180" aria-pressed="false">Rear</button><button id="save">Save current contact sheet</button></header><p id="status" role="status">Loading existing models…</p><main id="grid"></main><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Character review · gameplay heads</title><style>body{margin:24px auto;padding:0 18px;max-width:1400px;background:#151618;color:#e8e5df;font:16px system-ui}h1{font-size:25px;margin-bottom:8px}p{color:#b9b8b4}header{display:flex;gap:16px;align-items:center;flex-wrap:wrap}button{padding:9px 15px;border:1px solid #777;background:#292a2d;color:white;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:#e5e0d6;color:#161616}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}article{background:#242527;border:1px solid #414244;border-radius:8px;overflow:hidden}canvas{width:100%;height:auto;display:block}h2{font-size:17px;margin:12px 15px}small{display:block;margin:0 15px 14px;color:#b9b8b4}#status{color:#d5b77e}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js"}}</script></head><body><h1>Character review — existing vs first geometry candidate</h1><p>Direct engine comparison. Left: current gameplay asset. Right: first shared geometry candidate using the same existing likeness template. Candidate is not integrated into gameplay, and is not a final likeness.</p><header><button data-angle="0" aria-pressed="true">Front</button><button data-angle="45" aria-pressed="false">Three-quarter</button><button data-angle="90" aria-pressed="false">Profile</button><button data-angle="180" aria-pressed="false">Rear</button><button id="save">Save current contact sheet</button><button id="save-all">Save all head angles (JPEG)</button></header><p id="status" role="status">Loading existing models…</p><main id="grid"></main><script type="module">
 import * as THREE from 'three';
 import {head as originalHead} from './js/people.js';
 // The owner, Debbie and Rafe as built from the approved mock-ups of 2026-12-14: planar sculptor's heads and jointed, faceted bodies,
@@ -190,6 +190,33 @@ const cards=rows.flatMap(([id,name],i)=>[false,true].map(candidate=>{const artic
 function draw(angle){const a=angle*Math.PI/180;for(const c of cards){scene.add(c.object);camera.position.copy(c.center).add(new THREE.Vector3(Math.sin(a)*1,.015,Math.cos(a)*1));camera.lookAt(c.center);renderer.render(scene,camera);c.canvas.getContext('2d').drawImage(renderer.domElement,0,0);scene.remove(c.object);}status.textContent='Six before/after pairs · '+angle+'° inspection angle';}
 document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-angle]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw(Number(b.dataset.angle));});
 document.querySelector('#save').onclick=()=>{const s=document.createElement('canvas');s.width=960;s.height=2880;const ctx=s.getContext('2d');ctx.fillStyle='#242527';ctx.fillRect(0,0,s.width,s.height);ctx.font='22px system-ui';ctx.fillStyle='white';cards.forEach((c,i)=>{const x=(i%2)*480,y=Math.floor(i/2)*480;ctx.drawImage(c.canvas,x,y);ctx.fillText(c.name,x+15,y+455);});const a=document.createElement('a');a.download='character-review.jpg';a.href=s.toDataURL('image/jpeg',.94);a.click();};
+// Batch review export: one fixed-size sheet with matched before/after views for all six actual heads.
+// Full-body views are deliberately excluded because this page does not instantiate gameplay bodies.
+document.querySelector('#save-all').onclick=()=>{
+  const angles=[0,45,90,180],labels=['Front','Three-quarter','Profile','Rear'],cw=300,ch=270,labelW=176,top=56,rowH=306;
+  const sheet=document.createElement('canvas');sheet.width=labelW+cw*angles.length*2;sheet.height=top+rowH*rows.length;
+  const ctx=sheet.getContext('2d');ctx.fillStyle='#242527';ctx.fillRect(0,0,sheet.width,sheet.height);
+  ctx.fillStyle='#fff';ctx.font='bold 19px system-ui';
+  angles.forEach((a,j)=>{const x=labelW+j*cw*2;ctx.fillText(labels[j],x+10,22);ctx.font='15px system-ui';ctx.fillText('Current',x+10,44);ctx.fillText('Candidate',x+cw+10,44);ctx.font='bold 19px system-ui';});
+  const previous=Number(document.querySelector('[data-angle][aria-pressed="true"]')?.dataset.angle||0);
+  try{
+    rows.forEach(([id,name],i)=>{
+      const before=cards[i*2],after=cards[i*2+1];
+      const bounds=new THREE.Box3().setFromObject(before.object).union(new THREE.Box3().setFromObject(after.object));
+      const focus=bounds.getCenter(new THREE.Vector3());
+      const y=top+i*rowH;
+      ctx.fillStyle='#fff';ctx.font='bold 17px system-ui';ctx.fillText(name,10,y+30);
+      for(let j=0;j<angles.length;j++){
+        const a=angles[j]*Math.PI/180;
+        camera.position.copy(focus).add(new THREE.Vector3(Math.sin(a),.015,Math.cos(a)));camera.lookAt(focus);
+        for(let k=0;k<2;k++){const model=k?after:before;scene.add(model.object);try{renderer.render(scene,camera);ctx.drawImage(renderer.domElement,labelW+(2*j+k)*cw,y,cw,ch);}finally{scene.remove(model.object);}}
+      }
+      ctx.fillStyle='#b9b8b4';ctx.font='14px system-ui';ctx.fillText('Isolated head geometry — not gameplay capture',labelW+10,y+ch+23);
+    });
+    const link=document.createElement('a');link.download='character-heads-all-angles.jpg';link.href=sheet.toDataURL('image/jpeg',.93);link.click();
+  }catch(e){console.error(e);status.textContent='Contact sheet failed: '+e.message;return;}
+  finally{draw(previous);}
+};
 draw(0);
 }catch(e){status.textContent='Unable to render: '+e.message;console.error(e);}
 </script></body></html>
