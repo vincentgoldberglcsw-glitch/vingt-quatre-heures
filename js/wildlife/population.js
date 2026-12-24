@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import {makeState,advance,impact,clamp,realmZone,matchesRealm} from './behavior.js';
 import {createAnimal,poseAnimal} from './rig.js';
+import {groundTilt} from './contact.js';
 const MAX=12, FAR=125, random=Math.random, sign=x=>Math.sign(x)||1;
 export class WildlifePopulation{
  constructor(scene,presets){this.scene=scene;this.presets=presets;this.pool=[];this.timer=0;this.cursor=0;this.prev=null;this.hornDebris=[];this.V=new THREE.Vector3();this.W=new THREE.Vector3();this.prevMap=null;this.counts={spawned:0,impacts:0};this.flockSerial=0;this.feathers=[];this.featherFree=[];this.featherGeo=new THREE.PlaneGeometry(.07,.025);this.featherMat=new THREE.MeshBasicMaterial({color:0xc1b9a8,side:THREE.DoubleSide});}
  setPresets(presets){this.clear();for(const k of this.pool){this.scene.remove(k.r.group);k.r.mesh.skeleton?.dispose();if(k.r.particle){k.r.mesh.geometry.dispose();k.r.mesh.material.dispose();}}this.pool=[];this.presets=presets;this.cursor=0;}
  clear(){for(const f of this.feathers){this.scene.remove(f.o);this.featherFree.push(f.o);}this.feathers=[];for(const d of this.hornDebris)this.scene.remove(d.mesh);this.hornDebris=[];for(const k of this.pool){k.active=false;k.r.group.visible=false;}this.prev=null;this.timer=0;}
- spawn(p,s,lat,world){let k=this.pool.find(q=>!q.active&&q.p.speciesId===p.speciesId);if(!k){if(this.pool.length>=MAX*2){k=this.pool.find(q=>!q.active);if(!k)return;this.scene.remove(k.r.group);k.r.mesh.skeleton?.dispose();if(k.r.particle){k.r.mesh.geometry.dispose();k.r.mesh.material.dispose();}this.pool.splice(this.pool.indexOf(k),1);}const r=createAnimal(p);k={p,r};this.pool.push(k);this.scene.add(r.group);}Object.assign(k,{s,lat,active:true,a:makeState(p,sign(lat)),lastHit:false,hood:null,flock:null,parent:null,trail:[],detached:false});k.r.group.visible=true;for(const h of k.r.horns)h.mesh.visible=true;world.foot(s,lat,k.r.group.position);k.r.group.rotation.set(0,0,0);this.counts.spawned++;return k;}
+ spawn(p,s,lat,world){let k=this.pool.find(q=>!q.active&&q.p.speciesId===p.speciesId);if(!k){if(this.pool.length>=MAX*2){k=this.pool.find(q=>!q.active);if(!k)return;this.scene.remove(k.r.group);k.r.mesh.skeleton?.dispose();if(k.r.particle){k.r.mesh.geometry.dispose();k.r.mesh.material.dispose();}this.pool.splice(this.pool.indexOf(k),1);}const r=createAnimal(p);k={p,r};this.pool.push(k);this.scene.add(r.group);}Object.assign(k,{s,lat,active:true,a:makeState(p,sign(lat)),lastHit:false,hood:null,flock:null,parent:null,trail:[],detached:false,groundProbe:{},groundTilt:{pitch:0,roll:0}});k.r.group.visible=true;for(const h of k.r.horns)h.mesh.visible=true;world.foot(s,lat,k.r.group.position);k.r.group.rotation.set(0,0,0);this.counts.spawned++;return k;}
  tick(dt,car,world){
   if(!car.enabled){this.clear();return;}
   dt=clamp(dt,0,.05);if(dt<=0)return;
@@ -31,7 +32,9 @@ export class WildlifePopulation{
    const prev=this.prev||car,ds0=world.diff(oldS-prev.s),dl0=oldLat-prev.lat,ds1=world.diff(k.s-car.s),dl1=k.lat-car.lat,du=ds1-ds0,dv=dl1-dl0;
    const scaleS=halfL+p.body.length*.48,scaleL=halfW+radius,den=(du/scaleS)**2+(dv/scaleL)**2,t=den>1e-9?clamp(-(ds0*du/(scaleS*scaleS)+dl0*dv/(scaleL*scaleL))/den,0,1):0;
    const bodyHit=((ds0+du*t)/scaleS)**2+((dl0+dv*t)/scaleL)**2<=1;
-   group.rotation.order='YXZ';group.rotation.set(a.pitch,a.heading,a.roll);group.visible=dist<95;poseAnimal(r,a,p,dt);
+   group.rotation.order='YXZ';group.rotation.set(a.pitch,a.heading,a.roll);group.visible=dist<95;
+   if(world.heightAt&&dist<45&&!k.hood&&a.state!=='Ragdoll'&&a.height<.04&&!p.body.winged&&!p.body.customRig&&!p.body.specialRig&&!p.body.marineRig&&!a.rear){const tilt=groundTilt((x,z)=>world.heightAt(x,z,k.groundProbe),group.position.x,group.position.z,a.heading,p.body.length*.3,p.body.width*.36,dt,k.groundTilt);group.rotation.x+=tilt.pitch;group.rotation.z+=tilt.roll;}else{k.groundTilt.pitch=k.groundTilt.roll=0;}
+   poseAnimal(r,a,p,dt);
    // Separate horn volumes follow the articulated head. Sample each capsule centreline in local road space, including the swept car segment.
    let horn=null;
    if(r.horns.length&&dist<12+Math.abs(car.speed)*dt&&a.state!=='Ragdoll'){

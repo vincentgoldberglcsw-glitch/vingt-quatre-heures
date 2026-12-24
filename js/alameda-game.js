@@ -29,6 +29,7 @@ import {loadPolishMaterials,detail,donorMap,bayNormal,creatureRelief} from './wo
 import {applyWeathering} from './offroad/weathering.js';
 import {loadPresets as loadWildlifePresets, STORAGE as WILDLIFE_STORAGE} from './wildlife/behavior.js';
 import {WildlifePopulation} from './wildlife/population.js';
+import {groundTilt} from './wildlife/contact.js';
 import {createAnimal,poseAnimal} from './wildlife/rig.js';
 import {createUnderwaterRoute} from './world/underwater-route.js';
 let underwaterRoute=null;
@@ -5924,8 +5925,10 @@ function critTemplate(kind){if(CRC[kind])return CRC[kind];
   const[FU,BE,HD,EA,NO,PA,LL]={rat:[0x5e4c3c,0x8c7a64,0x5e4c3c,0xc98a84,0xd08a86,0xd09a90,.75],skunk:[0x121114,0x121114,0x121114,0x121114,0x0a0a0a,0x0d0d0d,.8],possum:[0x9a958c,0xd8d2c6,0xeeeae2,0x1e1c1c,0xd89a9a,0xd8b0a8,.8],raccoon:[0x77726a,0x9a958a,0x8a857a,0x4a453e,0x111111,0x2a2826,1]}[kind];
   const g=new THREE.Group(),b=new THREE.Group();b.name='b';g.add(b);const lg=.26*LL,y=lg+.08,arch=kind==='skunk'||kind==='raccoon'?.04:0,sn=kind==='possum'?.66:kind==='rat'?.62:.57;
   crBall(b,FU,.165,.16,.43,0,y+arch*.5,-.03);crBall(b,FU,.165,.17,.2,0,y+arch,-.22);crBall(b,FU,.14,.145,.17,0,y,.16);crBall(b,BE,.13,.1,.32,0,y-.06,0);   // barrel, haunches, shoulders, belly
-  crBall(b,FU,.11,.11,.12,0,y+.03,.3);crBall(b,HD,.1,.095,.12,0,y+.05,.39);   // neck and head
-  crTube(b,kind==='raccoon'?0xd8d4cc:HD,[[0,y+.04,.43],[0,y+.02,.5],[0,y-.005,sn]],.062,u=>1-.6*u,8,8);crBall(b,NO,.022,.02,.02,0,y-.005,sn+.005);   // the snout and nose
+  const headW=kind==='raccoon'?.112:kind==='rat'?.080:kind==='possum'?.087:.098;
+  crBall(b,FU,.11,.11,.12,0,y+.03,.3);crBall(b,HD,headW,.095,.12,0,y+.05,.39);   // neck and head
+  const muzzleW=kind==='rat'?.046:kind==='possum'?.050:kind==='skunk'?.054:.062;
+  crTube(b,kind==='raccoon'?0xd8d4cc:HD,[[0,y+.04,.43],[0,y+.02,.5],[0,y-.005,sn]],muzzleW,u=>1-.6*u,10,10);crBall(b,NO,kind==='rat'?.015:.022,.018,.019,0,y-.005,sn+.005);   // the snout and nose
   for(const s of[-1,1]){crBall(b,0x060606,.019,.019,.017,s*.056,y+.075,.465);crBall(b,0xffffff,.006,.006,.004,s*.062,y+.085,.48);   // glossy black eyes
     const er=kind==='rat'?1.35:kind==='possum'?1.1:kind==='raccoon'?1.05:.8;crBall(b,EA,.045*er,.05*er*(kind==='raccoon'?1.3:1),.014,s*.065,y+.14,.37,0,0,-s*.35);
     if(kind==='raccoon')crBall(b,0xe8e6e0,.05*er,.065*er*1.3,.01,s*.065,y+.14,.364,0,0,-s*.35);
@@ -5935,7 +5938,8 @@ function critTemplate(kind){if(CRC[kind])return CRC[kind];
   if(kind==='raccoon'){crBall(b,0x141414,.105,.035,.065,0,y+.07,.45);crBall(b,0xe8e6e0,.09,.02,.05,0,y+.115,.455);}   // the black mask, white brows
   [[-1,.2],[1,.2],[-1,-.24],[1,-.24]].forEach(([s,z],n)=>{const L=new THREE.Group();L.name='L'+n;L.userData.keep=1;L.position.set(s*.1,lg+.02,z);b.add(L);const fr=z>0;
     crBall(L,FU,.055,.085,.065,0,-.03,0);crTube(L,FU,[[0,-.06,0],[0,-lg*.55,fr?.012:-.025],[0,-lg+.02,.01]],.03,u=>1-.35*u,6,6);crBall(L,PA,.035,.02,.05,0,-lg,.025);
-    for(const tx of[-1,0,1]){crBall(L,PA,.0105,.0095,.024,tx*.017,-lg+.001,.058-Math.abs(tx)*.006);if(kind!=='skunk')crBall(L,0x1c1a18,.0035,.003,.011,tx*.017,-lg,.083-Math.abs(tx)*.006);}});   // toes and little dark claws
+    const toes=kind==='rat'&&fr?[-1.5,-.5,.5,1.5]:[-2,-1,0,1,2];
+    for(const tx of toes){crBall(L,PA,.008,.009,.021,tx*.012,-lg+.001,.058-Math.abs(tx)*.005);if(!(kind==='possum'&&!fr&&tx===-s*2))crBall(L,0x302b26,.0028,.003,.009,tx*.012,-lg,.080-Math.abs(tx)*.005);}});   // toes and little dark claws
   const tp=new THREE.Group();tp.name='tp';tp.userData.keep=1;tp.position.set(0,y+.04,-.4);b.add(tp);
   if(kind==='skunk'){crTube(tp,FU,[[0,0,0],[0,.12,-.14],[0,.34,-.2],[0,.5,-.1],[0,.56,.03]],.12,u=>.45+.75*Math.sin(Math.PI*(.12+.8*u)),16,10);crTube(tp,0xf2f0ea,[[0,.04,-.05],[0,.15,-.2],[0,.37,-.27],[0,.56,-.15],[0,.63,0]],.07,u=>.4+.6*Math.sin(Math.PI*(.12+.8*u)),16,8);}   // the big plume, white down its back
   else if(kind==='raccoon'){const a=new THREE.Color(0x1a1816),c=new THREE.Color(0xa8a296);crTube(tp,FU,[[0,0,0],[0,-.06,-.2],[0,-.1,-.42],[0,-.1,-.6]],.075,u=>.85+.25*Math.sin(Math.PI*u)-.3*u*u,16,9,u=>(u*5.5)%1<.5?a:c);}   // ringed and bushy
@@ -5968,7 +5972,7 @@ function roachTemplate(){if(CRC.roach)return CRC.roach;const g=new THREE.Group()
   crBall(b,LT,.12,.04,.085,0,.15,.13);crBall(b,DK,.07,.035,.05,0,.157,.13);crBall(b,DK,.045,.04,.04,0,.11,.21);   // the shield, its dark centre, the head
   for(const s of[-1,1]){crTube(b,DK,[[s*.02,.12,.24],[s*.1,.16,.4],[s*.18,.14,.58],[s*.24,.1,.7]],.006,null,10,4);crTube(b,DK,[[s*.03,.13,-.3],[s*.06,.15,-.38]],.008,u=>1-.6*u,3,4);}   // antennae, cerci
   [[.12,.5],[.02,.15],[-.1,-.4]].forEach(([z,a],n)=>{for(const s of[-1,1]){const L=new THREE.Group();L.name='L'+(n*2+(s>0?1:0));L.userData.keep=1;L.position.set(s*.06,.12,z);b.add(L);crTube(L,DK,[[0,0,0],[s*.12,.07,a*.12],[s*.24,-.115,a*.3]],.013,u=>1-.5*u,8,5);}});   // six spiny legs
-  crFinish(b,CRB.gloss||(CRB.gloss=std({vertexColors:true,roughness:.3,metalness:.15})));return CRC.roach=g;}
+  crFinish(b,CRB.gloss||(CRB.gloss=std({vertexColors:true,roughness:.62,metalness:0})));return CRC.roach=g;}
 function roachInst(){return crPick(roachTemplate().clone());}
 // wild turkeys, after the owner's reference photos (2026-12-14): overlapping bronze and copper feathers with black edges, black-and-white barred wings, a bare knobbly head
 // (pale blue on top, pink-red below), snood, wattle and beard, long pink legs; toms fan a chestnut-tipped tail, hens are smaller-headed, duller and carry it folded
@@ -6109,18 +6113,21 @@ function streetCritTick(rdt){schoolSwarm(rdt);wschTick(rdt);schoolHogs(rdt);cons
 /* owner 2026-12-05: wild hogs, in the same rounder, furrier look as the critters: a feral pig (black-brown and bristly, a long straight snout, small tusks, pricked ears, the tail hanging)
    and a warthog (grey-brown, a long dark mane down the back, a broad warty face, great curved tusks, the thin tail held straight up). About 1.75 m long at scale 1; nose along +z, feet on y=0 */
 function hogTemplate(wt){const key=wt?'wart':'pig';if(CRC[key])return CRC[key];const[FU,BE,SN,MN]=wt?[0x6e604e,0x7a6a58,0x86705e,0x2a221c]:[0x2e261f,0x3a2e25,0x4a3a2f,0x15110d];
+  // One hog family builder: same rig, contact hooks and trunk; distinct heads, tusks, coats and tails.
   const g=new THREE.Group(),b=new THREE.Group();b.name='b';g.add(b);const y=.68;
   crBall(b,FU,.25,.29,.66,0,y,-.04);crBall(b,FU,.27,.37,.3,0,y+.04,.32);crBall(b,FU,.23,.27,.25,0,y-.01,-.46);crBall(b,BE,.19,.13,.5,0,y-.19,0);   // a long barrel, deep front-heavy shoulders, narrow rump, belly
   crTube(b,MN,[[0,y+.38,.5],[0,y+.37,.22],[0,y+.3,-.1],[0,y+.25,-.45]],wt?.09:.055,u=>1-.6*u,12,7);   // the bristly ridge down the spine (a warthog's long mane)
   for(let q=0;q<(wt?14:8);q++){const z=.5-q*(wt?.07:.11),h=y+.38-q*(wt?.009:.015);crTube(b,MN,[[0,h,z],[R(-.02,.02),h+(wt?.16:.07)*(1-q/16),z-.06]],wt?.03:.02,u=>1-.8*u,3,4);}   // tufts standing up from it
   const hd=new THREE.Group();hd.name='hd';hd.userData.keep=1;hd.position.set(0,y-.02,.55);b.add(hd);
-  crBall(hd,FU,.18,.24,.3,0,0,.1);crTube(hd,SN,[[0,-.01,.22],[0,-.1,.46],[0,-.2,.68]],wt?.14:.115,u=>1-.38*u,12,10);crBall(hd,0x3a2a26,.08,.072,.03,0,-.21,.71);   // a long wedge of a head, the snout, its disc
+  crBall(hd,FU,.18,.24,.3,0,0,.1);crTube(hd,SN,[[0,-.01,.22],[0,-.1,.46],[0,-.2,.68]],wt?.14:.115,u=>1-.38*u,14,12);crBall(hd,0x3a2a26,wt?.096:.078,.061,.027,0,-.21,.71);
+  crTube(hd,BE,[[0,-.16,.16],[0,-.22,.37],[0,-.235,.59]],wt?.078:.064,u=>1-.64*u,10,8);   // a long wedge of a head, the snout, its disc
   for(const s of[-1,1]){crBall(hd,0x140e0c,.014,.012,.01,s*.032,-.21,.73);crBall(hd,0x0a0806,.024,.021,.018,s*.135,.08,.26);   // nostrils, small dark eyes
     crBall(hd,FU,.055,wt?.075:.12,.025,s*.12,.24,.04,-.2,0,-s*(wt?1.05:.32));   // ears
     if(wt){crTube(hd,0xe6dac0,[[s*.1,-.15,.46],[s*.2,-.08,.5],[s*.25,.05,.46],[s*.21,.15,.38]],.032,u=>1-.8*u,10,6);crBall(hd,SN,.055,.045,.07,s*.15,-.04,.42);crBall(hd,SN,.045,.055,.045,s*.16,.05,.22);crBall(hd,0xd8cdb8,.05,.04,.12,s*.15,-.12,.2);}   // the great tusks, the warts, pale whiskers along the jaw
     else crTube(hd,0xe6dac0,[[s*.08,-.18,.5],[s*.12,-.11,.53],[s*.13,-.03,.51]],.02,u=>1-.8*u,6,5);}
   [[-1,.32],[1,.32],[-1,-.42],[1,-.42]].forEach(([s,z],k)=>{const L=new THREE.Group(),fr=z>0;L.name='L'+k;L.userData.keep=1;L.position.set(s*.14,y-.1,z);b.add(L);
-    crBall(L,FU,.09,.17,.13,0,-.04,fr?.01:-.03);crTube(L,FU,[[0,-.12,0],[0,-.36,fr?.025:-.05],[0,-.55,.01]],.042,u=>1-.3*u,8,6);crBall(L,0x1a1410,.045,.035,.055,0,-.575,.02);});   // longer legs and trotters
+    crBall(L,FU,.09,.17,.13,0,-.04,fr?.01:-.03);crTube(L,FU,[[0,-.12,0],[0,-.36,fr?.025:-.05],[0,-.55,.01]],.042,u=>1-.3*u,8,6);
+    for(const d of[-1,1])crBall(L,0x1a1410,.021,.035,.052,d*.024,-.575,.02);});   // longer legs and trotters
   const tp=new THREE.Group();tp.name='tp';tp.userData.keep=1;tp.position.set(0,y+.16,-.68);b.add(tp);
   if(wt){crTube(tp,FU,[[0,0,0],[0,.18,-.05],[0,.38,-.04]],.022,null,6,5);crBall(tp,MN,.04,.09,.04,0,.45,-.04);}else{crTube(tp,FU,[[0,0,0],[0,-.1,-.06],[.02,-.3,-.06]],.026,u=>1-.4*u,6,5);crBall(tp,MN,.035,.07,.035,.02,-.35,-.06);}   // the tail and its tuft
   {let q_=7;const rn=()=>(q_=(q_*16807)%2147483647)/2147483647,C_=[FU,BE,MN,wt?0x9a8a70:0x5a4a3c,wt?0x54463a:0x1c1612];   /* owner 2026-12-13: a shaggy coat: hundreds of short hairs lying back over the whole body */
@@ -6210,7 +6217,8 @@ function hogTick(rdt){if(!ALAMEDA_LEGACY_LARGE_MAMMALS)return;const K=HOG,pe=ent
       if(blk(ns,nl)){if(!blk(ns,pl)){k.s=ns;k.lat=pl;k.ml=0;}else if(!blk(ps,nl)){k.s=ps;k.lat=nl;k.ms=0;}else{k.s=ps;k.lat=pl;if(k.st!==10)k.fl=Math.min(k.fl||0,.3);if(k.st===5||k.st===6||k.st===7||k.st===8||k.st===9){}else{k.ms*=-.4;k.ml*=-.4;}}}else{k.s=ns;k.lat=nl;}}
     footAt(k.s,k.lat,V);if(k.bk)V.y+=k.y;k.g.position.copy(V);const spd=Math.hypot(k.ms,k.ml);k.g.visible=Math.abs(ds)<170;
     if(spd>.05&&!k.bk){at(k.s+k.ms/spd,k.lat+k.ml/spd,0,W);const a=Math.atan2(W.x-V.x,W.z-V.z);k.ry+=Math.atan2(Math.sin(a-k.ry),Math.cos(a-k.ry))*Math.min(1,rdt*(spd>3?7:3));}
-    k.g.rotation.set(0,k.ry,0);
+    k.g.rotation.set(0,k.ry,0,'YXZ');
+    if(!k.bk&&Math.abs(ds)<45){const probe=k.groundProbe||(k.groundProbe={});probe.fi=wrapI(Math.floor(k.s/SEG));const tilt=groundTilt((x,z)=>footY(x,z,probe),V.x,V.z,k.ry,.55*k.sc,.24*k.sc,rdt,k.groundTilt||(k.groundTilt={pitch:0,roll:0}));k.g.rotation.x=tilt.pitch;k.g.rotation.z=tilt.roll;}else if(k.groundTilt){k.groundTilt.pitch=k.groundTilt.roll=0;}
     if(Math.abs(ds)<120){k.ph+=rdt*spd*3.2/k.sc;crGait(k.legs,k.ph,spd>.05?Math.min(.7,.2+spd*.07):0);k.b.position.y=spd>2?Math.abs(Math.sin(k.ph))*.04:0;
       const root=(k.st===1||k.st===2)&&spd<.2;k.hd.rotation.x+=((root?.5+Math.sin(k.t*6)*.12:k.st===5?.3:0)-k.hd.rotation.x)*Math.min(1,rdt*4);
       if(root&&Math.random()<rdt*2.5){W.set(0,.1,1.05*k.sc).applyAxisAngle(YAX,k.ry).add(V);puff(W,R(-.4,.4),R(.3,.9),R(-.4,.4),.15,.6,R(.6,1.1),.6,0x5a4630);}}   // earth thrown up by the snout
@@ -7605,7 +7613,7 @@ function wildlifeTick(rdt){
  if(!WILDLIFE||G.paused)return;const pe=ents.find(e=>e.player);if(!pe)return;
  const idx=s=>wrapI(Math.floor(wrapS(s)/SEG));
  const zone=s=>{const i=idx(s),z=zoneOf(i);return z==='town'||z==='return'?'town':z==='forest'?'forest':z==='hills'?(i>=Z.rb1?'rural_edge':'pasture_road'):z==='bridge'?'coastal_highway':z==='tunnel'?'tunnel':z==='city'?'harbor_pier':null;};
- WILDLIFE.tick(rdt,{enabled:G.state==='race'&&!G.paused&&!PL.crash&&!PL.air&&!MOSQ.lift&&(G.uw||0)<.1,canHit:!PL.crash&&!PL.air,s:pe.s,lat:pe.lat,speed:pe.v,y:PL.gy||0,length:hero.M.CL||4.4,width:hero.M.CW||(hero.M.W?Math.max(...hero.M.W)*2:1.9),height:hero.M.geo?.boundingBox?.max.y||1.55,mass:hero.M.dyn?.m||1300,hour:QS.has('t')?+QS.get('t'):(15.5+G.raceT/4200*24)%24},{zone,width:s=>RW+XW[idx(s)],foot:footAt,wrap:wrapS,diff:wdiff,onImpact:(result,k)=>{PL.vx*=1-result.loss;PL.vz*=1-result.loss;VS.u*=1-result.loss;VS.v*=1-result.loss;VS.r+=result.yaw;G.shake=Math.max(G.shake,Math.min(.35,result.loss*2));sfxThump(Math.max(.08,result.loss*3));if(result.event==='spray')skunkSpray(k);if(result.mega){PL.bump=Math.max(PL.bump||0,result.hoodPitch*2.2);VS.pitch=clamp((VS.pitch||0)+result.hoodPitch,-.25,.25);if(result.loss>.10&&!result.hornOnly&&Math.abs(pe.v)>6){dentTop(hero,[[0,1.1,.8]],Math.min(.13,result.loss*.24));sfxCrunch(Math.min(1,result.loss*2));}if(result.hornSnap)sfxClang(.5);}}});
+ WILDLIFE.tick(rdt,{enabled:G.state==='race'&&!G.paused&&!PL.crash&&!PL.air&&!MOSQ.lift&&(G.uw||0)<.1,canHit:!PL.crash&&!PL.air,s:pe.s,lat:pe.lat,speed:pe.v,y:PL.gy||0,length:hero.M.CL||4.4,width:hero.M.CW||(hero.M.W?Math.max(...hero.M.W)*2:1.9),height:hero.M.geo?.boundingBox?.max.y||1.55,mass:hero.M.dyn?.m||1300,hour:QS.has('t')?+QS.get('t'):(15.5+G.raceT/4200*24)%24},{zone,width:s=>RW+XW[idx(s)],foot:footAt,heightAt:footY,wrap:wrapS,diff:wdiff,onImpact:(result,k)=>{PL.vx*=1-result.loss;PL.vz*=1-result.loss;VS.u*=1-result.loss;VS.v*=1-result.loss;VS.r+=result.yaw;G.shake=Math.max(G.shake,Math.min(.35,result.loss*2));sfxThump(Math.max(.08,result.loss*3));if(result.event==='spray')skunkSpray(k);if(result.mega){PL.bump=Math.max(PL.bump||0,result.hoodPitch*2.2);VS.pitch=clamp((VS.pitch||0)+result.hoodPitch,-.25,.25);if(result.loss>.10&&!result.hornOnly&&Math.abs(pe.v)>6){dentTop(hero,[[0,1.1,.8]],Math.min(.13,result.loss*.24));sfxCrunch(Math.min(1,result.loss*2));}if(result.hornSnap)sfxClang(.5);}}});
 }
 function driveTick(rdt){const zn=zoneOf(PL.idx);
   if(G.state==='race'&&!QS.has('wx')){DA.wxT=(DA.wxT||R(150,300))-rdt;if(DA.wxT<=0){DA.wxT=R(150,300);const ws=WKEYS.filter(w=>w!==G.weather),w=ws[Math.random()<.75?Math.random()*2|0:Math.random()*ws.length|0];G.weather=w;say(WX[w].name,'',2.4);}}   // Bay weather turns every few minutes

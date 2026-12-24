@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
+import {groundTilt} from '../wildlife/contact.js';
 import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
@@ -17,6 +18,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const dummy = new THREE.Object3D();
   // Small plants retain their roots; nearby contact bends only the touched instances.
   const plantGrid = new Map(), pressedPlants = new Set(), plantCell=4;
+  const filmHiddenPlants = new Set();
   const plantKey=(x,z)=>Math.floor(x/plantCell)+','+Math.floor(z/plantCell);
   function registerPlants(items){for(const p of items){const k=plantKey(p.x,p.z);if(!plantGrid.has(k))plantGrid.set(k,[]);plantGrid.get(k).push(p);}}
   function bendPlants(x,z,r,force,dx=0,dz=0){const n=Math.ceil((r+1.2)/plantCell),gx=Math.floor(x/plantCell),gz=Math.floor(z/plantCell);
@@ -36,6 +38,32 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     }for(const m of changed)m.instanceMatrix.needsUpdate=true;
   }
   const matrixOf = p => { dummy.position.set(p.x, p.y, p.z); dummy.rotation.set(p.rx || 0, p.ry || 0, p.rz || 0, 'YXZ'); const s = p.s || 1; dummy.scale.set(s * (p.sx || 1), s * (p.sy || 1), s * (p.sz || 1)); dummy.updateMatrix(); return dummy.matrix; };
+  // Only hide small vegetation whose bounding sphere crosses a camera-to-bird sightline.
+  // Original instance transforms are restored when either film ends; no scenery reseeding.
+  function restoreVultureView(){
+    const changed=new Set();
+    for(const p of filmHiddenPlants){p.mesh.setMatrixAt(p.i,matrixOf(p));changed.add(p.mesh);}
+    filmHiddenPlants.clear();for(const m of changed)m.instanceMatrix.needsUpdate=true;
+  }
+  function clearVultureView(ridge,dir){
+    restoreVultureView();
+    const side=new V3(dir.z,0,-dir.x),center=new V3(),delta=new V3(),point=new V3(),mat=new THREE.Matrix4();
+    const origins=[[-8.7,.23,.68],[-8.3,.58,.53],[-4,.4,.65],[-1.5,.58,.72]].map(([d,s,y])=>new V3(ridge.x,ridge.y+y,ridge.z).addScaledVector(dir,d).addScaledVector(side,s));
+    const ends=[-1.16,0,1.16].flatMap(s=>[.15,.65,1.25].map(y=>new V3(ridge.x,ridge.y+y,ridge.z).addScaledVector(side,s)));
+    const rays=origins.flatMap(a=>ends.map(b=>({a,v:b.clone().sub(a)})));
+    const changed=new Set();
+    for(const list of plantGrid.values())for(const p of list){
+      if(Math.hypot(p.x-ridge.x,p.z-ridge.z)>14)continue;
+      const g=p.mesh.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)continue;
+      p.mesh.getMatrixAt(p.i,mat);
+      center.copy(g.boundingSphere.center).applyMatrix4(mat);
+      const r=g.boundingSphere.radius*mat.getMaxScaleOnAxis()+.12;
+      const hit=rays.some(({a,v})=>{const t=delta.copy(center).sub(a).dot(v)/Math.max(1e-8,v.lengthSq());point.copy(a).addScaledVector(v,Math.max(0,Math.min(1,t)));return center.distanceToSquared(point)<r*r;});
+      if(hit){mat.makeScale(0,0,0);mat.setPosition(p.x,p.y,p.z);p.mesh.setMatrixAt(p.i,mat);filmHiddenPlants.add(p);changed.add(p.mesh);}
+    }
+    for(const m of changed)m.instanceMatrix.needsUpdate=true;
+    return filmHiddenPlants.size;
+  }
   function scatter(geo, mat, items, {cast = false, cell = 120, reactive = false} = {}) {
     const tiles = new Map();
     for (const p of items) { const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); }
@@ -381,8 +409,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   let bodyHalf=2.5,bodyWidth=1.25,bodyHeight=2.4,bodyCenter=0;
   const scorpion = {claws: []};
   {
-    const shell = new THREE.MeshPhysicalMaterial({color: 0x0b0908, roughness: .3, clearcoat: .7, clearcoatRoughness: .3, envMapIntensity: 1});
-    const joint = std({color: 0x24160f, roughness: .45}), red = new THREE.MeshPhysicalMaterial({color: 0xb3120a, roughness: .22, clearcoat: 1, emissive: 0x2a0000});
+    const shell = new THREE.MeshPhysicalMaterial({color: 0x302a24, roughness: .76, clearcoat: .08, clearcoatRoughness: .78, envMapIntensity: .32});
+    const joint = std({color: 0x584536, roughness: .87}), red = new THREE.MeshPhysicalMaterial({color: 0x75402b, roughness: .73, clearcoat: .06, clearcoatRoughness: .8, envMapIntensity: .25});
     const root = new THREE.Group(), walkLegs=[];
     const add = (par, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
     const orb = new THREE.SphereGeometry(1, 24, 16);
@@ -474,8 +502,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const links=instances(new THREE.SphereGeometry(1,12,8),liveShell,count*6);
     const bulbs=instances(orb,tinted(red),count);
     const barbs=instances(new THREE.ConeGeometry(1,1,10),tinted(red),count);
-    const palettes=[[0x171716,0x392a20,0x562418],[0xc79a54,0x896036,0xa35824],[0x786047,0x493325,0x70401e]];
-    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x0b0908,0x24160f,0xb3120a];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
+    // Natural dry chitin: dark charcoal/brown, ochre, and umber, distinct against the red desert.
+    const palettes=[[0x302e29,0x645145,0x75402b],[0xbca06e,0x76603e,0x8b5d36],[0x65513d,0x937857,0x6f4732]];
+    for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x302a24,0x584536,0x75402b];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
     for(const mesh of [...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4();
     const mist=[],mistPos=new Float32Array(180*3),mistGeo=new THREE.BufferGeometry();
@@ -578,6 +607,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         }
         // Keep bodies outside the rotating car footprint, including when airborne.
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
+        if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll;if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
         for(const l of legMeshes){const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);}
         sting(c,i,mx,P,dt,c.size/CS);
@@ -892,7 +922,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, bendPlants, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
