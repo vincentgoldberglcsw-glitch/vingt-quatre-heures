@@ -27,7 +27,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.r
 const T=makeTrack(),baseGround=T.ground,parkingPads=[];
 const ground=(x,z)=>{let y=baseGround(x,z);for(const p of parkingPads){const dx=x-p.x,dz=z-p.z,u=Math.abs(dx*p.cos-dz*p.sin),v=Math.abs(dx*p.sin+dz*p.cos);if(u>p.w+1||v>p.l+1)continue;const f=1-clamp(Math.max(u-p.w,v-p.l,0),0,1);y=Math.max(y,baseGround(x,z)+(p.top-baseGround(x,z))*f);}return y;};
 
-const mobileDirt=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+const mobileDirt=matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
 const renderer = new THREE.WebGLRenderer({antialias: !mobileDirt,powerPreference:'high-performance'});
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
@@ -714,7 +714,7 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
 const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // A location-triggered cutaway; the existing paddock intro and driving state are preserved.
-let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.get('go')&&q.get('intro')!=='0'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
+let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.get('go')&&q.get('intro')==='1'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
 const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
 const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>{const opening=cemeteryFilm?.opening;endCemeteryFilm();if(opening)finishIntro();};graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
@@ -820,6 +820,7 @@ function stuntTick(dt){
  if(s.land&&s.t-s.land>(s.kind==='cliff'?5.8:2.6)){const k=s.k,old=s.prev;stunt=null;buildCar(true);place(k);cam=old;car.root.visible=true;say('BACK ON TRACK');}
 }
 buildLineup();buildCar();menu.style.visibility='hidden'; place(T.N - 30); car.root.visible = false; document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
+if(q.get('intro')!=='1'&&!gravePreviewPending)finishIntro();
 if (q.get('go')) {finishIntro();start(q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1);
  if(mode==='drive'&&q.get('demo')==='snake'){const site=encounters.sites.find(p=>p.label==='SNAKE');if(site){const k=T.nearest(site.x,site.z),p=T.S[k],dx=site.x-p.x,dz=site.z-p.z,d=Math.hypot(dx,dz)||1;place(k);P.x=site.x-dx/d*12;P.z=site.z-dz/d*12;P.y=ground(P.x,P.z);P.h=Math.atan2(dx,dz);say('SNAKE · VEGETATION TEST');}}
  if(mode==='drive'&&q.get('demo')==='tour'){auto.on=true;auto.v=16;say('DEMO · DESERT TOUR');}
