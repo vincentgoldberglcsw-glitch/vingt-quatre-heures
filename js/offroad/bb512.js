@@ -165,8 +165,8 @@ export function build(M, {paint = 'rosso'} = {}) {
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
-  const front = (x, y) => { let z = NOSE; for (; z > 0; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z < NOSE - .002 ? z : noseZ(x, y); };
-  const back = (x, y) => { let z = TAIL; for (; z < 0; z += .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z > TAIL + .002 ? z : tailZ(x, y); };
+  const front = (x, y) => { for (let z = NOSE; z >= 1.94; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) return z < NOSE - .002 ? z : noseZ(x, y); return 1.94; };
+  const back = (x, y) => { for (let z = TAIL; z <= -1.94; z += .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) return z > TAIL + .002 ? z : tailZ(x, y); return -1.94; };
   const sheet = (fn, n, m, ro = 3) => { const P = [], U = [], I = []; for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) { const u = i / n[0], v = j / n[1]; P.push(...fn(u, v)); U.push(u, v); }
     for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const a = j * (n[0] + 1) + i, b = a + 1, c = a + n[0] + 2, d = a + n[0] + 1; I.push(a, b, c, a, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const e = add(g, m); e.castShadow = false; e.renderOrder = ro; return e; };
@@ -174,14 +174,14 @@ export function build(M, {paint = 'rosso'} = {}) {
   const lowerC = coat(lower), darkC = coat(M.dark), amberC = coat(M.amber);
 
   // ---- the black lower nose and tail: bumper, grille, the panel under the tail lamps
-  sheet((u, v) => { const x = (2 * u - 1) * .88, y = .12 + (YK(2.1) - .12) * v; return [x, y, front(x, y) + .003]; }, [40, 10], lowerC);
-  sheet((u, v) => { const x = (2 * u - 1) * .82, y = .2 + (YK(-2.1) - .2) * v; return [x, y, back(x, y) - .003]; }, [40, 10], lowerC);
+  sheet((u, v) => { const y = .132 + (YK(2.1) - .132) * v, x = (2 * u - 1) * (.69 + .095 * Math.sin(v * PI / 2)); return [x, y, front(x, y) + .003]; }, [40, 10], lowerC);
+  sheet((u, v) => { const y = .195 + (YK(-2.1) - .195) * v, x = (2 * u - 1) * (.68 + .115 * Math.sin(v * PI / 2)); return [x, y, back(x, y) - .003]; }, [40, 10], lowerC);
   // the grille: a dark mesh with thin horizontal bars, between the driving lamps
   sheet((u, v) => { const x = (2 * u - 1) * .52, y = .2 + .17 * v; return [x, y, front(x, y) + .006]; }, [24, 4], darkC, 4);
   for (let k = 0; k < 5; k++) { const y = .215 + k * .035; tube(run(-1, 1, 24).map(u => { const x = u * .52; return [x, y, front(x, y) + .009]; }), .0035, M.alloy, {bend: .01, cap: false}); }
   { const y = .372, z = front(0, y); add(new THREE.PlaneGeometry(.045, .055), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3, metalness: .3}), 0, y + .045, front(0, y + .045) + .008); }
   // the chin spoiler, a black lip under the nose
-  { const pts = run(-1, 1, 30).map(u => { const x = u * .84; return [x, .115, front(x, .14) + .015]; }); tube(pts, .018, M.black, {bend: .04}); }
+  { const pts = run(-1, 1, 30).map(u => { const x = u * .73; return [x, .115, front(x, .14) + .015]; }); tube(pts, .018, M.black, {bend: .04}); }
 
   for (const sd of [-1, 1]) {
     // the side glass: black frame, the split between door glass and quarter light, the screen pillars in black
