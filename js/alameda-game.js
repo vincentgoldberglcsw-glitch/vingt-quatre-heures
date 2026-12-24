@@ -2673,7 +2673,13 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
     for(let k=0;k<6;k++){const[x,z]=R2(rr(-90,90),rr(-150,120));const tk=new THREE.Mesh(cyl(9,9,12,16),fade2);tk.position.set(x,6,z);tk.castShadow=true;scene.add(tk);}
     {const ads=[['BAY STEEL','BUILT TO LAST','#1f3a5a','#ffd23a'],['OAKLAND A\'S','PLAY BALL','#1f5a3a','#f4f1e8'],['PORT OF OAKLAND','WORLD CLASS','#1c2a3a','#9fd0ff'],['DRIVE SAFE','THE LIFE YOU SAVE','#3a2a1c','#ffd23a']];   // dedicated billboards beside I-880 that tip over in the quake
       ads.forEach(([t1,t2,bg,fg],k)=>{const[d,sd]=[[180,-1],[270,1],[760,-1],[1370,1],[1680,-1]][k],i=Z.tu1+m(d),g=new THREE.Group(),tx=sign(1024,320,t1,bg,fg,'900 96px Arial',t2);
-        B(.5,8,.5,std({color:0x4a4c50,roughness:.8}),0,4,0,0,g);B(.4,4.2,11,std({map:tx,roughness:.7}),0,9.6,0,0,g);
+        B(.4,4.2,11,std({map:tx,roughness:.7}),0,9.6,0,0,g);
+        const sm=steel, fm=concrete;
+        const brace=(a,b,t=.16)=>{const A=new THREE.Vector3(...a),D=new THREE.Vector3(...b).sub(A),o=new THREE.Mesh(new THREE.BoxGeometry(t,D.length(),t),sm);o.position.copy(A).addScaledVector(D,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize());g.add(o);};
+        for(const z of[-3.8,3.8]){B(.46,8.5,.46,sm,-.55,4.25,z,0,g);B(1.55,.45,1.55,fm,-.55,.225,z,0,g);brace([-2,.35,z],[-.55,7.8,z],.22);}
+        for(const y of[2.5,5.1,7.55,10.9])B(.28,.24,9.3,sm,-.55,y,0,0,g);
+        for(const [a,b] of [[-3.8,3.8],[3.8,-3.8]])brace([-.55,.5,a],[-.55,7.55,b],.19);
+        for(const z of[-5.6,5.6])B(.45,4.45,.2,sm,-.04,9.6,z,0,g);
         off(i,sd*(RW+XW[i]+9),0,g.position);g.rotation.y=yaw(i);g.updateMatrixWorld(true);const ex=Math.cos(yaw(i))*Nn[i].x-Math.sin(yaw(i))*Nn[i].z;
         scene.add(g);signKeep(g.position.x,g.position.z,6);BBQ.push({g,i,dir:-Math.sign(ex*sd)||1,t:-1,ang:0,w:0});});}
     {const dec=canvas(256,512,(c,w,h)=>{c.fillStyle='#57534c';c.fillRect(0,0,w,h);for(let y=10;y<h-8;y+=26)for(let x=8;x<w-8;x+=22){const r=Math.random();c.fillStyle=r<.22?'#1b1814':r<.3?'#6a6258':'#161c22';c.fillRect(x,y,14,16);if(r>.85){c.strokeStyle='#9aa8b0';c.lineWidth=1;c.beginPath();c.moveTo(x,y+14);c.lineTo(x+13,y+2);c.stroke();}}
