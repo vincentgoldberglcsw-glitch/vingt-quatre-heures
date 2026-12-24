@@ -3627,25 +3627,36 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
     // Hyde Street: WE LOVE THE LEADER boards on the way down, and a big propaganda board at the bottom
     [[Z.hyde+m(365),-1,'WE LOVE THE LEADER','He keeps the city safe.','#8a1010'],[Z.hyde+m(430),1,'WE LOVE THE LEADER','Gratitude is duty.','#14284a'],[Z.marina-m(150),1,'WE ♥ THE LEADER','His eyes are on Hyde Street.','#3a1458']].forEach(([i,sd,a,b,bg])=>tall(i,sd,leaderPoster(a,b,bg)));
     {const n0=scene.children.length;tall(Z.marina-m(35),-1,leaderPoster('THE LEADER','KNOWS · SEES · PROVIDES','#8a1010',1));   /* the big one */const g=scene.children[n0];if(g)g.scale.setScalar(1.35);}
+    // Reuse the Richmond and Dylan rolled-steel drum detailing, keeping the existing centers and collision sizes.
+    const drumDetailRing=new THREE.TorusGeometry(.306,.015,6,24).rotateX(Math.PI/2),
+      drumDetailSteel=std({color:0x594033,roughness:.9,metalness:.3}),
+      drumDetailChar=std({color:0x201812,roughness:1,side:THREE.DoubleSide}),
+      drumDetailBung=new THREE.CylinderGeometry(.049,.049,.018,12),
+      drumDetailBase=new THREE.CircleGeometry(.285,24).rotateX(-Math.PI/2),
+      drumDetailShell=new THREE.CylinderGeometry(.32,.3,.9,24,1,true);
+    function detailDrum(d,open=false){for(const y of[-.435,-.16,.16,.435]){const ring=new THREE.Mesh(drumDetailRing,drumDetailSteel);ring.position.y=y;if(open)ring.scale.setScalar(1+(y+.45)*.055);d.add(ring);}
+      if(open){const floor=new THREE.Mesh(drumDetailBase,drumDetailChar);floor.position.y=.25;d.add(floor);}
+      else{const bung=new THREE.Mesh(drumDetailBung,drumDetailSteel);bung.position.set(.12,.454,.06);d.add(bung);}d.castShadow=true;return d;}
+    function fireDrum(m){m.side=THREE.DoubleSide;return detailDrum(new THREE.Mesh(drumDetailShell,m),true);}
     {// leaking toxic-waste barrels on I-880, the bridges and in the Posey Tube, glowing green ooze spreading out into the lane (drive through it and the car is slimed green for a while: TOX, toxTick)
       const bm=std({color:0xc8a820,roughness:.5,metalness:.4}),bm2=std({color:0x2a5a8a,roughness:.5,metalness:.4}),om=new THREE.MeshBasicMaterial({color:0x7dff2e,transparent:true,opacity:.92,polygonOffset:true,polygonOffsetFactor:-4,depthWrite:false}),gm=new THREE.MeshBasicMaterial({color:0xaaff55,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-5,depthWrite:false,fog:false});
       TOX.mm=[om,gm];
       const tuA=Z.tu0+Math.round((Z.tu1-Z.tu0)*.36),tuB=Z.tu0+Math.round((Z.tu1-Z.tu0)*.64);   // two in the Posey Tube too, a little in from the tiled wall, between the drum fires
       for(const[i,sd,ins=0]of[[Z.tu1+m(1200),-1],[Z.tu1+m(2600),1],[Z.b0+m(520),1],[Z.b0+m(1700),-1],[Z.rb0+m(500),-1],[tuA,-1,.9],[tuB,1,.9]]){const w=RW+XW[i]-ins,s=i*SEG,ol=sd*(w-3.3);
         const g=blobGeo(2.1,1.45,12),gl=blobGeo(.55,1.7,4);at(s,ol,.05,V);{const hl=new THREE.Mesh(gl,new THREE.MeshBasicMaterial({color:0xd8ffb0,transparent:true,opacity:.55,polygonOffset:true,polygonOffsetFactor:-6,depthWrite:false}));hl.position.copy(V);hl.position.y+=.035;hl.position.x+=.5;hl.rotation.y=yaw(i)+.2;scene.add(hl);}for(const[mm,sc,dy]of[[om,1,0],[gm,1.18,.02]]){const pd=new THREE.Mesh(g,mm);pd.position.copy(V);pd.position.y+=dy;pd.rotation.y=yaw(i);pd.scale.setScalar(sc);scene.add(pd);}
-        for(let k=0;k<3;k++){const d=new THREE.Mesh(cyl(.3,.3,.9,12),k===1?bm2:bm);if(k===1){at(s,sd*(w-.35),.3,V);d.position.copy(V);d.rotation.set(0,yaw(i),Math.PI/2);}else{at(s+(k-1)*1.2,sd*(w+.25),.45,V);d.position.copy(V);}
+        for(let k=0;k<3;k++){const d=detailDrum(new THREE.Mesh(cyl(.3,.3,.9,24),k===1?bm2:bm));if(k===1){at(s,sd*(w-.35),.3,V);d.position.copy(V);d.rotation.set(0,yaw(i),Math.PI/2);}else{at(s+(k-1)*1.2,sd*(w+.25),.45,V);d.position.copy(V);}
           const st=new THREE.Mesh(cyl(.31,.31,.16,12),om);st.position.y=k===1?0:.32;d.add(st);d.castShadow=true;
           if(!TOX.dg){TOX.dg=new THREE.Group();scene.add(TOX.dg);}TOX.dg.add(d);TOX.dr.push({m:d,p0:d.position.clone(),r0:d.rotation.clone(),s:k===1?s:s+(k-1)*1.2,gy:d.position.y-(k===1?.3:.45),st:0,vx:0,vy:0,vz:0,sp:0});}   // a band of glowing slime round each drum; the drums stay loose (unbaked) so the car can knock them flying
         TOX.l.push({s,lat:ol,rs:4.2,rl:2.7});}}
     // the Posey Tube: oil-drum fires along both walls, their smoke hanging under the roof
     {const drum=std({color:0x4a3a2c,roughness:.8,metalness:.4});for(let k=0;k<8;k++){const i=Z.tu0+m(40)+Math.round(k*(Z.tu1-Z.tu0-m(80))/7),sd=k%2?1:-1;off(i,sd*4.6,0,V);
-      const d=new THREE.Mesh(cyl(.32,.3,.9,12),drum);d.position.set(V.x,V.y+.45,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1,z:V.z,s:.45});}}
+      const d=fireDrum(drum);d.position.set(V.x,V.y+.45,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1,z:V.z,s:.45});}}
     // San Francisco downtown: tents and tarps along the backs of the pavements, with oil-drum fires and small fires on the kerb between them
     {const drum=std({color:0x4a3a2c,roughness:.8,metalness:.4}),tarps=[0x2f5d8a,0x3f6b3a,0x8a6d2f,0x6b2f2f,0x5a5f66,0x8a8a7a,0x2b3d5a].map(c=>std({color:c,roughness:.9,side:THREE.DoubleSide})),dome=new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI/2),ridge=new THREE.ConeGeometry(1,1,4,1,true).rotateY(Math.PI/4).translate(0,.5,0);
       for(const sd of[-1,1])for(let i=Z.b1+m(310+rr(0,20));i<Z.downtown-m(30);i+=m(rr(9,20))){if(sd>0&&SFX.some(c=>Math.abs(i-c)<m(12)))continue;const r=rnd(),lat=sd*(8.9+XW[i]);
         if(r<.5){const tm=pick(tarps),g=new THREE.Mesh(r<.32?dome:ridge,tm);off(i,lat,0,g.position);g.position.y+=.13;g.scale.set(rr(1.2,1.6),rr(1.1,1.5),rr(1.4,2));g.rotation.y=yaw(i)+rr(-.4,.4);g.castShadow=true;scene.add(g);OBST.push({x:g.position.x,z:g.position.z,r:1});
           if(rnd()<.4){const t2=new THREE.Mesh(ridge,pick(tarps));off(i+m(2.6),lat,0,t2.position);t2.position.y+=.13;t2.scale.set(1.1,1.2,1.6);t2.rotation.y=yaw(i)+rr(-.6,.6);scene.add(t2);}}
-        else if(r<.62){off(i,sd*(8.2+XW[i]),0,V);const d=new THREE.Mesh(cyl(.32,.3,.9,12),drum);d.position.set(V.x,V.y+.58,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1.1,z:V.z,s:.45});}
+        else if(r<.62){off(i,sd*(8.2+XW[i]),0,V);const d=fireDrum(drum);d.position.set(V.x,V.y+.58,V.z);scene.add(d);OBST.push({x:V.x,z:V.z,r:.7});BURN.push({x:V.x,y:V.y+1.1,z:V.z,s:.45});}
         else if(r<.7){off(i,sd*(8.4+XW[i]),0,V);BURN.push({x:V.x,y:V.y+.3,z:V.z,s:.35});}}}
     // the board with the giant eyes: it watches the traffic, and now and then it blinks
     // textures: 0 ahead, 1 left, 2 right, 3 half shut, 4 shut, 5 down-left, 6 down-right, 7 down; +8 = the same, angry (red irises, brows slammed down, lids narrowed)
