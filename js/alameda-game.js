@@ -30,6 +30,7 @@ import {applyWeathering} from './offroad/weathering.js';
 import {loadPresets as loadWildlifePresets, STORAGE as WILDLIFE_STORAGE} from './wildlife/behavior.js';
 import {WildlifePopulation} from './wildlife/population.js';
 import {groundTilt} from './wildlife/contact.js';
+import {makeIguanaRig} from './wildlife/iguana-rig.js';
 import {createAnimal,poseAnimal} from './wildlife/rig.js';
 import {createUnderwaterRoute} from './world/underwater-route.js';
 let underwaterRoute=null;
@@ -7213,7 +7214,22 @@ Object.assign(CARGO,{go:m=>{CARGO.fm=m;CARGO.cd=0;if(CARGO.k){CARGO.k.st=0;CARGO
 const IGU={l:[],cd:3,V:new THREE.Vector3()};
 // the small land iguana (lizMk), about a third of a car long (1.45 m at scale 1): slim and smooth, a long thin tail, a low spiny crest; built as a chain of segments like
 // bigIguMk ({g,b,segs,legs}) so the same side-to-side body wave and leg swing drive it
-function lizMk(){const wet=o=>new THREE.MeshPhysicalMaterial(Object.assign({roughness:.58,metalness:.03,clearcoat:.24,clearcoatRoughness:.4},o)),M=lizMk.M||(lizMk.M=[wet({color:0x4e8a2e}),wet({color:0x2c4a1c,roughness:.66}),wet({color:0xa9bb78,roughness:.62,metalness:.02}),std({color:0x15110a,roughness:.2}),std({color:0xb4c2b8,roughness:.4}),std({color:0xc89a3a,roughness:.4})]),sg=lizMk.sg||(lizMk.sg=new THREE.SphereGeometry(1,16,10)),
+// Opt-in comparison only: preserve every legacy encounter and the default model.
+let iguanaRigFailed=false;
+function reviewedIguanaRig(options, fallback){
+  if(!QS.has('iguanaRig')||iguanaRigFailed)return fallback();
+  try{
+    const k=makeIguanaRig({...options,mobile:ALAMEDA_MOBILE});
+    scene.add(k.g);
+    return k;
+  }catch(err){
+    iguanaRigFailed=true;
+    console.warn('Iguana review rig unavailable; legacy model retained',err);
+    return fallback();
+  }
+}
+function lizMk(){return reviewedIguanaRig({small:true},lizMkLegacy);}
+function lizMkLegacy(){const wet=o=>new THREE.MeshPhysicalMaterial(Object.assign({roughness:.58,metalness:.03,clearcoat:.24,clearcoatRoughness:.4},o)),M=lizMk.M||(lizMk.M=[wet({color:0x4e8a2e}),wet({color:0x2c4a1c,roughness:.66}),wet({color:0xa9bb78,roughness:.62,metalness:.02}),std({color:0x15110a,roughness:.2}),std({color:0xb4c2b8,roughness:.4}),std({color:0xc89a3a,roughness:.4})]),sg=lizMk.sg||(lizMk.sg=new THREE.SphereGeometry(1,16,10)),
   g=new THREE.Group(),b=new THREE.Group(),sb=new THREE.Group();sb.scale.set(.75,.75,.975);sb.add(b);g.add(sb);const segs=[],sp=(p,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(sg,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
   const D=[[.6,.07,.045,.1],[.47,.06,.05,.09],[.33,.085,.065,.12],[.18,.09,.07,.12],[.03,.08,.06,.11],[-.11,.057,.046,.11],[-.25,.042,.036,.11],[-.39,.031,.028,.1],[-.53,.023,.021,.1],[-.66,.016,.015,.09],[-.78,.01,.01,.08]];   // z, half-width, half-height, half-length: head to tail tip
   D.forEach(([z,w,h,l],n)=>{const s=new THREE.Group();s.position.z=z;b.add(s);sp(s,n%2&&n>4?M[1]:M[0],w,h,l,0,.11+(n<5?0:-.02*Math.min(1,(n-4)/3)),0);if(n>=1&&n<=7){const spine=new THREE.Mesh(lizMk.spine||(lizMk.spine=new THREE.ConeGeometry(1,1,7)),M[1]);spine.scale.set(.011,n<4?.066:.037,.021);spine.position.set(0,.11+h+(n<4?.023:.012),0);spine.rotation.x=-.27;s.add(spine);}if(n>=2&&n<=4)sp(s,M[2],w*.8,h*.4,l*.85,0,.11-h*.55,0);segs.push({g:s,z});});   // body, crest spines, pale belly
@@ -7257,7 +7273,8 @@ const BIGI={l:[],gaps:null,V:new THREE.Vector3()};
 // smooth model (Nov 29): rounded, overlapping body segments on the same rig (segs that swing side to side, a head that bobs, four leg pivots), a scaly bump texture,
 // a crest of tapering spines, a long snout and jaw, the big round cheek scale, eyes with lids, a dewlap, and legs with elbows, wrists and five clawed toes.
 const IGB={};   // shared geometries and materials, built once (the same model is used for every big iguana, a few dozen meshes each)
-function bigIguMk(mar){const C=IGB[mar?1:0]||(IGB[mar?1:0]=(()=>{
+function bigIguMk(mar){return reviewedIguanaRig({marine:!!mar},()=>bigIguMkLegacy(mar));}
+function bigIguMkLegacy(mar){const C=IGB[mar?1:0]||(IGB[mar?1:0]=(()=>{
     const sc=canvas(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);const S=18;for(let r=0;r<h/S*2+2;r++)for(let k=-1;k<w/S+1;k++){const x=k*S+(r&1)*S/2,y=r*S/2-S/2,gr=g.createRadialGradient(x,y,1,x,y,S*.6);gr.addColorStop(0,'#e8e8e8');gr.addColorStop(.7,'#909090');gr.addColorStop(1,'#303030');g.fillStyle=gr;g.beginPath();g.arc(x,y,S*.6,0,7);g.fill();}},false);
     sc.wrapS=sc.wrapT=THREE.RepeatWrapping;sc.repeat.set(1.2,1);
     const Mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:mar?.85:.55,bumpMap:sc,bumpScale:mar?1.1:.6});
