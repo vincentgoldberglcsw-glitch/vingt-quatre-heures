@@ -1,0 +1,229 @@
+{
+  "source": {
+    "listing": "https://rmsothebys.com/auctions/pa20/lots/r0014-1981-ferrari-512-bb/",
+    "chassis": "35409",
+    "side": "https://cdn.rmsothebys.com/b/d/0/a/6/0/bd0a600336e00943964a765f986ba426b0d19326.webp",
+    "originalSize": [
+      1920,
+      1440
+    ],
+    "comparisonFrame": [
+      1280,
+      800
+    ],
+    "resized": [
+      1067,
+      800
+    ],
+    "offset": [
+      106,
+      0
+    ],
+    "frontAxleApprox": [
+      384,
+      550
+    ],
+    "rearAxleApprox": [
+      950,
+      554
+    ],
+    "wheelbaseMm": 2500,
+    "registration": "approximate near-side axle centers; equal scale 566 px/2500mm, horizontal camera. ~4 px tilt and perspective not corrected; diagnostic not calibration."
+  },
+  "before": "f37b5d546c692e58cbc59347136c7950cf6fc641",
+  "after": "63ef74fef9942598e6224657ee1e0ff4e7c90ec6",
+  "method": "Median of maximum red-classified y over 7-pixel band at each x in y=475..564; red r>75,r>1.42*g,r>1.35*b,r-g>28. Exclude wheels, lamps and reflections. Positive error means model line too low. Independent photo pixels, not interpolated trace.",
+  "columns": [
+    "x_px",
+    "photo_y",
+    "before_y",
+    "after_y",
+    "before_signed_mm",
+    "after_signed_mm"
+  ],
+  "regions": {
+    "nose_side": {
+      "samples": [
+        [
+          195,
+          513,
+          530,
+          512,
+          75.1,
+          -4.4
+        ],
+        [
+          225,
+          513,
+          531,
+          512,
+          79.5,
+          -4.4
+        ],
+        [
+          285,
+          513,
+          532,
+          511,
+          83.9,
+          -8.8
+        ]
+      ],
+      "before_mae_mm": 79.5,
+      "after_mae_mm": 5.9
+    },
+    "door_and_flank": {
+      "samples": [
+        [
+          480,
+          511,
+          535,
+          512,
+          106,
+          4.4
+        ],
+        [
+          510,
+          511,
+          536,
+          511,
+          110.4,
+          0
+        ],
+        [
+          550,
+          510,
+          536,
+          510,
+          114.8,
+          0
+        ],
+        [
+          590,
+          510,
+          536,
+          509,
+          114.8,
+          -4.4
+        ],
+        [
+          630,
+          510,
+          536,
+          509,
+          114.8,
+          -4.4
+        ],
+        [
+          670,
+          510,
+          536,
+          508,
+          114.8,
+          -8.8
+        ],
+        [
+          710,
+          510,
+          536,
+          508,
+          114.8,
+          -8.8
+        ],
+        [
+          750,
+          510,
+          535,
+          507,
+          110.4,
+          -13.3
+        ],
+        [
+          790,
+          509,
+          535,
+          507,
+          114.8,
+          -8.8
+        ],
+        [
+          830,
+          509,
+          534,
+          507,
+          110.4,
+          -8.8
+        ],
+        [
+          850,
+          509,
+          534,
+          507,
+          110.4,
+          -8.8
+        ]
+      ],
+      "before_mae_mm": 112.4,
+      "after_mae_mm": 6.4
+    },
+    "tail_side": {
+      "samples": [
+        [
+          1050,
+          507,
+          530,
+          509,
+          101.6,
+          8.8
+        ],
+        [
+          1075,
+          507,
+          529,
+          511,
+          97.2,
+          17.7
+        ]
+      ],
+      "before_mae_mm": 99.4,
+      "after_mae_mm": 13.2
+    }
+  },
+  "afterMesh": {
+    "widthM": 1.8383351564,
+    "heightM": 1.1587673826,
+    "lengthM": 4.4255115429,
+    "triangles": 331702,
+    "nonFiniteVertexValues": 0,
+    "axles": [
+      [
+        -0.75,
+        0.341,
+        0.98
+      ],
+      [
+        0.75,
+        0.341,
+        0.98
+      ],
+      [
+        -0.7815,
+        0.348,
+        -1.52
+      ],
+      [
+        0.7815,
+        0.348,
+        -1.52
+      ]
+    ],
+    "wheelbaseM": 2.5
+  },
+  "upperMaskChange": {
+    "samples": 185,
+    "meanMm": 0,
+    "maxMm": 0,
+    "coverage": "175<=x<1100 in same camera, 5px intervals, mask of exterior first seven meshes; before-to-after change only, not photo residual"
+  },
+  "status": "intermediate. Complete photo outline, nose overhang/perspective, height vs factory 1.120m, glazing, arches, mobile/drive and owner review outstanding. Not a fidelity rating."
+}
