@@ -401,10 +401,15 @@ function pose(dt, t) {
     car.body.rotation.x+=Math.sin(t*7)*.045*wreckLevel*moving;
     if(Math.random()<dt*14*wreckLevel){puff(P.x+fx*car.front*.4,P.y+Math.max(.6,car.collisionHeight*.55),P.z+fz*car.front*.4,R(-.4,.4),R(-.4,.4),R(.8,1.6),R(.5,1.1),.42*wreckLevel,0x46423b);}
   }
-  const c = Math.cos(P.pitch), mean = at.reduce((a, v) => a + v, 0) / at.length;
+  // Match the actual chassis transform (YXZ), not the average terrain height.
+  // Suspension displacement is local Y; its world vertical projection includes both tilts.
+  const cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), sr = Math.sin(P.roll);
+  const vertical = Math.max(.25, cp * Math.cos(P.roll));
   car.wheels.forEach((w, i) => {
-    // each wheel drops into holes and rides up over humps
-    const plane = mean - Math.sin(P.pitch) * w.at.z + Math.sin(P.roll) * w.at.x, travel = P.air > .12 ? -.16 : clamp((at[i] - plane) / c, -.25 * (V.travel || 1), .25 * (V.travel || 1));
+    // Keep the original wheel mounts, travel limits and airborne droop.
+    const plane = P.y - sp * w.at.z + cp * sr * w.at.x;
+    const limit = .25 * (V.travel || 1);
+    const travel = P.air > .12 ? -.16 : clamp((at[i] - plane) / vertical, -limit, limit);
     w.pivot.position.y = w.at.y + travel;
     w.pivot.rotation.y = (!V.skid && w.front ? P.steer * .5 / (1 + Math.abs(speed) / 30) : 0)+(wreckLevel&&i===0?.17*wreckLevel*Math.sin(t*10):0);
     w.pivot.rotation.z=wreckLevel&&i===0?(car.damageSide||1)*.26*wreckLevel+Math.sin(t*13)*.09*wreckLevel:0;
