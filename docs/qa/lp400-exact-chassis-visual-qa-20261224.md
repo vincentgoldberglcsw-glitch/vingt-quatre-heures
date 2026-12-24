@@ -1,0 +1,7 @@
+# LP400 exact chassis 1120168 cross-view QA — 2026-12-24
+
+Reference: https://simonfurlonger.co.uk/car/lamborghini-countach-lp400-periscopio/ (dealer confirms 1120168, restored Giallo Fly). Photos DSC_0261 (oblique side), DSC_0277 (head-on), DSC_6847 (rear), DSC_0274 (side detail), DSC_0355 (oblique long shot). Existing source declares the same chassis. Supplementary only; no reference photo copied into repository.
+
+Actual Three.js r165 matched neutral renders of main baseline and 4237f7d2 candidate revealed a detached exhaust, slab-like flanks, incorrectly stacked rear lights with full-width black grille, and discontinuous door seam. 4532a39f reconstructs rear lower shell/valance, continuous exhaust geometry, rounded flank sections and actual lamp placement and continuous door seam. Actual side/front/rear three-quarter renders plus head-on ran without browser errors. 260,266 triangles including wheels; no invalid positions. Wheel centers unchanged at front z=1.25m, rear z=-1.20m, track x=±.76m. Box3 AABB height overestimates due rotated wheel bounds; precise vertex measurement remains required. 
+
+Oblique exterior side photo at 1200×800: approximate wheel centers front (774,595), rear (200,555). Strong yaw/pitch and apparent roof-height mismatch; DO NOT use this as calibrated ortho. Need matching true-side photo or calibrated camera reconstruction, then fit greenhouse and wedge cross-section. No overall fidelity rating or production approval. Preview candidate is READY, not live. 
