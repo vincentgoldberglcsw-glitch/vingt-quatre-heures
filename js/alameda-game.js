@@ -42,7 +42,7 @@ const ALAMEDA_LEGACY_LARGE_MAMMALS=false;
 window.addEventListener('storage',e=>{if((e.key===WILDLIFE_STORAGE||e.key===null)&&WILDLIFE)loadWildlifePresets().then(p=>WILDLIFE.setPresets(alamedaRoadPresets(p))).catch(console.warn);});
 const wildlifeReady=loadWildlifePresets().catch(e=>{console.warn('Wildlife presets unavailable; original encounters retained',e);return null;});
 
-import {plantFoliage} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
+import {plantFoliage,foliageKit} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -12287,10 +12287,13 @@ function lakeTop(x,y,z){const L=LAKE;if(!L.top){const g=new THREE.Group(),N=72,w
       for(let k=0;k<N;k++)for(let j=0;j<4;j++){const a=k*5+j,b=a+5;ix.push(a,a+1,b,b,a+1,b+1);}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(c,3));q.setIndex(ix);q.computeVertexNormals();
       const o=new THREE.Mesh(q,std({vertexColors:true,roughness:1,side:THREE.DoubleSide}));g.add(o);return o;};
     ring(0,48,.25,.25,0x4b502b,0x75643a);ring(46,53,.2,1.6,0x70603c,0x49452a,.3);ring(53,70,1.5,10,0x69623c,0x3f4929,1.4);ring(70,92,10,.1,0x4a6026,0x7a6a2c,1.8);
-    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),pine=new THREE.InstancedMesh(mergeGeometries([new THREE.ConeGeometry(1,3,7).translate(0,2.2,0),new THREE.ConeGeometry(.75,2.4,7).translate(0,3.6,0)]),std({color:0x1f4a22,roughness:1,flatShading:true}),420),oak=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.4,1).translate(0,1.3,0),std({color:0x5a6e22,roughness:1,flatShading:true}),180);
-    for(const[im,n]of[[pine,400],[oak,180]])for(let k=0;k<n;k++){const a=R(0,6.283),f=Math.random(),r=lerp(55,82,f)*wob(a),h=f<.55?lerp(2,10,f/.55):lerp(10,5,(f-.55)/.45),s=R(.7,1.6);im.setMatrixAt(k,M.compose(V.set(Math.cos(a)*r,h-.3,Math.sin(a)*r),Q.identity(),S.set(s,s*R(.8,1.4),s)));}
-    for(let k=400;k<420;k++){const s=R(.5,1);pine.setMatrixAt(k,M.compose(V.set(14+R(-6,6),R(1,3),-10+R(-4,4)),Q.identity(),S.setScalar(s)));}
-    g.add(pine,oak);const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),std({color:0x8c8478,roughness:1,flatShading:true}));rk.position.set(14,.4,-10);rk.scale.set(10,3.4,6);g.add(rk);
+    // Reuse the established foliage kit: two instanced parts per species, no extra tree objects.
+    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),{kinds}=foliageKit();
+    const trees=(kind,n)=>kinds[kind].lod[1].map(([geo,mat])=>new THREE.InstancedMesh(geo,mat,n));
+    const pine=trees('young',420),oak=trees('broad',180);
+    for(const[parts,n,sx,sy]of[[pine,400,.46,.48],[oak,180,.56,.5]])for(let k=0;k<n;k++){const a=R(0,6.283),f=Math.random(),r=lerp(55,82,f)*wob(a),h=f<.55?lerp(2,10,f/.55):lerp(10,5,(f-.55)/.45),s=R(.7,1.6);M.compose(V.set(Math.cos(a)*r,h-.3,Math.sin(a)*r),Q.setFromAxisAngle(Y,k*2.39996),S.set(s*sx,s*sy*R(.8,1.4),s*sx));for(const im of parts)im.setMatrixAt(k,M);}
+    for(let k=400;k<420;k++){const s=R(.5,1);M.compose(V.set(14+R(-6,6),R(1,3),-10+R(-4,4)),Q.setFromAxisAngle(Y,k*2.39996),S.set(s*.46,s*.48,s*.46));for(const im of pine)im.setMatrixAt(k,M);}
+    for(const im of [...pine,...oak]){im.receiveShadow=true;im.computeBoundingSphere();g.add(im);} const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),std({color:0x8c8478,roughness:1,flatShading:true}));rk.position.set(14,.4,-10);rk.scale.set(10,3.4,6);g.add(rk);
     lakeWaste(g,true);g.traverse(o=>{o.frustumCulled=false;});scene.add(g);L.top=g;}
   L.top.visible=true;L.top.position.set(x,y,z);}
 /* owner 2026-12-13: the open green country as you enter Marin is full of wildflowers, flocks of birds swoop across it, and motorcycles sometimes ride in packs of four or five */
