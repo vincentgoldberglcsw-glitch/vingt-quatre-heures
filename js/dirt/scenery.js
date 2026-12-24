@@ -849,10 +849,11 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       return{obj,x,y,z,radius:s*.57,fragmentSize:s,rx:R(-.5,.5),ry:a,rz:R(-.5,.5)};
     });
   }
-  function hit(o, vx, vz) {
+  function hit(o, vx, vz, normalSpeed = Math.hypot(vx,vz)) {
     if (o.hit) return;
-    if (o.upper) hit(o.upper, vx, vz);
-    if(o.boulder&&!o.gravel&&Math.hypot(vx,vz)>=(o.edgeRock?Math.max(4,o.breakSpeed||4):Math.min(8,o.breakSpeed||5)))fractureRock(o,Math.hypot(vx,vz));
+    if (o.upper) hit(o.upper, vx, vz, normalSpeed);
+    // A glancing contact can dislodge a rock, but only the incoming normal speed fractures it.
+    if(o.boulder&&!o.gravel&&normalSpeed>=(o.edgeRock?Math.max(4,o.breakSpeed||4):Math.min(8,o.breakSpeed||5)))fractureRock(o,normalSpeed);
     if(o.plantHeight)fracture(o);
     if(o.treeHeight)fractureTree(o);
     o.hit = 1; loose.push(o); o.age = 0;
@@ -879,6 +880,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function collide(P, car) {
     const w = car.wheels[0].at, half = Math.abs(w.z), r = Math.abs(w.x) + .3, fx = Math.sin(P.h), fz = Math.cos(P.h);
     bodyHalf=car.collisionHalf||half+.94;bodyWidth=car.collisionWidth||r+.1;bodyHeight=car.collisionHeight||2.4;bodyCenter=car.collisionCenter||0;
+    const spitch=Math.sin(P.pitch||0), sideTilt=Math.cos(P.pitch||0)*Math.sin(P.roll||0);
     const reach=Math.max(half,bodyHalf-bodyWidth*.7),steps=Math.max(2,Math.ceil(2*reach/Math.max(.6,bodyWidth))); const ends=Array.from({length:steps+1},(_,i)=>bodyCenter-reach+2*reach*i/steps);
     for (const end of ends) {
       const cx = P.x + fx * end, cz = P.z + fz * end, gx = Math.floor(cx / GRID), gz = Math.floor(cz / GRID);
@@ -887,16 +889,21 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       for (let i = -search; i <= search; i++) for (let j = -search; j <= search; j++) {
         const list = solid.get((gx + i) * 1000 + gz + j); if (!list) continue;
         for (const o of list) {
-          if (o.hit || P.y > o.top) continue;
+          if (o.hit) continue;
           const dx = P.x + fx * end - o.x, dz = P.z + fz * end - o.z, d = Math.hypot(dx, dz), over = Math.max(r,bodyWidth) + o.r - d;
           if (over <= 0) continue;
+          // A tilted vehicle clears an obstacle at the actual nose/tail and contact side,
+          // rather than using the centre height for every point of its footprint.
+          const localX=Math.max(-bodyWidth,Math.min(bodyWidth,-dx*fz+dz*fx));
+          const sectionY=P.y-spitch*end+sideTilt*localX;
+          if(sectionY>o.top)continue;
           if(o.onImpact&&o.onImpact(P,Math.hypot(P.vx,P.vz)))continue;
           const sp=Math.hypot(P.vx,P.vz);
           const nx=d>1e-4?dx/d:(sp>1e-4?-P.vx/sp:1),nz=d>1e-4?dz/d:(sp>1e-4?-P.vz/sp:0);
           const impact=Math.max(0,-(P.vx*nx+P.vz*nz));
           if(o.plantHeight||o.treeHeight||o.gravel||(o.boulder&&impact>=Math.min(3,o.breakSpeed||5))){
             if(sp<.01&&o.gravel)continue;
-            if(sp>.01){hit(o,P.vx,P.vz);P.vx*=o.drag;P.vz*=o.drag;
+            if(sp>.01){hit(o,P.vx,P.vz,o.boulder?impact:sp);P.vx*=o.drag;P.vz*=o.drag;
               onHit(o,Math.min(o.edgeRock?1.25:.8,sp*.035));
               if(!o.gravel){P.x+=nx*Math.min(over,.75);P.z+=nz*Math.min(over,.75);}continue;}
           }
