@@ -61,7 +61,7 @@ const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
 // Alameda mobile startup: avoid HDR/MSAA render-target and shader warmup spikes on iOS.
 const ALAMEDA_MOBILE=QS.has('safe')||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const alamedaResolution=()=>ALAMEDA_MOBILE?Math.min(QS.has('safe')?.60:.75,resolution(2),Math.sqrt((QS.has('safe')?260000:400000)/Math.max(1,innerWidth*innerHeight))):resolution(2);
+const alamedaResolution=()=>ALAMEDA_MOBILE?Math.min(QS.has('safe')?.45:.60,resolution(2),Math.sqrt((QS.has('safe')?160000:260000)/Math.max(1,innerWidth*innerHeight))):resolution(2);
 const renderer = new THREE.WebGLRenderer({antialias:!ALAMEDA_MOBILE,powerPreference:ALAMEDA_MOBILE?'default':'high-performance'});
 renderer.setPixelRatio(alamedaResolution());
 renderer.setSize(innerWidth,innerHeight);
@@ -74,7 +74,8 @@ let alamedaContextLost=false;
 renderer.domElement.addEventListener('webglcontextlost',e=>{
  e.preventDefault();if(alamedaContextLost)return;alamedaContextLost=true;
  const p=document.createElement('div');p.setAttribute('role','alert');p.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#121719;color:#fff;display:grid;place-content:center;text-align:center;padding:24px;font:16px Arial;gap:16px;pointer-events:auto';
- const label=document.createElement('div');label.textContent='Alameda lost its graphics connection. Restart in performance mode.';
+ if(!QS.has('safe')){const u=new URL(location.href);u.searchParams.set('safe','1');for(const k of ['auto','montage','intro'])u.searchParams.delete(k);location.replace(u.href);return;}
+ const label=document.createElement('div');label.textContent='The graphics engine stopped. Close other game tabs, then restart Alameda.';
  const b=document.createElement('button');b.textContent='RESTART ALAMEDA';b.style.cssText='min-height:48px;padding:12px 20px;font:700 16px Arial;background:#e9a13a;color:#17130b;border:0;border-radius:5px;touch-action:manipulation';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('safe','1');u.searchParams.delete('auto');u.searchParams.delete('montage');u.searchParams.delete('intro');location.replace(u.href);};p.append(label,b);document.body.append(p);
 });
 const ANISO=ALAMEDA_MOBILE?Math.min(2,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
@@ -4772,7 +4773,7 @@ scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
 const boom=new THREE.PointLight(0xff8a30,0,140,1.6);scene.add(boom);
 const pmr=new THREE.PMREMGenerator(renderer);
-let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);   // one studio reflection map made on first use, its strength follows the daylight
+let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>ALAMEDA_MOBILE?null:REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);   // one studio reflection map made on first use, its strength follows the daylight
 const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));
 let envT=-99;
 
@@ -5769,7 +5770,7 @@ function setTime(h,tm){
         let k=.82+.12*Math.sin(t*41)*Math.sin(t*7.3)+.06*(Math.random()-.5);if(F.t<F.T){if(F.kind===1)k*=Math.random()<.5?.08:.4;else{k=2.6;tunL.color.setHex(0xfff0c8);}}
         tunL.intensity=tn*38*k;tunLampB.color.setRGB(1.7*k,1.34*k,.74*Math.min(k,1.6));if(F.kind===2&&F.t<F.T)hemi.intensity+=tn*.6;}}for(const m of cityMats)m.emissiveIntensity=(1-d)*1.6;for(const m of CITYL){m.opacity=1-d;m.visible=d<.95;}}
   renderer.toneMappingExposure=lerp(.95,1.08,d)*(1-.5*Math.min(1,(G.qd||0)*2.5))*(1-storm*.12);shadeMat.opacity=.44*d;   // (an earthquake darkens everything for a while)
-  if((!ALAMEDA_MOBILE||envT===-99)&&tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
+  if(!ALAMEDA_MOBILE&&tm-envT>4){envT=tm;const old=scene.environment;scene.environment=pmr.fromScene(es).texture;if(old)old.dispose();}
   scene.environmentIntensity=lerp(.14,DRIVE?.8:1.18,d)*(1-G.tun*.85)*(1-storm*.3);for(const mt of REFL)mt.envMapIntensity=REFK*scene.environmentIntensity*(mt.userData.k??1);
   const lights=clamp(1-d+wx.wet*.5+wx.snow*.3+storm*.6,0,1);
   for(const e of ents){e.car.bodyMat.emissiveIntensity=3+lights*10;const lamp=e.car.o.model==='osceola'?.12:1;e.car.glow.opacity=lights*.3*lamp;e.car.pool.opacity=(1-d)*.3*lamp;}
@@ -11382,10 +11383,12 @@ function silverGiant(mat,pose,band){const g=new THREE.Group(),dk=new THREE.MeshS
 // photographs of him (and of an airship) on a clear background, taken once each
 /* (kept on the functions themselves: the boards are built before this line runs) */
 function shotOf(key,obj,eye,at_,fov,w,h){const SHOT=shotOf.S||(shotOf.S={r:null,c:{}});let s=SHOT.c[key];if(s)return s;
-  if(!SHOT.r){SHOT.r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});setTimeout(()=>{if(SHOT.r){SHOT.r.dispose();SHOT.r.forceContextLoss();SHOT.r=null;}},4000);}
+  if(!ALAMEDA_MOBILE&&!SHOT.r){SHOT.r=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});setTimeout(()=>{if(SHOT.r){SHOT.r.dispose();SHOT.r.forceContextLoss();SHOT.r=null;}},4000);}
   const sc=new THREE.Scene(),cm=new THREE.PerspectiveCamera(fov,w/h,.1,300);sc.add(obj());sc.add(new THREE.HemisphereLight(0xdfe4ee,0x2a2622,.9));
   for(const[x,y,z,i]of[[-9,14,12,3.1],[12,6,-6,2.2],[8,3,10,.55]]){const l=new THREE.DirectionalLight(0xffffff,i);l.position.set(x,y,z);sc.add(l);}
-  cm.position.set(...eye);cm.lookAt(...at_);SHOT.r.setSize(w,h,false);SHOT.r.render(sc,cm);s=SHOT.c[key]=canvas(w,h,g=>g.drawImage(SHOT.r.domElement,0,0)).image;return s;}
+  cm.position.set(...eye);cm.lookAt(...at_);
+  if(ALAMEDA_MOBILE){const scale=Math.min(1,384/Math.max(w,h)),tw=Math.max(1,Math.round(w*scale)),th=Math.max(1,Math.round(h*scale));const target=new THREE.WebGLRenderTarget(tw,th),pixels=new Uint8Array(tw*th*4),old=renderer.getRenderTarget(),cc=new THREE.Color(),ca=renderer.getClearAlpha();renderer.getClearColor(cc);try{renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(sc,cm);renderer.readRenderTargetPixels(target,0,0,tw,th,pixels);}finally{renderer.setRenderTarget(old);renderer.setClearColor(cc,ca);target.dispose();}const c=document.createElement('canvas');c.width=tw;c.height=th;const g=c.getContext('2d'),im=g.createImageData(tw,th);for(let y=0;y<th;y++)im.data.set(pixels.subarray((th-1-y)*tw*4,(th-y)*tw*4),y*tw*4);g.putImageData(im,0,0);return SHOT.c[key]=canvas(w,h,x=>x.drawImage(c,0,0,w,h)).image;}
+  SHOT.r.setSize(w,h,false);SHOT.r.render(sc,cm);s=SHOT.c[key]=canvas(w,h,g=>g.drawImage(SHOT.r.domElement,0,0)).image;return s;}
 function giantShot(view){const m=()=>new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.36,metalness:.45}),G_=p=>()=>silverGiant(m(),p,true);
   if(view==='point')return shotOf(view,G_('point'),[-.9,6.9,11.2],[-.55,8.05,0],37,900,900);
   if(view==='gesture')return shotOf(view,G_('gesture'),[1.5,2.2,24],[1.2,5.4,0],29,900,900);
@@ -13213,7 +13216,7 @@ function frame(manual){
   updatePrecip(rdt,tm);updateFx(dt>0?dt:(G.state==='title'||G.paused?rdt:0),rdt);
   if(DRIVE){const cp=camera.position;for(const o of CULL){const s=o.boundingSphere||o.geometry.boundingSphere,r=3000+s.radius;o.visible=cp.distanceToSquared(s.center)<r*r;}}   // scenery beyond 3 km is in the fog anyway
   sky.position.copy(camera.position);hills.position.copy(camera.position).setY(DRIVE?camera.position.y+93:95);
-  if(DRIVE){Terrain.updatePanorama(camera.position.x,camera.position.z,Math.max(camera.position.y,1));Terrain.pump(camera.position.x,camera.position.z,3.5);}   // the horizon follows the car; the hills are raised a few tiles a frame, nearest first
+  if(DRIVE){Terrain.updatePanorama(camera.position.x,camera.position.z,Math.max(camera.position.y,1));Terrain.pump(camera.position.x,camera.position.z,ALAMEDA_MOBILE?1:3.5);}   // the horizon follows the car; the hills are raised a few tiles a frame, nearest first
   if(G.state!=='title')hud(pe,hour);
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
