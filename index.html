@@ -401,5 +401,34 @@ html.lm-phone body:not(.lm-driving) #tc *{pointer-events:none!important}
 })();
 </script>
 <div id="lmRotatePhone" role="status" aria-live="polite"><span class="phoneOutline" aria-hidden="true"></span><strong>TURN YOUR PHONE SIDEWAYS</strong><small>Rotate to landscape to choose your car and drive. If the screen does not rotate, turn off Portrait Orientation Lock in Control Center.</small></div>
+<!-- Realm I-inspired dedicated selection dock; preserve existing actions and categories. -->
+<style id="realmSelectionDock">
+#title.lm:not(.home) #card{left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;box-sizing:border-box;max-height:35dvh;padding:9px max(14px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border-radius:0;border:0;border-top:1px solid #aa9978;box-shadow:none;display:grid;grid-template-columns:minmax(130px,1fr) minmax(190px,1.55fr) minmax(110px,1fr) minmax(120px,.9fr);grid-template-rows:auto auto;gap:5px 12px;align-items:center}
+#title.lm:not(.home) #card .pickClasses{display:none}
+#title.lm:not(.home) #card #mobileRaceClass{display:block;grid-column:1;grid-row:1;min-height:44px;width:100%;min-width:0;font:600 15px Georgia,serif;color:#252016;background:#f6ecd4;border:1px solid #86785b;padding:6px}
+#title.lm:not(.home) #card .cn{grid-column:2;grid-row:1;min-width:0;margin:0}
+#title.lm:not(.home) #card .pickPaint{grid-column:3;grid-row:1;min-width:0}
+#title.lm:not(.home) #card #raceStart10{grid-column:4;grid-row:1;width:100%;min-height:44px;margin:0;font:700 13px Arial,sans-serif}
+#title.lm:not(.home) #card #pickDetails{grid-column:1/-1;grid-row:2;margin:0}
+#title.lm:not(.home) #card #pickDetails summary{min-height:24px;padding:3px}
+#title.lm:not(.home) #card>a{display:none!important}
+#title.lm:not(.home) #card .swingRadioCard,#title.lm:not(.home) #card #swingCard{grid-column:3;grid-row:1}
+#lmPreviewFallback{display:none;position:fixed;inset:50px 0 var(--lm-dock-h,130px);z-index:0;pointer-events:none;align-items:center;justify-content:center;background:#252622}
+#lmPreviewFallback img{width:100%;height:100%;object-fit:contain}
+#lmPreviewFallback small{position:absolute;bottom:8px;left:12px;color:#eee5ce;font:11px Arial}
+body.lm-preview-fallback #lmPreviewFallback{display:flex}
+@media(max-height:500px) and (pointer:coarse){#title.lm:not(.home) #card{grid-template-columns:minmax(100px,1fr) minmax(160px,1.65fr) minmax(104px,1fr);gap:3px 6px;padding:5px 8px;max-height:34dvh}#title.lm:not(.home) #card .pickPaint{display:none}#title.lm:not(.home) #card #raceStart10{grid-column:3}#title.lm:not(.home) #card #mobileRaceClass{font-size:14px}}
+@media(orientation:landscape){html.lm-phone #title.lm:not(.home) #card{left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;grid-template-columns:minmax(100px,1fr) minmax(160px,1.65fr) minmax(104px,1fr);max-height:34dvh}html.lm-phone #title.lm:not(.home) #card #raceStart10{grid-column:3}}
+</style>
+<div id="lmPreviewFallback" aria-hidden="true"><img alt=""><small>Vehicle inventory render · live view unavailable</small></div>
+<script>
+(()=>{const title=document.getElementById('title'),card=document.getElementById('card'),thumb=document.getElementById('raceThumb'),fallback=document.querySelector('#lmPreviewFallback img');if(!title||!card||!thumb||!fallback)return;
+let lost=false;const visible=()=>!title.classList.contains('hide')&&title.style.display!=='none'&&!title.classList.contains('home');
+function sync(){document.documentElement.style.setProperty('--lm-dock-h',card.offsetHeight+'px');const url=thumb.getAttribute('src');if(url&&fallback.getAttribute('src')!==url)fallback.src=url;document.body.classList.toggle('lm-preview-fallback',lost&&visible());}
+new ResizeObserver(sync).observe(card);new MutationObserver(sync).observe(thumb,{attributes:true,attributeFilter:['src']});new MutationObserver(sync).observe(title,{attributes:true,attributeFilter:['class','style']});
+document.addEventListener('webglcontextlost',()=>{lost=true;sync();},true);document.addEventListener('webglcontextrestored',()=>{lost=false;sync();},true);
+addEventListener('vqh-preview-failed',()=>{lost=true;sync();});sync();
+})();
+</script>
 </body>
 </html>
