@@ -30,7 +30,7 @@ const W = curve([[-2.2, .82], [-2.1, .88], [-1.8, .912], [-1, .915], [0, .905], 
   Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, 1.0], [.5, .875], [.8, .765], [SBC, .732]], [[RB, 1.11], [-.5, 1.12], [ST, 1.11]], [[-2.2, .85], [-1.8, .862], [-1.3, .872], [RW, .878], [RB, 1.11]]);
 
 const archR = r=>r+.021;
-const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<R){const y=r+Math.sqrt(R*R-d*d);return Math.max(base,y);} if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
+const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<=R){const y=r+Math.sqrt(Math.max(0,R*R-d*d));return Math.max(base,y);} if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
 
 function section(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), bo + .018), yw = Math.max(YW(z), yc + .06), xw = Math.min(XW(z), w - .04),
