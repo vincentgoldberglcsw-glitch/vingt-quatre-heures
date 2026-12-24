@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
+// Geometry refinement candidate, 2026-12-24: source corrections only; rendered fidelity gate remains pending.
 // Factory 1976 fitment: 215/70 VR15 front, 225/70 VR15 rear; 1500/1563 mm tracks.
 const RF=.341, RR=.348, ZF=.98,ZR=-1.52,NOSE=2.165,TAIL=-2.15, TF=.750,TR=.7815;
 const WHEELS=[[ZF,RF,TF,.215,true],[ZR,RR,TR,.225,false]];
@@ -29,17 +30,19 @@ const W = curve([[-2.2, .82], [-2.1, .88], [-1.8, .912], [-1, .915], [0, .905], 
   Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, 1.0], [.5, .875], [.8, .765], [SBC, .732]], [[RB, 1.11], [-.5, 1.12], [ST, 1.11]], [[-2.2, .85], [-1.8, .862], [-1.3, .872], [RW, .878], [RB, 1.11]]);
 
 const archR = r=>r+.021;
-const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<R){const y=r+Math.sqrt(R*R-d*d);return Math.max(base,y);} const reach=Math.sqrt(Math.max(0,R*R-(r-base)**2));if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
+const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<R){const y=r+Math.sqrt(R*R-d*d);return Math.max(base,y);} if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
 
 function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .02), yw = Math.max(YW(z), yc + .06), xw = Math.min(XW(z), w - .04),
-    sill = [w - .07, bo], c = [w, yc], sh = [w - .012, yw - .05], top = [xw, yw],
+  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), bo + .018), yw = Math.max(YW(z), yc + .06), xw = Math.min(XW(z), w - .04),
+    archBlend = THREE.MathUtils.smoothstep(bo-YB(z), 0, .12),
+    // Pull the visible arch lip out towards the actual tyre shoulder, not the inset rocker.
+    sill = [w - (.07-.045*archBlend), bo], c = [w, yc], sh = [w - .012, yw - .05], top = [xw, yw],
     p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw + .012)],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SBS && z > RB;
   return [arc2('low', 8, sill, [w - .01, bo + (yc - bo) * .5], c), arc2('up', 10, c, mid(c, sh, .006), sh), arc2('sh', 7, sh, [w - .018, yw + .002], top),
     arc2('led', 5, top, mid(top, p6, 0, .008), p6), arc2('side', 16, p6, mid(p6, p7, cab ? .05 : .025, .006), p7),
-    arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .2, Math.max(p7[1], p8[1]) + (cab ? .035 : .004)], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .006), p9)];
+    arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .32, p7[1]+(p8[1]-p7[1])*.35+(cab ? .010 : .002)], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .006), p9)];
 }
 
 // the side glass, the NACA duct ahead of each rear wheel (in the black)
@@ -48,11 +51,14 @@ const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], 
 const inScreen = (z, x) => z > ST && z < SBC - .42 * (x / .62) ** 2, inRear = z => z < RB && z > RW;
 
 function skin() {
-  const zs = [NOSE, TAIL];
-  for (const b of [SBC, SBS, ST, RB, RW]) zs.push(b - .001, b + .001);
+  const keep = [NOSE, TAIL];
+  for (const b of [SBC, SBS, ST, RB, RW]) keep.push(b - .001, b + .001);
+  const zs = [];
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
   for (const [c,r] of WHEELS) for (let i=0;i<=64;i++) zs.push(c-(archR(r)+.025)*Math.cos(i/64*PI));
-  return loft({section, yb: YB, zs, front: .035, rear: .05, wellX: .52, pick: (id, z, y, x) => {
+  // Keep exact glazing boundaries while suppressing near-coincident loft rings.
+  const stations=[...keep];for(const z of zs.sort((a,b)=>a-b))if(z>TAIL&&z<NOSE&&stations.every(k=>Math.abs(k-z)>=.005))stations.push(z);
+  return loft({section, yb: YB, zs:stations, front: .035, rear: .05, wellX: .52, wellInset:.045, pick: (id, z, y, x) => {
     if (id === 'low') return y<YK(z)+.002?'lower':'paint';
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
@@ -111,7 +117,7 @@ export function build(M, {paint = 'rosso'} = {}) {
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.45});
   const lower = phys({color:0x202124,metalness:.12,roughness:.36,clearcoat:.7,clearcoatRoughness:.18,envMapIntensity:1.05});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  glass.color.set(0x36434a);glass.opacity=.47;glass.roughness=.08;
+  glass.color.set(0x36434a);glass.opacity=.47;glass.roughness=.08;glass.metalness=0;glass.depthWrite=false;glass.transparent=true;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.lower, lower); add(S.geo.deck, M.trim); add(S.geo.under, M.dark);
   for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
@@ -141,22 +147,23 @@ export function build(M, {paint = 'rosso'} = {}) {
     // the side glass: black frame, the split between door glass and quarter light, the screen pillars in black
     tube(onSide(sd, round(WIN, 8), .003), .008, M.black, {closed: true, bend: .01});
     line(onSide(sd, [[-.5, .705], [-.5, 1.048]], .005), .009, M.black);
-    tube(run(SBS, ST, 16).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .012, M.black, {bend: .01});
+    tube(run(SBS, ST, 32).map(z => {const x=sd*Math.min(X7(z),X6(z)-.045);return [x,topY(z,x)+.004,z];}), .008, M.black, {bend: .01});
     // shut lines: the door, the front lid along the wing, the rear clamshell along the crease
-    line(onSide(sd, [[.47, .7], [.47, .4], [.46, .2], [.44, .16], [-.6, .16], [-.62, .2], [-.62, .4], [-.6, .7]]));
+    const door=[[.47,.7],[.47,.4],[.46,.2],[.44,.16],[-.6,.16],[-.62,.2],[-.62,.4],[-.6,.7]];
+    line(onSide(sd,door.flatMap((a,i)=>i===door.length-1?[a]:run(0,1,12).slice(0,-1).map(t=>[a[0]+(door[i+1][0]-a[0])*t,a[1]+(door[i+1][1]-a[1])*t]))));
     line(onTop(run(SBC + .03, 2.1, 30).map(z => [sd * Math.min(.7, X6(z) - .05), z])));
     line(onSide(sd, run(-1.0, -2.15, 14).map(z => [z, YK(z) + .03])));
     // the NACA duct in the black lower panel just ahead of the rear wheel, with a lip round its open back
     sheet((u, v) => { const z = -.6 - .4 * u, k = Math.pow(u, .7), y = .32 + (v - .5) * (.03 + .09 * k); return [sd * (sideX(z, y) + .004), y, z]; }, [14, 4], darkC, 4);
     line(onSide(sd, [[-1.0, .275], [-1.0, .385]], .006), .005, M.black);
     // the wheel arch lips
-    for (const [c,r] of WHEELS) {const R=archR(r);tube(run(.015,PI-.015,56).map(t=>{const z=c-R*Math.cos(t),p=section(z)[0].pts[0];return [sd*(p[0]+.0015),p[1]+.0015,z];}),.0025,M.dark,{bend:.004});}
+    for (const [c,r] of WHEELS) {const R=archR(r);tube(run(.015,PI-.015,56).map(t=>{const z=c-R*Math.cos(t),p=section(z)[0].pts[0];return [sd*(p[0]+.0015),p[1]+.0015,z];}),.0025,body,{bend:.004});}
     // the door pull, a small chrome lever at the back of the door under the glass
     { const z = -.52, y = .63, x = sideX(z, y); box(.012, .02, .09, chr, sd * (x + .005), y, z, .005); }
     // the door mirror: a body-coloured bullet on a short stalk
     { const z = .4, y = .73, x = sideX(z, y); tube([[sd * x, y, z], [sd * (x + .07), y + .06, z - .02]], .009, M.black); const m = add(new THREE.SphereGeometry(.05, 24, 12).scale(.7, .55, 1.3), body, sd * (x + .09), y + .085, z - .03); add(new THREE.CircleGeometry(.036, 24), M.chrome, sd * (x + .09), y + .085, z - .093).rotation.y = PI; }
     // the pop-up headlamp lids, closed: shut lines round them on the bonnet
-    line(onTop([[sd * .4, 1.52], [sd * .76, 1.52], [sd * .78, 1.92], [sd * .4, 1.95], [sd * .4, 1.52]], .003), .003);
+    line(onTop(round([[sd*.4,1.52],[sd*.76,1.52],[sd*.78,1.92],[sd*.4,1.95]],12).concat([[sd*.4,1.52]]),.003),.0022);
     // the amber lamps on the leading edge of the nose, wrapping round the corner, in a chrome edge
     sheet((u, v) => { const x = sd * (.44 + .38 * u), z = 1.97 + .22 * v - .05 * u * u, zz = Math.min(z, front(x, topY(z, x)) - .004); return [x, topY(zz, x) + .004, zz]; }, [10, 4], amberC, 4);
     // driving lamps at the ends of the grille
@@ -175,7 +182,8 @@ export function build(M, {paint = 'rosso'} = {}) {
   line(onTop(run(-1, 1, 20).map(u => [u * .7, 2.1])));
   { const x = 0, y = .64, z = back(x, y); box(.36, .12, .01, phys({color: 0xece9df, roughness: .5}), x, y, z - .006, .006); }
   // the engine lid: rows of black slats between the sails
-  for(let k=0;k<13;k++){const z=-1.14-k*.067;sheet((u,v)=>{const x=-.43+.86*u,zz=z-.034*v;return [x,topY(zz,x)+.003+.006*v,zz];},[24,3],M.black);}
+  for(let k=0;k<13;k++){const z=-1.14-k*.067;sheet((u,v)=>{const x=-.43+.86*u,zz=z-.034*v;return [x,topY(zz,x)+.003+.011*v,zz];},[24,3],M.black);
+    sheet((u,v)=>{const x=-.43+.86*u,zz=z-.034;return [x,topY(zz,x)+.003+.011*(1-v),zz-.002*v];},[24,1],M.trim);}
 
   // ---- cockpit: red leather everywhere, a black hooded binnacle, the open gear gate, the black three-spoke wheel
   const leather = phys({color: 0xa01c16, roughness: .55, sheen: .4, sheenColor: 0xff8070, map: grain('#e6d8d4', ['rgba(255,255,255,.1)', 'rgba(60,0,0,.15)'], 4000, 2, {repeat: [3, 3]})});
