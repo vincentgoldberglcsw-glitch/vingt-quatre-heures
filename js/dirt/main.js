@@ -696,12 +696,23 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const graveWalker=desk.cinematicWalker();
 function beginCemeteryFilm(opening=false){
  if(cemeteryFilm)return;document.body.classList.add('grave-film');
+ const g=encounters.cemeteryScene,r=g.ridge,dir=new THREE.Vector3(g.grave.x-r.x,0,g.grave.z-r.z).normalize();if(dir.lengthSq()<.1)dir.set(0,0,1);
+ scenery.clearVultureView(r,dir);
  if(!opening)cemeterySeen=true;cemeteryFilm={opening,t:0,eye:camera.position.clone(),rot:camera.quaternion.clone(),fov:camera.fov,state:window.VQH.state,menuVis:menu.style.visibility,skipDisplay:introSkip.style.display,captionDisplay:introCaption.style.display};
  for(const k in keys)keys[k]=false;window.VQH.state='cinematic';menu.style.visibility='hidden';introSkip.style.display='none';introCaption.style.display='none';graveOverlay.style.display='block';graveTitle.textContent=opening?'DYLAN’S OFF-ROAD EXPERIENCE':'THE CAR GRAVEYARD';graveTitle.style.fontSize='clamp(15px,3vw,28px)';graveTitle.style.bottom='5%';graveTitle.style.opacity=opening?'1':'0';graveReplay.style.display='none';acc=0;
 }
 function endCemeteryFilm(){
- const s=cemeteryFilm;if(!s)return;document.body.classList.remove('grave-film');graveWalker.hide();cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
+ const s=cemeteryFilm;if(!s)return;scenery.restoreVultureView();graveOverlay.style.borderWidth='';graveOverlay.style.borderTopWidth='clamp(14px,7vh,50px)';graveOverlay.style.borderBottomWidth='clamp(14px,7vh,50px)';graveOverlay.style.borderLeftWidth='0';graveOverlay.style.borderRightWidth='0';document.body.classList.remove('grave-film');graveWalker.hide();cemeteryFilm=null;graveOverlay.style.display='none';window.VQH.state=s.state;menu.style.visibility=s.menuVis;introSkip.style.display=s.skipDisplay;introCaption.style.display=s.captionDisplay;
  camera.position.copy(s.eye);camera.quaternion.copy(s.rot);camera.fov=s.fov;camera.updateProjectionMatrix();uSky.fl.value=0;updateLight(0,mode==='desk'?desk.position:P);for(const k in keys)keys[k]=false;acc=0;
+}
+// Title aperture grows from 16:9 to 2.35:1 while the lens opens; no camera path change.
+function openingAperture(u,smooth){
+ const ratio=16/9+(2.35-16/9)*smooth((u-1.9)/2.3),w=innerWidth,h=innerHeight;
+ const frameW=Math.min(w,h*ratio),frameH=Math.min(h,w/ratio),bx=Math.max(0,(w-frameW)/2),by=Math.max(0,(h-frameH)/2);
+ graveOverlay.style.borderStyle='solid';graveOverlay.style.borderColor='#171510';graveOverlay.style.borderWidth=by+'px '+bx+'px';
+ // Preserve the initial horizontal composition even on portrait phones.
+ const gain=1+(16/9/Math.min(w/h,ratio)-1)*(1-smooth((u-4.2)/3.8));
+ camera.fov=2*Math.atan(Math.tan(camera.fov*Math.PI/360)*gain)*180/Math.PI;
 }
 // Independent pre-paddock title, reuse existing perched vultures.
 function openingTitleCamera(s,dt,u,dir,side,smooth,ridge){
@@ -711,7 +722,7 @@ function openingTitleCamera(s,dt,u,dir,side,smooth,ridge){
  const eye=new THREE.Vector3(),target=new THREE.Vector3();
  if(u<4.2){const k=smooth((u-1.9)/2.3);eye.copy(behind).lerp(gate,k);target.copy(eye).addScaledVector(dir,30);target.y=eye.y+.12-.8*k;camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(target);camera.fov=32+8*k;}
  else{const k=smooth((u-4.2)/3.8),a=gate.clone(),b=gate.clone().lerp(s.wide.pos,.35),c=gate.clone().lerp(s.wide.pos,.78);b.y=Math.max(a.y,s.wide.pos.y)+24;c.y=Math.max(s.wide.pos.y+12,ground(c.x,c.z)+10);const m=1-k;eye.copy(a).multiplyScalar(m*m*m).addScaledVector(b,3*m*m*k).addScaledVector(c,3*m*k*k).addScaledVector(s.wide.pos,k*k*k);eye.y=Math.max(eye.y,ground(eye.x,eye.z)+1.2);camera.position.copy(eye);target.copy(eye).addScaledVector(dir,25);target.y-=1.2;camera.lookAt(target);camera.quaternion.slerp(s.wide.rot,k);camera.fov=40+(s.wide.fov-40)*k;}
- camera.updateProjectionMatrix();updateLight(dt,camera.position);
+ openingAperture(u,smooth);camera.updateProjectionMatrix();updateLight(dt,camera.position);
  const bk=1-smooth((u-4.2)/3);sun.target.position.copy(camera.position);sun.position.copy(camera.position).addScaledVector(dir,110).add(new THREE.Vector3(0,38,0));hemi.intensity*=.3+.7*(1-bk);uSky.dayk.value*=.87+.13*(1-bk);
  graveTitle.innerHTML='DYLAN’S OFF-ROAD EXPERIENCE<span style="display:block;font-size:.57em;letter-spacing:.14em;margin-top:.5em;color:#efc17e">ENTER AT YOUR OWN RISK!</span>';
  graveTitle.style.fontSize='clamp(19px,4.4vw,48px)';graveTitle.style.bottom='9%';graveTitle.style.opacity=String(1-smooth((u-1.9)/1.2));
