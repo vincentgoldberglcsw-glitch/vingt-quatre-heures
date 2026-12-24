@@ -159,6 +159,23 @@ function fitEndCoachwork(root) {
   });
 }
 
+// Owner export lp400-owner-outline-and-lower-nose.json, baseline 377546f7.
+// Both conflicting station 298 values retained. For this single-valued upper envelope,
+// use the cabin-side -7 mm at the shared boundary provisionally; -58 remains unresolved.
+// No rear changes: every rear control was zero. No independent axis rescaling.
+const OWNER_NOSE_UPPER=[[-938,56],[-882,-9],[-779,0],[-662,-7],[-540,-6],[-418,-3],[-301,3],[-180,16],[-81,14],[-2,4],[101,4],[200,0],[298,-58]];
+const OWNER_CABIN_UPPER=[[298,-7],[326,0],[349,1],[373,0],[401,-2],[424,-2],[452,0],[476,0],[499,0],[527,-2],[551,-2],[574,-2],[602,0],[626,0],[649,0],[677,-2],[700,-2],[724,-1],[752,0],[775,0],[799,-4],[827,-2],[850,-1],[874,-3],[902,-1],[925,0],[949,0],[977,0],[1000,0],[1023,0],[1052,0],[1075,0],[1098,0],[1126,0],[1150,0],[1173,0],[1201,0],[1225,0],[1248,0],[1276,0],[1300,0],[1323,0],[1351,0],[1375,0],[1398,0],[1426,0],[1449,0],[1473,1],[1501,3],[1524,2],[1548,0]];
+const OWNER_NOSE_LOWER=[[-920,-5],[-895,-5],[-860,-5],[-810,-6],[-750,-5],[-680,-6],[-600,-6],[-520,-5],[-440,-6]];
+const ownerUpper=[...OWNER_NOSE_UPPER.slice(0,-1),...OWNER_CABIN_UPPER];
+const ownerLower=[...OWNER_NOSE_LOWER,[-405,0]];
+function ownerInterpolate(a,x){if(x<=a[0][0])return a[0][1]/1000;if(x>=a.at(-1)[0])return a.at(-1)[1]/1000;let i=1;while(a[i][0]<x)i++;const [l,v]=a[i-1],[h,w]=a[i];return (v+(w-v)*(x-l)/(h-l))/1000;}
+function ownerOutlineFit(root,exterior,referenceFit){
+  root.updateMatrixWorld(true);
+  const point=new THREE.Vector3(),normal=new THREE.Vector3(),inverse=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3(),cache=new Map();
+  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548?0:ownerInterpolate(ownerUpper,x),down=x> -405?0:ownerInterpolate(ownerLower,x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
+  function delta(y,z){const a=at(z);if(y>=a.anchor)return a.up*sat((y-a.anchor)/Math.max(.008,a.top-a.anchor));return a.down*sat((a.anchor-y)/Math.max(.008,a.anchor-a.lo));}
+  for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.z<ZF-1.548)continue;const copy=g.clone(),p=copy.attributes.position,n=copy.attributes.normal;inverse.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inverse);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const y=point.y,z=point.z,d=delta(y,z);if(n){const h=.0005,sy=1+(delta(y+h,z)-delta(y-h,z))/(2*h),sz=(delta(y,z+h)-delta(y,z-h))/(2*h);normal.fromBufferAttribute(n,i).applyMatrix3(nw);normal.y/=Math.max(.05,sy);normal.z-=sz*normal.y;normal.applyMatrix3(nl).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);}point.y+=d;point.applyMatrix4(inverse);p.setXYZ(i,point.x,point.y,point.z);}p.needsUpdate=true;if(n)n.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
+}
 export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
@@ -259,6 +276,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   sheet((u, v) => { const x = (2 * u - 1) * .42, z = -1.12 - .55 * v; return [x, topY(z, x) + .002, z]; }, [16, 10], blackC);
   for (let k = 0; k < 10; k++) { const z = -1.14 - k * .055; line(onTop(run(-.4, .4, 10).map(x => [x, z]), .006), .008, M.dark); }
 
+  const ownerExterior=[]; K.root.traverse(o=>{if(o.isMesh)ownerExterior.push(o);});
   // ---- cockpit: black leather, a wide tunnel, a single hooded binnacle and the black three-spoke wheel
   const leather = phys({color: 0x161616, roughness: .55, clearcoat: .2, map: grain('#d8d8d8', ['rgba(255,255,255,.08)', 'rgba(0,0,0,.15)'], 3000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x1a1a1c, roughness: .97}), crinkle = phys({color: 0x121214, roughness: .75});
@@ -286,6 +304,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
   if(referenceFit) fitEndCoachwork(K.root);
+  if(referenceFit) ownerOutlineFit(K.root,ownerExterior,referenceFit);
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
