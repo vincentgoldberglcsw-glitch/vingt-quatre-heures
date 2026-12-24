@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, arc2, inPoly, rnd} from './kit.js';
 
-const TR = .32, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
+const TR = .32, RF=.3213, RR=.3283, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
 const SBC = 1.06, SBS = 1.00, ST = .36, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
 
 // Use the same shape-preserving station interpolation as the Superamerica. Preserve knots; only explicit runs define panel breaks.
@@ -94,13 +94,13 @@ const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inR
 const OWNER_REAR_LOWER_TARGET=[[-876.3,501],[-823.4,363],[-791.1999999999999,333.1],[-685.4,294],[-588.8,264.1],[-519.8,248],[-443.9,236.5],[-363.4,227.3],[-310.5,229.60000000000002],[-197.79999999999998,227.3],[-82.8,225],[4.6,229.60000000000002],[62.099999999999994,229.60000000000002],[103.49999999999999,229.60000000000002],[197.79999999999998,229.60000000000002],[225.39999999999998,229.60000000000002],[363.4,227.3],[462.29999999999995,229.60000000000002],[508.29999999999995,243.40000000000003],[581.9,257.20000000000005],[644,268.70000000000005],[713,289.40000000000003],[825.6999999999999,340],[853.3,264.1]];
 function lowerFloor(z){
  const rear=smooth((-z-1.54)/.23),center=smooth((z+.80)/.20)*(1-smooth((z-.65)/.20));
- return YB(z)+.035*center+rear*Math.max(0,.228-YB(z));
+ return YB(z)+.05405*center+rear*Math.max(0,.24705-YB(z));
 }
 function slimLowerSection(z,rows){
  const rear=smooth((-z-1.54)/.23),center=smooth((z+.80)/.20)*(1-smooth((z-.65)/.20));
  const floor=YB(z),bo=Math.max(floor,arch(z)),waist=rows[0].pts.at(-1)[1],bottom=rows[0].pts[0];
  const sideTarget=endLinear(OWNER_REAR_LOWER_TARGET,-bottom[0]*1000,1)*.001;
- const lift=.035*center+rear*Math.max(0,Math.min(waist-.065,sideTarget)-bo);
+ const lift=.05405*center+rear*Math.max(0,Math.min(waist-.065,sideTarget+.01905)-bo);
  if(lift<=0)return rows;
  for(const row of rows)row.pts=row.pts.map(([x,y])=>{
   const w=sat((waist-y)/Math.max(.02,waist-bo));
@@ -200,7 +200,7 @@ function ownerInterpolate(a,x){if(x<=a[0][0])return a[0][1]/1000;if(x>=a.at(-1)[
 function ownerOutlineFit(root,exterior,referenceFit,rebuildRoof=false){
   root.updateMatrixWorld(true);
   const point=new THREE.Vector3(),normal=new THREE.Vector3(),inverse=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3(),cache=new Map();
-  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548||(rebuildRoof&&x>=195&&x<=1900)?0:ownerInterpolate(ownerUpper,x),down=x> -405?0:ownerInterpolate(ownerLower,x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
+  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548||(rebuildRoof&&x>=195&&x<=1900)?0:ownerInterpolate(ownerUpper,x)*(x< -860?smooth((x+940)/80):1),down=x> -405?0:ownerInterpolate(ownerLower,x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
   function delta(y,z){const a=at(z);if(y>=a.anchor)return a.up*sat((y-a.anchor)/Math.max(.008,a.top-a.anchor));return a.down*sat((a.anchor-y)/Math.max(.008,a.anchor-a.lo));}
   for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.z<ZF-1.548)continue;const copy=g.clone(),p=copy.attributes.position,n=copy.attributes.normal;inverse.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inverse);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const y=point.y,z=point.z,d=delta(y,z);if(n){const h=.0005,sy=1+(delta(y+h,z)-delta(y-h,z))/(2*h),sz=(delta(y,z+h)-delta(y,z-h))/(2*h);normal.fromBufferAttribute(n,i).applyMatrix3(nw);normal.y/=Math.max(.05,sy);normal.z-=sz*normal.y;normal.applyMatrix3(nl).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);}point.y+=d;point.applyMatrix4(inverse);p.setXYZ(i,point.x,point.y,point.z);}p.needsUpdate=true;if(n)n.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
@@ -269,7 +269,7 @@ function roofTargetY(z,originalTop){
   if(x<a[0])return originalTop+(a[1]/1000-originalTop)*smooth((x-195)/(a[0]-195));
   if(x>b[0])return originalTop+(b[1]/1000-originalTop)*smooth((1900-x)/(1900-b[0]));
   let i=1;while(i<A.length-1&&A[i][0]<x)i++;
-  const p=A[i-1],q=A[i];return (p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]))/1000;
+  const p=A[i-1],q=A[i],h=q[0]-p[0],t=(x-p[0])/h;const slope=(a,b)=>(b[1]-a[1])/(b[0]-a[0]);const tangent=j=>{if(j===0)return slope(A[0],A[1]);if(j===A.length-1)return slope(A[j-1],A[j]);const l=slope(A[j-1],A[j]),r=slope(A[j],A[j+1]);return l*r<=0?0:2*l*r/(l+r);};const m=tangent(i-1),n=tangent(i);return ((2*t*t*t-3*t*t+1)*p[1]+(t*t*t-2*t*t+t)*h*m+(-2*t*t*t+3*t*t)*q[1]+(t*t*t-t*t)*h*n)/1000;
 }
 function roofSection(z){
   const rows=section(z), all=rows.flatMap(r=>r.pts), top=Math.max(...all.map(p=>p[1]));
@@ -330,7 +330,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   // A second 13-degree split was exposing facets across the crowned panels.
   for (const k of ['glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .23);
   glass.color.set(0x141b20); glass.opacity = .66;
-  add(S.geo.paint, body); add(S.geo.cap, body); if (S.geo.lower) add(S.geo.lower, body); if (S.geo.deck) add(S.geo.deck, body); add(S.geo.under, M.dark);
+  for(const name of ['paint','cap','lower','deck'])if(S.geo[name]){const o=add(S.geo[name],body);o.userData.lp400Coachwork=true;}add(S.geo.under,M.dark).userData.lp400Underbody=true;
   for (const [region,g] of [['windscreen-and-rear-glass',S.geo.glass],['side-window',S.geo.pane]]) { const mesh=add(g,glass); mesh.castShadow=false; mesh.userData.ownerAlignmentRegion=region; }
   if(S.geo.intake) add(S.geo.intake,M.dark);
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
@@ -453,6 +453,6 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof,rebuildLower);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const front=z===ZF,r=front?RF:RR,c=w.clone();for(const o of c.children.slice(0,2)){o.scale.set((front?.205:.215)/.248,r/.314,r/.314);o.userData.lp400Tire=true;}c.position.set(sd*(front?.75:.76),r,z);if(sd<0)c.rotation.y=PI;c.rotateX(rnd()*6);K.root.add(c);wheels.push({node:c,of:w,front,r}); }
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · owner-aligned Periscopio · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
 }
