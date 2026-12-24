@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {sweepContact,reboundContact} from '../js/dirt/swept-contact.mjs';
+const car={x:0,y:0,z:0,h:0},shape={width:1,half:2,height:1.4,center:0},p=(x,y,z)=>({x,y,z});
+const cross=sweepContact(p(-5,.6,0),p(5,.6,0),car,car,shape,.2);
+assert(cross&&cross.t>.3&&cross.t<.5);assert(cross.normal.x<-.99);assert(cross.point.x<-1.2);
+const reverse=sweepContact(p(5,.6,0),p(-5,.6,0),car,car,shape,.2);assert(reverse.normal.x>.99);
+const carMoves=sweepContact(p(0,.6,0),p(0,.6,0),{...car,x:-5},{...car,x:5},shape,.2);assert(carMoves&&carMoves.normal.x>.99);
+const fall=sweepContact(p(0,8,0),p(0,-2,0),car,car,shape,.2);assert(fall.normal.y>.99&&fall.point.y>1.6);
+assert.equal(sweepContact(p(-5,3,0),p(5,3,0),car,car,shape,.2),null);
+assert.equal(sweepContact(p(-5,.6,4),p(5,.6,4),car,car,shape,.2),null);
+const overlap=sweepContact(p(0,.6,0),p(.9,.6,0),car,car,shape,.2);assert(overlap&&overlap.normal.x>.99);
+assert.equal(sweepContact(p(0,.6,0),p(5,.6,0),car,car,shape,.2),null);
+const yaw={...car,h:Math.PI/2};const nose=sweepContact(p(8,.6,0),p(-8,.6,0),yaw,yaw,shape,.2);assert(nose&&nose.normal.x>.99&&nose.point.x>2.2);
+assert.equal(sweepContact(p(0,.6,0),p(0,.6,0),{...car,x:-100},{...car,x:100},shape,.2),null);
+const v=reboundContact(p(10,0,0),p(0,0,0),cross.normal,.25);assert(Math.abs(v.x+2.5)<1e-9&&v.impact===10);
+const passive=reboundContact(p(-1,0,0),p(0,0,0),cross.normal);assert.equal(passive.x,-1);
+const stationary=reboundContact(p(0,0,0),p(10,0,0),{x:1,y:0,z:0},.25);assert(stationary.x>10);
+console.log('13 swept-contact regression cases passed');

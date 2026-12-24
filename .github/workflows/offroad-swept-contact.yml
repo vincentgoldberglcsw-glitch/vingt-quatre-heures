@@ -1,0 +1,94 @@
+name: Off-road two-way contact regression
+on:
+  push:
+    branches: [review/offroad-two-way-contact-p0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and contact regressions
+        run: |
+          node --input-type=module --check < js/dirt/scenery.js
+          node --check js/dirt/swept-contact.mjs
+          node tests/offroad-swept-contact.mjs
+          grep -q "sweepContact(old,p,previousContactCar,P" js/dirt/scenery.js
+          grep -q "sweepContact(c.contactPrev" js/dirt/scenery.js
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and local engine dependencies
+        run: |
+          mkdir -p .contact-qa evidence
+          cd .contact-qa
+          npm install --no-save --no-package-lock three@0.165.0 playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Actual Off-Road runtime and swept debris test
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/contact-server.log 2>&1 &
+          cat > .contact-qa/run.mjs <<'EOF'
+          import {chromium} from 'playwright';
+          import {readFile,writeFile} from 'node:fs/promises';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const page=await browser.newPage({viewport:{width:1024,height:768}});
+          const errors=[];
+          page.on('pageerror',e=>errors.push(e.message));
+          await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/**',async route=>{
+            const path=new URL(route.request().url()).pathname.split('/three@0.165.0/')[1];
+            await route.fulfill({contentType:'application/javascript',body:await readFile(new URL('./node_modules/three/'+path,import.meta.url),'utf8')});
+          });
+          let result=null;
+          try{
+            await page.goto('http://127.0.0.1:8765/offroad.html?safe=1&go=1&qa-contact=1',{waitUntil:'domcontentloaded',timeout:120000});
+            await page.waitForFunction(()=>window.__dirt?.mode==='drive'&&!!window.__dirt?.car&&!!window.__dirt?.scenery.contactSnapshot,null,{timeout:180000});
+            result=await page.evaluate(()=>{
+              const d=window.__dirt,S=d.scenery,C=d.car;
+              if(d.renderer.getContext().isContextLost())throw Error('WebGL context lost');
+              const shape={width:C.collisionWidth,half:C.collisionHalf,height:C.collisionHeight};
+              if(!Object.values(shape).every(v=>Number.isFinite(v)&&v>0))throw Error('invalid live car collision envelope');
+              const rocks=S.rockContacts().filter(r=>!r.hit&&r.r>.75&&r.r<4&&Math.abs(r.x)<150&&Math.abs(r.z)<150);
+              let chosen=null;
+              for(const r of rocks.slice(0,40)){
+                const x=r.x-r.r-shape.width+.18,z=r.z-(C.collisionCenter||0),p={x,y:d.T.ground(x,z),z,h:0,vx:24,vy:0,vz:0,pitch:0,roll:0};
+                S.collide(p,C);
+                if(S.rockContacts().some(q=>q.x===r.x&&q.z===r.z&&q.hit)){chosen=r;break;}
+              }
+              if(!chosen)throw Error('No real rock contact registered');
+              const parts=S.contactSnapshot().parts;
+              const fragment=parts.find(p=>p.live&&Math.hypot(p.x-chosen.x,p.z-chosen.z)<8);
+              if(!fragment)throw Error('No real debris generated');
+              const pose=x=>({x,y:fragment.y-Math.min(.5,shape.height*.5),z:fragment.z-(C.collisionCenter||0),h:0,vx:0,vy:0,vz:0,pitch:0,roll:0});
+              const span=shape.width+fragment.radius+3;
+              S.update(0,pose(fragment.x-span),1000);
+              const before=S.contactSnapshot().debrisContacts;
+              const next=pose(fragment.x+span);next.vx=25;
+              S.update(.008,next,1000.008);
+              const after=S.contactSnapshot().debrisContacts;
+              if(after<=before)throw Error('Actual broken debris missed a swept vehicle contact');
+              return {shape,rock:chosen,fragment,before,after,renderCalls:d.renderer.info.render.calls};
+            });
+            await page.screenshot({path:'evidence/offroad-runtime.jpg',type:'jpeg',quality:90,timeout:60000});
+            if(errors.length)throw Error(errors.join('; '));
+          }finally{
+            await writeFile('evidence/contact.json',JSON.stringify({commit:process.env.GITHUB_SHA,result,errors},null,2));
+            await browser.close();
+          }
+          EOF
+          node .contact-qa/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: offroad-contact-runtime-evidence
+          path: evidence/

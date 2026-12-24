@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
 import {groundTilt} from '../wildlife/contact.js';
+import {sweepContact,reboundContact} from './swept-contact.mjs';
 import {timberTex} from '../world/trackside-common.js';
 import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
 
@@ -411,6 +412,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // ---------- the scorpion ----------
   let bodyHalf=2.5,bodyWidth=1.25,bodyHeight=2.4,bodyCenter=0;
+  let previousContactCar=null,lastDebrisContact=-Infinity;
+  const contactStats={debris:0};
+  const contactShape=()=>({half:bodyHalf,width:bodyWidth,height:bodyHeight,center:bodyCenter});
   const scorpion = {claws: []};
   {
     const shell = new THREE.MeshPhysicalMaterial({color: 0x302a24, roughness: .76, clearcoat: .08, clearcoatRoughness: .78, envMapIntensity: .32});
@@ -572,7 +576,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       live.forEach((c,i)=>{
         const radius=creatureR*c.size/CS;
         let q=crawlSide(c.k,c.o),x=q.x,z=q.z,y=yAt(x,z),ry=c.heading??q.ry,rx=0,rz=0,sy=1,gait=0;
-        const respawn=()=>{c.k=newK(P);c.o=pick([-1,1])*W;c.dir=-Math.sign(c.o);c.wait=R(1,4);c.fly=null;c.crushed=0;c.speed=0;c.along=0;c.heading=undefined;c.strike=0;};
+        const respawn=()=>{c.k=newK(P);c.o=pick([-1,1])*W;c.dir=-Math.sign(c.o);c.wait=R(1,4);c.fly=null;c.crushed=0;c.speed=0;c.along=0;c.heading=undefined;c.strike=0;c.contactPrev=null;c.contactReset=true;};
         if(c.crushed>0){c.crushed-=dt;x=c.deadX;z=c.deadZ;y=yAt(x,z);sy=.15;ry=c.deadH;if(c.crushed<=0)respawn();}
         else if(c.fly){
           const f=c.fly;f.t+=dt;
@@ -601,7 +605,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           if(attack&&d<10)want=Math.atan2(P.x-x,P.z-z);
           c.heading=turn(c.heading??want,want,dt,4);ry=c.heading;
           y+=Math.abs(Math.sin(c.step))*gait*.025;
-          const contact=outside(x,z,P,radius+.07);
+          const sweep=c.contactPrev&&sweepContact(c.contactPrev,{x,y:y+radius*.45,z},previousContactCar,P,contactShape(),radius+.07,radius*.45);
+          const contact=sweep&&Math.abs(sweep.normal.y)<.5?{x:sweep.point.x,z:sweep.point.z,hit:true}:outside(x,z,P,radius+.07);
           if(contact.hit&&Math.abs(P.y-y)<2.7){
             if(sp>3){
               if(c.size<=.45){c.crushed=3;c.deadX=contact.x;c.deadZ=contact.z;c.deadH=ry;sy=.15;onHit({creature:'scorpion'},.12);}
@@ -613,6 +618,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         }
         // Keep bodies outside the rotating car footprint, including when airborne.
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
+        if(c.fly&&c.contactPrev){const impact=sweepContact(c.contactPrev,{x,y:y+radius*.45,z},previousContactCar,P,contactShape(),radius,radius*.45);if(impact){const q=reboundContact({x:c.fly.vx,y:c.fly.vy,z:c.fly.vz},{x:P.vx,y:P.vy||0,z:P.vz},impact.normal,.24);x=c.fly.x=impact.point.x;y=c.fly.y=impact.point.y-radius*.45;z=c.fly.z=impact.point.z;c.fly.vx=q.x;c.fly.vy=q.y;c.fly.vz=q.z;}}
+        c.contactPrev=c.contactReset?null:{x,y:y+radius*.45,z};c.contactReset=false;
         if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll;if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
         // Plant each foot against its own terrain sample, retaining the existing gait and hip attachment.
@@ -965,9 +972,16 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const o = loose[n]; o.age += dt;
       const splits=[];
       for (const p of o.parts) {
-        if (!p.live) continue;
+        if (!p.live&&o.tip) continue;
         if(o.tip){p.tipTime+=dt;const angle=Math.min(Math.PI/2,p.tipTime*1.9);p.rx=Math.sin(p.tipAngle)*angle;p.rz=-Math.cos(p.tipAngle)*angle;p.y=ground(p.x,p.z)+.03;place(p);if(angle>=Math.PI/2)p.live=false;continue;}
-        p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;
+        const old={x:p.x,y:p.y,z:p.z},moving=p.live;
+        if(moving){p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;}
+        if(P&&Math.hypot(p.x-P.x,p.z-P.z)<Math.max(18,bodyHalf+8)){
+          const radius=Math.max(.08,p.radius||.18),vertical=Math.max(radius,debrisSupport(p)),horizontal=radius+(p.cylinderHalf?Math.sqrt(Math.max(0,p.cylinderHalf**2-Math.max(0,vertical-radius)**2)):0);
+          const hit=sweepContact(old,p,previousContactCar,P,contactShape(),horizontal,vertical);
+          if(hit){contactStats.debris++;const q=reboundContact({x:moving?p.vx:0,y:moving?p.vy:0,z:moving?p.vz:0},{x:P.vx,y:P.vy||0,z:P.vz},hit.normal,.23);p.x=hit.point.x;p.y=hit.point.y;p.z=hit.point.z;p.vx=q.x;p.vy=q.y;p.vz=q.z;p.live=true;if(q.impact>2&&t-lastDebrisContact>.22){lastDebrisContact=t;onHit({debris:true},Math.min(.65,q.impact*.035));}}
+        }
+        if(!p.live)continue;
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }
         const floor=yAt(p.x,p.z), g=floor+debrisSupport(p);               // a board goes over flat
         if (p.y < g) { if(o.boulder&&p.fragmentSize>.48&&!p.split&&p.vy<-5&&o.parts.length+splits.length<18){p.split=true;splits.push(p);} p.y = g; p.vy = -p.vy * (o.boulder ? .53 : .25); const k = o.boulder ? .68 : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
@@ -983,12 +997,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           o.parts = [o.original]; place(o.original); o.original = null;
         } else for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; o.tip=false; loose.splice(n, 1); }
     }
+    if(P)previousContactCar={x:P.x,y:P.y,z:P.z,h:P.h};
   }
   // free(x, z, r): true when no rock, tyre wall or other solid lies within r metres (used to place the toxic runoff pools on open ground)
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, ...(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-contact')?{contactSnapshot:()=>({debrisContacts:contactStats.debris,parts:loose.flatMap(o=>o.parts.map(p=>({x:p.x,y:p.y,z:p.z,radius:p.radius||.18,live:!!p.live})))})}:{}), bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
