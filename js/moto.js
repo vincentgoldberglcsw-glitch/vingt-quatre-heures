@@ -173,5 +173,19 @@ export function makeMoto(ctx, jacket, look) {
   for (const m of bike.children) if (m.name === 'jacket') m.material = coat.get(jacket); else if (look && look[m.name] != null) m.material = paint(m.name, look[m.name]);
   g.add(bike); g.wh = [];
   for (const [src, z] of [[P.front, .72], [P.rear, -.72]]) { const w = src.clone(); w.position.set(0, .33, z); w.userData = { r: .33 }; g.add(w); g.wh.push(w); }
+  // Traffic instances must keep all solid surfaces in the opaque depth-writing pass.
+  // Only the separately named windscreen is allowed to blend.
+  g.traverse(o => {
+    if (!o.isMesh || o.name === 'screen') return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      if (!m) continue;
+      if (m.transparent || m.opacity !== 1 || !m.depthWrite || !m.depthTest || (m.transmission || 0) > 0) {
+        m.transparent = false; m.opacity = 1; m.depthWrite = true; m.depthTest = true;
+        if ('transmission' in m) m.transmission = 0;
+        m.needsUpdate = true;
+      }
+    }
+  });
   return g;
 }
