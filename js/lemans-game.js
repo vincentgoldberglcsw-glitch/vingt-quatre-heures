@@ -12320,7 +12320,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
   if(c==='KeyC'&&!G.paused){G.cam=({0:4,4:1,1:2,2:6,6:0})[G.cam]??0;G.panT=7.6;say(({0:'CLOSE CHASE',4:'WIDE CHASE',1:'COCKPIT',2:'BONNET',6:'CINEMATIC ORBIT'})[G.cam],'',.9);} // five shared driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
-  if(c==='KeyM'){musicOn=!musicOn;say(musicOn?'MUSIC ON':'MUSIC OFF','',1);}
+  if(c==='KeyM'&&!e.repeat){musicOn=false;swingRadio();return;}
   if(RPICK.on&&DRIVE){const o=RADIO_OPTS.find(o=>o.k===c);if(o){radioPick(o);return;}}
   if(false&&c==='KeyY'&&DRIVE){radioOn=!radioOn;try{localStorage.setItem('vqh-radio',radioOn?'1':'0');}catch(e){}say(radioOn?'RADIO ON':'RADIO OFF',radioOn?'KCSM 91.1 · JAZZ':'',1.4);}
   if(c==='F8'&&!DRIVE&&G.state==='race'){e.preventDefault();G.captureTitle=true;return;}
@@ -12733,7 +12733,7 @@ function railTick(dt){if(dt<=0)return;for(const b of RAILB.l){if(!b.on)continue;
 // From the car card: free drive, or the autopilot takes one lap while the view changes by itself.
 const SWR={radio:null,ap:false,camT:0,camI:0,still:9,stuck:0,err:false,music:false},SWVIEWS=[4,6,0,2,1],SWNAMES=['CLOSE CHASE','COCKPIT','BONNET','','WIDE CHASE','','CINEMATIC ORBIT'];
 function swingRadio(){if(!SWR.radio){initAudio();SWR.radio=new SwingRadio({context:AC,output:master,onstate:(s)=>{SWR.err=s==='error';
-    if(s==='on')say('♫ '+STATION,'LIVE FROM KINGSTON · B TURNS IT OFF',3.2);else if(s==='loading')say('RADIO','TUNING IN…',1.6);else if(s==='error')say('STREAM OFFLINE','THE STATION ISN’T ANSWERING · B TRIES AGAIN',3);else if(s==='off')say('RADIO OFF','',1.2);}});}
+    if(s==='on')say('♫ '+STATION,'LIVE FROM KINGSTON · M TURNS IT OFF',3.2);else if(s==='loading')say('RADIO','TUNING IN…',1.6);else if(s==='error')say('STREAM OFFLINE','THE STATION ISN’T ANSWERING · M TRIES AGAIN',3);else if(s==='off')say('RADIO OFF','',1.2);}});}
   const on=SWR.radio.toggle();if(on&&musicOn){SWR.music=true;musicOn=false;}else if(!on&&SWR.music){musicOn=true;SWR.music=false;}return on;}
 function swingAuto(){const pe=ents.find(e=>e.player),idx=PL.idx,lk=wrapI(idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG));
   const tx=P[lk].x+Nn[lk].x*line[lk]*.6-PL.x,tz=P[lk].z+Nn[lk].z*line[lk]*.6-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;
