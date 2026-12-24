@@ -1,0 +1,109 @@
+{
+  "car": "Meyers Manx",
+  "baseline": "96710d7d3c31be3feb1590e0f27334d7efd15bef",
+  "schema": "owner-section-archive-v1",
+  "source_schema": "manx-sculpture-landmarks-v3",
+  "wheelbase_mm": 2000,
+  "reference": "Petrolicious / RM Sotheby’s, 1968 Manx #0731 · https://cdn.shopify.com/s/files/1/0905/5702/2506/files/1968-Meyers-Manx-_4.jpg?v=1739222965",
+  "referenceAxles": [
+    [
+      311.00000000000006,
+      427.5
+    ],
+    [
+      648.5,
+      423
+    ]
+  ],
+  "modelAxles": [
+    [
+      0.68,
+      0.33,
+      1
+    ],
+    [
+      0.74,
+      0.385,
+      -1
+    ]
+  ],
+  "mirror": true,
+  "pixelsPerMetre": 272.4721173963678,
+  "edge": "upper",
+  "section": 1,
+  "points": [
+    {
+      "station_mm_from_front_axle": -394,
+      "original_y_mm": 494,
+      "delta_station_mm": 63,
+      "target_station_mm": -331,
+      "height_delta_mm": 23,
+      "target_y_mm": 517
+    },
+    {
+      "station_mm_from_front_axle": -346,
+      "original_y_mm": 571,
+      "delta_station_mm": 17,
+      "target_station_mm": -329,
+      "height_delta_mm": -3,
+      "target_y_mm": 568
+    },
+    {
+      "station_mm_from_front_axle": -291,
+      "original_y_mm": 689,
+      "delta_station_mm": -4,
+      "target_station_mm": -295,
+      "height_delta_mm": -46,
+      "target_y_mm": 643
+    },
+    {
+      "station_mm_from_front_axle": -200,
+      "original_y_mm": 766,
+      "delta_station_mm": -54,
+      "target_station_mm": -254,
+      "height_delta_mm": -79,
+      "target_y_mm": 687
+    },
+    {
+      "station_mm_from_front_axle": -101,
+      "original_y_mm": 806,
+      "delta_station_mm": -82,
+      "target_station_mm": -183,
+      "height_delta_mm": -76,
+      "target_y_mm": 730
+    },
+    {
+      "station_mm_from_front_axle": -1,
+      "original_y_mm": 813,
+      "delta_station_mm": -132,
+      "target_station_mm": -133,
+      "height_delta_mm": -38,
+      "target_y_mm": 775
+    },
+    {
+      "station_mm_from_front_axle": 131,
+      "original_y_mm": 810,
+      "delta_station_mm": -150,
+      "target_station_mm": -19,
+      "height_delta_mm": 4,
+      "target_y_mm": 814
+    },
+    {
+      "station_mm_from_front_axle": 288,
+      "original_y_mm": 762,
+      "delta_station_mm": -62,
+      "target_station_mm": 226,
+      "height_delta_mm": 80,
+      "target_y_mm": 842
+    },
+    {
+      "station_mm_from_front_axle": 479,
+      "original_y_mm": 773,
+      "delta_station_mm": 19,
+      "target_station_mm": 498,
+      "height_delta_mm": 118,
+      "target_y_mm": 891
+    }
+  ],
+  "note": "Exact edited points from owner submission; other 35 points zero delta, not interpreted as approval. Archive only; do not average or apply until geometry can be verified. Two adjacent targets -331 and -329 mm represent steep nose curvature; preserve both and use suitable parametric surface reconstruction."
+}
