@@ -28,7 +28,10 @@ const W = curve([[-2.27, .82], [-2.18, .86], [-1.9, .89], [-1.2, .905], [0, .89]
   // the height of the scoop above the bonnet
   SC = curve([[.66, .045], [.9, .048], [1.3, .036], [1.6, .016], [1.8, 0]]);
 
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < AR) return TR + Math.sqrt(AR * AR - d * d) * .97; } return 0; };
+// Batch A: retain the original opening inside its radius. A 25 mm smoothstep
+// return removes the discontinuous drop at both arch feet without changing axle or tyre size.
+const ARCH_RETURN=.025, ARCHES=[[ZF,AR,.97],[ZR,AR,.97]];
+const arch = z => { let y=0; for(const [c,r,k] of ARCHES){const d=Math.abs(z-c);if(d<=r)y=Math.max(y,TR+k*Math.sqrt(Math.max(0,r*r-d*d)));else if(d<r+ARCH_RETURN){const t=1-(d-r)/ARCH_RETURN;y=Math.max(y,TR*t*t*(3-2*t));}}return y; };
 const scoop = (z, x) => { if (z < .62 || z > 1.8) return 0; const t = Math.min(1, Math.max(0, (.205 - x) / .075)); return SC(z) * t * t * (3 - 2 * t); };
 
 function section(z) {
@@ -51,7 +54,7 @@ function skin() {
   const zs = [NOSE, TAIL];
   for (const b of [SBC, SBS, ST, RB, RW]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
-  for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - (AR + .012) * Math.cos(i / 48 * PI));
+for(const [c,r] of ARCHES){for(let i=0;i<=48;i++){const z=c-r*Math.cos(i/48*PI);zs.push(z);}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.push(z);}}
   return loft({section, yb: YB, zs, front: .025, rear: .025, wellX: .53, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && (inScreen(z, x) || inRear(z, x))) return 'glass';
