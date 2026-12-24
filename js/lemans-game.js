@@ -1231,7 +1231,8 @@ if(!DRIVE){ // owner 2026-12-19: the Le Mans foliage kit (maritime and young pin
   // All generic geometric roadside crowns are superseded by the shared natural foliage kit; preserve each planting location and the existing pine mix.
   treePos.forEach(([x,z],i)=>{const h=((Math.sin(x*.0713+z*.1931)*43758.5453)%1+1)%1;trunks.setMatrixAt(i,Z0);for(let b=0;b<3;b++)boughs.setMatrixAt(i*3+b,Z0);for(let b=0;b<2;b++)cores.setMatrixAt(i*2+b,Z0);for(let c=0;c<CARDS;c++)leaves.setMatrixAt(i*CARDS+c,Z0);
     const kind=h<.33?'pine':h<.5?'young':TREEH[i]>17?'pine':'broad',scale=h<.5?.85+h*.5:kind==='pine'?TREEH[i]/16:Math.min(2.6,TREEH[i]/5.4);LMPLAN[kind].push([x,lmLand(x,z),z,h*40,scale]);});
-  for(const im of[trunks,boughs,cores,leaves])im.instanceMatrix.needsUpdate=true;
+  // All positions have replacements; do not submit thousands of zero-scale legacy matrices to WebGL.
+  scene.remove(trunks,boughs,cores,leaves);
   // scrub along the verges, behind the spectators, in broken runs (not by the pits and grandstand, nor in the S-bends, which have their banks)
   for(let i=0;i<NS;i+=3)for(const sd of[-1,1]){if(fr()<.5||i>GS0-12&&i<GS1+12||i>LMBR-24&&i<LMS1+12)continue;const o=sd*(17.2+fr()*3.6);off(i,o,0,V);if(!farFromRoad(V.x,V.z,15))continue;LMPLAN.hedge.push([V.x,lmLand(V.x,V.z),V.z,yaw(i)+Math.PI/2+(fr()-.5)*.6,.85+fr()*.35]);}
   // grassy banks under the higher row of spectators in the S-bends (that crowd stands about a metre up, at 14.2 m out)
