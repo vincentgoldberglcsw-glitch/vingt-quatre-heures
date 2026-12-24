@@ -10,7 +10,7 @@ import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, inPoly, loft, rnd} from './kit.js';
 
 const TR = .32, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
-const SBC = .92, SBS = .86, ST = -.05, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
+const SBC = 1.06, SBS = 1.00, ST = .36, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
 
 // every line along the body is straight between its keys, so each panel is flat and every key is a crease
 const KEYS = new Set();
@@ -20,37 +20,37 @@ const runs = (...rs) => { const f = rs.map(lin), lo = rs.map(r => Math.min(...r.
 
 const W = lin([[-2.07, .9], [-1.85, .935], [-1.5, .945], [1.4, .945], [1.85, .91], [2.07, .8]]),
   // the underside: the nose is a thin blade whose chin sweeps back and down under it
-  YB = lin([[-2.07, .27], [-1.9, .17], [-1.7, .15], [1.75, .15], [1.98, .17], [2.07, .23]]),
+  YB = lin([[-2.07, .51], [-1.96, .43], [-1.80, .27], [-1.70, .15], [1.75, .15], [1.98, .17], [2.07, .23]]),
   // the waist crease, the widest line on the flank, from the tip of the nose to the tail
-  YK = lin([[-2.07, .6], [-1.6, .61], [.8, .55], [1.6, .445], [2.07, .34]]),
+  YK = lin([[-2.07, .64], [-1.76, .64], [-1.20, .60], [-.5, .57], [.8, .55], [1.6, .445], [2.07, .34]]),
   // the shoulder: falling dead straight from the screen pillar to the nose, the beltline under the side glass, kicking up over the rear wings
-  YW = lin([[-2.07, .865], [-1.55, .9], [-1.05, .92], [-.82, .87], [-.58, .79], [0, .772], [SBS, .748], [1.25, .698], [1.6, .574], [1.9, .419], [2.07, .389]]),
+  YW = lin([[-2.07, .765], [-1.55, .81], [-1.05, .835], [-.82, .827], [-.58, .81], [0, .773], [SBS, .748], [1.25, .698], [1.6, .574], [1.9, .419], [2.07, .389]]),
   XW = lin([[-2.07, .84], [-1.8, .9], [-1, .91], [0, .89], [.9, .9], [1.6, .915], [2.07, .77]]),
   // the edge of the bonnet, the screen pillar, the roof edge and the top of the sails
   X7 = runs([[SBS, .74], [1.6, .8], [2.07, .72]], [[ST, .6], [SBS, .74]], [[RB, .6], [ST, .6]], [[-2.07, .74], [-1.1, .72], [RB, .6]]),
-  Y7 = runs([[SBS, .765], [1.25, .711], [1.6, .593], [1.9, .437], [2.07, .403]], [[ST, 1.045], [SBS, .765]], [[RB, 1.035], [ST, 1.045]], [[-2.07, .88], [-1.6, .915], [-1.1, .96], [RB, 1.035]]),
+  Y7 = runs([[SBS, .765], [1.25, .711], [1.6, .593], [1.9, .437], [2.07, .403]], [[ST, 1.045], [SBS, .765]], [[RB, 1.035], [ST, 1.045]], [[-2.07, .779], [-1.6, .855], [-1.1, .91], [RB, 1.035]]),
   // inside it: the bonnet crown, the screen, the roof, the sails beside the rear window and the engine lid
   X8 = runs([[SBC, .3], [1.4, .3], [2.07, .22]], [[ST, .28], [SBC, .3]], [[RB, .27], [ST, .28]], [[-2.07, .52], [-1.3, .46], [RW, .3], [RB, .27]]),
-  Y8 = runs([[SBC, .78], [1.25, .718], [1.6, .601], [1.9, .439], [2.07, .405]], [[ST, 1.065], [SBC, .78]], [[RB, 1.062], [ST, 1.065]], [[-2.07, .865], [-1.3, .91], [RW, .935], [RB, 1.062]]),
+  Y8 = runs([[SBC, .78], [1.25, .718], [1.6, .601], [1.9, .439], [2.07, .405]], [[ST, 1.065], [SBC, .78]], [[RB, 1.062], [ST, 1.065]], [[-2.07, .775], [-1.55, .856], [-1.3, .884], [RW, .935], [RB, 1.062]]),
   // the centre line: the trough runs from the middle of the roof down into the rear window; the engine lid sits a little below the sails
-  Y9 = runs([[SBC, .784], [1.25, .721], [1.6, .605], [1.9, .442], [2.07, .407]], [[ST, 1.07], [SBC, .784]], [[RB, 1.02], [TRO - .06, 1.025], [TRO, 1.07], [ST, 1.07]], [[-2.07, .85], [-1.3, .895], [RW, .92], [RB, 1.02]]);
+  Y9 = runs([[SBC, .784], [1.25, .721], [1.6, .605], [1.9, .442], [2.07, .407]], [[ST, 1.07], [SBC, .784]], [[RB, 1.02], [TRO - .06, 1.025], [TRO, 1.07], [ST, 1.07]], [[-2.07, .765], [-1.55, .843], [-1.3, .872], [RW, .92], [RB, 1.02]]);
 
 // slim trapezoid arches, tight round the tyres: a flat top and straight sloping sides; the rear one leans, longer on its back edge
-const ARCH = [[ZF, .635, .25, .41, .25, .41], [ZR, .655, .27, .42, .17, .49]];   // [centre, top, flat ahead, foot ahead, flat behind, foot behind]
+const ARCH = [[ZF, .655, .25, .40, .25, .40], [ZR, .672, .27, .46, .17, .40]];   // [centre, top, flat ahead, foot ahead, flat behind, foot behind]
 const ARCH_Z = ARCH.flatMap(([c, , a, b, d, e]) => [c + a, c + b, c - d, c - e]);
-const arch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d = Math.abs(z - c), at = z > c ? af : ar, ab = z > c ? bf : br; if (d < ab) return d < at ? top : top + (YB(z) - top) * (d - at) / (ab - at); } return 0; };
+const arch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d = Math.abs(z - c), at = z > c ? af : ar, ab = z > c ? bf : br; if (d < ab) return YB(z) + (top - YB(z)) * Math.sqrt(Math.max(0, 1 - (d / ab) ** (z > c ? 2.6 : 2.1))); } return 0; };
 
 // a straight run from a to b in n equal steps
 const seg = (id, n, a, b) => ({id, pts: Array.from({length: n + 1}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])});
 const along = (a, b, x) => { const t = (a[0] - x) / (a[0] - b[0]); return [x, a[1] + (b[1] - a[1]) * t]; };
 
 // Provisional recess in the original LP400 NACA footprint; no body rescaling.
-const DUCT_IN=.18, DUCT_OUT=-.82, DUCT_LIP=.008, DUCT_DEPTH=.045;
+const DUCT_IN=.10, DUCT_OUT=-.43, DUCT_LIP=.008, DUCT_DEPTH=.045;
 const sat=t=>Math.max(0,Math.min(1,t));
 const smooth=t=>{t=sat(t);return t*t*(3-2*t);};
 function ductBand(z){
   const s=sat((DUCT_IN-z)/(DUCT_IN-DUCT_OUT)),k=s**.9;
-  const hi=.655+.03*k,lo=hi-.17*k;
+  const hi=.655+.045*k,lo=hi-.17*k;
   const ramp=z>DUCT_IN||z<DUCT_OUT-DUCT_LIP?0:s*(1-smooth((DUCT_OUT-z)/DUCT_LIP));
   return {hi,lo,ramp,wall:Math.min(.009,(hi-lo)/3)};
 }
@@ -80,7 +80,7 @@ function section(z) {
 }
 
 // the side glass: the door glass up to the roof edge, behind the screen pillar
-const WIN = [[.74, .795], [.02, 1.032], [-.52, 1.03], [-.64, .82], [-.62, .795]];
+const WIN = [[.92, .785], [.34, 1.032], [-.52, 1.03], [-.64, .82], [-.62, .795]];
 const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inRear = (z, x) => z < RB - .01 && z > RW && x < .27;
 
 function skin() {
@@ -204,14 +204,14 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   for (const sd of [-1, 1]) {
     // the side glass in a black frame, the slim horizontal split low in it, the screen pillar in black
     tube(onSide(sd, round(WIN, 8), .003), .007, M.black, {closed: true, bend: .01});
-    line(onSide(sd, [[.62, .875], [-.63, .875]], .005), .005, M.black);
+    line(onSide(sd, [[.69, .875], [-.63, .875]], .005), .005, M.black);
     tube(run(SBS, ST, 16).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .01, M.black, {bend: .01});
     // the scissor door: its shut lines, the front edge behind the front wheel and the back edge behind the glass
-    line(onSide(sd, [[.79, .79], [.8, .55], [.79, .2], [-.6, .2], [-.62, .5], [-.67, .8]]));
+    line(onSide(sd, [[1.0, .76], [.85, .55], [.74, .20], [.04, .20], [-.17, .53], [-.25, .80]]));
     // the NACA duct cut into the door, widening back into a deep black intake on the rear wing
     // Intake is part of the continuous skin; no overlapping dark sheet.
     // the airbox on the rear wing behind the side window: a low painted wedge, tallest at its black forward mouth and dying away into the wing
-    { const x0 = .76, z0 = -.74, z1 = -1.5, y0 = topY(z0, x0) - .015, y1 = topY(z1, x0) - .012, h = .075, s = new THREE.Shape();
+    { const x0 = .76, z0 = -.60, z1 = -1.36, y0 = topY(z0, x0) - .015, y1 = topY(z1, x0) - .012, h = .075, s = new THREE.Shape();
       s.moveTo(z0, y0); s.lineTo(z0 - .05, y0 + h); s.lineTo(z0 - .3, y0 + h - .004); s.lineTo(z1, y1 + .014); s.lineTo(z1, y1 - .03); s.lineTo(z0, y0 - .04);
       add(new THREE.ExtrudeGeometry(s, {depth: .17, bevelEnabled: false}).rotateY(-PI / 2), body, sd * x0 + .085, 0, 0);
       sheet((u, v) => [sd * x0 - .07 + .14 * u, y0 + .006 + (h - .018) * v, z0 - .05 * (.006 + (h - .018) * v) / h + .004], [4, 2], blackC, 4); }
@@ -220,7 +220,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
     // the wheel arch lips
     for (const [c, , , bf, , br] of ARCH) tube(run(c - br + .012, c + bf - .012, 60).map(z => { const s = section(z)[0].pts[0]; return [sd * (s[0] + .003), s[1] + .003, z]; }), .005, M.dark, {bend: .006});
     // the small door mirror on its stalk
-    { const z = .7, y = .8, x = sideX(z, y); box(.025, .06, .025, M.black, sd * (x - .01), y + .03, z, .006); box(.13, .07, .045, M.black, sd * (x + .04), y + .08, z, .012); }
+    { const z = .94, y = .77, x = sideX(z, y); box(.025, .06, .025, M.black, sd * (x - .01), y + .03, z, .006); box(.13, .07, .045, M.black, sd * (x + .04), y + .08, z, .012); }
     // the tail: the rectangular lamps in the black panel, red over amber, at each end
     sheet((u, v) => { const x = sd * (.52 + .32 * u), y = .665 + .085 * v; return [x, y, back(x, y) - .006]; }, [8, 3], redC, 5);
     sheet((u, v) => { const x = sd * (.52 + .32 * u), y = .57 + .085 * v; return [x, y, back(x, y) - .006]; }, [8, 3], amberC, 5);
@@ -230,9 +230,9 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   // the black tail panel full width, its louvres between the lamps, the plate, the black valance, and the script
   sheet((u, v) => { const x = (2 * u - 1) * .87, y = .55 + .21 * v; return [x, y, back(x, y) - .003]; }, [30, 6], blackC);
   for (let k = 0; k < 6; k++) { const y = .575 + k * .033; tube(run(-1, 1, 20).map(u => { const x = u * .48; return [x, y, back(x, y) - .009]; }), .006, M.dark, {bend: .01, cap: false}); }
-  { const y = .44, z = back(0, y); add(new THREE.PlaneGeometry(.38, .095), plate, 0, y, z - .006).rotation.y = PI; }
-  sheet((u, v) => { const x = (2 * u - 1) * .8, y = .22 + .12 * v; return [x, y, back(x, y) - .003]; }, [30, 4], blackC);
-  { const x = .55, y = .8, z = back(x, y); add(new THREE.PlaneGeometry(.2, .05), script, x, y, z - .005).rotation.y = PI; }
+  { const y = .60, z = back(0, y); add(new THREE.PlaneGeometry(.38, .095), plate, 0, y, z - .006).rotation.y = PI; }
+  sheet((u, v) => { const x = (2 * u - 1) * .8, y = .52 + .035 * v; return [x, y, back(x, y) - .003]; }, [30, 4], blackC);
+  { const x = .55, y = .755, z = back(x, y); add(new THREE.PlaneGeometry(.2, .05), script, x, y, z - .005).rotation.y = PI; }
   // the black rubber round the screen and the rear window, the single long wiper
   tube(run(-1, 1, 40).map(u => { const x = u * .72, z = SBC - (SBC - SBS) * u * u + .006; return [x, topY(z, x) + .004, z]; }), .008, M.black, {bend: .01});
   tube(run(-1, 1, 30).map(u => { const x = u * .58; return [x, topY(ST - .005, x) + .004, ST - .005]; }), .008, M.black, {bend: .01});
@@ -247,7 +247,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   const leather = phys({color: 0x161616, roughness: .55, clearcoat: .2, map: grain('#d8d8d8', ['rgba(255,255,255,.08)', 'rgba(0,0,0,.15)'], 3000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x1a1a1c, roughness: .97}), crinkle = phys({color: 0x121214, roughness: .75});
   box(1.3, .02, 1.3, carpet, 0, .15, .12, .005); box(.3, .24, 1.1, leather, 0, .27, .1, .05);
-  box(.8, .012, .5, crinkle, 0, 1.04, -.34, .005); box(1.36, .5, .05, crinkle, 0, .45, RB + .02, .02);
+  box(.8, .012, .76, crinkle, 0, 1.04, -.09, .005); box(1.36, .5, .05, crinkle, 0, .45, RB + .02, .02);
   for (const sd of [-1, 1]) { box(.04, .56, 1.36, leather, sd * .8, .47, .1, .02); box(.1, .04, .9, crinkle, sd * .76, .73, .05, .015); }
   for (const x of [-.33, .33]) {
     box(.42, .08, .46, leather, x, .22, -.2, .035);
@@ -273,5 +273,5 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
-  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · reference-fit candidate · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
+  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · whole-profile candidate · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
 }
