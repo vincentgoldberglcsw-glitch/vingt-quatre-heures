@@ -81,9 +81,9 @@ function fitOverhangs(root){
   const frontStart=ZF+RA, rearStart=ZR-RA;
   root.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(root,true),frontEnd=bounds.max.z,rearEnd=bounds.min.z;
-  // Distribute the specified 1900 mm combined overhang according to the photo's front/rear proportions.
-  const fs=(ZF+.810-frontStart)/(frontEnd-frontStart);
-  const rs=(rearStart-(ZR-1.090))/(rearStart-rearEnd);
+  // Retain the previous 1900 mm combined overhang allocation; the near-side photo foreshortens the bumper endpoints.
+  const fs=(ZF+.838-frontStart)/(frontEnd-frontStart);
+  const rs=(rearStart-(ZR-1.062))/(rearStart-rearEnd);
   const map=z=>z>frontStart?frontStart+(z-frontStart)*fs:z<rearStart?rearStart+(z-rearStart)*rs:z;
   root.updateMatrixWorld(true);
   const v=new THREE.Vector3(),inverse=new THREE.Matrix4();
