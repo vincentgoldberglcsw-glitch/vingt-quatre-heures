@@ -94,7 +94,7 @@ export function goldenGate(w) {
 
 export function sfStreets(w) {
   const {scene, Z, P, Nn, XW, H, off, yaw, m, std, canvas, ribbon, OBST, PKC, farFromRoad, SEG} = w, k = kit(w), {box, cyl, bar, V, rr, rnd} = k;
-  const D2 = THREE.DoubleSide, white = std({color: 0xe9e7df, roughness: .7}), yellow = std({color: 0xe0b020, roughness: .7}), pole = std({color: 0x4a5250, roughness: .5, metalness: .6});
+  const D2 = THREE.DoubleSide, white = std({color: 0xe9e7df, roughness: .7}), yellow = std({color: 0xe0b020, roughness: .7}), pole = std({color: 0x4a5250, roughness: .82, metalness: .4});
   const crest = i => i > Z.hyde + m(340) && i < Z.hyde + m(445), slope = i => (H[i + 3] - H[i - 3]) / (6 * SEG);
 
   // ---- Hyde Street: crosswalks and street signs at the cross streets, a double yellow line

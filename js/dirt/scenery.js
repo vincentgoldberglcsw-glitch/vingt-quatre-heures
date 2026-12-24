@@ -100,7 +100,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const poles=[],sparks=[],sparkPositions=new Float32Array(240*3),sparkGeo=new THREE.BufferGeometry();
   sparkGeo.setAttribute('position',new THREE.BufferAttribute(sparkPositions,3));
   const sparkMesh=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd47a,size:.23,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparkMesh.frustumCulled=false;scene.add(sparkMesh);sparkGeo.setDrawRange(0,0);
-  const poleMat=std({color:0x76604a}),metal=std({color:0x777970,metalness:.5}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
+  const poleMat=supportWood,metal=std({color:0x777970,metalness:.4,roughness:.85}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
   const Npole=44;
   for(let i=0;i<Npole;i++){
     const a=i/Npole*Math.PI*2,x=(EDGE_X-6)*Math.cos(a),z=(EDGE_Z-6)*Math.sin(a),y=ground(x,z),g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
@@ -693,7 +693,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), face); f.position.z = s * .035; if (s < 0) f.rotation.y = Math.PI; g.add(f); }
     back.castShadow = true; back.receiveShadow=true; return g;
   }
-  const steel = std({color: 0x9aa0a6, metalness: .75, roughness: .4, envMapIntensity: .9});
+  const steel = std({color: 0x8b8e8e, metalness: .5, roughness: .78, envMapIntensity: .5});
   const bar = (list, a, b, r) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); list.push(g); };
 
   // ---------- the start and finish arch ----------
@@ -808,7 +808,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       return join(list);
     }
     // a wooden stand in three tiers along the outside of the straight, with hay bales in front
-    const wood = std({color: 0x8a6438, roughness: .95}), k0 = -52, k1 = -6, tiers = [[HALF + 5.4, 0], [HALF + 6.8, .55], [HALF + 8.2, 1.1]];
+    const wood = supportWood, k0 = -52, k1 = -6, tiers = [[HALF + 5.4, 0], [HALF + 6.8, .55], [HALF + 8.2, 1.1]];
     const mid = (k0 + k1) / 2, m = side(mid, 0), len = Math.hypot(side(k1, 0).x - side(k0, 0).x, side(k1, 0).z - side(k0, 0).z) + 2;
     const floorY = Math.max(...[k0, mid, k1].map(k => { const q = side(k, -HALF - 6); return ground(q.x, q.z); })) + .15;
     // Individually breakable timber bays; impact releases boards rather than blocking the car.
