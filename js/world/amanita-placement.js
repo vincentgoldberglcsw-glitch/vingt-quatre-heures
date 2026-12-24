@@ -3,7 +3,7 @@ import {createAmanita} from '../wildlife/amanita.js';
 // Bounded deterministic placement; do not consume the game's random stream.
 // All candidates stay in the three previously selected regions.
 export function placeGiantMushrooms({scene,Z,NS,SEG,PARU,off,farFromRoad,lotHas,terrain,groundNear,OBST,boxes=[],mobile=false}){
- const groups=[],placed=[],rejected={},pt=new THREE.Vector3(),mk=d=>Math.round(d/SEG);
+ const groups=[],placed=[],pendingObstacles=[],rejected={},pt=new THREE.Vector3(),mk=d=>Math.round(d/SEG);
  const reject=k=>{rejected[k]=(rejected[k]||0)+1;return false;};
  function put(name,index,locations,seed,park=false){
   if(!Number.isFinite(index)){reject('missing region');return;}
@@ -25,16 +25,19 @@ export function placeGiantMushrooms({scene,Z,NS,SEG,PARU,off,farFromRoad,lotHas,
     const model=createAmanita({seed:seed+j*7919,height,lod:'low',maturity:.7+(j%3)*.15});
     model.position.set(x,y,z);group.add(model);
     // Same low-resistance scenery collision as the existing soft plants; stem only.
-    OBST.push({x,z,r:Math.max(.65,height*.15+.5),soft:true,amanita:true});
+    pendingObstacles.push({x,z,r:Math.max(.65,height*.15+.5),soft:true,amanita:true});
     placed.push({x,y,z,h:height,zone:name});accepted=true;break;
    }
    if(!accepted)reject('specimen skipped');
   }
-  if(group.children.length){scene.add(group);groups.push(group);}
+  if(group.children.length)groups.push(group);
  }
  const parkMid=Math.round(((PARU*SEG+7.5)+(Z.start+mk(184))*SEG)*.5/SEG);
  put('San Antonio park',parkMid,[[-8,18,2.7],[-3,19,1.7],[1,17,2.15],[-5,43,1.95]],2412,true);
  put('Marin open field',Z.sq,[[-285,30,3],[-279,34,2.1],[-272,31,1.65],[-255,42,2.55]],4219);
  put('Richmond open field',Z.richmond,[[65,32,2.8],[73,35,1.8],[81,31,2.4],[97,36,1.65]],8275);
+ // Commit only after every region has been evaluated successfully.
+ for(const group of groups)scene.add(group);
+ OBST.push(...pendingObstacles);
  return {groups,placed,rejected,mobile};
 }
