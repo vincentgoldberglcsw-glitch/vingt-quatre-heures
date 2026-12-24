@@ -4242,7 +4242,7 @@ LIVS.fleetwood=[{name:'JET BLACK',d:'Formal black with chrome and whitewalls.',b
 LIVS.bmwe9=[{name:'DEEP METALLIC BLUE',d:'Original E9 reference colors and tan interior.',base:'#142e54',num:'',helmet:'#e6e1d0'}];
 LIVS.osceola=[{name:'FOREST GREEN & BRASS',d:'Green carriage, black roof and brass fittings.',base:'#123e2d',num:'',helmet:'#e6e1d0'}];
 for(const [k,a] of Object.entries(UTILITY_SPECS))LIVS[k]=[{name:a[7],d:a[7],base:a[6],num:'',helmet:'#e6e1d0',...(k==='manx'?{mp:'tangerine'}:{})}];
-LIVS.lpi800=[{name:'BIANCO',d:'White with black wheels and red/black cabin, matching the supplied candidate.',base:'#f9f8f5',num:'',helmet:'#e6e1d0',rim:'black',mp:'white'}];
+LIVS.lpi800=[{name:'BIANCO SATIN',d:'White satin with black wheels and red/black cabin.',base:'#f9f8f5',num:'',helmet:'#e6e1d0',rim:'black',mp:'white'},... [['BIANCO OPACO','#f9f8f5','matte_white'],['GRAFITE OPACO','#42464b','matte_graphite'],['ARGENTO OPACO','#adb1b5','matte_silver'],['ROSSO OPACO','#9b292b','matte_red']].map(([name,base,mp])=>({name,base,mp,d:'Matte body finish; black wheels and original cabin.',num:'',helmet:'#e6e1d0',rim:'black'}))];
 LIVS.t50=[{name:'SILVER',d:'Silver with a blue cabin, carbon splitter, sills and diffuser.',base:'#bcc0c4',num:'',helmet:'#e6e1d0'}];
 LIVS.genesis=[{name:'ORANGE AND RED, NO. 10',d:'Orange nose and front wings, a red centre section, the number 10 and GENESIS lettering.',base:'#e5301f',num:'10',helmet:'#e6e1d0'}];
 LIVS.xkss=[{name:'BRITISH RACING GREEN',d:'British racing green with tan leather.',base:'#163322',num:'',helmet:'#e6e1d0'},{name:'BLACK',d:'Black with tan leather.',base:'#0d0e10',num:'',helmet:'#e6e1d0'},{name:'DARK BLUE',d:'Dark blue with tan leather.',base:'#151f3e',num:'',helmet:'#e6e1d0'}];
