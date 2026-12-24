@@ -3,7 +3,175 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clamp} from './behavior.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), C=x=>new THREE.Color('#'+x), cache=new Map();
 const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.82});
+// Species-specific reconstruction from Realm I reference row 10, not the rejected generic bird.
+// Coordinate convention and shared SkinnedMesh contract are unchanged.
+function buildBlackVulture(p) {
+  const {length:L,height:H,width:W,wingspan}=p.body,S=wingspan/2;
+  const defs=[],parts=[],wings=[],legs=[];
+  const charcoal=C('28292c'),dark=C('1d1e21'),edge=C('414247'),skin=C('505155'),skinDark=C('333438'),horn=C('80796b');
+  function bone(name,parent,pos){const i=defs.length;defs.push({name,parent,pos});return i;}
+  const root=bone('root',-1,V(0,0,0)),pelvis=bone('pelvis',root,V(0,H*.47,-L*.14));
+  const spine=bone('spine_01',pelvis,V(0,H*.52,0)),chest=bone('chest',spine,V(0,H*.62,L*.12));
+  const neck=bone('neck',chest,V(0,H*.69,L*.24)),head=bone('head',neck,V(0,H*.86,L*.39)),tail=bone('tail_fan',pelvis,V(0,H*.49,-L*.37));
+  function add(g,id,col){
+    const a=g.attributes.position,colors=[],si=[],sw=[];
+    for(let i=0;i<a.count;i++){
+      const c=typeof col==='function'?col(a.getX(i),a.getY(i),a.getZ(i)):col;
+      colors.push(c.r,c.g,c.b);si.push(id,0,0,0);sw.push(1,0,0,0);
+    }
+    g.deleteAttribute('uv');g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
+    parts.push(g);
+  }
+  function mesh(pos,idx,id,col){
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();add(g,id,col);
+  }
+  // Smooth closed cross-section loft. Ring centres and paired radii define the actual silhouette.
+  // Catmull-Rom interpolation is continuous through the deliberately asymmetric anatomical sections.
+  function loft(sections,id,col,{sides=24,steps=28,wrinkle=0,axis=V(1,0,0)}={}){
+    const centers=sections.map(s=>V(s[0],s[1],s[2])),curve=new THREE.CatmullRomCurve3(centers,false,'centripetal');
+    const radii=new THREE.CatmullRomCurve3(sections.map((s,i)=>V(s[3],s[4],i)),false,'centripetal');
+    const pos=[],idx=[];
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,q=curve.getPoint(t),tan=curve.getTangent(t).normalize(),u=axis.clone().addScaledVector(tan,-axis.dot(tan)).normalize(),v=tan.clone().cross(u).normalize(),r=radii.getPoint(t);
+      for(let j=0;j<sides;j++){
+        const a=j/sides*Math.PI*2;
+        const ripple=1+wrinkle*(.45*Math.sin(t*83+Math.sin(a*3)*1.6)+.27*Math.sin(t*119+a*5)+.28*Math.cos(a*11+t*31));
+        const k=q.clone().addScaledVector(u,Math.cos(a)*Math.max(.0003,r.x)*ripple).addScaledVector(v,Math.sin(a)*Math.max(.0003,r.y)*ripple);
+        pos.push(k.x,k.y,k.z);
+        if(i){const n=(j+1)%sides,A=(i-1)*sides+j,B=(i-1)*sides+n,D=i*sides+j,E=i*sides+n;idx.push(A,B,D,B,E,D);}
+      }
+    }
+    const start=pos.length/3;pos.push(...centers[0].toArray(),...centers[centers.length-1].toArray());
+    for(let j=0;j<sides;j++){const n=(j+1)%sides;idx.push(start,n,j,start+1,steps*sides+j,steps*sides+n);}
+    mesh(pos,idx,id,col);
+  }
+  function ell(q,rx,ry,rz,id,col){const g=new THREE.SphereGeometry(1,24,16);g.scale(rx,ry,rz);g.translate(q.x,q.y,q.z);add(g,id,col);}
+  function plum(x,y,z){const a=.5+.5*Math.sin(x*96+z*61+Math.sin(y*81));return charcoal.clone().lerp(edge,.06+.15*a).multiplyScalar(.88+.18*y/H);}
+  function bare(x,y,z){const a=.5+.5*Math.sin(y*210+Math.sin(z*125)*2+x*97);return skinDark.clone().lerp(skin,.24+.57*a);}
+  // One continuous heavy, hunched torso with a full forward breast and taper into short tail.
+  loft([[0,H*.48,-L*.44,.002,.004],[0,H*.49,-L*.35,W*.30,H*.12],
+    [0,H*.52,-L*.16,W*.51,H*.22],[0,H*.55,L*.08,W*.55,H*.25],
+    [0,H*.60,L*.22,W*.45,H*.23],[0,H*.65,L*.32,W*.22,H*.13],
+    [0,H*.68,L*.35,.006,.008]],chest,plum,{sides:36,steps:40});
+  loft([[0,H*.67,L*.22,W*.27,W*.24],[0,H*.73,L*.30,W*.22,W*.19],
+    [0,H*.81,L*.34,W*.16,W*.15],[0,H*.85,L*.40,W*.21,W*.18]],neck,bare,{sides:28,steps:30,wrinkle:.12});
+  loft([[0,H*.82,L*.32,.006,.008],[0,H*.86,L*.35,W*.20,H*.092],
+    [0,H*.87,L*.40,W*.25,H*.108],[0,H*.86,L*.46,W*.21,H*.095],
+    [0,H*.83,L*.50,W*.135,H*.060],[0,H*.82,L*.52,.004,.005]],head,bare,{sides:32,steps:34,wrinkle:.07});
+  // Continuous hooked bill with dark base, lighter horn tip and lower mandible.
+  loft([[0,H*.84,L*.47,W*.12,H*.042],[0,H*.83,L*.53,W*.105,H*.052],
+    [0,H*.81,L*.59,W*.072,H*.043],[0,H*.78,L*.61,W*.036,H*.028],
+    [0,H*.75,L*.598,.001,.002]],head,(x,y,z)=>skinDark.clone().lerp(horn,THREE.MathUtils.smoothstep(z,L*.51,L*.60)*.77),{sides:24,steps:24});
+  loft([[0,H*.795,L*.47,W*.09,H*.021],[0,H*.783,L*.53,W*.077,H*.018],
+    [0,H*.77,L*.58,.001,.002]],head,skinDark,{sides:16,steps:16});
+  for(const s of [-1,1]){
+    const q=V(s*W*.218,H*.878,L*.443);
+    ell(q,W*.055,W*.039,W*.041,head,skinDark);
+    ell(q.clone().add(V(s*W*.026,0,L*.004)),W*.032,W*.028,W*.027,head,C('18191a'));
+    ell(q.clone().add(V(s*W*.048,H*.009,L*.009)),W*.008,W*.008,W*.008,head,C('b8b5a8'));
+    ell(V(s*W*.086,H*.845,L*.526),W*.024,H*.009,L*.013,head,dark);
+  }
+  // Curved, asymmetrical vanes: five transverse vertices per section, narrow root,
+  // subtle rachis and cupped surface. Mesh normal follows each anatomical feather row.
+  function feather(A,B,width,id,col,normal=V(0,1,0),bend=.11){
+    const d=B.clone().sub(A),n=normal.clone().normalize(),side=d.clone().cross(n).normalize(),pos=[],idx=[];
+    const steps=12,across=5;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,profile=Math.max(.025,Math.sin(Math.PI*t)**.60)*(1-.19*t);
+      for(let j=0;j<across;j++){
+        const f=(j-2)/2,asym=f<0?.82:1.18,k=A.clone().addScaledVector(d,t)
+          .addScaledVector(side,f*width*.5*profile*asym)
+          .addScaledVector(n,Math.sin(Math.PI*t)*width*(bend+(1-f*f)*.10));
+        pos.push(...k.toArray());
+        if(i&&j){const a=(i-1)*across+j-1;idx.push(a,a+1,a+across,a+1,a+across+1,a+across);}
+      }
+    }
+    mesh(pos,idx,id,(x,y,z)=>{const v=V(x,y,z).sub(A),t=v.dot(d)/d.lengthSq(),r=Math.abs(v.dot(side))/width;return col.clone().lerp(edge,Math.min(.28,.055+.13*t+.04*Math.sin(t*60)+.05*r));});
+  }
+  // Ruff: restrained, rear-swept contour feathers around the real neck silhouette.
+  for(let j=0;j<15;j++){
+    const a=j/15*Math.PI*2,n=V(Math.sin(a),Math.cos(a),.2).normalize();
+    const A=V(n.x*W*.24,H*.72+n.y*H*.065,L*.27);
+    feather(A,A.clone().add(V(n.x*W*.12,-H*.065,-L*.12)),W*.17,chest,charcoal,n);
+  }
+  // Broad wing planform: rounded leading edge, full secondary chord, six distinct
+  // outer primary fingers plus inner primaries. Each primary has its own articulation.
+  for(const s of [-1,1]){
+    const A=V(s*W*.42,H*.67,L*.13),B=V(s*S*.43,H*.72,L*.09),D=V(s*S*.69,H*.69,-L*.015);
+    const cl=bone('clavicle_'+s,chest,A),up=bone('upper_arm_'+s,cl,A.clone()),fo=bone('forearm_'+s,up,B),hand=bone('hand_wing_'+s,fo,D),primaries=[];
+    wings.push({s,cl,up,fo,hand,primaries});
+    const wingSection=(a,b,id,width)=>loft([[a.x,a.y,a.z,width*.24,width*.22],[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,width*.70,width*.33],[b.x,b.y,b.z,width*.24,width*.15]],id,plum,{sides:20,steps:18,axis:V(0,0,1)});
+    wingSection(A,B,up,L*.23);wingSection(B,D,fo,L*.19);
+    for(let j=0;j<12;j++){
+      const t=j/11,start=A.clone().lerp(B,t),end=V(s*(Math.abs(start.x)+S*.11),H*(.64-.025*t),-L*(.36+.055*Math.sin(t*Math.PI)));
+      feather(start,end,S*.115,up,charcoal);
+    }
+    for(let j=0;j<8;j++){
+      const t=j/7,start=B.clone().lerp(D,t),end=V(s*(Math.abs(start.x)+S*.10),H*.64,-L*(.42-.08*t));
+      feather(start,end,S*.115,fo,charcoal);
+    }
+    const tips=[[.79,-.43],[.84,-.39],[.90,-.34],[.95,-.27],[.99,-.17],[1,-.06],[.97,.035],[.91,.105]];
+    tips.forEach(([x,z],j)=>{
+      const t=j/(tips.length-1),start=B.clone().lerp(D,.38+.62*t),id=bone('primary_'+s+'_'+j,hand,start);
+      primaries.push({id,j});
+      const end=V(s*S*x,H*(.625+.055*t),L*z);
+      feather(start,end,S*(j>=3?.11:.13),id,j>=4?charcoal.clone().lerp(edge,.19):charcoal);
+    });
+    for(let row=0;row<2;row++)for(let j=0;j<12;j++){
+      const t=j/11,part=t<.51?up:fo,base=t<.51?A.clone().lerp(B,t/.51):B.clone().lerp(D,(t-.51)/.49);
+      base.y+=H*(.038-row*.015);base.z-=L*row*.105;
+      const end=base.clone().add(V(s*S*.065,-H*.018,-L*(.21+.045*row)));
+      feather(base,end,S*.105,part,charcoal.clone().lerp(edge,.09+row*.025));
+    }
+  }
+  // Short, approximately square-ended fanned tail.
+  for(let j=0;j<10;j++){
+    const t=j/9*2-1;
+    feather(V(t*W*.19,H*.51,-L*.31),V(t*W*.58,H*.43,-L*(.57-.018*t*t)),W*.24,tail,dark);
+  }
+  for(const s of [-1,1]){
+    const A=V(s*W*.25,H*.43,-L*.04),B=V(s*W*.28,H*.22,-L*.09),D=V(s*W*.27,H*.048,L*.025);
+    const up=bone('leg_upper_'+s,pelvis,A),lo=bone('leg_lower_'+s,up,B),foot=bone('foot_'+s,lo,D);legs.push({s,up,lo,foot});
+    loft([[A.x,A.y,A.z,W*.15,W*.14],[B.x,B.y,B.z,W*.065,W*.06]],up,plum,{sides:16,steps:12});
+    loft([[B.x,B.y,B.z,W*.06,W*.05],[D.x,D.y,D.z,W*.042,W*.038]],lo,bare,{sides:14,steps:15,wrinkle:.09});
+    for(let j=-1;j<=2;j++){
+      const rear=j===2,dx=rear?-s*W*.12:j*W*.115,tip=V(D.x+dx,H*.018,D.z+L*(rear?-.075:.14-.025*Math.abs(j)));
+      const mid=D.clone().lerp(tip,.53);mid.y=H*.024;
+      loft([[D.x,D.y,D.z,W*.033,W*.032],[mid.x,mid.y,mid.z,W*.027,W*.022],[tip.x,tip.y,tip.z,W*.017,W*.018]],foot,bare,{sides:12,steps:12,wrinkle:.06});
+      const end=tip.clone().add(V(dx*.13,-H*.012,L*(rear?-.035:.038)));
+      loft([[tip.x,tip.y,tip.z,W*.021,W*.024],[end.x,end.y+H*.013,end.z,W*.014,W*.013],[end.x,end.y,end.z,.001,.001]],foot,dark,{sides:12,steps:12});
+    }
+  }
+  const geo=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());geo.computeBoundingBox();geo.computeBoundingSphere();
+  return {geo,defs,wings,legs,head,neck,tail};
+}
+function poseBlackVulture(r,a,p,dt){
+  const {m,bones}=r,air=!!(a.flying||a.height>.1&&a.state!=='Ragdoll'),phase=a.flightPhase||0,time=a.time||0;
+  const blend=Math.max(0,Math.min(1,a.blend||0)),rag=a.state==='Ragdoll'?blend:0;
+  const landing=a.state==='Landing'||a.state==='Land',takeoff=a.state==='Takeoff'||a.state==='TakeOff';
+  const glide=air&&!landing&&!takeoff?.42+.42*Math.sin(time*.43)**2:0;
+  const flap=Math.sin(phase*.62)*(.57*(1-glide));
+  for(const w of m.wings){
+    const s=w.s,fold=air?0:1;
+    bones[w.up].rotation.set(0,s*(fold*1.10+(air?.055:0)),s*(air?flap:-.34)*(1-rag));
+    bones[w.fo].rotation.set(0,s*(fold*.72+(air?.10*Math.sin(phase*.62-.6):0)),s*(air?.17*Math.sin(phase*.62-.65):-.12));
+    bones[w.hand].rotation.set(0,s*(fold*.17+(air?.07*Math.cos(phase*.62):0)),s*(air?.14*Math.sin(phase*.62-1.2):.18));
+    for(const f of w.primaries){bones[f.id].rotation.y=s*(air?.015*(f.j-3)*Math.sin(phase*.62):-.018*(f.j-3));}
+  }
+  for(const l of m.legs){
+    const step=(a.state==='Walk'||a.state==='Run')?Math.sin((a.phase||0)+l.s*Math.PI*.5)*.23:0;
+    bones[l.up].rotation.x=air&&!landing?-.48:step;
+    bones[l.lo].rotation.x=air&&!landing?.78:-Math.max(0,step)*.55;
+    bones[l.foot].rotation.x=air&&!landing?-.25:0;
+  }
+  const feeding=a.state==='Scavenge'||a.state==='Feed';
+  bones[m.neck].rotation.x=feeding?.48+.14*Math.sin(time*3):air?-.09:.035*Math.sin(time*1.2);
+  bones[m.head].rotation.y=.10*Math.sin(time*.74);bones[m.tail].rotation.x=air?.075:0;
+}
+
 function build(p){
+ if(p.body.style==='black_vulture')return buildBlackVulture(p);
  const b=p.body,L=b.length,H=b.height,W=b.width,S=b.wingspan/2,style=b.style,bat=style==='bat',duck=['duck','duckling'].includes(style),coat=C(b.coat),light=C(b.light),accent=C(b.accent),black=C('15151a'),leg=C(duck?'cc8a36':bat?'62504a':'9d8068'),beak=C(style==='gull'?'e4b443':duck?'ad822e':style==='pelican'?'b9a089':style==='raven'?'222630':'9e8560');
  const defs=[],parts=[],wings=[],legs=[];function bone(name,parent,pos){const id=defs.length;defs.push({name,parent,pos});return id;}
  const root=bone('root',-1,V(0,0,0)),pelvis=bone('pelvis',root,V(0,H*.54,-L*.18)),spine=bone('spine_01',pelvis,V(0,H*.56,0)),chest=bone('chest',spine,V(0,H*.59,L*.18));
@@ -35,4 +203,4 @@ function build(p){
  const geo=mergeGeometries(parts,false);parts.forEach(g=>g.dispose());geo.computeBoundingBox();geo.computeBoundingSphere();return {geo,defs,wings,legs,head,neck,tail};
 }
 export function createWinged(p){let m=cache.get(JSON.stringify(p.body));if(!m){m=build(p);cache.set(JSON.stringify(p.body),m);}const bones=m.defs.map(d=>{const b=new THREE.Bone();b.name=d.name;return b;});m.defs.forEach((d,i)=>{bones[i].position.copy(d.pos);if(d.parent>=0){bones[i].position.sub(m.defs[d.parent].pos);bones[d.parent].add(bones[i]);}});const group=new THREE.Group(),mesh=new THREE.SkinnedMesh(m.geo,material);mesh.add(bones[0]);group.add(mesh);group.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));mesh.frustumCulled=false;mesh.castShadow=true;return {group,mesh,bones,m,horns:[]};}
-export function poseWinged(r,a,p,dt){const {m,bones}=r,air=a.flying||a.height>.1&&a.state!=='Ragdoll',w=a.state==='Ragdoll'?a.blend:0,phase=a.flightPhase||0,style=p.body.style,flap=style==='bat'?Math.sin(phase*2.2):Math.sin(phase),lim=(p.rigTuning?.jointLimitsDeg?.shoulder||85)*Math.PI/180;for(const x of m.wings){const s=x.s,fold=air?0:1;const rot=s*(fold*-1.18+ (air?flap*.55:0));bones[x.up].rotation.z=clamp(rot*(1-w)+s*Math.sin(a.time*12+s)*lim*w,-lim,lim);bones[x.fo].rotation.y=s*(fold*.78+(air?.12*Math.cos(phase):0));bones[x.hand].rotation.y=s*fold*.55;bones[x.fo].rotation.z=s*w*.40;}for(const x of m.legs){const gait=Math.sin(a.phase+x.s*Math.PI*.5)*.45; bones[x.up].rotation.x=air?-.65:gait*(1-w)+w*.4; bones[x.lo].rotation.x=air?1.05:-Math.max(0,gait)*.7+w*.6;}bones[m.neck].rotation.x=air?-.18:Math.sin(a.phase*1.1)*.08;bones[m.head].rotation.y=Math.sin(a.time*.7)*.12;bones[m.tail].rotation.x=air?.15:0;}
+export function poseWinged(r,a,p,dt){if(p.body.style==='black_vulture')return poseBlackVulture(r,a,p,dt);const {m,bones}=r,air=a.flying||a.height>.1&&a.state!=='Ragdoll',w=a.state==='Ragdoll'?a.blend:0,phase=a.flightPhase||0,style=p.body.style,flap=style==='bat'?Math.sin(phase*2.2):Math.sin(phase),lim=(p.rigTuning?.jointLimitsDeg?.shoulder||85)*Math.PI/180;for(const x of m.wings){const s=x.s,fold=air?0:1;const rot=s*(fold*-1.18+ (air?flap*.55:0));bones[x.up].rotation.z=clamp(rot*(1-w)+s*Math.sin(a.time*12+s)*lim*w,-lim,lim);bones[x.fo].rotation.y=s*(fold*.78+(air?.12*Math.cos(phase):0));bones[x.hand].rotation.y=s*fold*.55;bones[x.fo].rotation.z=s*w*.40;}for(const x of m.legs){const gait=Math.sin(a.phase+x.s*Math.PI*.5)*.45; bones[x.up].rotation.x=air?-.65:gait*(1-w)+w*.4; bones[x.lo].rotation.x=air?1.05:-Math.max(0,gait)*.7+w*.6;}bones[m.neck].rotation.x=air?-.18:Math.sin(a.phase*1.1)*.08;bones[m.head].rotation.y=Math.sin(a.time*.7)*.12;bones[m.tail].rotation.x=air?.15:0;}
