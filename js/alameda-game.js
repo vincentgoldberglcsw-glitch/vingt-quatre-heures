@@ -1692,6 +1692,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
       const cr=new THREE.Mesh(new THREE.SphereGeometry(1.4,8,6),vTrunk);cr.scale.set(1,.8,1);cr.position.set(px,ph,pz);g.add(cr);
       for(let j=0;j<42;j++){const up=j<12,f=new THREE.Mesh(vFrondG,vFrondM);f.position.set(px,ph+.3,pz);f.rotation.set(0,j*2.39996+vq()*.3,0,'YXZ');f.rotateX(up?.4+vq()*.4:1.0+vq()*.95);f.scale.setScalar(1+vq()*.4);g.add(f);}}
     if(vq()<.55){const hz=d/2+5.35,px=-w*.14,L=(w+4)/2;B(px-1.1+L,1.1,.9,vHedge,(px-1.1-L)/2,.55,hz,0,g);B(L-px-1.1,1.1,.9,vHedge,(px+1.1+L)/2,.55,hz,0,g);}};
+  const gardenShrubGeo=bushGeo(false),gardenShrubMat=std({color:0x799650,roughness:1,vertexColors:true,side:D2});
   const house=(x,y,z,rot,col,num,style)=>{const g=new THREE.Group(),craft=style==='craft',w=rr(8,10.5),d=rr(9,11),h=craft?rr(5.2,6.6):rr(6,7.4),mm=wallM(col),pm=plainM(col);
     B(w,h,d,mm,0,h/2+.5,0,0,g);B(w+.2,.5,d+.2,craft?brick:houseFoundation,0,.25,0,0,g);
     const rf=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:d+1,bevelEnabled:false}),roofM);rf.scale.set(w/2+(craft?1.1:.6),craft?rr(1.8,2.4):rr(2.8,3.8),1);rf.position.set(0,h+.5,-(d+1)/2);g.add(rf);
@@ -1706,7 +1707,10 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     B(w*.3,h*.8,1.2,mm,w*.3,h*.42+.5,d/2+.6,0,g);B(.8,2.2,.8,brick,w*.25,h+2.6,-1,0,g);
     if(style==='vic'&&!num)vicDress(g,w,d,h,mm);   // bay windows, gable trim, and sometimes a Canary Island palm and a hedge (own random numbers)
     for(let s=0;s<3;s++)B(1.6,.17,.4,houseFoundation,-w*.14,.08+s*.17,d/2+3.2-s*.4,0,g);
-    B(w+4,.06,5.6,lawnM,0,.03,d/2+2.9,0,g);if(rnd()<.7){const bu=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat("bush"+(rnd()<.3?1:0),{color:rnd()<.3?0xc9b83a:0x3f6a34,roughness:1}));bu.scale.set(1.6,1.2,1.4);bu.position.set(w*.35,.9,d/2+3);g.add(bu);}
+    B(w+4,.06,5.6,lawnM,0,.03,d/2+2.9,0,g);if(rnd()<.7){const bu=new THREE.Mesh(gardenShrubGeo,mat("leafybush"+(rnd()<.3?1:0),{color:rnd()<.3?0xc9b83a:0x3f6a34,roughness:1,vertexColors:true,side:D2}));bu.scale.set(1.35,1.02,1.2);bu.position.set(w*.35,.77,d/2+3);g.add(bu);}
+    // Small irregular foundation plantings, on the existing lawn, clear of the porch and walk.
+    const gardenSeed=.5+.5*Math.sin(x*.137+z*.231);
+    if(gardenSeed>.28){const small=new THREE.Mesh(gardenShrubGeo,gardenShrubMat),s=.42+.23*gardenSeed;small.scale.set(s,.8*s,s);small.rotation.y=gardenSeed*6.283;small.position.set(-w*.48,.35*s+.08,d/2+3.95);g.add(small);}
     if(num){const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.5),new THREE.MeshBasicMaterial({map:canvas(128,64,(c)=>{c.fillStyle='#1c2a4a';c.fillRect(0,0,128,64);c.fillStyle='#f4f1e8';c.font='900 46px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(num,64,36);})}));pl.position.set(-w*.14,2.7,d/2+2.56);g.add(pl);}
     g.userData.ig={w,d,y0:.5,top:h+.5,rh:rf.scale.y,ax:'z'};g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);sampleHouse(craft?'Craftsman bungalow':'Victorian house',g);};
   // ---- 1611 San Antonio Ave, in detail: a boxy 2½-storey Craftsman in dark brown-grey shingle under a low hipped roof with a hipped dormer and louvred vent,
