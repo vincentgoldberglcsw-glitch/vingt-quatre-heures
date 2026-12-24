@@ -42,6 +42,52 @@ function section(z) {
     arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .2, Math.max(p7[1], p8[1]) + (cab ? .035 : .004)], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .006), p9)];
 }
 
+
+// Owner-edited RM Sotheby's side profile, 2026-12-24. Millimetres at registered
+// photograph stations; x increases front-to-rear, front axle x=18, rear x=439.
+// Both photo ends are cropped: hold zero forward of first station; hold final
+// correction aft of last station pending full-photo review. No wheel/chassis scale.
+const PROFILE_EDITS = [[0,0],[42,8],[83,-51],[100,-40],[150,-2],[195,14],[245,33],[270,34],[295,32],[320,18],[340,4],[350,5],[370,1],[395,-5],[420,-10],[445,-20],[470,-39],[490,-58],[511,-79]];
+const profileDelta = curve(PROFILE_EDITS.map(([x,mm])=>[ZF-(x-18)*2.5/421,mm/1000]));
+const profileTop = z => Math.max(...section(Math.max(TAIL,Math.min(NOSE,z))).flatMap(r=>r.pts.map(p=>p[1])));
+// The lower anchor follows the unmodified wheel opening; leave the sill and
+// opening fixed. Use the same continuous field for coachwork and attached trim.
+function profileAnchor(z, top) {
+  let a=.40;
+  for(const [c,r] of WHEELS){
+    const d=Math.abs(z-c), R=archR(r);
+    if(d<R+.045){
+      const archY=r+Math.sqrt(Math.max(0,R*R-Math.min(d,R)**2));
+      const t=Math.max(0,Math.min(1,(R+.045-d)/.045));
+      a=Math.max(a,.40+Math.max(0,archY+.005-.40)*t*t*(3-2*t));
+    }
+  }
+  return Math.min(a,top-.012);
+}
+function applyProfile(root) {
+  root.updateMatrixWorld(true);
+  const invRoot=root.matrixWorld.clone().invert(), p=new THREE.Vector3(), q=new THREE.Vector3();
+  const cache=new Map();
+  root.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes.position)return;
+    const toRoot=invRoot.clone().multiply(o.matrixWorld), fromRoot=toRoot.clone().invert();
+    // A private clone is necessary: mirrored/instanced details may share geometry.
+    const g=o.geometry.clone(), a=g.attributes.position;
+    for(let i=0;i<a.count;i++){
+      p.fromBufferAttribute(a,i).applyMatrix4(toRoot);
+      const z=p.z, key=Math.round(z*10000);
+      let v=cache.get(key);
+      if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)];cache.set(key,v);}
+      const [top,anchor,delta]=v;
+      const w=Math.max(0,Math.min(1,(p.y-anchor)/Math.max(.012,top-anchor)));
+      if(w===0)continue;
+      p.y+=delta*w*w*(3-2*w);
+      q.copy(p).applyMatrix4(fromRoot);a.setXYZ(i,q.x,q.y,q.z);
+    }
+    a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
+  });
+}
+
 // the side glass, the NACA duct ahead of each rear wheel (in the black)
 const WIN = [[.47, .705], [-.08, 1.045], [-.93, 1.05], [-.95, 1.0], [-.95, .705]];
 const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], [-1.0, .29], [-.98, .275], [-.86, .29], [-.7, .315]];
@@ -177,6 +223,8 @@ export function build(M, {paint = 'rosso'} = {}) {
   // the engine lid: rows of black slats between the sails
   for(let k=0;k<13;k++){const z=-1.14-k*.067;sheet((u,v)=>{const x=-.43+.86*u,zz=z-.034*v;return [x,topY(zz,x)+.003+.006*v,zz];},[24,3],M.black);}
 
+  // Apply the owner's registered profile to body and all existing exterior details before building untouched cockpit and wheels.
+  applyProfile(K.root);
   // ---- cockpit: red leather everywhere, a black hooded binnacle, the open gear gate, the black three-spoke wheel
   const leather = phys({color: 0xa01c16, roughness: .55, sheen: .4, sheenColor: 0xff8070, map: grain('#e6d8d4', ['rgba(255,255,255,.1)', 'rgba(60,0,0,.15)'], 4000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x7e1612, roughness: .97}), crinkle = phys({color: 0x141416, roughness: .75});
