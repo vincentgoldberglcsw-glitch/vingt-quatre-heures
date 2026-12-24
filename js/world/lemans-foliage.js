@@ -114,6 +114,26 @@ function youngPine() {
   pad(spots, V(lean.x, top - .3, lean.z), .5, .35, .5, 4, .9);
   return {bark: mergeGeometries(bark), leaf: tufts(spots, V(lean.x, 6.5, lean.z), {flat: .7}), height: top, crown: 2.7};
 }
+// Reuse the same bark/leaf-card, curved-limb and crown-pad system for broadleaf
+// trees. Separate broadleaf geometry preserves the mixed Sarthe woodland and orchard rows.
+function broadleaf(){
+  const bark=[],spots=[],h=5.4;
+  const trunk=[V(0,0,0),V(.06,.85,-.05),V(-.08,1.65,.04),V(.08,2.7,0),V(.12,4.55,.14)];
+  bark.push(limb(trunk,.20,.045,{sides:9,segs:12,flare:.12}));
+  for(let i=0;i<9;i++){
+    const a=i*2.39996+rr(-.25,.25),tier=i%3,base=V(.02,1.4+tier*.65,0),reach=(2.0-tier*.30)*rr(.8,1.15);
+    const mid=V(Math.cos(a)*reach*.48,base.y+.58,Math.sin(a)*reach*.48);
+    const end=V(Math.cos(a)*reach,base.y+1.15+rr(0,.55),Math.sin(a)*reach);
+    bark.push(limb([base,mid,end],.075-tier*.012,.016,{sides:6,segs:6}));
+    for(let j=0;j<3;j++){
+      const d=a+(j-1)*.65,tip=V(end.x+Math.cos(d)*.65,end.y+rr(.3,.8),end.z+Math.sin(d)*.65);
+      bark.push(limb([mid.clone().lerp(end,.65),end,tip],.025,.007,{sides:4,segs:3}));
+      pad(spots,tip,.86,.50,.86,10,.86);
+    }
+  }
+  pad(spots,V(.1,4.8,.1),1.1,.55,1.1,20,.95);
+  return {bark:mergeGeometries(bark),leaf:tufts(spots,V(0,3.4,0),{flat:.35}),height:h};
+}
 // a low ellipsoid of cards round a few twiggy stems, on a mound of bare soil
 function scrub() {
   const bark = [], spots = [], blobs = [[-1.1, .7, .1, 1.0, .65, .9], [.2, .8, -.2, 1.2, .75, 1.0], [1.2, .62, .25, .9, .55, .8], [-.3, .55, .6, 1.1, .5, .6], [.6, .5, -.7, .9, .45, .5]];
@@ -172,10 +192,14 @@ export function foliageKit() {
     return {bark: t, leaf: mergeGeometries(cards)}; };
   const tall = tallPine(), young = youngPine(), hedge = scrub(), bank = berm(), lowBank = berm(8, 5);
   const ftall = farTree(16, 13.9, 4.3, .3, true), fyoung = farTree(10, 6.5, 2.2, .16, false);
+  const broad=broadleaf(), fbroad=farTree(5.4,3.65,2.45,.20,false);
+  M.broad=std({map:leafT,color:0x49613a,alphaTest:.43,side:THREE.DoubleSide,roughness:.9});
+  M.broad.userData.vqhWear='foliage';
   const litter = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).translate(0, .03, 0);
   KIT = {M, kinds: {
     pine: {near: 170, lod: [[[tall.bark, M.bark], [tall.leaf, M.pine], [litter.clone().scale(2.5, 1, 2.5), M.litter]], [[ftall.bark, M.bark], [ftall.leaf, M.pine]]]},
     young: {near: 120, lod: [[[young.bark, M.bark], [young.leaf, M.young], [litter.clone().scale(1.7, 1, 1.7), M.litter]], [[fyoung.bark, M.bark], [fyoung.leaf, M.young]]]},
+    broad: {near: 115, lod: [[[broad.bark,M.bark],[broad.leaf,M.broad]],[[fbroad.bark,M.bark],[fbroad.leaf,M.broad]]]},
     hedge: {near: 90, lod: [[[hedge.bark, M.bark], [hedge.leaf, M.hedge], [hedge.core, M.hedgeCore], [mound(2.15, 1.25, .18), M.soil]], [[hedge.core.clone().scale(1.12, 1.25, 1.2), M.hedgeCore], [mound(2.15, 1.25, .18, 10), M.soil]]]},
     berm: {near: 110, lod: [[[bank.top, M.grassTop], [bank.cut, M.soil], [bank.tufts, M.tuft]], [[lowBank.top, M.grassTop], [lowBank.cut, M.soil]]]},
   }};
