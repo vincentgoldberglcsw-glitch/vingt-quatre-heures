@@ -339,8 +339,16 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   {
     const padMat=std({color:0x758a50,roughness:.84}),agaveMat=std({vertexColors:true,side:THREE.DoubleSide,roughness:.86});
     const pads=[];const padGeo=new THREE.SphereGeometry(1,12,8);
-    const ap=[],ac=[],color=new THREE.Color();for(let j=0;j<24;j++){const a=j*2.39996,L=.45+(j%5)*.17,w=.065+(j%3)*.02,dx=Math.cos(a),dz=Math.sin(a),tip=[dx*L*.95,L*(j%3===0?.9:.43),dz*L*.95];const pts=[[0,.03,0],[dx*L*.38-dz*w,L*.33,dz*L*.38+dx*w],tip,[dx*L*.38+dz*w,L*.33,dz*L*.38-dx*w]];for(const [n,k] of [[0,1],[1,2],[2,0],[0,2],[2,3],[3,0]]){ap.push(...pts[n]);color.set(k%2?0x879e72:0x526d4b);ac.push(color.r,color.g,color.b);}}
-    const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.Float32BufferAttribute(ap,3));ag.setAttribute('color',new THREE.Float32BufferAttribute(ac,3));ag.computeVertexNormals();
+    const ap=[],ac=[],ai=[],color=new THREE.Color();
+    for(let j=0;j<24;j++){
+      const a=j*2.39996,L=.45+(j%5)*.17,w=.065+(j%3)*.02,dx=Math.cos(a),dz=Math.sin(a),h=L*(j%3===0?.9:.43),b=ap.length/3;
+      const vertex=(t,side,width,keel,tint)=>{ap.push(dx*L*.95*t-dz*side*w*width,.03+h*t+L*.24*Math.sin(Math.PI*t)+keel,dz*L*.95*t+dx*side*w*width);color.set(tint);ac.push(color.r,color.g,color.b);};
+      vertex(0,0,0,0,0x526d4b);
+      for(const [t,width] of [[.36,1],[.72,.65]]){vertex(t,-1,width,0,0x779369);vertex(t,0,width,w*.32,0x9baa80);vertex(t,1,width,0,0x667e57);}
+      vertex(1,0,0,0,0x8d9470);
+      for(const k of [0,2,1,0,3,2,1,2,4,2,5,4,2,3,5,3,6,5,4,5,7,5,6,7])ai.push(b+k);
+    }
+    const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.Float32BufferAttribute(ap,3));ag.setAttribute('color',new THREE.Float32BufferAttribute(ac,3));ag.setIndex(ai);ag.computeVertexNormals();
     const ags=[];for(let i=0;i<900&&ags.length<180;i++){const q=side(rnd()*T.N|0,pick([-1,1])*R(HALF+4,HALF+29));if(!clear(q.x,q.z,3.5))continue;const y=ground(q.x,q.z);if(ags.length%2===0)for(let k=0;k<7;k++){const a=k*2.4,r=.16+.09*k; pads.push({x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,y:y+.27+.08*k,ry:a,rz:R(-.65,.65),s:R(.65,1.15),sx:.23,sy:.37,sz:.065});}ags.push({x:q.x,z:q.z,y:y-.03,ry:R(0,6.28),s:R(.45,1.35)});}
     for(const p of pads)p.contactR=.37*p.s;scatter(padGeo,padMat,pads,{cell:90,reactive:true});scatter(ag,agaveMat,ags,{cell:90,reactive:true});
   }
