@@ -42,7 +42,7 @@ const ALAMEDA_LEGACY_LARGE_MAMMALS=false;
 window.addEventListener('storage',e=>{if((e.key===WILDLIFE_STORAGE||e.key===null)&&WILDLIFE)loadWildlifePresets().then(p=>WILDLIFE.setPresets(alamedaRoadPresets(p))).catch(console.warn);});
 const wildlifeReady=loadWildlifePresets().catch(e=>{console.warn('Wildlife presets unavailable; original encounters retained',e);return null;});
 
-import {plantFoliage} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
+import {plantFoliage,foliageKit} from './world/lemans-foliage.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -427,6 +427,13 @@ if(!DRIVE){const chk=canvas(256,32,(g,w,h)=>{for(let x=0;x<32;x++)for(let y=0;y<
  const m=new THREE.Mesh(new THREE.PlaneGeometry(13.2,1.2),std({map:chk,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.set(-Math.PI/2,0,yaw(START_I));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,yaw(START_I),0);m.position.copy(P[START_I]).setY(.025);scene.add(m);}
 
 await BOOT.step('PLANTING THE VERGES',.11);
+// Release 2: reuse the established textured scrub canopy, retaining original placement and scale.
+function r2Shrub(source,radius=1){
+  const kit=foliageKit();
+  if(!r2Shrub.geo){const q=kit.kinds.hedge.lod[0][1][0].clone();q.computeBoundingBox();const b=q.boundingBox,c=b.getCenter(new THREE.Vector3()),d=b.getSize(new THREE.Vector3());q.translate(-c.x,-c.y,-c.z);q.scale(2/d.x,2/d.y,2/d.z);r2Shrub.geo=q;r2Shrub.mats=new Map();}
+  let m=r2Shrub.mats.get(source.uuid);if(!m){m=kit.M.hedge.clone();if(source.color)m.color.copy(source.color);r2Shrub.mats.set(source.uuid,m);}
+  const o=new THREE.Mesh(r2Shrub.geo,m);o.scale.setScalar(radius);return o;
+}
 /* ================= VEGETATION ================= */
 // a grid of the road's points, so "how near is the road" is quick even on a 34 km loop
 const GRID=new Map(),GC=60,gk=(cx,cz)=>cx*100003+cz;
@@ -1706,7 +1713,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     B(w*.3,h*.8,1.2,mm,w*.3,h*.42+.5,d/2+.6,0,g);B(.8,2.2,.8,brick,w*.25,h+2.6,-1,0,g);
     if(style==='vic'&&!num)vicDress(g,w,d,h,mm);   // bay windows, gable trim, and sometimes a Canary Island palm and a hedge (own random numbers)
     for(let s=0;s<3;s++)B(1.6,.17,.4,houseFoundation,-w*.14,.08+s*.17,d/2+3.2-s*.4,0,g);
-    B(w+4,.06,5.6,lawnM,0,.03,d/2+2.9,0,g);if(rnd()<.7){const bu=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat("bush"+(rnd()<.3?1:0),{color:rnd()<.3?0xc9b83a:0x3f6a34,roughness:1}));bu.scale.set(1.6,1.2,1.4);bu.position.set(w*.35,.9,d/2+3);g.add(bu);}
+    B(w+4,.06,5.6,lawnM,0,.03,d/2+2.9,0,g);if(rnd()<.7){const bu=r2Shrub(mat("bush"+(rnd()<.3?1:0),{color:rnd()<.3?0xc9b83a:0x3f6a34,roughness:1}));bu.scale.set(1.6,1.2,1.4);bu.position.set(w*.35,.9,d/2+3);g.add(bu);}
     if(num){const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.5),new THREE.MeshBasicMaterial({map:canvas(128,64,(c)=>{c.fillStyle='#1c2a4a';c.fillRect(0,0,128,64);c.fillStyle='#f4f1e8';c.font='900 46px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(num,64,36);})}));pl.position.set(-w*.14,2.7,d/2+2.56);g.add(pl);}
     g.userData.ig={w,d,y0:.5,top:h+.5,rh:rf.scale.y,ax:'z'};g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);sampleHouse(craft?'Craftsman bungalow':'Victorian house',g);};
   // ---- 1611 San Antonio Ave, in detail: a boxy 2½-storey Craftsman in dark brown-grey shingle under a low hipped roof with a hipped dormer and louvred vent,
@@ -1751,7 +1758,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     const tr=(lx,lz)=>{const v=new THREE.Vector3(lx,0,lz).applyMatrix4(g.matrixWorld),ex=v.x-P[i0].x,ez=v.z-P[i0].z;return{s:i0*SEG+ex*T[i0].x+ez*T[i0].z,lat:ex*Nn[i0].x+ez*Nn[i0].z,x:v.x,z:v.z};};
     const curb=tr(0,14.4),sv=tr(dx,-1.6);OBST.push({x:sv.x,z:sv.z,r:2});Z.home={s:wrapS(curb.s),lat:-(RW+XW[wrapI(Math.round(curb.s/SEG))])+1.25,party:tr(.6,10.6)};};
   const apt=(x,y,z,rot,col)=>{const g=new THREE.Group(),w=rr(16,22),h=rr(8,10.5),d=rr(12,15);B(w,h,d,mat('a'+col,{map:aptT,bumpMap:plasterSurface,bumpScale:.018,color:col,roughness:.94}),0,h/2,0,0,g);B(w+.6,.5,d+.6,white,0,h+.25,0,0,g);B(w+.2,.4,d+.2,houseFoundation,0,.2,0,0,g);
-    B(3,3,.3,mat('door',{color:0x3a2a22}),0,1.5,d/2+.1,0,g);B(4,.25,2,white,0,3.2,d/2+1,0,g);for(const x2 of[-w*.32,w*.32]){const bu=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),mat('bush0',{color:0x3f6a34,roughness:1}));bu.scale.set(2.4,1.2,1.2);bu.position.set(x2,.9,d/2+1.2);g.add(bu);}
+    B(3,3,.3,mat('door',{color:0x3a2a22}),0,1.5,d/2+.1,0,g);B(4,.25,2,white,0,3.2,d/2+1,0,g);for(const x2 of[-w*.32,w*.32]){const bu=r2Shrub(mat('bush0',{color:0x3f6a34,roughness:1}));bu.scale.set(2.4,1.2,1.2);bu.position.set(x2,.9,d/2+1.2);g.add(bu);}
     g.traverse(o=>{o.castShadow=o.receiveShadow=true;});g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);sampleHouse('Corner apartment',g);};
   // the shops on Central: no two alike. Each is one of five fronts (flat cornice, stepped art-deco top, brick with arched windows, Spanish tile, modern glass), one or two storeys,
   // with its own awning, lettering and odds and ends on the pavement. Own random numbers (the two the old shop drew are still drawn, so the scenery after it is unchanged).
@@ -1792,7 +1799,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
       const bl=new THREE.Mesh(new THREE.BoxGeometry(.12,2.2,1.1),std({map:bT,roughness:.7}));bl.position.set(w/2-.8,two?h-1.6:3.9,d/2+.75);g.add(bl);B(.06,.06,.9,trim,w/2-.8,(two?h-1.6:3.9)+1.15,d/2+.5,0,g);}
     // odds and ends on the pavement: a planter, a sandwich board, a bench or a bike rack
     const odd=shR()*5|0,ob=[],obAt=(x,z)=>ob.push(new THREE.Vector3(x,0,z));
-    if(odd===0)for(const k of[-1,1]){obAt(k*(w/2-1),d/2+.7);B(.8,.6,.8,mat('planter',{color:0x6a6a62,roughness:.95}),k*(w/2-1),.3,d/2+.7,0,g);const pl=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),mat('bush0',{color:0x3f6a34,roughness:1}));pl.position.set(k*(w/2-1),.95,d/2+.7);g.add(pl);}
+    if(odd===0)for(const k of[-1,1]){obAt(k*(w/2-1),d/2+.7);B(.8,.6,.8,mat('planter',{color:0x6a6a62,roughness:.95}),k*(w/2-1),.3,d/2+.7,0,g);const pl=r2Shrub(mat('bush0',{color:0x3f6a34,roughness:1}),.55);pl.position.set(k*(w/2-1),.95,d/2+.7);g.add(pl);}
     else if(odd===1){obAt(dx+1.8,d/2+1.3);const sb=B(.7,1,.05,mat('board',{color:0x1c1c1c,roughness:.8}),dx+1.8,.5,d/2+1.3,0,g);sb.rotation.x=.2;}
     else if(odd===2){obAt(-dx*.5-.6,d/2+.6);obAt(-dx*.5+.6,d/2+.6);B(1.8,.08,.5,mat('bench',{color:0x5a3a22,roughness:.8}),-dx*.5,.5,d/2+.6,0,g);for(const k of[-1,1])B(.08,.5,.45,steelM,-dx*.5+k*.8,.25,d/2+.6,0,g);}
     else if(odd===3)for(let k=0;k<3;k++){obAt(-w/2+1.5+k*.6,d/2+1);const r=new THREE.Mesh(new THREE.TorusGeometry(.4,.03,5,12,Math.PI),steelM);r.position.set(-w/2+1.5+k*.6,0,d/2+1);r.rotation.y=Math.PI/2;g.add(r);}
@@ -1881,7 +1888,7 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
     B(3.6,3.0,.3,blu,0,1.5,fz+.1,0,sg);B(3.0,2.7,.5,dk,0,1.35,fz+.15,0,sg);B(3.6,.3,.6,blu,0,3.1,fz+.3,0,sg);   // the wide front door, standing open
     {const lawn=new THREE.Mesh(new THREE.PlaneGeometry(W+12,5.5),mat('schLawn',{color:0x5f9a3a,roughness:1}));lawn.rotation.x=-Math.PI/2;lawn.position.set(0,.06,fz+2.75);sg.add(lawn);
       const path=new THREE.Mesh(new THREE.PlaneGeometry(3.4,5.5),mat('schPath',{color:0xb8b2a4,roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(0,.08,fz+2.75);sg.add(path);}
-    for(const sx of[-1,1]){B(4.2,.8,1.1,wdM,sx*4.4,.4,fz+4.6,0,sg);for(let k=0;k<3;k++){const bu=new THREE.Mesh(new THREE.SphereGeometry(.5,8,6),mat('schBush'+k,{color:[0x4f8a34,0x7ab048,0x3a6a2e][k],roughness:1}));bu.position.set(sx*4.4+(k-1)*1.2,1,fz+4.6);sg.add(bu);}}   // the planter boxes
+    for(const sx of[-1,1]){B(4.2,.8,1.1,wdM,sx*4.4,.4,fz+4.6,0,sg);for(let k=0;k<3;k++){const bu=r2Shrub(mat('schBush'+k,{color:[0x4f8a34,0x7ab048,0x3a6a2e][k],roughness:1}),.5);bu.position.set(sx*4.4+(k-1)*1.2,1,fz+4.6);sg.add(bu);}}   // the planter boxes
     {const lb=new THREE.Group();B(.12,1.3,.12,wdM,0,.65,0,0,lb);B(.8,.7,.6,mat('schLib',{color:0xf4f2ea}),0,1.6,0,0,lb);const rr2=new THREE.Mesh(new THREE.ConeGeometry(.62,.4,4),blu);rr2.rotation.y=Math.PI/4;rr2.position.y=2.15;lb.add(rr2);lb.position.set(-6.8,0,fz+4.4);sg.add(lb);}   // the little lending library
     {const sn=canvas(512,320,(c,w,h)=>{const g2=c.createLinearGradient(0,0,0,h);g2.addColorStop(0,'#2a4ad8');g2.addColorStop(1,'#5aa0f0');c.fillStyle=g2;c.fillRect(0,0,w,h);c.fillStyle='#f4e04a';c.font='900 66px "Arial Black",Arial';c.textAlign='center';c.fillText('FUZZY',w/2,90);c.fillText('CATERPILLAR',w/2,175,480);c.fillText('PRESCHOOL',w/2,260,480);c.strokeStyle='#fff';c.lineWidth=10;c.strokeRect(5,5,w-10,h-10);});
       const s=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.5,.1),[dk,dk,dk,dk,std({map:sn,emissiveMap:sn,emissive:0xffffff,emissiveIntensity:.3}),dk]);s.position.set(5.2,1.9,fz+5.4);sg.add(s);for(const x of[4.2,6.2])B(.08,1.2,.08,steelM,x,.6,fz+5.4,0,sg);}
@@ -12287,10 +12294,15 @@ function lakeTop(x,y,z){const L=LAKE;if(!L.top){const g=new THREE.Group(),N=72,w
       for(let k=0;k<N;k++)for(let j=0;j<4;j++){const a=k*5+j,b=a+5;ix.push(a,a+1,b,b,a+1,b+1);}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(c,3));q.setIndex(ix);q.computeVertexNormals();
       const o=new THREE.Mesh(q,std({vertexColors:true,roughness:1,side:THREE.DoubleSide}));g.add(o);return o;};
     ring(0,48,.25,.25,0x4b502b,0x75643a);ring(46,53,.2,1.6,0x70603c,0x49452a,.3);ring(53,70,1.5,10,0x69623c,0x3f4929,1.4);ring(70,92,10,.1,0x4a6026,0x7a6a2c,1.8);
-    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),pine=new THREE.InstancedMesh(mergeGeometries([new THREE.ConeGeometry(1,3,7).translate(0,2.2,0),new THREE.ConeGeometry(.75,2.4,7).translate(0,3.6,0)]),std({color:0x1f4a22,roughness:1,flatShading:true}),420),oak=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.4,1).translate(0,1.3,0),std({color:0x5a6e22,roughness:1,flatShading:true}),180);
-    for(const[im,n]of[[pine,400],[oak,180]])for(let k=0;k<n;k++){const a=R(0,6.283),f=Math.random(),r=lerp(55,82,f)*wob(a),h=f<.55?lerp(2,10,f/.55):lerp(10,5,(f-.55)/.45),s=R(.7,1.6);im.setMatrixAt(k,M.compose(V.set(Math.cos(a)*r,h-.3,Math.sin(a)*r),Q.identity(),S.set(s,s*R(.8,1.4),s)));}
-    for(let k=400;k<420;k++){const s=R(.5,1);pine.setMatrixAt(k,M.compose(V.set(14+R(-6,6),R(1,3),-10+R(-4,4)),Q.identity(),S.setScalar(s)));}
-    g.add(pine,oak);const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),std({color:0x8c8478,roughness:1,flatShading:true}));rk.position.set(14,.4,-10);rk.scale.set(10,3.4,6);g.add(rk);
+    // Existing foliage kit far LOD: textured needles/leaves, bark and no solid geometric crowns.
+    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),kit=foliageKit();
+    const make=(kind,n,height)=>kit.kinds[kind].lod[1].map(([geo,mat])=>{const q=geo.clone().scale(height,height,height),o=new THREE.InstancedMesh(q,mat,n);g.add(o);return o;});
+    const pine=make('young',420,.48),oak=make('broad',180,.52);
+    const setTree=(parts,k,m)=>{for(const o of parts)o.setMatrixAt(k,m);};
+    for(const[parts,n]of[[pine,400],[oak,180]])for(let k=0;k<n;k++){const a=R(0,6.283),f=Math.random(),r=lerp(55,82,f)*wob(a),h=f<.55?lerp(2,10,f/.55):lerp(10,5,(f-.55)/.45),s=R(.7,1.6);setTree(parts,k,M.compose(V.set(Math.cos(a)*r,h-.3,Math.sin(a)*r),Q.setFromAxisAngle(new THREE.Vector3(0,1,0),k*2.39996),S.set(s,s*R(.8,1.4),s)));}
+    for(let k=400;k<420;k++){const s=R(.5,1);setTree(pine,k,M.compose(V.set(14+R(-6,6),R(1,3),-10+R(-4,4)),Q.setFromAxisAngle(new THREE.Vector3(0,1,0),k*2.39996),S.setScalar(s)));}
+    for(const o of [...pine,...oak]){o.instanceMatrix.needsUpdate=true;o.computeBoundingSphere();}
+    const rk=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),std({color:0x8c8478,roughness:1,flatShading:true}));rk.position.set(14,.4,-10);rk.scale.set(10,3.4,6);g.add(rk);
     lakeWaste(g,true);g.traverse(o=>{o.frustumCulled=false;});scene.add(g);L.top=g;}
   L.top.visible=true;L.top.position.set(x,y,z);}
 /* owner 2026-12-13: the open green country as you enter Marin is full of wildflowers, flocks of birds swoop across it, and motorcycles sometimes ride in packs of four or five */
