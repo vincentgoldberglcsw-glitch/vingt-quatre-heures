@@ -1,4 +1,4 @@
-// EXPERIMENT ONLY: 2026-12-24 actual side render reviewed; updated mirror/arch candidate needs rerender and photo-registration QA.
+// Geometry-first reconstruction 2026-12-24: measured actual 2011 prototype side photo (Buch-t, Wikimedia Commons), axle registered, roof height capped at nominal 1.035 m due to perspective/spec conflict. Rear sail, glasshouse and asymmetric arch rebuilt. Full render QA pending.
 // Lamborghini Bravo (Bertone, 1974), from the owner's references: the olive-green three-view render
 // docs/references/images/05/FFEB00BC-8550-4C3D-BDFA-ECCABF65E473.jpg and the scene "Olive Green Concept Car on Misty Mountain Road.jpg".
 // The owner's archive gives no dimensions. Overall size uses the car's published figures (length 3.78 m, width 1.88 m,
@@ -12,19 +12,20 @@ import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 const ZF=1.125,ZR=-1.125,NOSE=1.925,TAIL=-1.855,RF=.312,RR=.322,AF=RF+.035,AR=RR+.035;
 const W=curve([[TAIL,.86],[-1.6,.925],[-1.125,.94],[-.5,.928],[.3,.918],[1.125,.922],[1.6,.885],[NOSE,.80]]);
 const YB=curve([[TAIL,.24],[-1.6,.15],[-1.3,.12],[1.4,.12],[1.7,.16],[NOSE,.21]]);
-const WAIST=curve([[TAIL,.73],[-1.4,.755],[-.8,.74],[-.2,.70],[.4,.665],[.8,.678],[1.125,.705],[1.35,.67],[1.6,.575],[NOSE,.44]]); // fender tops stand over the front wheels
-const DECK=curve([[TAIL,.74],[-1.4,.77],[-.8,.755],[-.2,.715],[.4,.675],[.8,.66],[1.125,.675],[1.35,.645],[1.6,.565],[NOSE,.445]]);
+const WAIST=curve([[TAIL,.675],[-1.4,.72],[-.8,.725],[-.2,.70],[.4,.665],[.8,.665],[1.125,.68],[1.35,.625],[1.6,.55],[NOSE,.445]]); // fender tops stand over the front wheels
+const DECK=curve([[TAIL,.65],[-1.4,.70],[-.8,.71],[-.43,.705],[-.2,.69],[.4,.675],[.8,.66],[1.125,.665],[1.35,.625],[1.6,.55],[NOSE,.445]]);
 // Period photo: approximate axle-registered side outline; retain the provisional maximum height.
-const CANOPY=curve([[TAIL,.745],[-1.55,.755],[-1.2,.79],[-.80,.875],[-.45,.965],[-.15,1.025],[.10,1.035],[.38,1.015],[.65,.94],[.90,.84],[1.16,.735],[1.35,.645],[1.6,.565],[NOSE,.455]]);
-const EDGE=curve([[TAIL,.80],[-1.2,.75],[-.70,.69],[-.43,.63],[-.15,.585],[.25,.59],[.62,.66],[.90,.70],[1.125,.73],[1.45,.61],[1.70,.72],[NOSE,.80]]); // bonnet recessed between the raised front fenders
-const SCREEN0=.38,SCREEN1=1.16,SIDE0=-.15,SIDE1=1.12,PILLAR0=-.43;
+const CANOPY=curve([[TAIL,.695],[-1.733,.70],[-1.52,.767],[-1.295,.849],[-1.05,.927],[-.846,.982],[-.621,1.019],[-.417,1.032],[-.192,1.035],[.052,1.035],[.256,1.035],[.378,1.03],[.52,.997],[.703,.926],[.885,.842],[1.068,.741],[1.251,.669],[1.434,.61],[1.637,.554],[1.8,.506],[NOSE,.468]]);
+const EDGE=curve([[TAIL,.78],[-1.4,.71],[-1.05,.63],[-.70,.565],[-.43,.535],[-.15,.55],[.25,.58],[.62,.65],[.90,.71],[1.125,.73],[1.45,.64],[1.70,.72],[NOSE,.80]]); // bonnet recessed between the raised front fenders
+const SCREEN0=.32,SCREEN1=1.20,SIDE0=-.43,SIDE1=1.16,PILLAR0=-.93;
 const seg=n=>Math.max(3,Math.ceil(n*(DETAIL.low?.64:.9)));
 const mid=(a,b,dx=0,dy=0)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy];
-function arch(z){let y=0;for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const d=Math.abs(z-c);if(d<=a)y=Math.max(y,r+Math.sqrt(Math.max(0,a*a-d*d)));else if(d<a+.025){const t=1-(d-a)/.025;y=Math.max(y,YB(z)+(r-YB(z))*t*t);}}return y;}
+const rearRake=curve([[ZR-AR-.025,0],[ZR-AR,.35],[ZR-.28,.61],[ZR-.18,.695],[ZR-.07,.69],[ZR+.09,.65],[ZR+.24,.52],[ZR+AR,.322],[ZR+AR+.025,0]]);
+function arch(z){let y=0;for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const d=Math.abs(z-c);if(d<=a)y=Math.max(y,r+Math.sqrt(Math.max(0,a*a-d*d)));else if(d<a+.025){const t=1-(d-a)/.025;y=Math.max(y,YB(z)+(r-YB(z))*t*t);}}return Math.max(y,rearRake(z));}
 function section(z){
  const w=W(z),bo=Math.max(YB(z),arch(z)),shoulder=Math.max(WAIST(z),bo+.022),xedge=Math.min(EDGE(z),w-.07);
  const sill=[w-.04,bo],lower=[w-.006,bo+.01],flank=[w,Math.max(bo+.018,shoulder-.016)],crest=[w-.014,shoulder],ledge=[w-.05,shoulder+.006],
-  foot=[Math.min(w-.065,Math.max(xedge+.02,w-.10)),DECK(z)],roof=[xedge,CANOPY(z)-.004],crown=[Math.max(.12,xedge-.2),CANOPY(z)-.001],centre=[0,CANOPY(z)];
+  foot=[Math.min(w-.065,Math.max(xedge+.02,w-.10)),DECK(z)],roof=[xedge,CANOPY(z)-.004],crown=[Math.max(.12,xedge-.2),CANOPY(z)-.001-.025*Math.max(0,1-Math.abs(z+1.05)/.65)],centre=[0,CANOPY(z)-.045*Math.max(0,1-Math.abs(z+1.05)/.65)];
  return [arc2('lip',seg(4),sill,mid(sill,lower,.004,-.002),lower),arc2('flank',seg(12),lower,mid(lower,flank,.006),flank),arc2('crease',seg(5),flank,[w+.001,shoulder-.005],crest),
   arc2('ledge',seg(7),crest,mid(crest,ledge,0,.002),ledge),arc2('deck',seg(8),ledge,mid(ledge,foot,0,.002),foot),arc2('side',seg(14),foot,mid(foot,roof,.004),roof),
   arc2('roof',seg(10),roof,mid(roof,crown,0,.002),crown),arc2('centre',seg(8),crown,mid(crown,centre),centre)];}
@@ -34,7 +35,7 @@ function pick(id,z,y,x){
  if(z>SCREEN0+.01&&z<screenEnd(x)-.01&&['roof','centre'].includes(id))return 'glass';
  if(id==='side'&&z>SIDE0&&z<SIDE1){const t=(y-DECK(z))/Math.max(.001,CANOPY(z)-.004-DECK(z));if(CANOPY(z)-DECK(z)>.05&&t>.08&&t<.94&&z<screenEnd(x)-.03)return 'glass';}
  if(id==='side'&&z>PILLAR0&&z<SIDE0-.02&&CANOPY(z)-DECK(z)>.05)return 'recess';
- if(z<-.50&&z>-1.62&&x<.60&&['roof','centre'].includes(id))return 'recess';
+ if(z<-.62&&z>-1.62&&x<.55&&['roof','centre'].includes(id))return 'recess';
  return 'paint';}
 // thin out the stations: rings closer than gap to a kept one leave sliver faces that streak in reflections. keep[] always stay (material edges).
 function evenZ(zs,keep,gap){const K=keep.map(k=>+k.toFixed(4)),out=[...K];for(const z of [...new Set(zs.map(v=>+v.toFixed(4)))].sort((a,b)=>a-b))if(out.every(k=>Math.abs(k-z)>=gap))out.push(z);return out;}
@@ -60,7 +61,7 @@ export function build(M,{paint}={}){
  const colors={champagne:'#b5a477',olive:'#76844a',white:'#e6e2d9'};
  const body=phys({color:colors[paint]||paint||colors.champagne,metalness:.42,roughness:.34,clearcoat:.65,clearcoatRoughness:.16,envMapIntensity:1.05});
  const sill=phys({color:'#18191a',metalness:.1,roughness:.7}),satin=phys({color:0x96978f,metalness:.8,roughness:.3});
- M.glass.color.set('#3a4a4a');M.glass.metalness=0;M.glass.roughness=.045;M.glass.clearcoatRoughness=.035;M.glass.opacity=.44;M.glass.side=THREE.DoubleSide;
+ M.glass.color.set('#3a4a4a');M.glass.metalness=0;M.glass.roughness=.045;M.glass.clearcoatRoughness=.035;M.glass.opacity=.44;M.glass.side=THREE.DoubleSide;M.glass.depthWrite=false;M.glass.transparent=true;
  const S=skin(),mats={paint:body,cap:body,under:sill,glass:M.glass,recess:M.dark,sill};
  // paint is reshaded with a wider crease angle: the loft's default left a comb of facets along the shoulders
  for(const [id,g0] of Object.entries(S.geo)){const g=id==='paint'?toCreasedNormals(g0,PI*.42):g0;const o=add(g,mats[id]||body);if(id==='glass')o.castShadow=false;}
@@ -74,9 +75,9 @@ export function build(M,{paint}={}){
   tube(run(PILLAR0,SCREEN1,60,z=>top(sd*roofEdge(z),z,.004)),.006,gasket,{bend:.008,cap:false});
   tube(run(PILLAR0+.02,SCREEN1-.05,50,z=>flankP(sd,z,DECK(z)+.012,.002)).map(p=>[p[0]*.985,p[1],p[2]]),.005,gasket,{bend:.008,cap:false});
   // louvres in the black C-pillar
-  for(let i=0;i<5;i++){const z=PILLAR0+.025+i*.045;tube(run(DECK(z)+.03,CANOPY(z)-.03,6,y=>{const x=Math.min(EDGE(z),W(z)-.07)+(W(z)-.065-Math.min(EDGE(z),W(z)-.07))*(1-(y-DECK(z))/Math.max(.01,CANOPY(z)-DECK(z)));return [sd*(x+.006),y,z];}),.006,sill,{cap:false,bend:.01});}
+  for(let i=0;i<7;i++){const z=PILLAR0+.025+i*.061;tube(run(DECK(z)+.03,CANOPY(z)-.03,6,y=>{const x=Math.min(EDGE(z),W(z)-.07)+(W(z)-.065-Math.min(EDGE(z),W(z)-.07))*(1-(y-DECK(z))/Math.max(.01,CANOPY(z)-DECK(z)));return [sd*(x+.006),y,z];}),.006,sill,{cap:false,bend:.01});}
   // door shut lines, handle, the thin side line at the arch tops, mirror
-  const seam=[[.73,WAIST(.73)-.01],[.70,.22],[-.20,.22],[-.21,WAIST(-.21)-.01]];const pts=[];for(let j=0;j<3;j++)for(let i=0;i<14;i++){const t=i/14;pts.push(flankP(sd,seam[j][0]+(seam[j+1][0]-seam[j][0])*t,seam[j][1]+(seam[j+1][1]-seam[j][1])*t));}pts.push(flankP(sd,...seam[3]));tube(pts,.0018,M.dark,{cap:false,bend:.008});
+  const seam=[[.73,WAIST(.73)-.01],[.70,.22],[-.37,.22],[-.38,WAIST(-.38)-.01]];const pts=[];for(let j=0;j<3;j++)for(let i=0;i<14;i++){const t=i/14;pts.push(flankP(sd,seam[j][0]+(seam[j+1][0]-seam[j][0])*t,seam[j][1]+(seam[j+1][1]-seam[j][1])*t));}pts.push(flankP(sd,...seam[3]));tube(pts,.0018,M.dark,{cap:false,bend:.008});
   // Continuous black period side molding, broken only by the actual wheel openings.
   const belt=curve([[TAIL,.55],[-1.25,.54],[-.4,.50],[.45,.465],[1.12,.42],[NOSE,.36]]);
   let strip=[];const emit=()=>{if(strip.length>1)tube(strip,.006,gasket,{cap:false,bend:.008});strip=[];};
@@ -84,7 +85,7 @@ export function build(M,{paint}={}){
   box(.012,.02,.09,M.dark,...flankP(sd,-.15,WAIST(-.15)-.05,.006),.004);
   const mz=.50,mp=flankP(sd,mz,DECK(mz)+.06,.005);tube([mp,[mp[0]+sd*.055,mp[1]+.035,mp[2]-.02]],.008,M.dark,{bend:.02});box(.10,.05,.035,body,mp[0]+sd*.075,mp[1]+.045,mp[2]-.03,.015);
   // arch edges, following the analytic arch that cuts the body
-  for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const p=Array.from({length:41},(_,i)=>{const t=i*PI/40,z=c-a*Math.cos(t),y=r+a*Math.sin(t);return [sd*(W(z)-.04),Math.max(YB(z),y)+.003,z];});tube(p,.003,body,{cap:false,bend:.006});}
+  for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const p=Array.from({length:61},(_,i)=>{const t=i*PI/60,z=c-a*Math.cos(t),y=Math.max(YB(z),arch(z));return [sd*(W(z)-.04),y+.003,z];});tube(p,.003,body,{cap:false,bend:.006});}
   // concealed headlamp covers: outlined rectangles in the bonnet
   const hx=sd*.42,hw=.13;for(const xx of [hx-hw,hx+hw])tube(run(1.18,1.62,16,z=>top(xx,z,.004)),.002,M.dark,{cap:false,bend:.006});for(const z of [1.18,1.62])tube(run(hx-hw,hx+hw,16,x=>top(x,z,.004)),.002,M.dark,{cap:false,bend:.006});
   // nose: corner lamps either end of the black slot
@@ -97,7 +98,7 @@ export function build(M,{paint}={}){
  faceStrip(-.49,.49,.285,.34,M.dark);faceStrip(-.80,.80,.215,.25,sill);
  for(const sd of [-1,1]){const a=top(sd*.06,SCREEN1-.03,.006),b=top(sd*.48,SCREEN1-.06,.006);tube([a,b],.004,M.black,{bend:.01});}
  // engine-deck louvres: folded blades across the recessed rear deck
- for(let i=0;i<14;i++){const z=-.56-i*.075,w=.57,n=DETAIL.low?12:24,P=[],I=[];
+ for(let i=0;i<14;i++){const z=-.65-i*.069,w=.53,n=DETAIL.low?12:24,P=[],I=[];
   for(let j=0;j<=n;j++){const x=-w+2*w*j/n,y0=S.topY(z+.028,x),y1=S.topY(z-.024,x);P.push(x,y0+.004,z+.028,x,y1+.018,z-.024,x,y1+.003,z-.03,x,y0+.001,z+.028);}
   for(let j=0;j<n;j++)for(let k=0;k<4;k++){const a=j*4+k,b=j*4+(k+1)%4,c=(j+1)*4+(k+1)%4,d=(j+1)*4+k;I.push(a,b,c,a,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();add(g,sill);}
