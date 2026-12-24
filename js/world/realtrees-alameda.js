@@ -298,7 +298,8 @@ export function plantRealTrees(w) {
   };
   const rich = i => i > Z.rb1 + m(60) && i < Z.i80 - m(60);
   const alameda = i => !rich(i) && w.zoneArr[i] === 1 && (i < Z.tu0 - m(90) || i >= NS - m(170));
-  scatter(['cypress', 'redwood', 'oldtree', 'yucca'], 24, alameda, 32, 1);
+  // ARC-012: reuse branched old-tree and coloured foliage donors in empty areas.
+  scatter(['oldtree', 'gumRed', 'cypress', 'gumOrange', 'yucca', 'redwood'], 32, alameda, 29, 1);
   scatter(['yucca', 'cypress', 'redwood'], 14, rich, 30, 2);
 
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0), S = V(1, 1, 1);
