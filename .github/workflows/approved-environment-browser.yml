@@ -1,0 +1,70 @@
+name: Approved environment WebGL verification
+on:
+  push:
+    branches: [qa/approved-environment-browser-20261224]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 37a0d260a80853e36d2dae8ff02116fac70b8d0c
+          path: foliage
+      - uses: actions/checkout@v4
+        with:
+          ref: fd431f30ddc82f1ddd12f243ffce4448dde46d9a
+          path: vulture
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare browser and HTTP server
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/env-server.log 2>&1 &
+          mkdir -p evidence
+      - name: Render actual asset contact sheets and smoke-test game launch
+        run: |
+          cat > qa.mjs <<'EOF'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
+          const results=[];
+          try {
+            for(const [dir,path,button,expected,name] of [
+              ['foliage','environment-asset-viewer.html','#save',8,'approved-vegetation'],
+              ['vulture','vulture-reconstruction-review.html','#export',6,'black-vulture-candidate']
+            ]){
+              const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:8765/'+dir+'/'+path,{waitUntil:'domcontentloaded'});
+              await page.waitForFunction(({button,expected})=>!document.querySelector(button)?.disabled&&document.querySelectorAll('figure img').length===expected,{button,expected},{timeout:90000});
+              if(errors.length)throw Error(name+': '+errors.join('; '));
+              const download=page.waitForEvent('download');await page.locator(button).click();await (await download).saveAs('evidence/'+name+'.jpg');
+              results.push({name,status:await page.locator('#status').innerText()});
+              await page.close();
+            }
+            for(const path of ['index.html','alameda.html']){
+              const page=await browser.newPage({viewport:{width:1024,height:768},deviceScaleFactor:1,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:8765/foliage/'+path+'?safe=1',{waitUntil:'domcontentloaded',timeout:90000});
+              await page.waitForFunction(()=>Array.from(document.querySelectorAll('canvas')).some(c=>c.width>100&&c.height>100),null,{timeout:90000});
+              await page.waitForTimeout(6000);
+              await page.screenshot({path:'evidence/'+path+'.png'});
+              results.push({path,errors});
+              if(errors.length)throw Error(path+': '+errors.join('; '));
+              await page.close();
+            }
+          } finally {
+            await import('node:fs/promises').then(f=>f.writeFile('evidence/results.json',JSON.stringify(results,null,2)));
+            await browser.close();
+          }
+          EOF
+          node qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-environment-webgl-evidence
+          path: evidence/
