@@ -20,10 +20,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const plantGrid = new Map(), pressedPlants = new Set(), plantCell=4;
   const filmHiddenPlants = new Set();
   const plantKey=(x,z)=>Math.floor(x/plantCell)+','+Math.floor(z/plantCell);
-  function registerPlants(items){for(const p of items){const k=plantKey(p.x,p.z);if(!plantGrid.has(k))plantGrid.set(k,[]);plantGrid.get(k).push(p);}}
+  function registerPlants(items){for(const p of items){p.restRx=p.rx||0;p.restRz=p.rz||0;p.restSy=p.sy||1;p.contactR=p.contactR??.35*p.s;const k=plantKey(p.x,p.z);if(!plantGrid.has(k))plantGrid.set(k,[]);plantGrid.get(k).push(p);}}
   function bendPlants(x,z,r,force,dx=0,dz=0){const n=Math.ceil((r+1.2)/plantCell),gx=Math.floor(x/plantCell),gz=Math.floor(z/plantCell);
     for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const list=plantGrid.get((gx+i)+','+(gz+j));if(!list)continue;
-      for(const p of list){const px=p.x-x,pz=p.z-z,d=Math.hypot(px,pz),reach=r+.35*p.s;if(d>=reach)continue;
+      for(const p of list){const px=p.x-x,pz=p.z-z,d=Math.hypot(px,pz),reach=r+p.contactR;if(d>=reach)continue;
         const press=force*(1-d/reach);if(press<.05||press<(p.press||0)*.8)continue;
         if(!pressedPlants.has(p)&&pressedPlants.size>=180)continue;
         const len=Math.hypot(px,pz),v=Math.hypot(dx,dz),nx=len>.05?px/len:v>.01?dx/v:1,nz=len>.05?pz/len:v>.01?dz/v:0;
@@ -32,8 +32,8 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     }
   }
   function recoverPlants(dt){const changed=new Set();for(const p of pressedPlants){p.press*=Math.exp(-Math.min(dt,.1)*1.65);const a=p.press*1.12,c=Math.cos(p.ry),s=Math.sin(p.ry);
-      p.rx=(p.bendX*s+p.bendZ*c)*a;p.rz=-(p.bendX*c-p.bendZ*s)*a;p.sy=1-p.press*.38;
-      if(p.press<.015){p.rx=p.rz=0;p.sy=1;p.press=0;pressedPlants.delete(p);}
+      p.rx=p.restRx+(p.bendX*s+p.bendZ*c)*a;p.rz=p.restRz-(p.bendX*c-p.bendZ*s)*a;p.sy=p.restSy*(1-p.press*.38);
+      if(p.press<.015){p.rx=p.restRx;p.rz=p.restRz;p.sy=p.restSy;p.press=0;pressedPlants.delete(p);}
       p.mesh.setMatrixAt(p.i,matrixOf(p));changed.add(p.mesh);
     }for(const m of changed)m.instanceMatrix.needsUpdate=true;
   }
@@ -337,7 +337,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const ap=[],ac=[],color=new THREE.Color();for(let j=0;j<24;j++){const a=j*2.39996,L=.45+(j%5)*.17,w=.065+(j%3)*.02,dx=Math.cos(a),dz=Math.sin(a),tip=[dx*L*.95,L*(j%3===0?.9:.43),dz*L*.95];const pts=[[0,.03,0],[dx*L*.38-dz*w,L*.33,dz*L*.38+dx*w],tip,[dx*L*.38+dz*w,L*.33,dz*L*.38-dx*w]];for(const [n,k] of [[0,1],[1,2],[2,0],[0,2],[2,3],[3,0]]){ap.push(...pts[n]);color.set(k%2?0x879e72:0x526d4b);ac.push(color.r,color.g,color.b);}}
     const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.Float32BufferAttribute(ap,3));ag.setAttribute('color',new THREE.Float32BufferAttribute(ac,3));ag.computeVertexNormals();
     const ags=[];for(let i=0;i<900&&ags.length<180;i++){const q=side(rnd()*T.N|0,pick([-1,1])*R(HALF+4,HALF+29));if(!clear(q.x,q.z,3.5))continue;const y=ground(q.x,q.z);if(ags.length%2===0)for(let k=0;k<7;k++){const a=k*2.4,r=.16+.09*k; pads.push({x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,y:y+.27+.08*k,ry:a,rz:R(-.65,.65),s:R(.65,1.15),sx:.23,sy:.37,sz:.065});}ags.push({x:q.x,z:q.z,y:y-.03,ry:R(0,6.28),s:R(.45,1.35)});}
-    scatter(padGeo,padMat,pads,{cell:90});scatter(ag,agaveMat,ags,{cell:90,reactive:true});
+    for(const p of pads)p.contactR=.37*p.s;scatter(padGeo,padMat,pads,{cell:90,reactive:true});scatter(ag,agaveMat,ags,{cell:90,reactive:true});
   }
   // Desert mesquite: tapered crooked limbs, bark ridges and individual leaflets, batched per tree.
   {
