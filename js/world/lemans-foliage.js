@@ -185,14 +185,49 @@ export function foliageKit() {
   // the soil texture is pale enough that it only mottles the grass colours
   M.grassTop.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + 'diffuseColor.rgb = vColor * (.7 + .3 * dot(texture2D(map, vMapUv).rgb, vec3(.333)) / .24);'); };
   for (const m of Object.values(M)) m.userData.vqhWear = 'foliage';   // the car-wear shader is not for plants
-  // far versions: a plain trunk and a handful of big cards
-  const farTree = (h, crownY, crownR, thick, flatTop) => { const t = new THREE.CylinderGeometry(thick * .3, thick, h * .97, 5, 1, true).translate(0, h * .485, 0);
-    const cards = []; for (let i = 0; i < 6; i++) { const g = new THREE.PlaneGeometry(crownR * 2.1, crownR * (flatTop ? .9 : 1.6)); g.rotateY(i * Math.PI / 6); g.translate(0, crownY, 0); cards.push(g); }
-    const top = new THREE.PlaneGeometry(crownR * 2, crownR * 2).rotateX(-Math.PI / 2).translate(0, crownY + crownR * (flatTop ? .3 : .5), 0); cards.push(top);
-    return {bark: t, leaf: mergeGeometries(cards)}; };
+  // Low-detail foliage: asymmetrical, layered crown volumes rather than a single crossed-card slab.
+  // Same two instanced parts per tree; deterministic offsets do not consume the kit RNG.
+  const crownCards = (clusters) => {
+    const cards = [];
+    for (const [x,y,z,rx,ry,rz,phase] of clusters) {
+      for (let k=0;k<4;k++) {
+        const a=phase+k*Math.PI/4;
+        const r=Math.hypot(rx*Math.cos(a),rz*Math.sin(a));
+        const g=new THREE.PlaneGeometry(2*r,2*ry);
+        g.rotateY(a);g.translate(x,y,z);cards.push(g);
+      }
+      const cap=new THREE.PlaneGeometry(2*rx,2*rz);
+      cap.rotateX(-Math.PI/2);cap.translate(x,y+ry*.38,z);cards.push(cap);
+    }
+    return mergeGeometries(cards);
+  };
+  const farTree = (h, crownY, crownR, thick, flatTop, isBroad=false) => {
+    const t=new THREE.CylinderGeometry(thick*.3,thick,h*.97,5,1,true).translate(0,h*.485,0);
+    const r=crownR;
+    const clusters=isBroad ? [
+      [-r*.29,crownY-r*.09,r*.13,r*.72,r*.58,r*.72,.18],
+      [r*.32,crownY+r*.03,-r*.18,r*.65,r*.63,r*.72,.62],
+      [r*.01,crownY+r*.25,r*.05,r*.70,r*.48,r*.67,1.02]
+    ] : flatTop ? [
+      [-r*.24,crownY-r*.17,r*.09,r*.73,r*.35,r*.76,.12],
+      [r*.25,crownY+r*.01,-r*.16,r*.73,r*.40,r*.70,.54],
+      [0,crownY+r*.20,r*.06,r*.69,r*.30,r*.65,.96]
+    ] : [
+      [0,crownY-r*.73,0,r*1.04,r*.45,r*.96,.14],
+      [r*.08,crownY-r*.05,-r*.06,r*.76,r*.51,r*.72,.52],
+      [-r*.04,crownY+r*.78,r*.04,r*.45,r*.57,r*.43,.92]
+    ];
+    return {bark:t,leaf:crownCards(clusters)};
+  };
+  // A low scrub bank at distance: actual alpha-tested leaf clusters, not an opaque enlarged ico sphere.
+  const farHedge=crownCards([
+    [-1.07,.65,.12,1.02,.58,.80,.21],
+    [.05,.78,-.13,1.14,.68,.91,.68],
+    [1.13,.60,.15,.91,.53,.76,1.07]
+  ]);
   const tall = tallPine(), young = youngPine(), hedge = scrub(), bank = berm(), lowBank = berm(8, 5);
   const ftall = farTree(16, 13.9, 4.3, .3, true), fyoung = farTree(10, 6.5, 2.2, .16, false);
-  const broad=broadleaf(), fbroad=farTree(5.4,3.65,2.45,.20,false);
+  const broad=broadleaf(), fbroad=farTree(5.4,3.65,2.45,.20,false,true);
   M.broad=std({map:leafT,color:0x49613a,alphaTest:.43,side:THREE.DoubleSide,roughness:.9});
   M.broad.userData.vqhWear='foliage';
   const litter = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).translate(0, .03, 0);
@@ -200,7 +235,7 @@ export function foliageKit() {
     pine: {near: 170, lod: [[[tall.bark, M.bark], [tall.leaf, M.pine], [litter.clone().scale(2.5, 1, 2.5), M.litter]], [[ftall.bark, M.bark], [ftall.leaf, M.pine]]]},
     young: {near: 120, lod: [[[young.bark, M.bark], [young.leaf, M.young], [litter.clone().scale(1.7, 1, 1.7), M.litter]], [[fyoung.bark, M.bark], [fyoung.leaf, M.young]]]},
     broad: {near: 115, lod: [[[broad.bark,M.bark],[broad.leaf,M.broad]],[[fbroad.bark,M.bark],[fbroad.leaf,M.broad]]]},
-    hedge: {near: 90, lod: [[[hedge.bark, M.bark], [hedge.leaf, M.hedge], [hedge.core, M.hedgeCore], [mound(2.15, 1.25, .18), M.soil]], [[hedge.core.clone().scale(1.12, 1.25, 1.2), M.hedgeCore], [mound(2.15, 1.25, .18, 10), M.soil]]]},
+    hedge: {near: 90, lod: [[[hedge.bark, M.bark], [hedge.leaf, M.hedge], [hedge.core, M.hedgeCore], [mound(2.15, 1.25, .18), M.soil]], [[farHedge, M.hedge], [mound(2.15, 1.25, .18, 10), M.soil]]]},
     berm: {near: 110, lod: [[[bank.top, M.grassTop], [bank.cut, M.soil], [bank.tufts, M.tuft]], [[lowBank.top, M.grassTop], [lowBank.cut, M.soil]]]},
   }};
   return KIT;
