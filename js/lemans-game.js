@@ -43,7 +43,7 @@ const rr=(a,b)=>a+rnd()*(b-a), pick=a=>a[rnd()*a.length|0], R=(a,b)=>a+Math.rand
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
-const LM_MOBILE_BOOT=matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent);
+const LM_MOBILE_BOOT=matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const renderer = new THREE.WebGLRenderer({antialias:!LM_MOBILE_BOOT,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(resolution(2),LM_MOBILE_BOOT?1:2));
 renderer.setSize(innerWidth,innerHeight);
@@ -5737,7 +5737,7 @@ function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRI
       wx.cov=lerp(wx.cov,Math.min(wx.cov,.42),q*gd);wx.sunK=lerp(wx.sunK,Math.max(wx.sunK,1.25),q*gd);wx.ff=lerp(wx.ff,Math.max(wx.ff,2300),q*gd);}}
   if(G.qd>0){G.qd=Math.max(0,G.qd-rdt/45);const q=Math.min(1,G.qd*2.5);wx.cov=Math.max(wx.cov,lerp(wx.cov,1.25,q));wx.fn=lerp(wx.fn,40,q);wx.ff=lerp(wx.ff,900,q);}}   // an earthquake turns the sky black almost at once, and it clears over the next minute or so
 
-await BOOT.step('LOADING THE FILM',.92);
+await BOOT.step('PREPARING CIRCUIT',.92);
 /* ================= POST ================= */
 const rt=LM_MOBILE_BOOT?null:new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
 const composer=LM_MOBILE_BOOT?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
@@ -12317,12 +12317,12 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
     if(c==='ArrowRight'||c==='ArrowLeft')stepModel(c==='ArrowRight'?1:-1);
     if(c==='KeyD'||c==='KeyA'){const n=LIVS[G.model].length;pickLiv((G.liv%n+(c==='KeyD'?1:n-1))%n);}
     if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:WKEYS.length-1))%WKEYS.length];refreshTitle();}
-    if(c==='Enter'&&G.ready&&!menuFresh()){if(DRIVE)startDrive();else if(QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}
+    if(c==='Enter'&&G.ready&&!menuFresh()){if(DRIVE)startDrive();else if(!LM_MOBILE_BOOT&&QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}
     if(c==='Digit1'||c==='Numpad1'||e.key==='1'){pickTrack(false);return;}if(c==='Digit2'||c==='Numpad2'||e.key==='2'){pickTrack(true);return;}
     if(c==='KeyF'){return;}   // switch between the race and the free drive
     return;}
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
-  if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}
+  if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!LM_MOBILE_BOOT&&QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}
   if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
   if(c==='KeyC'&&!G.paused){G.cam=({0:4,4:1,1:2,2:6,6:0})[G.cam]??0;G.panT=7.6;say(({0:'CLOSE CHASE',4:'WIDE CHASE',1:'COCKPIT',2:'BONNET',6:'CINEMATIC ORBIT'})[G.cam],'',.9);} // five shared driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
@@ -12346,7 +12346,7 @@ if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   if(gd){$('garageOpen').onclick=()=>{gl.replaceChildren();for(const id of CLASSIC_POOL){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=favourites.includes(id);label.append(input,document.createTextNode(' '+MODELS[id].name));gl.append(label);}const heading=document.createElement('h3');heading.textContent='IN DEVELOPMENT';gl.append(heading);for(const id of RESERVE_CLASSICS){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.disabled=true;label.append(input,document.createTextNode(' '+MODELS[id].name));label.style.opacity='.65';gl.append(label);}gs.textContent='Checked classics appear first. Workshop cars are view only.';gd.showModal();};
   gl.addEventListener('change',e=>{const n=gl.querySelectorAll(':checked').length;gs.textContent=n+' / '+CLASSIC_POOL.length+' available selected';});
   $('garageCancel').onclick=()=>gd.close();$('garageSave').onclick=()=>{const chosen=[...gl.querySelectorAll(':checked:not(:disabled)')].map(x=>x.value).filter(id=>CLASSIC_POOL.includes(id));if(!chosen.length){gs.textContent='Choose at least one car.';return;}favourites=chosen;CLASSICS.splice(0,CLASSICS.length,...chosen,...classic.filter(id=>!chosen.includes(id)));try{localStorage.setItem('vqh-classics10g',JSON.stringify(chosen));}catch(_){}gd.close();const model=chosen.includes(G.model)?G.model:chosen[0];MKEYS=GT_RACE.includes(model)?GT_RACE:FREE_DRIVE;pickModel(model);};
-  $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if(QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}};}   // merge: the garage and race button exist only on the Le Mans page
+  $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if(!LM_MOBILE_BOOT&&QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}};}   // merge: the garage and race button exist only on the Le Mans page
   /* owner 2026-12-19: the garage (js/garage.js): every car by group, with pictures */
   window.VQH_GARAGE={groups:()=>[['race','PROTOTYPES','the endurance grid',RACERS],['classic','GT CARS','approved grand tourers and sports cars',GT_RACE],['offroad','OFF-ROAD','four-vehicle race',OFFROAD_RACE],['trucks','TRUCKS & ODDITIES','four-vehicle race',TRUCK_RACE],['free','FREE DRIVE','solo drive · all approved road models',FREE_DRIVE],['dev',development,'View only',UNDER_DEV]].map(([id,t,s,l])=>({id,t,s,cars:l.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*3.6)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
   $('cPrev').onclick=()=>{$('cPrev').blur();stepModel(-1);};$('cNext').onclick=()=>{$('cNext').blur();stepModel(1);};}
@@ -12666,7 +12666,7 @@ function sfxRoar(){if(!AC)return;const t=AC.currentTime;FLD.at=t;hit(t,6.5,1.75,
 function sfxCheer(){if(!AC)return;const t=AC.currentTime;hit(t,4.5,.5,1400,'bandpass',master);hit(t+.2,4,.35,2600,'bandpass',master);}
 function sfxTick(){if(!AC)return;const t=AC.currentTime;tone('square',2100,t,.018,.14,master);hit(t,.02,.12,5000,'highpass',master);}
 
-const FILM=DRIVE?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}},scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
+const FILM=DRIVE||LM_MOBILE_BOOT||!(QS.get('cinematic')==='1'||QS.has('render')||QS.has('fastwarm')||QS.get('montage')==='1')?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}},scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
   weather:n=>{G.weather=n;updateWeather(5);envT=-99;},
   clearFx:()=>{for(const p of parts)p.life=0;updateParts(0);},
   flagman:v=>{if(flagman){flagman.visible=!!v&&!!SHP.F.revealed&&(G.state==='race'||G.state==='finish');flagman.cig.visible=flagman.visible&&SHP.F.t<=0;}},
