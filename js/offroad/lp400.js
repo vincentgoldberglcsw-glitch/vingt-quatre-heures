@@ -86,13 +86,36 @@ function section(z) {
 const WIN = [[.92, .785], [.34, 1.032], [-.52, 1.03], [-.64, .82], [-.62, .795]];
 const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inRear = (z, x) => z < RB - .01 && z > RW && x < .27;
 
-function skin(rebuildRoof=false) {
-  const sec=rebuildRoof?roofSection:section;
+
+// Rear lower contour in absolute owner target coordinates, not a shift from floor pixels.
+// This is a structural section trial: painted sill and floor regenerated together.
+// The side-sill reduction (35 mm) is provisional, based on the owner's visual feedback;
+// no numeric side-sill target was supplied for this region.
+const OWNER_REAR_LOWER_TARGET=[[-876.3,501],[-823.4,363],[-791.1999999999999,333.1],[-685.4,294],[-588.8,264.1],[-519.8,248],[-443.9,236.5],[-363.4,227.3],[-310.5,229.60000000000002],[-197.79999999999998,227.3],[-82.8,225],[4.6,229.60000000000002],[62.099999999999994,229.60000000000002],[103.49999999999999,229.60000000000002],[197.79999999999998,229.60000000000002],[225.39999999999998,229.60000000000002],[363.4,227.3],[462.29999999999995,229.60000000000002],[508.29999999999995,243.40000000000003],[581.9,257.20000000000005],[644,268.70000000000005],[713,289.40000000000003],[825.6999999999999,340],[853.3,264.1]];
+function lowerFloor(z){
+ const rear=smooth((-z-1.54)/.23),center=smooth((z+.80)/.20)*(1-smooth((z-.65)/.20));
+ return YB(z)+.035*center+rear*Math.max(0,.228-YB(z));
+}
+function slimLowerSection(z,rows){
+ const rear=smooth((-z-1.54)/.23),center=smooth((z+.80)/.20)*(1-smooth((z-.65)/.20));
+ const floor=YB(z),bo=Math.max(floor,arch(z)),waist=rows[0].pts.at(-1)[1],bottom=rows[0].pts[0];
+ const sideTarget=endLinear(OWNER_REAR_LOWER_TARGET,-bottom[0]*1000,1)*.001;
+ const lift=.035*center+rear*Math.max(0,Math.min(waist-.065,sideTarget)-bo);
+ if(lift<=0)return rows;
+ for(const row of rows)row.pts=row.pts.map(([x,y])=>{
+  const w=sat((waist-y)/Math.max(.02,waist-bo));
+  return [Math.max(0,x-.035*center*w),y+lift*w];
+ });
+ return rows;
+}
+
+function skin(rebuildRoof=false,rebuildLower=false) {
+  const sec=z=>{const rows=rebuildRoof?roofSection(z):section(z);return rebuildLower?slimLowerSection(z,rows):rows;};
   const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .012) zs.push(z);
   if(rebuildRoof)for(const [station] of OWNER_ROOF_TARGETS)zs.push(ZF-station/1000);
-  return lp400Loft({section:sec, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
+  return lp400Loft({section:sec, yb: rebuildLower?lowerFloor:YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
     if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
     if (id === 'side' && inPoly(z, rebuildRoof?roofOriginalY(z,y):y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
@@ -270,7 +293,7 @@ function roofOriginalY(z,y){
 
 const ownerEndPx=.0023;
 function endLinear(a,x,k){if(x<=a[0][0])return a[0][k];if(x>=a.at(-1)[0])return a.at(-1)[k];let i=1;while(a[i][0]<x)i++;const p=a[i-1],q=a[i];return p[k]+(q[k]-p[k])*(x-p[0])/(q[0]-p[0]);}
-function ownerFinalDelta(x,y,z,rebuildRoof=false){
+function ownerFinalDelta(x,y,z,rebuildRoof=false,rebuildLower=false){
  const station=(ZF-z)*1000,roofWeight=smooth((y-.74)/.25);
  const rz=rebuildRoof?0:-endLinear(ROOF_MAP,station,1)*.001*roofWeight,ry=rebuildRoof?0:endLinear(ROOF_MAP,station,2)*.001*roofWeight;
  const frontW=smooth((z-1.68)/.32)*(1-smooth((y-.19)/.18));
@@ -283,26 +306,26 @@ function ownerFinalDelta(x,y,z,rebuildRoof=false){
  // target, not a shift to every part of the floor or to the wheels.
  const rearW=smooth((-z-1.69)/.32)*(1-smooth((y-.30)/.32));
  const screen=500-x/ownerEndPx,targetY=(.57+(325-(endLinear(OWNER_REAR_CHIN,screen,1)+endLinear(OWNER_REAR_CHIN,screen,3)))*ownerEndPx);
- const by=Math.max(0,Math.min(.11,targetY-y))*rearW;
- const bx=-Math.sign(x)*.085*smooth((Math.abs(x)-.60)/.32)*rearW;
+ const by=rebuildLower?0:Math.max(0,Math.min(.11,targetY-y))*rearW;
+ const bx=(rebuildLower?0:-Math.sign(x)*.085)*smooth((Math.abs(x)-.60)/.32)*rearW;
  return [fx+bx,fy+by+ry,rz];
 }
-function ownerFinalFit(root,exterior,rebuildRoof=false){
+function ownerFinalFit(root,exterior,rebuildRoof=false,rebuildLower=false){
  root.updateMatrixWorld(true);const p=new THREE.Vector3(),n=new THREE.Vector3(),inv=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3();
  for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.y<.74&&b.max.z<=1.68&&b.min.z>=-1.69)continue;
  const copy=g.clone(),a=copy.attributes.position,nn=copy.attributes.normal;inv.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inv);
- for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const [x,y,z]=[p.x,p.y,p.z],d=ownerFinalDelta(x,y,z,rebuildRoof);if(!d.some(Boolean))continue;
- if(nn){const h=.0005,dx=ownerFinalDelta(x+h,y,z,rebuildRoof),ex=ownerFinalDelta(x-h,y,z,rebuildRoof),dy=ownerFinalDelta(x,y+h,z,rebuildRoof),ey=ownerFinalDelta(x,y-h,z,rebuildRoof),dz=ownerFinalDelta(x,y,z+h,rebuildRoof),ez=ownerFinalDelta(x,y,z-h,rebuildRoof);const J=new THREE.Matrix3().set(1+(dx[0]-ex[0])/(2*h),(dy[0]-ey[0])/(2*h),(dz[0]-ez[0])/(2*h),(dx[1]-ex[1])/(2*h),1+(dy[1]-ey[1])/(2*h),(dz[1]-ez[1])/(2*h),(dx[2]-ex[2])/(2*h),(dy[2]-ey[2])/(2*h),1+(dz[2]-ez[2])/(2*h));n.fromBufferAttribute(nn,i).applyMatrix3(nw);if(Math.abs(J.determinant())>.08)n.applyMatrix3(J.invert().transpose());n.applyMatrix3(nl).normalize();nn.setXYZ(i,n.x,n.y,n.z);}
+ for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const [x,y,z]=[p.x,p.y,p.z],d=ownerFinalDelta(x,y,z,rebuildRoof,rebuildLower);if(!d.some(Boolean))continue;
+ if(nn){const h=.0005,dx=ownerFinalDelta(x+h,y,z,rebuildRoof,rebuildLower),ex=ownerFinalDelta(x-h,y,z,rebuildRoof,rebuildLower),dy=ownerFinalDelta(x,y+h,z,rebuildRoof,rebuildLower),ey=ownerFinalDelta(x,y-h,z,rebuildRoof,rebuildLower),dz=ownerFinalDelta(x,y,z+h,rebuildRoof,rebuildLower),ez=ownerFinalDelta(x,y,z-h,rebuildRoof,rebuildLower);const J=new THREE.Matrix3().set(1+(dx[0]-ex[0])/(2*h),(dy[0]-ey[0])/(2*h),(dz[0]-ez[0])/(2*h),(dx[1]-ex[1])/(2*h),1+(dy[1]-ey[1])/(2*h),(dz[1]-ez[1])/(2*h),(dx[2]-ex[2])/(2*h),(dy[2]-ey[2])/(2*h),1+(dz[2]-ez[2])/(2*h));n.fromBufferAttribute(nn,i).applyMatrix3(nw);if(Math.abs(J.determinant())>.08)n.applyMatrix3(J.invert().transpose());n.applyMatrix3(nl).normalize();nn.setXYZ(i,n.x,n.y,n.z);}
  p.x+=d[0];p.y+=d[1];p.z+=d[2];p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);}
  a.needsUpdate=true;if(nn)nn.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
 
-export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuild = true} = {}) {
-  const rebuildRoof=referenceFit&&ownerRoofRebuild;
+export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuild = true, ownerLowerRebuild = true} = {}) {
+  const rebuildRoof=referenceFit&&ownerRoofRebuild,rebuildLower=referenceFit&&ownerLowerRebuild;
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
-  const S = skin(rebuildRoof), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
+  const S = skin(rebuildRoof,rebuildLower), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   // The loft already calculates paint normals at its selective crease threshold.
   // A second 13-degree split was exposing facets across the crowned panels.
   for (const k of ['glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .23);
@@ -427,7 +450,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
   if(referenceFit) fitEndCoachwork(K.root);
-  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof);}
+  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof,rebuildLower);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
