@@ -6,28 +6,28 @@
 import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
-// Geometry refinement candidate, 2026-12-24: preliminary profile calibration against supplementary RM Sotheby's 1978 chassis 24669 side photo; approximate thumbnail trace, not certified render QA.
+// Geometry-first reconstruction, 2026-12-24: coordinated nose, shoulders, glazing and roof stations fitted to the provisional registered 1978 profile. Peak height retained; reference perspective unresolved. Full render QA pending.
 // Factory 1976 fitment: 215/70 VR15 front, 225/70 VR15 rear; 1500/1563 mm tracks.
 const RF=.341, RR=.348, ZF=.98,ZR=-1.52,NOSE=2.165,TAIL=-2.15, TF=.750,TR=.7815;
 const WHEELS=[[ZF,RF,TF,.215,true],[ZR,RR,TR,.225,false]];
-const SBC = .92, SBS = .5, ST = -.12, RB = -.98, RW = -1.06;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window
+const SBC = .70, SBS = .45, ST = -.19, RB = -.84, RW = -1.12;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window
 
 const W = curve([[-2.2, .82], [-2.1, .88], [-1.8, .912], [-1, .915], [0, .905], [1, .912], [1.6, .9], [1.95, .86], [2.1, .79], [2.2, .68]]),
   YB = curve([[-2.2, .22], [-1.9, .16], [-1.6, .13], [1.3, .13], [1.8, .13], [2.1, .115], [2.2, .13]]),
   // the crease round the car, where the paint meets the black lower body (and the widest line)
   YK = curve([[-2.2, .44], [-1.8, .42], [0, .4], [1.6, .42], [2.0, .43], [2.2, .42]]),
   // the shoulder: the top of the front wings, the waist under the side glass, the rear wings rising into the sails
-  YW = curve([[-2.2, .82], [-1.9, .85], [-1.5, .84], [-1.1, .78], [-.8, .7], [-.4, .665], [0, .66], [.5, .665], [.9, .68], [1.3, .67], [1.7, .62], [2.0, .53], [2.2, .45]]),
+  YW = curve([[-2.2, .82], [-1.9, .85], [-1.5, .84], [-1.1, .78], [-.8, .70], [-.4, .665], [0, .66], [.45, .665], [.7, .70], [.98, .735], [1.3, .69], [1.7, .565], [2.0, .455], [2.2, .425]]),
   XW = curve([[-2.2, .76], [-1.8, .85], [-1, .86], [0, .85], [1, .86], [1.7, .84], [2.0, .78], [2.2, .64]]),
   X6 = curve([[-2.2, .72], [-1.5, .8], [-1, .8], [0, .79], [.6, .79], [1.5, .78], [2.0, .7], [2.2, .57]]),
-  Y6 = curve([[-2.2, .84], [-1.9, .87], [-1.5, .87], [-1.1, .82], [-.8, .725], [-.4, .69], [0, .685], [.5, .69], [.9, .7], [1.3, .69], [1.7, .64], [2.0, .55], [2.2, .47]]),
+  Y6 = curve([[-2.2, .84], [-1.9, .87], [-1.5, .87], [-1.1, .82], [-.8, .725], [-.4, .69], [0, .685], [.45, .69], [.7, .72], [.98, .775], [1.3, .725], [1.7, .59], [2.0, .475], [2.2, .445]]),
   // the edge of the bonnet, the screen pillar, the roof edge and the crest of each sail
-  X7 = pieces([[SBS, .66], [.9, .7], [1.5, .72], [2.0, .64], [2.2, .5]], [[ST, .56], [.2, .6], [SBS, .66]], [[RB, .6], [-.5, .58], [ST, .56]], [[-2.2, .7], [-1.8, .73], [-1.4, .71], [RB, .6]]),
-  Y7 = pieces([[SBS, .72], [.9, .715], [1.3, .7], [1.7, .65], [2.0, .565], [2.2, .48]], [[ST, 1.06], [.2, .89], [SBS, .72]], [[RB, 1.035], [-.8, 1.06], [-.5, 1.07], [ST, 1.06]], [[-2.2, .85], [-1.9, .89], [-1.5, .95], [-1.2, 1.005], [RB, 1.035]]),
+  X7 = pieces([[SBS,.65],[.98,.70],[1.5,.72],[2.0,.64],[2.2,.5]], [[ST,.50],[.10,.55],[SBS,.65]], [[RB,.50],[-.50,.52],[ST,.50]], [[-2.2,.70],[-1.8,.73],[-1.4,.69],[RB,.50]]),
+  Y7 = pieces([[SBS,.735],[.65,.747],[.98,.775],[1.31,.735],[1.74,.59],[1.965,.48],[2.2,.445]], [[ST,1.045],[.02,.99],[.273,.88],[SBS,.735]], [[RB,1.015],[-.65,1.065],[-.42,1.075],[ST,1.045]], [[-2.2,.85],[-1.85,.90],[-1.52,.95],[-1.19,1.00],[RB,1.015]]),
   // inside it: the bonnet crown, the screen, the roof, the foot of each sail on the engine lid; and the centre line
-  X8 = pieces([[SBC, .3], [1.2, .25], [2.2, .1]], [[ST, .28], [SBC, .3]], [[RB, .28], [ST, .28]], [[-2.2, .5], [-1.5, .5], [RW, .46], [RB, .28]]),
-  Y8 = pieces([[SBC, .728], [1.3, .71], [1.7, .66], [2.0, .575], [2.2, .49]], [[ST, 1.095], [.2, .93], [.5, .80], [.8, .744], [SBC, .728]], [[RB, 1.065], [-.8, 1.095], [-.5, 1.11], [ST, 1.095]], [[-2.2, .825], [-1.8, .85], [-1.4, .87], [RW, .875], [RB, 1.065]]),
-  Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, .945], [.5, .817], [.8, .751], [SBC, .732]], [[RB, 1.08], [-.8, 1.108], [-.5, 1.12], [ST, 1.11]], [[-2.2, .83], [-1.8, .852], [-1.3, .872], [RW, .878], [RB, 1.08]]);
+  X8 = pieces([[SBC,.30],[1.2,.25],[2.2,.10]], [[ST,.24],[SBC,.30]], [[RB,.24],[ST,.24]], [[-2.2,.50],[-1.5,.50],[RW,.43],[RB,.24]]),
+  Y8 = pieces([[SBC,.748],[.98,.765],[1.31,.735],[1.74,.59],[1.965,.485],[2.2,.45]], [[ST,1.095],[0,1.035],[.273,.91],[.475,.755],[SBC,.748]], [[RB,1.060],[-.65,1.096],[-.42,1.106],[ST,1.095]], [[-2.2,.825],[-1.8,.85],[-1.4,.87],[RW,.89],[RB,1.060]]),
+  Y9 = pieces([[SBC,.753],[.98,.77],[1.31,.74],[1.74,.595],[1.965,.49],[2.2,.455]], [[ST,1.11],[0,1.047],[.273,.922],[.475,.765],[SBC,.753]], [[RB,1.075],[-.65,1.108],[-.42,1.12],[ST,1.11]], [[-2.2,.83],[-1.8,.852],[-1.4,.872],[RW,.895],[RB,1.075]]);
 
 const archR = r=>r+.021;
 const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<=R){const y=r+Math.sqrt(Math.max(0,R*R-d*d));return Math.max(base,y);} if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
@@ -46,7 +46,7 @@ function section(z) {
 }
 
 // the side glass, the NACA duct ahead of each rear wheel (in the black)
-const WIN = [[.47, .705], [-.08, 1.045], [-.83, 1.05], [-.94, 1.01], [-.95, .705]];
+const WIN = [[.43,.715],[-.19,1.035],[-.55,1.058],[-.83,1.005],[-1.01,.755],[-.92,.715]];
 const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], [-1.0, .29], [-.98, .275], [-.86, .29], [-.7, .315]];
 const inScreen = (z, x) => z > ST && z < SBC - .42 * (x / .62) ** 2, inRear = z => z < RB && z > RW;
 
@@ -146,7 +146,7 @@ export function build(M, {paint = 'rosso'} = {}) {
   for (const sd of [-1, 1]) {
     // the side glass: black frame, the split between door glass and quarter light, the screen pillars in black
     tube(onSide(sd, round(WIN, 8), .003), .008, M.black, {closed: true, bend: .01});
-    line(onSide(sd, [[-.5, .705], [-.5, 1.048]], .005), .009, M.black);
+    line(onSide(sd, [[-.56,.718],[-.56,1.052]], .004), .006, M.black);
     tube(run(SBS, ST, 32).map(z => {const x=sd*Math.min(X7(z),X6(z)-.045);return [x,topY(z,x)+.004,z];}), .008, M.black, {bend: .01});
     // shut lines: the door, the front lid along the wing, the rear clamshell along the crease
     const door=[[.47,.7],[.47,.4],[.46,.2],[.44,.16],[-.6,.16],[-.62,.2],[-.62,.4],[-.6,.7]];
@@ -189,7 +189,7 @@ export function build(M, {paint = 'rosso'} = {}) {
   const leather = phys({color: 0xa01c16, roughness: .55, sheen: .4, sheenColor: 0xff8070, map: grain('#e6d8d4', ['rgba(255,255,255,.1)', 'rgba(60,0,0,.15)'], 4000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x7e1612, roughness: .97}), crinkle = phys({color: 0x141416, roughness: .75});
   box(1.3, .02, 1.3, carpet, 0, .15, .12, .005); box(.22, .2, 1.0, leather, 0, .25, .06, .05);
-  box(.8, .012, .74, leather, 0, 1.085, -.5, .005); box(1.36, .55, .05, leather, 0, .45, RB + .02, .02); box(1.36, .03, .22, leather, 0, .74, RB - .09, .01);
+  sheet((u,v)=>{const x=(u-.5)*.78,z=-.76+.49*v;return [x,topY(z,x)-.024,z];},[16,16],leather,1); box(1.36, .55, .05, leather, 0, .45, RB + .02, .02); box(1.36, .03, .22, leather, 0, .74, RB - .09, .01);
   for (const sd of [-1, 1]) { box(.05, .42, 1.0, leather, sd * .74, .44, -.12, .02); box(.08, .05, .7, leather, sd * .74, .66, -.15, .02); for (let k = 0; k < 6; k++) box(.006, .1, .006, crinkle, sd * .714, .5, -.3 - k * .02, .002); }
   for (const x of [-.31, .31]) {
     box(.43,.09,.48,leather,x,.22,-.2,.044);for(let j=0;j<5;j++)tube([[x-.14,.269,-.38+j*.075],[x,.272,-.38+j*.075],[x+.14,.269,-.38+j*.075]],.0015,crinkle,{bend:.008,cap:false});
