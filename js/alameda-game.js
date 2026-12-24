@@ -1,3 +1,4 @@
+import {placeGiantMushrooms} from './world/amanita-placement.js';
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
 import {resolution, sizeInstrument} from './resolution.js';
 import * as THREE from 'three';
@@ -3736,6 +3737,7 @@ await BOOT.step('THE EAST BAY · BERKELEY · EMERYVILLE',.72);
   if(DRIVE){const M_=new THREE.Matrix4(),Z0=new THREE.Matrix4().makeScale(0,0,0),a=Z.tu0-Math.round(440/SEG),b=Z.tu0-Math.round(240/SEG);   // ... nor on the road and the forecourt at the Quik Mart (owner 2026-12-12)
     for(const im of scene.children){if(!im.isInstancedMesh||!(im.material===tuftMat||im.material.map===poppyTex))continue;for(let k=0;k<im.count;k++){im.getMatrixAt(k,M_);const x=M_.elements[12],z=M_.elements[14];for(let j=a;j<=b;j+=2){const dx=x-P[j].x,dz=z-P[j].z;if(Math.abs(dx*T[j].x+dz*T[j].z)<4){const la=dx*Nn[j].x+dz*Nn[j].z;if(la<RW+XW[j]+.5&&la>-(RW+XW[j]+25)){im.setMatrixAt(k,Z0);break;}}}}im.instanceMatrix.needsUpdate=true;}}
   for(const o of [...scene.children])if(o.isInstancedMesh&&o.frustumCulled&&o.count>60)splitInstanced(o);
+  if(DRIVE&&QS.get('amanita')==='1')window.__amanitaReview=placeGiantMushrooms({scene,Z,NS,SEG,PARU,off,farFromRoad,lotHas,terrain:Terrain,groundNear,OBST,boxes:FOOT,mobile:ALAMEDA_MOBILE});
 }
 
 await BOOT.step('ROLLING OUT THE CARS',.78);
