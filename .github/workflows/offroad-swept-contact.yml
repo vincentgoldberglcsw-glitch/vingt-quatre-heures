@@ -1,0 +1,22 @@
+name: Off-road two-way contact regression
+on:
+  push:
+    branches: [review/offroad-two-way-contact-p0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contact:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and contact regressions
+        run: |
+          node --input-type=module --check < js/dirt/scenery.js
+          node --check js/dirt/swept-contact.mjs
+          node tests/offroad-swept-contact.mjs
+          grep -q "sweepContact(old,p,previousContactCar,P" js/dirt/scenery.js
+          grep -q "sweepContact(c.contactPrev" js/dirt/scenery.js
