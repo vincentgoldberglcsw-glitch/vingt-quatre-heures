@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Amanita — geometry QA</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#fafafa;font:14px system-ui}#ui{position:absolute;z-index:2;top:12px;left:12px;background:#fffffff0;padding:10px;border-radius:8px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 48px)}button{padding:8px;border:1px solid #bbb;background:white;border-radius:5px}canvas{display:block}#status{align-self:center}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script></head><body><div id="ui"><button id="hero">Hero</button><button id="under">Gills</button><button id="colony">Colony</button><button id="jpg">JPEG</button><span id="status">Loading engine…</span></div><script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {createAmanita,createAmanitaColony} from './js/wildlife/amanita.js';
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.01,100);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xfff5e4,0xa4a3a0,2.1));
+const sun=new THREE.DirectionalLight(0xffead0,3.1);sun.position.set(-5,9,6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-12;sun.shadow.camera.right=12;sun.shadow.camera.top=12;sun.shadow.camera.bottom=-12;sun.shadow.bias=-.0002;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd5e7ff,1.15);fill.position.set(4,3,-5);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.005;floor.receiveShadow=true;scene.add(floor);
+const specimen=createAmanita({seed:19,height:2,lod:'high'}),patch=createAmanitaColony({seed:41,count:6,radius:5.5,minHeight:1.5,maxHeight:3,lod:'low'});scene.add(specimen,patch);
+const status=document.getElementById('status');let mode='hero';
+function view(v){mode=v;specimen.visible=v!=='colony';patch.visible=v==='colony';floor.visible=v!=='under';
+scene.background=new THREE.Color(v==='colony'?0xb5c2bf:0xffffff);floor.material.color.set(v==='colony'?0x64714d:0xffffff);
+const pos=v==='colony'?[10,5,13]:v==='under'?[2,.52,3.7]:[3.5,2.3,4.6];camera.position.set(...pos);
+controls.target.set(0,v==='colony'?1.0:v==='under'?1.6:1.03,0);controls.update();status.textContent='Three.js r165 · '+v+' · candidate, not production';}
+for(const id of ['hero','under','colony'])document.getElementById(id).onclick=()=>view(id);
+document.getElementById('jpg').onclick=()=>{renderer.render(scene,camera);const a=document.createElement('a');a.download='amanita-'+mode+'.jpg';a.href=renderer.domElement.toDataURL('image/jpeg',.95);a.click();};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+view('hero');renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+</script></body></html>
