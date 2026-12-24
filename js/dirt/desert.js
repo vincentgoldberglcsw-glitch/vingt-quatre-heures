@@ -18,12 +18,13 @@ export function sandstone(scene,track,mobile=false){
       const f=j/rows;
       const profile=shape==='spire'?
         .62+Math.exp(-f*4.5)*.84-.21*f+.065*Math.cos(f*12+phase):
+        shape==='mesa'?1.18-.17*f-.29*T.MathUtils.smoothstep(f,.10,.34)-.04*T.MathUtils.smoothstep(f,.78,.90):
         shape==='ledge'?1.13-.33*f-.19*T.MathUtils.smoothstep(f,.12,.32)-.15*T.MathUtils.smoothstep(f,.55,.72)+.025*Math.sin(f*22+phase):Math.sqrt(Math.max(0,1-f*f))*1.14;
       const band=1-.055*Math.pow(.5+.5*Math.cos(f*47+phase),5)-.04*Math.pow(.5+.5*Math.cos(f*23+phase),8);
       for(let i=0;i<cols;i++){
         const a=i*TAU/cols,u=Math.cos(a),v=Math.sin(a);
         const crack=1-.19*Math.pow(.5+.5*Math.cos(7*a+phase+f*.65),8)-.085*Math.pow(.5+.5*Math.cos(13*a-phase+f*.9),12);
-        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*Math.sqrt(Math.max(0,1-Math.pow(f,14)));
+        const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*Math.sqrt(Math.max(0,1-Math.pow(f,shape==='mesa'?42:14)));
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
         const base=track.ground(x,z)-3.5+(track.ground(X,Z)-track.ground(x,z))*(1-f);const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
         const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
@@ -39,11 +40,11 @@ export function sandstone(scene,track,mobile=false){
   }
   for(let i=0;i<13;i++){
     const a=TAU*i/13, x=Math.cos(a)*(EDGE_X+105),z=Math.sin(a)*(EDGE_Z+105),parts=[];
-    const tall=i%4!==2;
+    const tall=i%4!==2, isolated=i%4===0;
     parts.push(outcrop(x,z,51,40,28+rand()*27,tall?'ledge':'dome'));
-    if(tall)for(let j=-2;j<=2;j++){
+    if(tall)for(let j=isolated?-1:-2;j<=(isolated?1:2);j++){
       parts.push(outcrop(x-j*17*Math.sin(a),z+j*17*Math.cos(a),11+rand()*14,15+rand()*9,
-        (1.12-Math.abs(j)*.16)*(48+rand()*42),j===0&&i%2===0?'ledge':'spire'));
+        (1.12-Math.abs(j)*.16)*(48+rand()*42),j===0&&isolated?'mesa':j===0&&i%2===0?'ledge':'spire'));
     }
     for(let j=-3;j<=3;j++)parts.push(outcrop(x*.91-j*15*Math.sin(a),z*.92+j*15*Math.cos(a),16+rand()*13,15+rand()*13,10+rand()*18,j%2?'ledge':'dome'));
     const m=new T.Mesh(mergeGeometries(parts),rock);m.name='Sandstone rim '+i;scene.add(m);

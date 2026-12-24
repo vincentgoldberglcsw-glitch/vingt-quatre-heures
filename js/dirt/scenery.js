@@ -663,7 +663,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
 
   // ---------- lettering ----------
-  function board(w, h, lines, bg, fg, rim = fg) {
+  function board(w, h, lines, bg, fg, rim = fg, vintage = false) {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w); const x = cv.getContext('2d'), H = cv.height;
     x.fillStyle = bg; x.fillRect(0, 0, 1024, H); x.strokeStyle = rim; x.lineWidth = H * .045; x.strokeRect(H * .07, H * .07, 1024 - H * .14, H * .86);
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -671,6 +671,18 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     lines.forEach((t, i) => { x.font = '700 ' + H * sizes[i] + 'px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif'; x.fillText(t, 512, H * ys[i], 1024 - H * .3); });
     // Dust and sun-bleached edges only; keep all warnings and approved lettering unobscured.
     for(let n=0;n<48;n++){const u=8+(n*71.7)%1008,v=n%2?H*.025:H*.94;x.fillStyle=n%3?'rgba(196,165,118,.16)':'rgba(42,32,23,.13)';x.fillRect(u,v,2+n%7,Math.max(1,H*.018));}
+    // ARC-005/006: original weathered enamel treatment, not a photographic decal.
+    if (vintage) {
+      for(let n=0;n<155;n++){const u=5+(n*97.31)%1014,edge=n%4, d=2+(n*13)%Math.max(4,H*.065);
+        const px=edge===0?d:edge===1?1024-d:u, py=edge===2?d:edge===3?H-d:(n*71.3)%H;
+        x.fillStyle=n%3?'rgba(89,47,29,.33)':'rgba(213,191,156,.48)';
+        x.fillRect(px,py,2+n%10,1+n%6);
+      }
+      for(const u of [H*.10,1024-H*.10])for(const v of [H*.10,H*.90]){
+        x.fillStyle='#704733';x.beginPath();x.arc(u,v,H*.024,0,Math.PI*2);x.fill();
+        x.fillStyle='#3e3b35';x.beginPath();x.arc(u,v,H*.012,0,Math.PI*2);x.fill();
+      }
+    }
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     const g = new THREE.Group(), face = std({map: tex, roughness: .6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .12});
     const back = new THREE.Mesh(new THREE.BoxGeometry(w + .08, h + .08, .06), std({color: 0x3a302a})); g.add(back);
@@ -743,7 +755,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   {
     const warning=(x,z,yaw,lines)=>{
       const base=ground(x,z),feet=[-2.6,2.6].map(sx=>signFoot(x,z,base,yaw,sx)),lift=Math.max(0,...feet);
-      const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#c6a356':'#e0d7bf',caution?'#2b261c':'#6c211a',caution?'#332b1d':'#8d3829');
+      const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#d8d1bb':'#a54836',caution?'#29251e':'#f4e7cc',caution?'#795240':'#dec6a2',true);
       m.position.y=3.35+lift;g.add(m);
       for(const [i,sx] of [-2.6,2.6].entries()){const low=feet[i]-.18,high=3.5+lift;const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,high-low,8),steel);p.position.set(sx,(high+low)/2,0);p.castShadow=true;g.add(p);}
       g.position.set(x,base,z);g.rotation.y=yaw;scene.add(g);knock(x,z,1.9,3.7+lift,[{obj:g,x,y:g.position.y,z,rx:0,ry:yaw,rz:0,flat:true}],.97);
