@@ -28,15 +28,15 @@ const T=makeTrack(),baseGround=T.ground,parkingPads=[];
 const ground=(x,z)=>{let y=baseGround(x,z);for(const p of parkingPads){const dx=x-p.x,dz=z-p.z,u=Math.abs(dx*p.cos-dz*p.sin),v=Math.abs(dx*p.sin+dz*p.cos);if(u>p.w+1||v>p.l+1)continue;const f=1-clamp(Math.max(u-p.w,v-p.l,0),0,1);y=Math.max(y,baseGround(x,z)+(p.top-baseGround(x,z))*f);}return y;};
 
 const mobileDirt=matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
-const renderer = new THREE.WebGLRenderer({antialias: !mobileDirt,powerPreference:'high-performance'});
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const renderer = new THREE.WebGLRenderer({antialias: !mobileDirt,powerPreference:mobileDirt?'default':'high-performance'});
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = !mobileDirt; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .1, 3000);
 function resizeTrack() {
   const w = innerWidth, h = innerHeight;
   if (!w || !h) return;
   // Apply the new scale and viewport together so rotation never allocates an intermediate buffer.
-  renderer.setDrawingBufferSize(w, h, Math.min(resolution(1.5),mobileDirt?1.0:1.5));
+  renderer.setDrawingBufferSize(w, h, Math.min(resolution(1.5),mobileDirt?.85:1.5,mobileDirt?Math.sqrt(550000/Math.max(1,w*h)):Infinity));
   renderer.domElement.style.width = w + 'px';
   renderer.domElement.style.height = h + 'px';
   camera.aspect = w / h;
@@ -44,7 +44,7 @@ function resizeTrack() {
 }
 resizeTrack();
 addEventListener('resize', resizeTrack);
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+{const pmrem=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=pmrem.fromScene(room,.04).texture;room.dispose();pmrem.dispose();}
 scene.environmentIntensity = .45;
 // Alameda's clear daylight preset, with the sun facing the dirt course.
 const SUNDIR = new THREE.Vector3(.5, .4, -.45).normalize();
