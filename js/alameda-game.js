@@ -61,7 +61,7 @@ const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
 // Alameda mobile startup: avoid HDR/MSAA render-target and shader warmup spikes on iOS.
 const ALAMEDA_MOBILE=QS.has('safe')||/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const alamedaResolution=()=>ALAMEDA_MOBILE?Math.min(.85,resolution(2),Math.sqrt(550000/Math.max(1,innerWidth*innerHeight))):resolution(2);
+const alamedaResolution=()=>ALAMEDA_MOBILE?Math.min(QS.has('safe')?.60:.75,resolution(2),Math.sqrt((QS.has('safe')?260000:400000)/Math.max(1,innerWidth*innerHeight))):resolution(2);
 const renderer = new THREE.WebGLRenderer({antialias:!ALAMEDA_MOBILE,powerPreference:ALAMEDA_MOBILE?'default':'high-performance'});
 renderer.setPixelRatio(alamedaResolution());
 renderer.setSize(innerWidth,innerHeight);
@@ -70,7 +70,14 @@ renderer.shadowMap.enabled=!ALAMEDA_MOBILE; renderer.shadowMap.type=THREE.PCFSof
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
-const ANISO=renderer.capabilities.getMaxAnisotropy();
+let alamedaContextLost=false;
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();if(alamedaContextLost)return;alamedaContextLost=true;
+ const p=document.createElement('div');p.setAttribute('role','alert');p.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#121719;color:#fff;display:grid;place-content:center;text-align:center;padding:24px;font:16px Arial;gap:16px;pointer-events:auto';
+ const label=document.createElement('div');label.textContent='Alameda lost its graphics connection. Restart in performance mode.';
+ const b=document.createElement('button');b.textContent='RESTART ALAMEDA';b.style.cssText='min-height:48px;padding:12px 20px;font:700 16px Arial;background:#e9a13a;color:#17130b;border:0;border-radius:5px;touch-action:manipulation';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('safe','1');u.searchParams.delete('auto');u.searchParams.delete('montage');u.searchParams.delete('intro');location.replace(u.href);};p.append(label,b);document.body.append(p);
+});
+const ANISO=ALAMEDA_MOBILE?Math.min(2,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xd8cfb4,80,1100);
@@ -5856,7 +5863,7 @@ const PLACES=DRIVE?(()=>{const m=x=>Math.round(x/SEG);return[[0,'SAN ANTONIO AVE
 const placeOf=i=>{let p=PLACES[0];for(const q of PLACES)if(i>=q[0])p=q;return p;};
 const tmNow=()=>performance.now()/1000;
 function startDrive(){clearCrack();G.crackN=0;brkReset();fqArm();initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';for(const id of['tl','br','lf','map','bl'])$(id).classList.remove('hide');
-  setupGrid();hero.visible=true;ANN.on=false;G.state='race';first=true;PL.lapStart=0;const J=JUMPS[JUMP];if(J){OPN.t=-1;PARTY.done=1;if(PARTY.g)PARTY.g.visible=false;jumpTo(J[0]);}else homeStart();DA.zn=placeOf(PL.idx)[1];
+  setupGrid();hero.visible=true;ANN.on=false;G.state='race';first=true;PL.lapStart=0;const J=JUMPS[JUMP];if(J){OPN.t=-1;PARTY.done=1;if(PARTY.g)PARTY.g.visible=false;jumpTo(J[0]);}else if(QS.get('intro')==='1')homeStart();else{OPN.t=-1;PARTY.done=1;if(PARTY.g)PARTY.g.visible=false;jumpTo(Z.home?Math.round((Z.home.s+14)/SEG):START_I);}DA.zn=placeOf(PL.idx)[1];
   if(JUMP==='underwater'){startUnderwater();return;}if(J)say(J[1],J[2],4);else say('1611 SAN ANTONIO AVE','ALAMEDA · AROUND THE BAY AND HOME',4);}
 // Jump points: the Alameda drive can start partway round instead of at the house (chosen on the home screen, ?from=bb|sf|gg|i80). The car sits stopped in the right-hand lane,
 // and the distance already "driven" is counted from the house, so getting home still finishes the drive.
@@ -13097,6 +13104,7 @@ window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.rea
   radio:()=>swingRadio(),state:()=>SWR.radio?SWR.radio.state:'off'};
 function startUnderwater(){if(underwaterRoute)return;underwaterRoute=createUnderwaterRoute({hero,renderer,presets:wildlifeReady,readInput,keys,paused:()=>G.paused,cameraMode:()=>G.cam,audio:updateAudio,onExit:complete=>{underwaterRoute=null;G.paused=false;jumpTo(complete?Z.rb1+Math.round(30/SEG):Z.detour-Math.round(180/SEG));say(complete?'RICHMOND':'I-880','BACK ON THE SURFACE',2.5);}});}
 function frame(manual){
+  if(alamedaContextLost)return;
   const rawDt=clock.getDelta(),rdt=Math.min(rawDt,.05);tm+=rdt;
   if(underwaterRoute){underwaterRoute.tick(rdt);if(manual!==true)requestAnimationFrame(frame);return;}
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
@@ -13216,7 +13224,6 @@ if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_
 await BOOT.step("COMPILING SHADERS",.97);
 if(!ALAMEDA_MOBILE){try{renderer.compile(scene,camera);}catch(e){}}
 if(DRIVE&&PARTY.g)PARTY.g.visible=false;
-frame();
 await BOOT.finish();
 if(FILM&&window.TEASER&&!QS.has("render"))setTimeout(()=>TEASER.warm(QS.has("fastwarm")),800);   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
 // Oil tankers that blow up: every so often one of the tankers in view (anchored off the refinery by the Richmond-San Rafael Bridge, or out on the stormy sea along I-80)
@@ -13231,4 +13238,4 @@ function oilTick(rdt){if(!DRIVE||G.state!=='race'||PL.crash)return;OILB.t-=rdt;
     for(let q=0;q<22;q++){const a=R(0,6.283),sp=R(1,7)*s;puff(V.set(p.x,p.y+6,p.z),Math.cos(a)*sp,R(10,26)*s,Math.sin(a)*sp,R(6,10)*s,R(24,44)*s,R(3,6),.75,0x151311);}   // and the black cloud over it
     BURN.push({x:p.x,y:p.y+1,z:p.z,s:3.2*s});
     const k2=clamp(1-d/1600,.15,1);G.shake=Math.max(G.shake,.55*k2);sfxThump(2.2*k2);sfxCrunch(k2);if(b.big&&d<900&&oilSeen(p))say('A TANKER BLOWS UP !','',2);}}
-G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
+if(!alamedaContextLost){frame();G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));}   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
