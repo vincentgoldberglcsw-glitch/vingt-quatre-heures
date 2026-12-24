@@ -23,11 +23,11 @@ const W = curve([[-2.2, .82], [-2.1, .88], [-1.8, .912], [-1, .915], [0, .905], 
   Y6 = curve([[-2.2, .84], [-1.9, .87], [-1.5, .87], [-1.1, .82], [-.8, .725], [-.4, .69], [0, .685], [.5, .69], [.9, .7], [1.3, .69], [1.7, .64], [2.0, .55], [2.2, .47]]),
   // the edge of the bonnet, the screen pillar, the roof edge and the crest of each sail
   X7 = pieces([[SBS, .66], [.9, .7], [1.5, .72], [2.0, .64], [2.2, .5]], [[ST, .56], [.2, .6], [SBS, .66]], [[RB, .6], [-.5, .58], [ST, .56]], [[-2.2, .7], [-1.8, .73], [-1.4, .71], [RB, .6]]),
-  Y7 = pieces([[SBS, .72], [.9, .715], [1.3, .7], [1.7, .65], [2.0, .565], [2.2, .48]], [[ST, 1.06], [.2, .89], [SBS, .72]], [[RB, 1.06], [-.5, 1.07], [ST, 1.06]], [[-2.2, .85], [-1.9, .89], [-1.5, .95], [-1.2, 1.005], [RB, 1.06]]),
+  Y7 = pieces([[SBS, .72], [.9, .715], [1.3, .7], [1.7, .65], [2.0, .565], [2.2, .48]], [[ST, 1.06], [.2, .89], [SBS, .72]], [[RB, 1.035], [-.8, 1.06], [-.5, 1.07], [ST, 1.06]], [[-2.2, .85], [-1.9, .89], [-1.5, .95], [-1.2, 1.005], [RB, 1.035]]),
   // inside it: the bonnet crown, the screen, the roof, the foot of each sail on the engine lid; and the centre line
   X8 = pieces([[SBC, .3], [1.2, .25], [2.2, .1]], [[ST, .28], [SBC, .3]], [[RB, .28], [ST, .28]], [[-2.2, .5], [-1.5, .5], [RW, .46], [RB, .28]]),
-  Y8 = pieces([[SBC, .728], [1.3, .71], [1.7, .66], [2.0, .575], [2.2, .49]], [[ST, 1.095], [.2, .93], [.5, .80], [.8, .744], [SBC, .728]], [[RB, 1.095], [-.5, 1.11], [ST, 1.095]], [[-2.2, .825], [-1.8, .85], [-1.4, .87], [RW, .875], [RB, 1.095]]),
-  Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, .945], [.5, .817], [.8, .751], [SBC, .732]], [[RB, 1.11], [-.5, 1.12], [ST, 1.11]], [[-2.2, .83], [-1.8, .852], [-1.3, .872], [RW, .878], [RB, 1.11]]);
+  Y8 = pieces([[SBC, .728], [1.3, .71], [1.7, .66], [2.0, .575], [2.2, .49]], [[ST, 1.095], [.2, .93], [.5, .80], [.8, .744], [SBC, .728]], [[RB, 1.065], [-.8, 1.095], [-.5, 1.11], [ST, 1.095]], [[-2.2, .825], [-1.8, .85], [-1.4, .87], [RW, .875], [RB, 1.065]]),
+  Y9 = pieces([[SBC, .732], [1.3, .714], [1.7, .665], [2.0, .58], [2.2, .495]], [[ST, 1.11], [.2, .945], [.5, .817], [.8, .751], [SBC, .732]], [[RB, 1.08], [-.8, 1.108], [-.5, 1.12], [ST, 1.11]], [[-2.2, .83], [-1.8, .852], [-1.3, .872], [RW, .878], [RB, 1.08]]);
 
 const archR = r=>r+.021;
 const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<=R){const y=r+Math.sqrt(Math.max(0,R*R-d*d));return Math.max(base,y);} if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
@@ -46,7 +46,7 @@ function section(z) {
 }
 
 // the side glass, the NACA duct ahead of each rear wheel (in the black)
-const WIN = [[.47, .705], [-.08, 1.045], [-.93, 1.05], [-.95, 1.0], [-.95, .705]];
+const WIN = [[.47, .705], [-.08, 1.045], [-.83, 1.05], [-.94, 1.01], [-.95, .705]];
 const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], [-1.0, .29], [-.98, .275], [-.86, .29], [-.7, .315]];
 const inScreen = (z, x) => z > ST && z < SBC - .42 * (x / .62) ** 2, inRear = z => z < RB && z > RW;
 
@@ -171,7 +171,7 @@ export function build(M, {paint = 'rosso'} = {}) {
     // tail: two round lamps a side in chrome rims, a small reversing lamp inboard; four pipes under the tail
     for (const [x0, r] of [[.64, .062], [.47, .062]]) { const x = sd * x0, y = .64, z = back(x, y); cyl(r + .01, r + .01, .03, chr, x, y, z + .006, 'z', 28); add(new THREE.SphereGeometry(r, 24, 10, 0, PI * 2, 0, PI / 2).rotateX(-PI / 2).scale(1, 1, .45), M.red, x, y, z - .01); }
     { const x = sd * .34, y = .64, z = back(x, y); cyl(.03, .03, .02, chr, x, y, z + .004, 'z', 20); add(new THREE.CircleGeometry(.024, 20), M.lens, x, y, z - .008).rotation.y = PI; }
-    for (const x0 of [.24, .34]) { const x = sd * x0; cyl(.03, .03, .24, chr, x, .21, TAIL + .02, 'z', 20); add(new THREE.CircleGeometry(.024, 20), M.dark, x, .21, TAIL - .101).rotation.y = PI; }
+    for (const x0 of [.24, .34]) { const x = sd * x0; cyl(.03, .03, .19, chr, x, .21, TAIL + .02, 'z', 20); add(new THREE.CircleGeometry(.024, 20), M.dark, x, .21, TAIL - .076).rotation.y = PI; }
     // wipers, parked
     line([[sd * .1 + .05, topY(SBC - .02, .1) + .02, SBC - .02], [sd * .1 + .5, topY(SBC - .15, .55) + .02, SBC - .14]], .005, M.black);
   }
