@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {frontGrille} from './classic-grille.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
-const TR = .342, ZF = 1.36, ZR = -1.12, RA = .405, NOSE = 2.17, TAIL = -2.17;
+const TR = .342, ZF = 1.36, ZR = -1.12, RA = .378, NOSE = 2.17, TAIL = -2.17;
 // BMW Historic Motor Club: 1445 / 1425 mm track; keep 2480 mm wheelbase.
 const XF = .7225, XR = .7125;
 
@@ -78,10 +78,12 @@ function flankVent(K,g,well,edge,depth=.026){
 // envelope was 4633 mm. Shorten only the nose and tail beyond the wheel arches,
 // retaining the wheel centers, arch circles, cockpit and central body stations.
 function fitOverhangs(root){
-  const frontStart=ZF+RA, rearStart=ZR-RA, frontEnd=2.324125, rearEnd=-2.309124;
-  const reduction=(frontEnd-rearEnd-4.38)/2;
-  const fs=(frontEnd-frontStart-reduction)/(frontEnd-frontStart);
-  const rs=(rearStart-rearEnd-reduction)/(rearStart-rearEnd);
+  const frontStart=ZF+RA, rearStart=ZR-RA;
+  root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root,true),frontEnd=bounds.max.z,rearEnd=bounds.min.z;
+  // Distribute the specified 1900 mm combined overhang according to the photo's front/rear proportions.
+  const fs=(ZF+.810-frontStart)/(frontEnd-frontStart);
+  const rs=(rearStart-(ZR-1.090))/(rearStart-rearEnd);
   const map=z=>z>frontStart?frontStart+(z-frontStart)*fs:z<rearStart?rearStart+(z-rearStart)*rs:z;
   root.updateMatrixWorld(true);
   const v=new THREE.Vector3(),inverse=new THREE.Matrix4();
@@ -248,12 +250,12 @@ export function build(M, {paint = 'navy'} = {}) {
     // round mirrors out on the wings
     { const z = .55, x = XW(z) - .015, y = topY(z, x); tube([[sd * x, y - .005, z], [sd * (x + .012), y + .07, z - .012]], .008, chr); const g = new THREE.Group(); g.position.set(sd * (x + .014), y + .1, z - .015); K.root.add(g); add(new THREE.SphereGeometry(.047, 28, 16, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1.15, .92, 1.1), chr, 0, 0, 0, g); add(new THREE.CircleGeometry(.045, 32).scale(1.15, .92, 1), chr, 0, 0, -.001, g); }
     // headlamps standing proud in their pods at the wing fronts
-    { const x = sd * .565, y = .648, z = noseZ(x, y) + .045; pod(.118, x, y, z - .014, body); torus(.112, .011, chr, x, y, z, 'z', undefined, 64); K.lamp(.102, x, y, z - .004, {rings: 2});
-      for (let k = -3; k <= 3; k++) box(.0022, .19 * Math.cos(k * .36), .003, M.alloy, x + k * .026, y, z + .03 * Math.cos(k * .4) - .001, .001); }
+    { const x = sd * .565, y = .648, z = noseZ(x, y) + .016; pod(.118, x, y, z - .014, body); torus(.112, .0075, chr, x, y, z, 'z', undefined, 64); K.lamp(.102, x, y, z - .004, {rings: 2});
+      for (let k = -3; k <= 3; k++) box(.0022, .19 * Math.cos(k * .36), .003, M.alloy, x + k * .026, y, z + .018 * Math.cos(k * .4) - .001, .001); }
     // small white lamps beneath, beside the grille
     { const x = sd * .56, y = .478, z = noseZ(x, y); cyl(.04, .04, .06, chr, x, y, z - .006, 'z', 32); add(new THREE.SphereGeometry(.035, 24, 10, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .75), ivory, x, y, z + .022); }
     // overriders on the front bumper, with their irons
-    { const y = .335, x = sd * .3, z = noseZ(x, y) + .1; box(.052, .17, .055, chr, x, y + .038, z, .026); box(.016, .125, .012, M.black, x, y + .03, z + .029, .005); tube([[x, y, z - .04], [sd * .3, y - .03, 1.92]], .016, M.iron); }
+    { const y = .371, x = sd * .3, z = noseZ(x, y) + .084; box(.046, .105, .044, chr, x, y + .021, z, .02); box(.013, .068, .009, M.black, x, y + .018, z + .022, .004); tube([[x, y, z - .04], [sd * .3, y - .03, 1.92]], .016, M.iron); }
     // wide oval tail lamps: red inboard, amber outboard
     { const x = sd * .43, y = .605, z = tailZ(x, y); box(.178, .078, .05, chr, x, y, z - .004, .037); box(.078, .052, .024, M.red, x - sd * .038, y, z - .027, .012); box(.07, .052, .024, M.amber, x + sd * .042, y, z - .027, .012); }
     // twin tail pipes, together on the left
@@ -286,11 +288,11 @@ export function build(M, {paint = 'navy'} = {}) {
   }
   badge(.046, onNose(0, .612, .008), -.2);
   // front bumper: one bright blade right across and round the corners
-  { const y = .318, half = sd => [[sd * (W(1.84) - .006), y + .012, 1.84], [sd * (W(2.03) + .008), y + .006, 2.04], [sd * .64, y, noseZ(.64, y) + .045], [sd * .45, y, noseZ(.45, y) + .068], [sd * .2, y, noseZ(.2, y) + .075]];
-    tube([...half(-1), [0, y, noseZ(0, y) + .078], ...half(1).reverse()], .029, chr, {bend: .12}); }
+  { const y = .368, half = sd => [[sd * (W(1.84) - .006), y + .012, 1.84], [sd * (W(2.03) + .008), y + .006, 2.04], [sd * .64, y, noseZ(.64, y) + .045], [sd * .45, y, noseZ(.45, y) + .068], [sd * .2, y, noseZ(.2, y) + .075]];
+    tube([...half(-1), [0, y, noseZ(0, y) + .078], ...half(1).reverse()], .022, chr, {bend: .12}); }
   // rear bumper, likewise in one piece
-  { const y = .445, half = sd => [[sd * (sideX(-1.76, y) + .012), y, -1.76], [sd * (sideX(-1.98, y) + .024), y, -1.98], [sd * .62, y, tailZ(.55, y) - .04], [sd * .38, y, tailZ(.38, y) - .062]];
-    tube([...half(-1), [0, y, tailZ(0, y) - .068], ...half(1).reverse()], .03, chr, {bend: .13}); for (const x of [-.38, .38]) tube([[x, y, tailZ(x, y) - .05], [x, y - .02, -2.0]], .014, M.iron); }
+  { const y = .395, half = sd => [[sd * (sideX(-1.76, y) + .012), y, -1.76], [sd * (sideX(-1.98, y) + .024), y, -1.98], [sd * .62, y, tailZ(.55, y) - .04], [sd * .38, y, tailZ(.38, y) - .062]];
+    tube([...half(-1), [0, y, tailZ(0, y) - .068], ...half(1).reverse()], .021, chr, {bend: .13}); for (const x of [-.38, .38]) tube([[x, y, tailZ(x, y) - .05], [x, y - .02, -2.0]], .014, M.iron); }
   // boot: lid line, roundel, handle bar, lamp strip, filler flap
   line(onTop([[-.4, -1.31], [.4, -1.31]], .002)); for (const sd of [-1, 1]) line(onTop(run(-1.31, -1.99, 24).map(z => [sd * (.4 - Math.max(0, -z - 1.75) * .25), z])));
   line(onTop(run(-1, 1, 20).map(u => [u * .34, -1.99])));
