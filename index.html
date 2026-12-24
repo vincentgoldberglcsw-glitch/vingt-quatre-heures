@@ -363,5 +363,43 @@ document.body.classList.add('hud917');requestAnimationFrame(tick);
 <script>
 (()=>{const sel=document.getElementById('mobileRaceClass'),buttons=[...document.querySelectorAll('#card .classPick')];if(!sel||!buttons.length)return;const sync=()=>{const b=buttons.find(x=>x.classList.contains('on'));if(b)sel.value=b.dataset.carclass;};sel.addEventListener('change',()=>{buttons.find(x=>x.dataset.carclass===sel.value)?.click();sel.blur();});sel.addEventListener('keydown',e=>e.stopPropagation());const observer=new MutationObserver(sync);buttons.forEach(b=>observer.observe(b,{attributes:true,attributeFilter:['class']}));sync();})();
 </script>
+<!-- Le Mans phone-only selection and orientation guard. -->
+<style id="lmPhoneGuard">
+#lmRotatePhone{display:none;position:fixed;inset:0;z-index:10000;background:#171a19;color:#efe9d6;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;box-sizing:border-box;font:700 18px/1.4 Arial,sans-serif;gap:18px}
+#lmRotatePhone .phoneOutline{display:block;width:74px;height:40px;border:3px solid #e9c98a;border-radius:8px;position:relative}
+#lmRotatePhone .phoneOutline:after{content:'';position:absolute;right:5px;top:16px;width:5px;height:5px;border-radius:50%;background:#e9c98a}
+#lmRotatePhone small{font:400 14px/1.5 Arial,sans-serif;color:#c9c3b3;max-width:270px}
+html.lm-phone #tcRot{display:none!important}
+html.lm-phone body:not(.lm-driving) #tc,html.lm-phone body:not(.lm-driving) #tcSkip{display:none!important;pointer-events:none!important}
+html.lm-phone body:not(.lm-driving) #tc *{pointer-events:none!important}
+@media(orientation:portrait){
+ html.lm-phone #lmRotatePhone{display:flex}
+ html.lm-phone #tc,html.lm-phone #tcSkip{display:none!important;pointer-events:none!important}
+ html.lm-phone #title,html.lm-phone #res{visibility:hidden}
+}
+@media(orientation:landscape){
+ html.lm-phone #title.lm:not(.home) #card{box-sizing:border-box;left:50%;right:auto;bottom:max(4px,env(safe-area-inset-bottom));width:min(760px,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));max-height:34dvh;grid-template-columns:minmax(106px,1fr) minmax(160px,1.7fr) minmax(104px,.95fr);grid-template-rows:auto auto;gap:3px 6px;padding:5px 7px;overflow-y:auto;overflow-x:hidden;align-items:center}
+ html.lm-phone #card .pickClasses,html.lm-phone #card .pickPaint,html.lm-phone #card>a{display:none!important}
+ html.lm-phone #card #mobileRaceClass{display:block;grid-column:1;grid-row:1;width:100%;min-width:0;min-height:44px;font:700 16px Arial,sans-serif}
+ html.lm-phone #card .cn{grid-column:2;grid-row:1;gap:4px}
+ html.lm-phone #card .cn button{flex:0 0 44px;width:44px;min-width:44px;height:44px}
+ html.lm-phone #card .cn h3{font:700 15px/1.1 Georgia,serif}
+ html.lm-phone #title.lm:not(.home) #card #raceStart10{grid-column:3;grid-row:1;min-height:44px;width:100%;font-size:13px!important;margin:0!important}
+ html.lm-phone #title.lm:not(.home) #card #pickDetails{grid-column:1/-1;grid-row:2;max-height:24dvh}
+ html.lm-phone #card #pickDetails summary{min-height:28px!important;padding:4px}
+ html.lm-phone #title.lm:not(.home)>h1{font-size:18px}
+ html.lm-phone body.lm-driving #tc .zone{top:24vh;width:36vw}
+ html.lm-phone body.lm-driving #tc .gas{width:72px;height:32vh;bottom:max(12px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right))}
+ html.lm-phone body.lm-driving #tc .brk{width:64px;height:24vh;bottom:max(12px,env(safe-area-inset-bottom));right:calc(max(12px,env(safe-area-inset-right)) + 82px)}
+}
+</style>
+<script>
+(()=>{const phone=/iPhone|iPod/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=500);if(!phone)return;document.documentElement.classList.add('lm-phone');
+ const sync=()=>{const body=document.body;if(!body)return;const title=document.getElementById('title'),race=window.VQH?.state==='race',landscape=matchMedia('(orientation: landscape)').matches,menuHidden=title?.classList.contains('hide')||title?.style.display==='none';const on=!!(race&&landscape&&menuHidden&&!body.classList.contains('opening10b')&&!document.getElementById('garageDialog')?.open);body.classList.toggle('lm-driving',on);if(!on&&window.TOUCH){window.TOUCH.active=false;window.TOUCH.st=0;}};
+ addEventListener('DOMContentLoaded',()=>{const title=document.getElementById('title');if(title)new MutationObserver(sync).observe(title,{attributes:true,attributeFilter:['class','style']});sync();setInterval(sync,100);});
+ addEventListener('resize',sync);addEventListener('orientationchange',sync);
+})();
+</script>
+<div id="lmRotatePhone" role="status" aria-live="polite"><span class="phoneOutline" aria-hidden="true"></span><strong>TURN YOUR PHONE SIDEWAYS</strong><small>Rotate to landscape to choose your car and drive. If the screen does not rotate, turn off Portrait Orientation Lock in Control Center.</small></div>
 </body>
 </html>
