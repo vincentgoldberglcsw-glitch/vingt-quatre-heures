@@ -118,7 +118,11 @@ function fitRoadsterProfile(root){
     const ay=arch(z);if(ay>0)base+=Math.max(0,ay+.008-base)*smooth((Math.abs(x)-.48)/.16);
     const weight=smooth((y-base)/Math.max(.095,.90-base));
     const drop=roadsterDrop(z)*weight*(1-.33*screenBlend);
-    return [x,y-drop,z+zShift];
+    // End taper fits the photographed coachwork while preserving bumper tips and axle positions.
+    const endWeight=smooth((y-.43)/.18);
+    const endShift=(z>0?-0.09*smooth((z-1.76)/.36):0.14*smooth((-z-1.76)/.36))*endWeight;
+    const screenShift=isScreen?-0.027*smooth((y-.91)/.085)*(1-smooth((y-1.055)/.13)):0;
+    const edgeShift=0.012*smooth((y-.97)/.12)*smooth((-.05-z)/.10)*smooth((z+.245)/.06); return [x,y-drop,z+zShift+endShift+screenShift+edgeShift];
   };
   root.updateMatrixWorld(true);
   const p=new THREE.Vector3(),nv=new THREE.Vector3(),inverse=new THREE.Matrix4(),j=new THREE.Matrix3();
