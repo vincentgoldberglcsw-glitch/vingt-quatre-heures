@@ -64,7 +64,7 @@ export function build(M, {paint = 'tangerine'} = {}) {
   for (const sd of [-1, 1]) {
     const x = v => sd * v;
     // Side skin and integrated arches are sampled above.
-    skin(40,8,(u,v)=>{const z=-.50+1.04*u;const y=.30+(crown(z)-.30)*v;return [sd*(half(z)-.065+.065*Math.sin(Math.PI*v)+.002),y,z];},blk,sd>0);                                 // the gloss-black sill between the arches
+    skin(40,8,(u,v)=>{const z=-.50+1.04*u,lo=lower(z),hi=Math.min(crown(z),.47),t=v*Math.max(0,hi-lo)/Math.max(.001,crown(z)-lo);const p=shoulder(z,t,sd);p[0]+=sd*.002;return p;},blk,sd>0);                                 // the gloss-black sill between the arches
     // Front return is the continuous molded tub, not a detached block.
     // flared lips on the arches, standing proud of the side
     for(const [cz,cy,rr] of [[ZF,.33,.365],[ZR,.385,.455]])tube(arch(cz,cy,rr,28).map(([z,y])=>[x(half(z)-.065),y,z]),.012,body,{bend:.06,cap:false});
