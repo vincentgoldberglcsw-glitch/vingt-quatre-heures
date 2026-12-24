@@ -503,15 +503,15 @@ function crowdTex(s0,density){let s=s0;const r=()=>{s=(s*16807)%2147483647;retur
   t.wrapT=THREE.RepeatWrapping;return t;}
 if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.DoubleSide,roughness:1});
  const a=mk(11,1.6),b=mk(29,1.72),c=mk(47,.65),d=mk(83,.8);   // owner 2026-11-22: thinner crowds; 2026-11-23: the trackside rows halved again (grandstand stays full, as in the film)
- for(const sd of[-1,1])for(const[i0,i1]of(sd<0?[[0,PIT0],[PIT1,NS]]:[[0,NS]])){LMCR.push({m:ribbon(sd*(RW+1.35),sd*(RW+1.35),0,2.2,a,16,i0,i1),o:sd*(RW+1.35),i0,i1},{m:ribbon(sd*12.3,sd*12.3,0,2.35,b,13.3,i0,i1),o:sd*12.3,i0,i1});}
+ for(const sd of[-1,1])for(const[i0,i1]of(sd<0?[[0,PIT0],[PIT1,NS]]:[[0,GS0],[GS1,NS]])){LMCR.push({m:ribbon(sd*(RW+1.35),sd*(RW+1.35),0,2.2,a,16,i0,i1),o:sd*(RW+1.35),i0,i1},{m:ribbon(sd*12.3,sd*12.3,0,2.35,b,13.3,i0,i1),o:sd*12.3,i0,i1});}
  // 2026-11-23: the people bunch up where the action is: the start straight, round the tyre footbridge and at the real corners (a thin scatter elsewhere)
  const e=mk(61,.55),thin=mk(67,1.5);let cq=4242;const cr=()=>{cq=(cq*16807)%2147483647;return cq/2147483647;};   // owner 2026-12-12: sparse in places: thin stretches and the odd empty one
  const cl=(sd,i0,i1)=>{i0=Math.max(0,i0|0);i1=Math.min(NS,i1|0);if(i1-i0>4){for(let a=i0;a<i1;){const b=Math.min(i1,a+7+(cr()*23|0)),q=cr();if(q>.36)LMCR.push({m:ribbon(sd*11.6,sd*11.6,0,2.3,q<.45?thin:e,14.6,a,b),o:sd*11.6,i0:a,i1:b});a=b;}LMCL.push([sd,i0,i1]);}};
  cl(-1,20,PIT0);cl(-1,PIT1,232);cl(1,20,GS0-2);cl(-1,232,LMS1);cl(1,196,LMS1);
  let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[(i-1+NS)%NS]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20||i>LMBR-20&&i<LMS1)continue;cl(-Math.sign(kS[i]),i-25,i+55);}}
- [16,13.3,17.1,14.2,15.3,12.4].forEach((vs,k)=>k>2&&ribbon(15.5+k*1.5,15.5+k*1.5,.7+k*.6,2.75+k*.6,k%2?c:d,vs,GS0,GS1));}
+ /* All six grandstand tiers now use seated/standing 3D figures below; no painted rear-tier crowd. */}
 
-const LMPLAN={pine:[],young:[],hedge:[],berm:[]};   // Le Mans foliage kit (js/world/lemans-foliage.js): filled here and below, planted after the pits
+const LMPLAN={pine:[],young:[],broad:[],hedge:[],berm:[]};   // Le Mans foliage kit (js/world/lemans-foliage.js): filled here and below, planted after the pits
 if(!DRIVE){ // the S-bends down the hill, dressed as in the owner's photos: white edge lines and yellow centre dashes, white kerbs inside the bends, long runs of boards over the Armco, a higher row of crowd on the banks, tall thin pines behind
  const rt=canvas(1024,2048,(g,w,h)=>{g.drawImage(roadTex.image,0,0);g.drawImage(roadTex.image,380,0,100,h,462,0,100,h);for(const x of[36,966]){g.fillStyle='#e6e2d4';g.fillRect(x,0,22,h);}g.fillStyle='#d9ae2c';for(let y=0;y<h;y+=512)g.fillRect(503,y,17,230);speck(g,w,h,5000,['rgba(84,84,86,.6)'],4);});
  rt.wrapS=rt.wrapT=THREE.RepeatWrapping;lmDownhillMat=std({map:rt,bumpMap:roadBump,bumpScale:.32,roughness:.87});ribbon(-RW,RW,.02,.02,lmDownhillMat,28,LMBR+8,LMS1);
@@ -547,6 +547,18 @@ if(!DRIVE){ // grandstand
     Q.setFromAxisAngle(YAX,yaw(i));M4.compose(off(i,24.5,4.3,V),Q,S.set(1,1,1));back.setMatrixAt(i-GS0,M4);
     if((i-GS0)%5===0){M4.compose(off(i,14.4,4.5,V),Q,S.set(1,1,1));posts.setMatrixAt(pc++,M4);M4.compose(off(i,24.3,4.5,V),Q,S.set(1,1,1));posts.setMatrixAt(pc++,M4);}}
   posts.count=pc;for(const m of[tiers,roof,back,posts]){m.castShadow=m.receiveShadow=true;}scene.add(tiers,roof,back,rail,posts,lamps);
+  // Raised bench boards and shadowed supports give the seating real depth.
+  const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(.52,.085,2.00),wood,n*6),
+    seatLegs=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.38,.10),steel,n*6*2),
+    roofJoists=new THREE.InstancedMesh(new THREE.BoxGeometry(10.1,.24,.16),steel,Math.ceil(n/3));
+  let sc=0,sl=0,jc=0;
+  for(let i=GS0;i<GS1;i++){Q.setFromAxisAngle(YAX,yaw(i));
+    if((i-GS0)%12!==0)for(let t=0;t<6;t++){const y=.7+t*.6,lat=15.12+t*1.5;
+      M4.compose(off(i,lat,y+.38,V),Q,S.set(1,1,1));seats.setMatrixAt(sc++,M4);
+      for(const dz of[-.7,.7]){off(i,lat,y+.19,V).addScaledVector(T[i],dz);M4.compose(V,Q,S.set(1,1,1));seatLegs.setMatrixAt(sl++,M4);}}
+    if((i-GS0)%3===0){M4.compose(off(i,19.4,8.98,V),Q,S.set(1,1,1));roofJoists.setMatrixAt(jc++,M4);}
+  }
+  seats.count=sc;seatLegs.count=sl;roofJoists.count=jc;for(const o of[seats,seatLegs,roofJoists]){o.castShadow=o.receiveShadow=true;scene.add(o);}
   const fas=canvas(1024,96,(g,w,h)=>{g.fillStyle='#efe8d2';g.fillRect(0,0,w,h);g.fillStyle='#1c2a4a';fitFont(g,'TRIBUNE  ·  24 HEURES  ·  TRIBUNE',64,w-40);g.textAlign='center';g.textBaseline='middle';g.fillText('TRIBUNE  ·  24 HEURES  ·  TRIBUNE',w/2,h/2+4);g.fillStyle='#a3301f';g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8);});
   for(let i=GS0+6;i<GS1-6;i+=12){const b=new THREE.Mesh(new THREE.BoxGeometry(.1,1,22),std({map:fas,roughness:.8}));off(i,13.75,9.1,b.position);b.rotation.y=yaw(i)+Math.PI;scene.add(b);}
   const tri=canvas(96,64,(g)=>{g.fillStyle='#22407a';g.fillRect(0,0,32,64);g.fillStyle='#ece8dc';g.fillRect(32,0,32,64);g.fillStyle='#b8322a';g.fillRect(64,0,32,64);});
@@ -677,7 +689,7 @@ if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then,
       const a=wR(0,3.14),ca=Math.cos(a),sa=Math.sin(a);for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){if(wr()<.07)continue;const u=(ix-(nx-1)/2)*gap+wR(-.6,.6),v=(iz-(nz-1)/2)*gap+wR(-.6,.6);trees.push([s[0]+u*ca-v*sa,s[1]+u*sa+v*ca,wR(.8,1.2)]);}}
     const N=trees.length,crown=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),std({color:0xffffff,roughness:1,flatShading:true}),N),stem=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.24,1,5),std({color:0x4a3526,roughness:1}),N),m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),w=new THREE.Vector3(),c=new THREE.Color();
     trees.forEach(([x,z,k],i)=>{const y=lmLand(x,z);m.compose(v.set(x,y+.9*k,z),q.identity(),w.set(k,1.8*k,k));stem.setMatrixAt(i,m);m.compose(v.set(x,y+3.2*k,z),q.identity(),w.set(2.5*k,2*k,2.5*k));crown.setMatrixAt(i,m);crown.setColorAt(i,c.setHSL(wR(.2,.28),wR(.34,.5),wR(.2,.3)));});
-    if(N){scene.add(stem,crown);for(const im of[stem,crown])splitInstanced(im);} }
+    if(N){trees.forEach(([x,z,k],i)=>LMPLAN.broad.push([x,lmLand(x,z),z,i*2.39996,k]));stem.dispose();crown.dispose();} }
 }
 const LMRUIN=[];
 if(!DRIVE){ // owner 2026-12-12: church ruins out in the open ground, after the owner's photos: (1) a roofless nave with pointed arcades on round columns and a gable end, (2) a broken church with a square bell tower, (3) an overgrown gothic chapel with pinnacles and a slate spire
@@ -1038,7 +1050,8 @@ if(!DRIVE){ // the Sarthe countryside out beyond the trees and the crowd, as in 
   ORC.forEach(([x,z,s,wild],k)=>{const y=groundAt(x,z),th=wild?1.9*s:1.25*s;M4.compose(V.set(x,y+th/2,z),Q.identity(),S.set(s*(wild?1.6:1),th,s*(wild?1.6:1)));trunkIM.setMatrixAt(k,M4);
     Q.setFromAxisAngle(YAX,cR(0,6));M4.compose(V.set(x,y+th+(wild?1.3:1)*s,z),Q,S.set((wild?1.9:1.6)*s,(wild?1.6:1.25)*s,(wild?1.9:1.6)*s));crownIM.setMatrixAt(k,M4);crownIM.setColorAt(k,C.setHSL(cR(.2,.28),cR(.28,.42),wild?cR(.14,.2):cR(.2,.28)));});
   const vineIM=new THREE.InstancedMesh(cyl(.5,.5,1,6).rotateX(Math.PI/2),M({map:vineT}),VIN.length);VIN.forEach(([x,z,ry],k)=>{Q.setFromAxisAngle(YAX,ry+Math.PI/2);M4.compose(V.set(x,groundAt(x,z)+.55,z),Q,S.set(.62,1.1,10));vineIM.setMatrixAt(k,M4);vineIM.setColorAt(k,C.setHSL(cR(.17,.24),cR(.25,.4),cR(.72,.86)));});
-  const ims=[trunkIM,crownIM,vineIM,...EXTRA];crownIM.castShadow=true;scene.add(...ims);
+  ORC.forEach(([x,z,s,wild],i)=>LMPLAN.broad.push([x,groundAt(x,z),z,i*2.39996,s*(wild?.95:.72)]));trunkIM.dispose();crownIM.dispose();
+  const ims=[vineIM,...EXTRA];scene.add(...ims);
   bakeStatic(scene.children.slice(k0),new Set());for(const im of ims){im.computeBoundingSphere();if(im.count>60)splitInstanced(im);}
 }
 let BALE=null;   // Le Mans straw bales: each instance kept by track point and side, so the ones the car hits can be knocked loose (baleKnock, baleTick)
@@ -1156,9 +1169,19 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
   const man=(i,lat,y,kind,face,o={})=>{const j=wrapI(Math.floor(i)),p=off(j,lat,y,v3(0,0,0)).addScaledVector(T[j],(i-Math.floor(i))*SEG),n=Nn[j];
     figs[kind].push({p,h:Math.atan2(n.x*face,n.z*face)+(o.turn!=null?o.turn:qr(-.4,.4)),s:qr(.89,1.09),c:[o.shirt??pick(SHIRT),o.legs??pick(TROU),pick(SKIN),o.hair??pick(HAIR)]});
     if(o.umb||q()<(o.up??.16))umb.push({p:p.clone().setY(p.y+(kind==='sit'?1.35:2.12)),c:pick([0xe8681c,0xe8681c,0x2f4f9a,0xc42a22,0x1d1d1f,0xe3c94a,0x2f6b45,0xe8e4d8])});};
-  // ---- grandstand: the front three rows in the round; fences: a standing row in front of the painted ones
-  for(let r=0;r<3;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.43,.65))if(q()<.83){const up=q()<.14;man(i,15.05+r*1.5+qr(-.10,.12),.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn:qr(-.55,.55)});}
+  // ---- grandstand: every tier has real seated/standing spectators; fences retain their existing 3D foreground figures
+  for(let r=0;r<3;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.43,.65))if(q()<.83){const up=q()<.14;const lat=15.05+r*1.5+qr(-.10,.12);man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn:qr(-.55,.55)});}
   for(const[sd,i0,i1]of LMCL)for(let i=i0+qr(0,2);i<i1;i+=qr(.95,2.9)){if(q()<.78)man(i,sd*qr(10.8,12.1),0,q()<.15?'lean':'stand',-sd,{up:.06});}
+  // Keep the original pit/crowd random sequence intact: extra grandstand rows use a local seed
+  // and restore the pre-existing sequence before the pit builders run.
+  {const saved=sq;sq=197023;
+    for(let r=3;r<6;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.48,.72)){
+      if((i-GS0)%12<.65||q()>.88)continue;
+      const up=q()<.13;man(i,15.05+r*1.5+qr(-.08,.08),.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.06,turn:qr(-.48,.48)});
+    }
+    for(let i=GS0+.5;i<GS1-.5;i+=qr(.65,1.15))if(q()<.77)man(i,12.15+qr(-.12,.32),0,q()<.15?'lean':'stand',-1,{up:.03,turn:qr(-.36,.36)});
+    sq=saved;
+  }
   // ---- the pit block, bay by bay
   const flat=c=>std({color:c,roughness:.9,emissive:c,emissiveIntensity:.12}),cream=flat(0xd8d0bc),dim=flat(0x2c3a36),slabM=flat(0xc4bca8),trim=flat(0x9a2f24),post=std({color:0x4a4c46,roughness:.55,metalness:.5}),tyre=flat(0x141414),
     glass=std({color:0xaebfc4,roughness:.12,metalness:.3,transparent:true,opacity:.45,side:THREE.DoubleSide});
@@ -1205,9 +1228,9 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
 let LMGULF=null;   // the Gulf / JW transporter (its hinged nodes stay live for a later animation)
 if(!DRIVE){ // owner 2026-12-19: the Le Mans foliage kit (maritime and young pines, scrub hedges, grassy spectator banks) and the Gulf / JW transporter, parked behind the Gulf pits with its ramps down. Own seeded numbers.
   let fq=91731;const fr=()=>{fq=fq*16807%2147483647;return fq/2147483647;},Z0=new THREE.Matrix4().makeScale(0,0,0);
-  // half the generic roadside trees become pines, as in the Sarthe woods (the old tree is shrunk to nothing where a pine stands)
-  treePos.forEach(([x,z],i)=>{const h=((Math.sin(x*.0713+z*.1931)*43758.5453)%1+1)%1;if(h>=.5)return;trunks.setMatrixAt(i,Z0);for(let b=0;b<3;b++)boughs.setMatrixAt(i*3+b,Z0);for(let b=0;b<2;b++)cores.setMatrixAt(i*2+b,Z0);for(let c=0;c<CARDS;c++)leaves.setMatrixAt(i*CARDS+c,Z0);
-    LMPLAN[h<.33?'pine':'young'].push([x,lmLand(x,z),z,h*40,.85+h*.5]);});
+  // All generic geometric roadside crowns are superseded by the shared natural foliage kit; preserve each planting location and the existing pine mix.
+  treePos.forEach(([x,z],i)=>{const h=((Math.sin(x*.0713+z*.1931)*43758.5453)%1+1)%1;trunks.setMatrixAt(i,Z0);for(let b=0;b<3;b++)boughs.setMatrixAt(i*3+b,Z0);for(let b=0;b<2;b++)cores.setMatrixAt(i*2+b,Z0);for(let c=0;c<CARDS;c++)leaves.setMatrixAt(i*CARDS+c,Z0);
+    const kind=h<.33?'pine':h<.5?'young':TREEH[i]>17?'pine':'broad',scale=h<.5?.85+h*.5:kind==='pine'?TREEH[i]/16:Math.min(2.6,TREEH[i]/5.4);LMPLAN[kind].push([x,lmLand(x,z),z,h*40,scale]);});
   for(const im of[trunks,boughs,cores,leaves])im.instanceMatrix.needsUpdate=true;
   // scrub along the verges, behind the spectators, in broken runs (not by the pits and grandstand, nor in the S-bends, which have their banks)
   for(let i=0;i<NS;i+=3)for(const sd of[-1,1]){if(fr()<.5||i>GS0-12&&i<GS1+12||i>LMBR-24&&i<LMS1+12)continue;const o=sd*(17.2+fr()*3.6);off(i,o,0,V);if(!farFromRoad(V.x,V.z,15))continue;LMPLAN.hedge.push([V.x,lmLand(V.x,V.z),V.z,yaw(i)+Math.PI/2+(fr()-.5)*.6,.85+fr()*.35]);}
