@@ -53,7 +53,7 @@ export function build(M, {paint = 'green'} = {}) {
     alu = phys({color: 0xd2d4d2, metalness: .78, roughness: .4, map: canvasTex(256, 256, g => { g.fillStyle = '#c4c7c5'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 700; i++) { g.strokeStyle = rnd() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(60,64,62,.06)'; g.lineWidth = .5 + rnd() * .6; const y = rnd() * 256; g.beginPath(); g.moveTo(0, y); g.lineTo(256, y + rnd() * 2 - 1); g.stroke(); } }, {repeat: [2, 1]})});
   const line = (pts, r = .0035, m = M.dark) => tube(pts, r, m, {bend: .02, cap: false});
   // the side of the cab: upright up to the waist, then leaning in to the roof
-  const sx = y => y <= 1.32 ? W : .8 - .1 * (y - 1.32);
+  const sx = y => y <= 1.32 ? W : W - .13709677419 * (y - 1.32);
 
   for (const sd of [-1, 1]) {
     const x = v => sd * v, on = (zy, o = .003) => zy.map(([z, y]) => [x(sx(y) + o), y, z]);
@@ -62,10 +62,10 @@ export function build(M, {paint = 'green'} = {}) {
     box(.38, .3, .95, M.dark, x(.6), .82, ZF);
     // the cab below the waist, the bed side behind it with its arch
     prism([[.94, .55], [.94, 1.32], [-.98, 1.32], [-.98, .55]], x(.74), x(W), body, {r: .06, bev: .03});
-    prism([[-.98, .62], [-.98, 1.31], [-2.7, 1.31], [-2.7, .62], ...arch(ZR, .5, .36, .62)], x(.74), x(W), body, {r: .07, bev: .035});
+    prism([[-.98, .62], [-.98, 1.31], [-2.7, 1.31], [-2.7, .62], ...arch(ZR, .5, .36, .62).reverse()], x(.74), x(W), body, {r: .07, bev: .035});
     box(.36, .3, 1.0, M.dark, x(.6), .82, ZR); box(.06, .035, 1.72, body, x(.81), 1.33, -1.84, .012);
     // the black flares round both arches
-    for (const [zc, hw] of [[ZF, .46], [ZR, .5]]) prism([...arch(zc, hw + .1, .44, .6), ...arch(zc, hw, .36, .6).reverse()], x(W - .015), x(W + .065), flare, {r: .03, bev: .032});
+    for (const [zc, hw] of [[ZF, .46], [ZR, .5]]) prism([...arch(zc, hw + .1, .44, .62), ...arch(zc, hw, .36, .62).reverse()], x(W-.015),x(W+.065),flare,{r:.018,bev:.014});
     // above the waist: one panel leaning in, the door glass let into it
     const hole = (z0, z1, zt) => [[z0, 1.42], [zt, 1.85], [z1, 1.85], [z1, 1.42]].map(([z, y]) => [x(sx(y)), y, z]);
     const holes = [hole(.84, .1, .8), hole(-.06, -.74, -.06)];
@@ -122,9 +122,9 @@ export function build(M, {paint = 'green'} = {}) {
   // the scuttle under the screen with its two vent flaps, the split screen in its body-coloured frame, wipers
   box(1.6, .65, .05, body, 0, .9, .955, .01); box(1.62, .14, .08, body, 0, 1.29, .975, .015);
   for (const s of [-1, 1]) { box(.34, .07, .02, flare, s * .36, 1.29, 1.02, .008); for (let k = 0; k < 4; k++) box(.3, .006, .01, M.dark, s * .36, 1.27 + k * .013, 1.032, .001); }
-  { const zy = y => .985 - (y - 1.35) * .105 / .58, hw = y => .8 - .05 * (y - 1.35) / .58;
+  { const zy = y => .941 - (y - 1.35) * .076 / .58, hw = y => sx(y);
     const panes = [-1, 1].map(s => [[s * .035, 1.42], [s * (hw(1.42) - .06), 1.42], [s * (hw(1.86) - .06), 1.86], [s * .035, 1.86]].map(([x, y]) => [x, y, zy(y)]));
-    plate([[-.8, 1.35, zy(1.35)], [.8, 1.35, zy(1.35)], [.75, 1.93, zy(1.93)], [-.75, 1.93, zy(1.93)]], .035, body, {holes: panes, r: .07, hr: .06, bev: .012, inside: [0, 1.5, 0]});
+    plate([[-hw(1.35),1.35,zy(1.35)],[hw(1.35),1.35,zy(1.35)],[hw(1.93),1.93,zy(1.93)],[-hw(1.93),1.93,zy(1.93)]], .035, body, {holes: panes, r: .07, hr: .06, bev: .012, inside: [0, 1.5, 0]});
     for (const p of panes) { plate(p.map(q => [q[0], q[1], q[2] - .015]), .004, M.glass, {r: .06, bev: 0, inside: [0, 1.5, 0]}); tube(p.map(q => [q[0], q[1], q[2] + .004]), .006, M.dark, {closed: true, bend: .06}); }
     for (const s of [-1, 1]) { const x0 = s * (s < 0 ? .7 : .12); line([[x0, 1.44, zy(1.44) + .03], [x0 + .5, 1.47, zy(1.47) + .03]], .006, M.black); tube([[x0, 1.36, zy(1.36) + .04], [x0, 1.44, zy(1.44) + .03]], .008, M.black, {cap: false}); } }
   const _m2 = K.mark();
