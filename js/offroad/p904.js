@@ -23,7 +23,10 @@ const W = curve([[-2.03, .53], [-1.95, .64], [-1.8, .72], [-1.5, .77], [-1.2, .7
   Y8 = pieces([[SB, .715], [1.1, .68], [1.4, .665], [1.7, .605], [1.9, .505], [2.03, .425]], [[ST, 1.045], [.55, .875], [SB, .715]], [[RB, 1.045], [0, 1.055], [ST, 1.045]], [[-2.03, .705], [-1.9, .71], [-1.5, .725], [-1.0, .775], [RW, .83], [RB, 1.045]]),
   Y9 = pieces([[SB, .72], [1.1, .68], [1.4, .665], [1.7, .61], [1.9, .51], [2.03, .425]], [[ST, 1.06], [.55, .885], [SB, .72]], [[RB, 1.06], [0, 1.07], [ST, 1.06]], [[-2.03, .71], [-1.9, .715], [-1.5, .73], [-1.0, .78], [RW, .835], [RB, 1.06]]);
 
-const arch = z => { for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .82]]) { const d = Math.abs(z - c); if (d < R) return TR + Math.sqrt(R * R - d * d) * k; } return 0; };
+// Batch A: retain the original opening inside its radius. A 25 mm smoothstep
+// return removes the discontinuous drop at both arch feet without changing axle or tyre size.
+const ARCH_RETURN=.025, ARCHES=[[ZF,.36,1],[ZR,.37,.82]];
+const arch = z => { let y=0; for(const [c,r,k] of ARCHES){const d=Math.abs(z-c);if(d<=r)y=Math.max(y,TR+k*Math.sqrt(Math.max(0,r*r-d*d)));else if(d<r+ARCH_RETURN){const t=1-(d-r)/ARCH_RETURN;y=Math.max(y,TR*t*t*(3-2*t));}}return y; };
 
 function section(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), a + .03), yw = Math.max(YW(z), a + .06), xw = Math.min(XW(z), w - .05),
@@ -46,7 +49,7 @@ function skin() {
   const zs = [NOSE, TAIL];
   for (const b of [SB, ST, RB, RW]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
-  for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
+for(const [c,r] of ARCHES){for(let i=0;i<=48;i++){const z=c-r*Math.cos(i/48*PI);zs.push(z);}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.push(z);}}
   return loft({section, yb: YB, zs, front: .07, rear: .09, wellX: .5, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z)) return 'glass';
