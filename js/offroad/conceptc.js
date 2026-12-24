@@ -10,7 +10,10 @@ const W = curve([[-2.26, .86], [-1.95, .96], [-1.26, .985], [-.55, .935], [.45, 
   H = curve([[-2.26, .9], [-2.08, .965], [-1.88, .955], [-1.4, 1.075], [-.95, 1.2], [-.5, 1.275], [-.12, 1.285], [.15, 1.25], [.48, 1.11], [.86, .925], [1.3, .875], [1.85, .805], [2.12, .735], [2.26, .675]]),
   X6 = curve([[-2.26, .55], [-1.4, .66], [-.4, .73], [.7, .74], [1.4, .62], [2.26, .42]]),
   X7 = curve([[-2.26, .4], [-1.4, .45], [-.7, .52], [.15, .56], [.86, .66], [1.4, .42], [2.26, .25]]);
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < .415) return TR + Math.sqrt(.415 * .415 - d * d); } return 0; };
+// Batch A: retain the original opening inside its radius. A 25 mm smoothstep
+// return removes the discontinuous drop at both arch feet without changing axle or tyre size.
+const ARCH_RETURN=.025, ARCHES=[[ZF,.415,1],[ZR,.415,1]];
+const arch = z => { let y=0; for(const [c,r,k] of ARCHES){const d=Math.abs(z-c);if(d<=r)y=Math.max(y,TR+k*Math.sqrt(Math.max(0,r*r-d*d)));else if(d<r+ARCH_RETURN){const t=1-(d-r)/ARCH_RETURN;y=Math.max(y,TR*t*t*(3-2*t));}}return y; };
 function section(z) {
   const w = W(z), bo = Math.max(YB(z), arch(z)), s = S(z), h = Math.max(H(z), s + .012), rise = h - s, mid = Math.max(.52, bo + .05),
     sill = [w - .07, bo], c = [w, mid], sh = [w - .006, s - .09], top = [w - .075, s], p6 = [Math.min(X6(z), w - .15), s + .012], p7 = [Math.min(X7(z), w - .2), s + rise * .84], p8 = [p7[0] * .66, h - .008], p9 = [0, h];
@@ -35,7 +38,7 @@ export function build(M) {
     carbon = phys({color: 0x17181a, roughness: .6, metalness: .2, map: grain('#b8b8b8', ['rgba(255,255,255,.5)', 'rgba(0,0,0,.5)'], 2600, 5, {repeat: [4, 4]})}),
     alu = phys({color: 0xcfd1d2, metalness: .95, roughness: .24}),
     led = phys({color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 1.6, roughness: .2}), tail = phys({color: 0x7a0503, emissive: 0xff1b10, emissiveIntensity: 1.1, roughness: .2});
-  const zs = [NOSE, TAIL, .86, .2, -.75, -.9, .72]; for (let z = TAIL; z < NOSE; z += .018) zs.push(z); for (const c of [ZF, ZR]) for (let i = 0; i <= 40; i++) zs.push(c - .415 * Math.cos(i / 40 * PI));
+  const zs = [NOSE, TAIL, .86, .2, -.75, -.9, .72]; for (let z = TAIL; z < NOSE; z += .018) zs.push(z); for(const [c,r] of ARCHES){for(let i=0;i<=40;i++){const z=c-r*Math.cos(i/40*PI);zs.push(z);}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.push(z);}}
   const G = loft({section, yb: YB, zs, front: .07, rear: .05, pick: (id, z, y, x) => {
     if (id === 'side' && z > -.72 + (y - .9) * .9 && z < .72 - (y - .9) * 1.3 && y < S(z) + (H(z) - S(z)) * .82) return 'glass';
     if ((id === 'roofo' || id === 'roofc') && z > .17 && z < .84) return 'glass';
