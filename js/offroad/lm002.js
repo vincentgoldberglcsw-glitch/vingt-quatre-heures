@@ -47,19 +47,20 @@ export function build(M, {paint = 'red'} = {}) {
     carpet = phys({color: white ? 0x3c0709 : 0x4a3c2a, roughness: 1, envMapIntensity: .3}),
     wood = phys({color: 0xffffff, roughness: .25, clearcoat: 1, map: canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#7a3d18'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.strokeStyle = ['rgba(40,16,4,.4)', 'rgba(190,120,60,.32)'][i % 2]; g.lineWidth = .6 + rnd() * 2.4; g.beginPath(); const y = rnd() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + rnd() * 18 - 9, w * .6, y + rnd() * 18 - 9, w, y + rnd() * 12 - 6); g.stroke(); } })}),
     mesh = phys({color: 0x55585a, metalness: .85, roughness: .4});
+  // Body sections share the wheel opening and lip landmarks; tyre and axle positions stay fixed.
   const W = .9, line = (pts, r = .0048, o = {bend: .04}) => tube(pts, r, M.dark, o);
 
   for (const sd of [-1, 1]) {
     const x = v => sd * v, S = (z, y, o = 0) => [x(W + o), y, z];
     // front wing, doors, rear quarter: one deep side with squared arches
-    prism([[2.17, .8], [2.19, 1.13], [2.1, 1.19], [.78, 1.31], [.78, .8], [1.02, .8], [1.17, 1.0], [1.77, 1.0], [1.98, .76]], x(.66), x(W), body, {r: .018, bev: .016});
+    prism([[2.17, .62], [2.19, 1.13], [2.1, 1.19], [.78, 1.31], [.78, .62], [.84, .62], [1.14, 1.02], [1.8, 1.02], [2.05, .62]], x(.66), x(W), body, {r: .018, bev: .016});
     prism([[.77, .6], [.77, 1.31], [-1.18, 1.31], [-1.18, .6]], x(.83), x(W), body, {r: .02, bev: .014});
-    prism([[-1.195, .6], [-1.195, 1.31], [-2.33, 1.29], [-2.36, 1.22], [-2.36, .74], [-2.04, .72], [-1.83, 1.0], [-1.2, 1.0], [-1.03, .72]], x(.72), x(W), body, {r: .018, bev: .016});
+    prism([[-.98, .6], [-1.18, 1.31], [-2.33, 1.29], [-2.36, 1.22], [-2.36, .60], [-2.14, .60], [-1.82, 1.02], [-1.18, 1.02], [-.98, .60]], x(.72), x(W), body, {r: .018, bev: .016});
     box(.4, .26, .86, M.dark, x(.52), .88, ZF); box(.4, .26, .86, M.dark, x(.5), .88, ZR);
     // the flared arches: broad angular blades standing proud of the body
     for (const [pts, z0] of [[[[2.05, .62], [1.8, 1.02], [1.14, 1.02], [.84, .6]], ZF], [[[-.98, .6], [-1.18, 1.02], [-1.82, 1.02], [-2.14, .6]], ZR]]) {
-      const outer = [[pts[0][0] + .09, pts[0][1] - .015], [pts[1][0] + .045, pts[1][1] + .1], [pts[2][0] - .045, pts[2][1] + .1], [pts[3][0] - .09, pts[3][1] - .015]];
-      prism([...pts, ...[...outer].reverse()], x(W - .015), x(1.025), body, {r: .018, bev: .024});
+      const outer = [[pts[0][0]+.075,pts[0][1]-.012],[pts[1][0]+.045,pts[1][1]+.085],[pts[2][0]-.045,pts[2][1]+.085],[pts[3][0]-.075,pts[3][1]-.012]];
+      prism([...pts, ...[...outer].reverse()], x(W-.012),x(1.025),body,{r:.012,bev:.012});
       tube(pts.map(([z, y]) => [x(1.012), y - .012, z]), .017, blk, {bend: .04});
     }
     // sill: the lower crease, black rocker and step tube
@@ -119,7 +120,7 @@ export function build(M, {paint = 'red'} = {}) {
     for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const a = secs[j][i], b = secs[j][i + 1], c = secs[j + 1][i + 1], d = secs[j + 1][i]; tri(a, b, c); tri(a, c, d); }
     const e = secs[3]; tri(e[0], e[1], e[2]); tri(e[0], e[2], e[3]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); add(g, body);
-    for (let i = 0; i < 4; i++) tube(secs.map(s => s[i]), .008, body, {bend: .1});
+    // The hump's joined panel edges replace projecting decorative tubes.
     const v = new THREE.Group(); v.position.set(0, 1.405, 1.07); v.rotation.x = .135; K.root.add(v);
     box(.46, .012, .4, blk, 0, .006, 0, .004, v); for (let k = 0; k < 9; k++) box(.43, .014, .016, mesh, 0, .016, -.17 + k * .043, .003, v);
     for (const sd of [-1, 1]) { line([[sd * .695, 1.205, 2.1], [sd * .695, 1.33, .8]]); box(.14, .012, .3, blk, sd * .56, 1.294, 1.08, .004).rotation.x = .095; for (let k = 0; k < 7; k++) box(.12, .012, .012, M.dark, sd * .56, 1.305 - k * -.0038 - .012, .96 + k * .04).rotation.x = .095; }
