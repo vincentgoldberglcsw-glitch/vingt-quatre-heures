@@ -56,7 +56,7 @@ const inPoly = (z, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i
 
 function skin() {
   const zs = new Set([NOSE, TAIL, .37, .35, -.01, .02, -.78, -.8, -1.0, -.985, -1.86]);
-  for (let z = TAIL; z < NOSE; z += .023) zs.add(+z.toFixed(3));
+  for (let z = TAIL; z < NOSE; z += .027) zs.add(+z.toFixed(3));
 for(const [c,r] of ARCHES){for(let i=0;i<=36;i++){const z=c-r*Math.cos(i/36*PI);zs.add(+z.toFixed(7));}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.add(+z.toFixed(7));}}
   const Z = [...zs].sort((a, b) => b - a), S = Z.map(section), paint = [], glass = [], black = [], under = [], vent = [];
   const tri = (list, a, b, c) => list.push(...a, ...b, ...c);
