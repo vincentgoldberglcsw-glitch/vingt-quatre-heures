@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {desertCloud} from './mushroom-cloud.js';
 import {outsideVehicle} from './burger-cargo.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
+import {groundTilt} from '../wildlife/contact.js';
 import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP,MYSTERY} from './track.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
@@ -361,9 +362,9 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
        a.gaitPhase=(a.gaitPhase??a.phase)+dt*gait*12;
        a.coilBlend=(a.coilBlend||0)+((a.coil>0?1:0)-(a.coilBlend||0))*(1-Math.exp(-5*dt));
        const h=ground(a.x,a.z),r=a.p.body.length*a.baseScale*.32,fx=Math.sin(a.h),fz=Math.cos(a.h);
-       const pitch=-Math.atan2(ground(a.x+fx*r,a.z+fz*r)-ground(a.x-fx*r,a.z-fz*r),2*r);
-       a.pitch=(a.pitch||0)+(pitch-(a.pitch||0))*(1-Math.exp(-5*dt));
-       a.rig.group.position.set(a.x,h+.03,a.z);a.rig.group.rotation.set(a.pitch,a.h,0,'YXZ');
+       const tilt=groundTilt(ground,a.x,a.z,a.h,r,a.p.body.width*a.baseScale*.45,dt,a.groundTilt||(a.groundTilt={pitch:0,roll:0}));a.pitch=tilt.pitch;
+       a.rig.group.position.set(a.x,h+.03,a.z);a.rig.group.rotation.set(a.pitch,a.h,tilt.roll,'YXZ');
+       if(d<55&&a.walkV>.1&&!a.coil)for(const j of [-1,0,1])scenery.bendPlants(a.x+fx*r*j,a.z+fz*r*j,Math.max(.3,a.p.body.width*a.baseScale*.55),.45,fx,fz);
        if(d<65){poseAnimal(a.rig,{state:'Walk',blend:0,velocity:native,lateral:0,phase:a.gaitPhase,time:t},a.p,dt);
          // Avoid accumulated joint rotations in the 24-link chain; a gentle travelling wave, plus a deliberate impact coil.
          const {m,bones}=a.rig;
@@ -379,7 +380,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      a.x+=Math.sin(a.h)*v*dt;a.z+=Math.cos(a.h)*v*dt;if(!scared&&!fleeing&&Math.hypot(a.x-a.site.x,a.z-a.site.z)>24){a.h=Math.atan2(a.site.x-a.x,a.site.z-a.z);}
      const safe=outsideVehicle(P,car,a.x,a.z,(a.p.body.length+(a.giant?0:a.p.body.tailLength*.4))*a.baseScale*.6,ground(a.x,a.z)+.15);a.x=safe.x;a.z=safe.z;
      if(safe.hit&&speed>2){a.coil=1.8;if(!a.giant){a.h+=Math.PI*.7;a.coil=.25;}}
-     a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);a.rig.group.rotation.set(0,a.h,0);
+     a.rig.group.position.set(a.x,ground(a.x,a.z)+.03,a.z);const tilt=groundTilt(ground,a.x,a.z,a.h,a.p.body.length*a.baseScale*.3,a.p.body.width*a.baseScale*.4,dt,a.groundTilt||(a.groundTilt={pitch:0,roll:0}));a.rig.group.rotation.set(tilt.pitch,a.h,tilt.roll,'YXZ');
+     if(d<55&&v>.1&&!a.coil)scenery.bendPlants(a.x,a.z,Math.max(.22,a.p.body.width*a.baseScale*.55),.35,Math.sin(a.h),Math.cos(a.h));
      if(d<65||a.whirl)poseAnimal(a.rig,{state:a.coil&&a.giant?'Ragdoll':'Walk',blend:a.coil&&a.giant?1:0,velocity:v,lateral:0,phase:t*(a.giant?18:25)+a.phase,time:t},a.p,dt);
    }
  }};
