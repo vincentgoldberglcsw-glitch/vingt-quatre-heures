@@ -12,7 +12,7 @@ function buildBlackVulture(p) {
   function bone(name,parent,pos){const i=defs.length;defs.push({name,parent,pos});return i;}
   const root=bone('root',-1,V(0,0,0)),pelvis=bone('pelvis',root,V(0,H*.47,-L*.14));
   const spine=bone('spine_01',pelvis,V(0,H*.52,0)),chest=bone('chest',spine,V(0,H*.62,L*.12));
-  const neck=bone('neck',chest,V(0,H*.69,L*.24)),head=bone('head',neck,V(0,H*.86,L*.39)),tail=bone('tail_fan',pelvis,V(0,H*.49,-L*.37));
+  const neck=bone('neck',chest,V(0,H*.69,L*.24)),head=bone('head',neck,V(0,H*.81,L*.39)),tail=bone('tail_fan',pelvis,V(0,H*.49,-L*.37));
   function add(g,id,col){
     const a=g.attributes.position,colors=[],si=[],sw=[];
     for(let i=0;i<a.count;i++){
@@ -51,26 +51,26 @@ function buildBlackVulture(p) {
   function bare(x,y,z){const a=.5+.5*Math.sin(y*210+Math.sin(z*125)*2+x*97);return skinDark.clone().lerp(skin,.24+.57*a);}
   // One continuous heavy, hunched torso with a full forward breast and taper into short tail.
   loft([[0,H*.48,-L*.44,.002,.004],[0,H*.49,-L*.35,W*.30,H*.12],
-    [0,H*.52,-L*.16,W*.51,H*.22],[0,H*.55,L*.08,W*.55,H*.25],
-    [0,H*.60,L*.22,W*.45,H*.23],[0,H*.65,L*.32,W*.22,H*.13],
+    [0,H*.53,-L*.16,W*.47,H*.21],[0,H*.58,L*.08,W*.51,H*.245],
+    [0,H*.64,L*.22,W*.43,H*.22],[0,H*.65,L*.32,W*.22,H*.13],
     [0,H*.68,L*.35,.006,.008]],chest,plum,{sides:36,steps:40});
   loft([[0,H*.67,L*.22,W*.27,W*.24],[0,H*.73,L*.30,W*.22,W*.19],
-    [0,H*.81,L*.34,W*.16,W*.15],[0,H*.85,L*.40,W*.21,W*.18]],neck,bare,{sides:28,steps:30,wrinkle:.12});
-  loft([[0,H*.82,L*.32,.006,.008],[0,H*.86,L*.35,W*.20,H*.092],
-    [0,H*.87,L*.40,W*.25,H*.108],[0,H*.86,L*.46,W*.21,H*.095],
-    [0,H*.83,L*.50,W*.135,H*.060],[0,H*.82,L*.52,.004,.005]],head,bare,{sides:32,steps:34,wrinkle:.07});
+    [0,H*.77,L*.34,W*.15,W*.14],[0,H*.80,L*.40,W*.18,W*.16]],neck,bare,{sides:28,steps:30,wrinkle:.12});
+  loft([[0,H*.79,L*.32,.006,.008],[0,H*.81,L*.35,W*.17,H*.082],
+    [0,H*.82,L*.40,W*.21,H*.087],[0,H*.81,L*.46,W*.18,H*.077],
+    [0,H*.78,L*.50,W*.12,H*.051],[0,H*.77,L*.52,.004,.005]],head,bare,{sides:32,steps:34,wrinkle:.07});
   // Continuous hooked bill with dark base, lighter horn tip and lower mandible.
-  loft([[0,H*.84,L*.47,W*.12,H*.042],[0,H*.83,L*.53,W*.105,H*.052],
-    [0,H*.81,L*.59,W*.072,H*.043],[0,H*.78,L*.61,W*.036,H*.028],
-    [0,H*.75,L*.598,.001,.002]],head,(x,y,z)=>skinDark.clone().lerp(horn,THREE.MathUtils.smoothstep(z,L*.51,L*.60)*.77),{sides:24,steps:24});
-  loft([[0,H*.795,L*.47,W*.09,H*.021],[0,H*.783,L*.53,W*.077,H*.018],
-    [0,H*.77,L*.58,.001,.002]],head,skinDark,{sides:16,steps:16});
+  loft([[0,H*.795,L*.47,W*.105,H*.038],[0,H*.785,L*.53,W*.094,H*.046],
+    [0,H*.765,L*.59,W*.060,H*.039],[0,H*.735,L*.615,W*.029,H*.025],
+    [0,H*.708,L*.599,.001,.002]],head,(x,y,z)=>skinDark.clone().lerp(horn,THREE.MathUtils.smoothstep(z,L*.51,L*.60)*.77),{sides:24,steps:24});
+  loft([[0,H*.75,L*.47,W*.085,H*.019],[0,H*.74,L*.53,W*.065,H*.016],
+    [0,H*.725,L*.58,.001,.002]],head,skinDark,{sides:16,steps:16});
   for(const s of [-1,1]){
-    const q=V(s*W*.218,H*.878,L*.443);
-    ell(q,W*.055,W*.039,W*.041,head,skinDark);
-    ell(q.clone().add(V(s*W*.026,0,L*.004)),W*.032,W*.028,W*.027,head,C('18191a'));
+    const q=V(s*W*.185,H*.829,L*.443);
+    ell(q,W*.046,W*.032,W*.035,head,skinDark);
+    ell(q.clone().add(V(s*W*.026,0,L*.004)),W*.027,W*.024,W*.023,head,C('18191a'));
     ell(q.clone().add(V(s*W*.048,H*.009,L*.009)),W*.008,W*.008,W*.008,head,C('b8b5a8'));
-    ell(V(s*W*.086,H*.845,L*.526),W*.024,H*.009,L*.013,head,dark);
+    ell(V(s*W*.075,H*.797,L*.526),W*.024,H*.009,L*.013,head,dark);
   }
   // Curved, asymmetrical vanes: five transverse vertices per section, narrow root,
   // subtle rachis and cupped surface. Mesh normal follows each anatomical feather row.
@@ -95,14 +95,25 @@ function buildBlackVulture(p) {
     const A=V(n.x*W*.24,H*.72+n.y*H*.065,L*.27);
     feather(A,A.clone().add(V(n.x*W*.12,-H*.065,-L*.12)),W*.17,chest,charcoal,n);
   }
+  // Rear-swept layered contour feathers sculpt the shoulder, mantle and flank.
+  // Small number of broad vanes rather than dense overlapping decorative clutter.
+  for(let row=0;row<5;row++){
+    const z=L*(.29-row*.12),f=Math.max(.35,1-Math.abs(z/L)*.85),cy=H*(.60-.027*row);
+    for(let j=0;j<11;j++){
+      const a=(j/10-.5)*Math.PI*1.55,n=V(Math.sin(a),Math.cos(a),.10).normalize();
+      const A=V(n.x*W*.47*f,cy+n.y*H*.215*f,z);
+      const B=A.clone().add(V(-n.x*W*.035,-H*.026,-L*(.135+.016*(row%2))));
+      feather(A,B,W*(.18+.025*Math.sin(j*2.4+row)),chest,charcoal.clone().lerp(edge,.035+.035*(row%2)),n,.065);
+    }
+  }
   // Broad wing planform: rounded leading edge, full secondary chord, six distinct
   // outer primary fingers plus inner primaries. Each primary has its own articulation.
   for(const s of [-1,1]){
     const A=V(s*W*.42,H*.67,L*.13),B=V(s*S*.43,H*.72,L*.09),D=V(s*S*.69,H*.69,-L*.015);
     const cl=bone('clavicle_'+s,chest,A),up=bone('upper_arm_'+s,cl,A.clone()),fo=bone('forearm_'+s,up,B),hand=bone('hand_wing_'+s,fo,D),primaries=[];
     wings.push({s,cl,up,fo,hand,primaries});
-    const wingSection=(a,b,id,width)=>loft([[a.x,a.y,a.z,width*.24,width*.22],[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,width*.70,width*.33],[b.x,b.y,b.z,width*.24,width*.15]],id,plum,{sides:20,steps:18,axis:V(0,0,1)});
-    wingSection(A,B,up,L*.23);wingSection(B,D,fo,L*.19);
+    const wingSection=(a,b,id,width)=>loft([[a.x,a.y,a.z,width*.24,width*.22],[(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,width*.34,width*.20],[b.x,b.y,b.z,width*.24,width*.15]],id,plum,{sides:20,steps:18,axis:V(0,0,1)});
+    wingSection(A,B,up,L*.19);wingSection(B,D,fo,L*.15);
     for(let j=0;j<12;j++){
       const t=j/11,start=A.clone().lerp(B,t),end=V(s*(Math.abs(start.x)+S*.11),H*(.64-.025*t),-L*(.36+.055*Math.sin(t*Math.PI)));
       feather(start,end,S*.115,up,charcoal);
@@ -111,12 +122,12 @@ function buildBlackVulture(p) {
       const t=j/7,start=B.clone().lerp(D,t),end=V(s*(Math.abs(start.x)+S*.10),H*.64,-L*(.42-.08*t));
       feather(start,end,S*.115,fo,charcoal);
     }
-    const tips=[[.79,-.43],[.84,-.39],[.90,-.34],[.95,-.27],[.99,-.17],[1,-.06],[.97,.035],[.91,.105]];
+    const tips=[[.76,-.44],[.82,-.41],[.89,-.35],[.96,-.27],[1,-.16],[1.015,-.035],[.985,.070],[.93,.135]];
     tips.forEach(([x,z],j)=>{
-      const t=j/(tips.length-1),start=B.clone().lerp(D,.38+.62*t),id=bone('primary_'+s+'_'+j,hand,start);
+      const t=j/(tips.length-1),start=B.clone().lerp(D,.25+.60*t),id=bone('primary_'+s+'_'+j,hand,start);
       primaries.push({id,j});
       const end=V(s*S*x,H*(.625+.055*t),L*z);
-      feather(start,end,S*(j>=3?.11:.13),id,j>=4?charcoal.clone().lerp(edge,.19):charcoal);
+      feather(start,end,S*(j>=3?.087:.115),id,j>=4?charcoal.clone().lerp(edge,.19):charcoal);
     });
     for(let row=0;row<2;row++)for(let j=0;j<12;j++){
       const t=j/11,part=t<.51?up:fo,base=t<.51?A.clone().lerp(B,t/.51):B.clone().lerp(D,(t-.51)/.49);
@@ -128,7 +139,7 @@ function buildBlackVulture(p) {
   // Short, approximately square-ended fanned tail.
   for(let j=0;j<10;j++){
     const t=j/9*2-1;
-    feather(V(t*W*.19,H*.51,-L*.31),V(t*W*.58,H*.43,-L*(.57-.018*t*t)),W*.24,tail,dark);
+    feather(V(t*W*.19,H*.51,-L*.31),V(t*W*.58,H*.43,-L*(.51-.018*t*t)),W*.24,tail,dark);
   }
   for(const s of [-1,1]){
     const A=V(s*W*.25,H*.43,-L*.04),B=V(s*W*.28,H*.22,-L*.09),D=V(s*W*.27,H*.048,L*.025);
@@ -154,9 +165,9 @@ function poseBlackVulture(r,a,p,dt){
   const flap=Math.sin(phase*.62)*(.57*(1-glide));
   for(const w of m.wings){
     const s=w.s,fold=air?0:1;
-    bones[w.up].rotation.set(0,s*(fold*1.10+(air?.055:0)),s*(air?flap:-.34)*(1-rag));
-    bones[w.fo].rotation.set(0,s*(fold*.72+(air?.10*Math.sin(phase*.62-.6):0)),s*(air?.17*Math.sin(phase*.62-.65):-.12));
-    bones[w.hand].rotation.set(0,s*(fold*.17+(air?.07*Math.cos(phase*.62):0)),s*(air?.14*Math.sin(phase*.62-1.2):.18));
+    bones[w.up].rotation.set(0,s*(fold*1.32+(air?.055:0)),s*(air?flap:-.34)*(1-rag));
+    bones[w.fo].rotation.set(0,s*(fold*.37+(air?.10*Math.sin(phase*.62-.6):0)),s*(air?.17*Math.sin(phase*.62-.65):-.12));
+    bones[w.hand].rotation.set(0,s*(fold*.20+(air?.07*Math.cos(phase*.62):0)),s*(air?.14*Math.sin(phase*.62-1.2):.18));
     for(const f of w.primaries){bones[f.id].rotation.y=s*(air?.015*(f.j-3)*Math.sin(phase*.62):-.018*(f.j-3));}
   }
   for(const l of m.legs){
