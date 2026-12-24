@@ -1,5 +1,9 @@
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
-import {resolution, sizeInstrument} from './resolution.js';
+import {resolution as baseResolution, sizeInstrument} from './resolution.js';
+import {monkeyUniform,monkeyHead,createMonkeyExtras,flockSlot,flightPose} from './wildlife/winged-prisoner.js';
+// Mobile startup budget: cap render pixels before the first GPU allocation.
+const ALAMEDA_MOBILE=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const resolution=limit=>ALAMEDA_MOBILE?Math.min(baseResolution(limit),.85,Math.sqrt(600000/Math.max(1,innerWidth*innerHeight))):baseResolution(limit);
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -59,7 +63,7 @@ const rr=(a,b)=>a+rnd()*(b-a), pick=a=>a[rnd()*a.length|0], R=(a,b)=>a+Math.rand
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,b)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
-const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer = new THREE.WebGLRenderer({antialias:!ALAMEDA_MOBILE,powerPreference:ALAMEDA_MOBILE?'low-power':'high-performance'});
 renderer.setPixelRatio(resolution(2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -67,7 +71,7 @@ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
-const ANISO=renderer.capabilities.getMaxAnisotropy();
+const ANISO=Math.min(renderer.capabilities.getMaxAnisotropy(),ALAMEDA_MOBILE?4:Infinity);
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xd8cfb4,80,1100);
@@ -4756,7 +4760,7 @@ if(!DRIVE){const c=hillTex.image,g=c.getContext('2d');c.width=2048;c.height=256;
 hillTex.wrapS=THREE.RepeatWrapping;hillTex.repeat.x=3;
 const hills=new THREE.Mesh(new THREE.CylinderGeometry(3000,3000,300,64,1,true),new THREE.MeshBasicMaterial({map:hillTex,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));hills.renderOrder=-1;scene.add(hills);
 if(DRIVE){hills.material.map=Terrain.panorama();hills.material.needsUpdate=true;}   // free drive: the true skyline from where the car is, drawn from the survey
-const sun=new THREE.DirectionalLight(0xffdcae,3.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xffdcae,3.4);sun.castShadow=true;sun.shadow.mapSize.set(ALAMEDA_MOBILE?1024:2048,ALAMEDA_MOBILE?1024:2048);
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:1,far:500});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;
 scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
@@ -5782,10 +5786,10 @@ function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRI
 
 await BOOT.step('LOADING THE FILM',.92);
 /* ================= POST ================= */
-const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
+const rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:ALAMEDA_MOBILE?THREE.UnsignedByteType:THREE.HalfFloatType,samples:ALAMEDA_MOBILE?0:4});
 const composer=new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
 composer.addPass(new RenderPass(scene,camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));
+if(!ALAMEDA_MOBILE)composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));
 composer.addPass(new OutputPass());
 // grade: muted 1970 print — soft contrast, olive greens, cool shadows, cream highlights, grain
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},titleSharp:{value:0}},
@@ -9547,27 +9551,28 @@ function wchTick(rdt,pe){const B=WCH;if(!pe||!Z.tu0||!HERD.length)return;const s
   if((B.cd=(B.cd??0)-rdt)<=0){B.cd=.55;longSnort(g,B.hd,1.6);}
   if(Math.random()<rdt*22)herdDust({x:V0.x,y:V0.y,z:V0.z},2,2.4,3.5,-Math.sin(hy)*4,-Math.cos(hy)*4);}
 /* one prisoner knocked flying by the car: back towards the yard, tumbling; they pick themselves up */
-function prisKnock(o,pe){if(o.aside)return;const d=Math.sign(o.lat-pe.lat)||-1;o.aside={t:.4,v:d*7};sfxThump(.25);wbullStart(pe);}   /* owner 2026-12-12: hit a prisoner and he only steps aside */
-function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near=PL.idx>a-Math.round(900/SEG)&&PL.idx<a+Math.round(200/SEG);searchTick(rdt,near);
-  if(!K.im){const st=std({map:prisRags(),roughness:1}),sk=std({color:0xc89a78,roughness:.85}),wd=std({color:0x5a4026,roughness:1}),ir=std({color:0x55585c,roughness:.6,metalness:.5}),bt=std({color:0x2a211a,roughness:.8});
+function prisKnock(o,pe){const K=PRIS;if(K.flock||o.fly)return;wbullStart(pe);K.flock={t:0,bridge:Z.rb1*SEG};let order=0;for(const q of [o,...K.l.filter(q=>q!==o)]){q.fly={s:q.s,lat:q.lat,delay:order===0?0:.18+order*.09,slot:flockSlot(order++),y:0,u:0};q.aside=null;q.sq=q.down=0;}sfxThump(.25);}   /* winged prisoners take flight when struck */
+function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near=PL.idx>a-Math.round(900/SEG)&&PL.idx<a+Math.round(200/SEG);searchTick(rdt,near);if(K.flock)K.flock.t+=rdt;
+  if(!K.im&&(!near||G.state!=='race'))return;
+  if(!K.im){const st=std({map:monkeyUniform(),roughness:1}),sk=std({color:0x4d5964,roughness:.85}),wd=std({color:0x5a4026,roughness:1}),ir=std({color:0x55585c,roughness:.6,metalness:.5}),bt=std({color:0x2a211a,roughness:.8});
     const mk=(g,m,n)=>{const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.count=0;scene.add(o);return o;};
     // trunk, head, thighs, upper arms, tool handles, the tool heads (hammer, pickaxe, shovel blade); then shins, forearms, boots, hands, caps, hips: all rounded
-    K.im=[mk(humShape('conT',[[.001,-.34],[.15,-.31],[.14,-.2],[.15,-.07],[.172,.04],[.2,.15],[.192,.24],[.125,.3],[.058,.335],[.001,.34]],.72),st,N),mk(gfFaceGeo(0xc89a78,0x1c120a,0x241408,{age:.6}).clone().scale(1.45,1.3,1.32),(gfFace.m||(gfFace.m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.58,emissive:0x120805,userData:{lift:1}}))),N),mk(humSeg(.42,.1,.068),st,N*2),mk(humSeg(.29,.067,.05),st,N*2),
+    K.im=[mk(humShape('conT',[[.001,-.34],[.15,-.31],[.14,-.2],[.15,-.07],[.172,.04],[.2,.15],[.192,.24],[.125,.3],[.058,.335],[.001,.34]],.72),st,N),mk(monkeyHead(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86}),N),mk(humSeg(.42,.1,.068),st,N*2),mk(humSeg(.29,.067,.05),st,N*2),
       mk(new THREE.CylinderGeometry(.045,.055,1.25,8).translate(0,.42,0),wd,N),mk(new THREE.BoxGeometry(.3,.3,.62).translate(0,.26,0),ir,N),mk(new THREE.TorusGeometry(.56,.055,6,18,1.8).rotateZ(.67).translate(0,-.54,0).rotateY(Math.PI/2).translate(0,.28,0),ir,N),mk(new THREE.BoxGeometry(.5,.62,.05).translate(0,.5,0),ir,N),
       mk(humSeg(.4,.068,.046,.18),st,N*2),mk(humSeg(.26,.05,.034,.14),st,N*2),mk(new THREE.SphereGeometry(1,12,9).scale(.068,.05,.135),bt,N*2),mk(new THREE.SphereGeometry(1,10,8).scale(.038,.058,.045),sk,N*2),mk(new THREE.SphereGeometry(1,16,8,0,6.2832,0,1.45).scale(.128,.14,.137),st,N),mk(new THREE.SphereGeometry(1,14,10).scale(.158,.12,.122),st,N),mk(new THREE.SphereGeometry(1,8,6).scale(.022,.03,.028),sk,N)];
     for(let n=0;n<N;n++)K.l.push({s:0,lat:0,t:0,mv:0,ph:0,st:0,dl:0,ts:0,tl2:0,ry:0,tl:1,wt:n%7,sd:n%2?1:-1,cd:0,sw:0,mob:0,wv:n%4,cad:R(.85,1.15),sz:new THREE.Vector3(R(.9,1.16),R(.92,1.08),R(.9,1.18))});
     const wm=std({vertexColors:true,roughness:.45,metalness:.35}),bm=m_=>new THREE.MeshBasicMaterial({color:m_});K.wp=prisWeapons().map(g=>mk(g,wm,N));K.badge=['C-21487','E-90312','B-05764','H-33958','K-77120','A-48206'].map(s=>mk(...prisBadge(s),Math.ceil(N/6)));K.l.forEach((o,i)=>{const t=i%8;o.fat=t===0?1.55:t===3?1.4:t===5?.82:R(.92,1.12);if(t===3||t===6)o.sz.y=R(.78,.85);else if(t===2)o.sz.y=R(1.14,1.22);});
     K.eye=mk(new THREE.SphereGeometry(1,8,6).scale(.027,.019,.012),bm(0xff2411),N*2);K.pup=mk(new THREE.SphereGeometry(.009,6,5),bm(0x100806),N*2);K.brow=mk(new THREE.BoxGeometry(.066,.017,.022),std({color:0x1c120a,roughness:1}),N*2);K.mo=mk(new THREE.BoxGeometry(.06,.014,.012),bm(0x2a0c08),N);
-    K.rag=mk(new THREE.ConeGeometry(.05,.24,3,1,true).rotateX(Math.PI).translate(0,-.1,0),std({map:st.map,roughness:1,side:THREE.DoubleSide}),N*5);
+    K.rag=mk(new THREE.ConeGeometry(.05,.24,3,1,true).rotateX(Math.PI).translate(0,-.1,0),std({map:st.map,roughness:1,side:THREE.DoubleSide}),N*5);K.monkey=createMonkeyExtras(scene,N,!ALAMEDA_MOBILE);
     {const c=new THREE.Color();for(let n=0;n<N;n++)for(let k=0;k<2;k++)K.eye.setColorAt(n*2+k,c.setHex(0xffffff));}}
-  if(!near||G.state!=='race'){if(WBULL.act){WBULL.act=0;WBULL.g.visible=false;}if(K.on){K.on=0;for(const m of[...K.im,...K.wp,...K.badge,K.eye,K.pup,K.brow,K.mo,K.rag])m.count=0;}return;}
+  if((!near&&!K.flock)||G.state!=='race'||(K.flock&&K.flock.t>19)){if(WBULL.act){WBULL.act=0;WBULL.g.visible=false;}if(K.on){K.on=0;K.monkey.show(0);for(const m of[...K.im,...K.wp,...K.badge,K.eye,K.pup,K.brow,K.mo,K.rag])m.count=0;}if(!near||G.state!=='race')K.flock=null;return;}
   const sh=SQX.s!==undefined?SQX.s:a*SEG,hl=SQX.lat!==undefined?SQX.lat:-(RW+XW[a]+26),pe=ents.find(e=>e.player);
   if(!K.on){K.on=1;K.go=0;for(let n=0;n<N;n++){const o=K.l[n];o.st=0;o.s=sh+R(-12,12);o.lat=hl-R(2,14);o.t=R(0,3);o.mv=R(3.8,5.6);o.ph=R(0,6.3);o.ts=sh-R(95,210);o.tl2=-(RW+XW[wrapI(Math.floor(o.ts/SEG))]+R(1.8,4.2));o.dl=n*.11+R(0,.2);o.ry=0;o.fly=null;o.sq=0;o.down=0;o.aside=null;}}   // they wait in the yard behind the fence...
   if(!K.go&&pe&&wdiff(sh-pe.s)<640){K.go=1;/* advance party already on approach, the rest emerge from prison */for(let n=0;n<12;n++){const o=K.l[n];o.st=4;o.s=sh-R(220,335);o.ts=o.s;const j=wrapI(Math.floor(o.s/SEG));o.lat=o.tl2=-(RW+XW[j]+R(.6,2.2));o.ry=yaw(j)+Math.PI;}}   // ...and break out through the hole, one after another, as the car comes; then run for the road and stop at its edge
   let nt=0;const nh=[0,0,0],wc=[0,0,0,0,0,0,0];K.bang=(K.bang||0)-rdt;
   for(let n=0;n<N;n++){const o=K.l[n];o.t+=rdt;if(o.st===0&&K.go){o.dl-=rdt;if(o.dl<=0)o.st=1;}
     const tgS=o.st===1||o.st===2?sh:o.ts,tgL=o.st===1?hl-1.2:o.st===2?hl+1.6:o.tl2;let run=false;
-    if(o.fly){const F=o.fly;F.t+=rdt;F.vy-=18*rdt;F.y+=F.vy*rdt;o.s+=F.vs*rdt;o.lat+=F.vl*rdt;if(F.y<=0&&F.vy<0){if(F.vy<-5){F.y=.01;F.vy*=-.42;F.vs*=.55;F.vl*=.55;herdDust(at(o.s,o.lat,0,K.W),3,2,2.5);}else{o.fly=null;o.down=1.3;o.st=1;}}o.lat=Math.max(o.lat,-(RW+XW[wrapI(Math.floor(wrapS(o.s)/SEG))]+30));}
+    if(o.fly&&K.flock){const F=o.fly,p=flightPose(F,K.flock.t,F.slot,K.flock.bridge);o.s=p.s;o.lat=p.lat;F.y=p.y;F.u=p.u;o.ry=yaw(wrapI(Math.floor(wrapS(o.s)/SEG)));}
     else if(o.sq>0){o.sq-=rdt;if(o.sq<=0){o.sq=0;o.st=1;}}else if(o.down>0)o.down-=rdt;
     else if(o.st>=1&&o.st<=3){const ds=tgS-o.s,dl=tgL-o.lat,d=Math.hypot(ds,dl);if(d<.15)o.st++;else{const k=Math.min(d,o.mv*rdt)/d;o.s+=ds*k;o.lat=Math.min(o.lat+dl*k,-(RW+XW[wrapI(Math.floor(o.s/SEG))]+.5));run=true;at(o.s,o.lat,0,K.V);at(o.s+ds/d,o.lat+dl/d,0,K.W);o.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}}
     if(o.aside){const A=o.aside;A.t-=rdt;o.lat+=A.v*rdt;run=true;if(A.t<=0){o.aside=null;if(o.st===4)o.tl2=o.lat;}}
@@ -9579,13 +9584,14 @@ function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near
         if(Math.abs(ds)<4.5&&Math.abs(o.lat-pe.lat)<4.2&&o.cd<=0){o.cd=R(.7,1.3);o.sw=.34;if(K.bang<=0){K.bang=.11;PL.vx*=.985;PL.vz*=.985;G.shake=Math.max(G.shake,.24);sfxThump(R(.35,.6));if(Math.random()<.5)sfxCrunch(.22);for(let q=0;q<5;q++)spark(V.set(PL.x+R(-1,1),PL.gy+R(.6,1.2),PL.z+R(-1,1)),R(-4,4),R(1,5),R(-4,4));}}}}else o.mob=0;
     const sw=Math.sin(o.t*10),stand=!run&&!o.fly&&!o.sq&&!(o.down>0);at(o.s,o.lat,o.fly?o.fly.y:run?Math.abs(sw)*.08:(o.sq||o.down>0)?.12:0,K.V);
     if(o.st>=1&&!o.fly&&!o.sq&&!(o.down>0)&&pe&&!PL.crash&&Math.abs(pe.v)>3&&(K.V.x-PL.x)**2+(K.V.z-PL.z)**2<3.4)prisKnock(o,pe);
-    if(stand||o.mob){K.W.set(PL.x,0,PL.z);o.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}
-    K.QY.setFromAxisAngle(K.Y,o.ry);if(o.fly||o.sq||o.down>0)K.QY.multiply(K.Q.setFromAxisAngle(K.X,o.fly?o.fly.t*9:-1.52));K.F.compose(K.V,K.QY,o.sq?K.SQ||(K.SQ=new THREE.Vector3(3,2.5,.32)):(K.BIG||(K.BIG=new THREE.Vector3())).copy(o.sz).multiplyScalar(2.3));   /* owner 2026-12-13: a little over twice the size */
+    if((stand||o.mob)&&!o.fly){K.W.set(PL.x,0,PL.z);o.ry=Math.atan2(K.W.x-K.V.x,K.W.z-K.V.z);}
+    K.QY.setFromAxisAngle(K.Y,o.ry);if(o.fly||o.sq||o.down>0)K.QY.multiply(K.Q.setFromAxisAngle(K.X,o.fly?-.20*Math.min(1,o.fly.u): -1.52));K.F.compose(K.V,K.QY,o.sq?K.SQ||(K.SQ=new THREE.Vector3(1.25,1.1,.32)):(K.BIG||(K.BIG=new THREE.Vector3())).copy(o.sz));   /* reference-scale winged monkeys */
     // the pose: each runs with bent knees and pumping arms, and waves, hops, shouts or shifts about in their own way
     const wave=stand&&o.st===4,p=o.t*10*o.cad+o.ph,w=Math.sin(p),c=Math.cos(p),fl=!!o.fly,idle=stand&&!wave?Math.sin(o.t*1.3+o.ph):0;
     const hop=wave?(o.wv===2?Math.pow(Math.abs(Math.sin(o.t*5.2*o.cad+o.ph)),1.5)*.2:Math.abs(Math.sin(o.t*3.5*o.cad+o.ph))*.04):run?Math.abs(c)*.05:0,swy=run?w*.03:Math.sin(o.t*(wave?3.1:.9)*o.cad+o.ph)*(wave?.06:.025);
     const lean=run?.24+.05*w:wave?(o.wv===3?.2+.06*Math.sin(o.t*4):Math.sin(o.t*3.5+o.ph)*.07-.04):.04+.03*idle,sl=Math.sin(lean),hy=.86+hop-(wave&&o.wv===2?(1-Math.min(1,hop*9))*.07:0);
     K.S1.set(o.fat,1,o.fat*1.04);prisPut(K.im[13],n,swy*.5,hy+.04,0,0,0);prisPut(K.im[0],n,swy*.8,hy+.34,sl*.18,lean,-swy*.9);prisPut(K.badge[n%6],n/6|0,swy*.8,hy+.34,sl*.18,lean,-swy*.9);K.S1.set(1,1,1);
+    K.monkey.pose(n,K.F,hy,swy,lean,o.t,o.fly?o.fly.u:null);
     const hx=swy*1.3,hdy=hy+.84,hz=sl*.55,nod=wave&&o.wv===3?-.18+Math.sin(o.t*11)*.1:lean*.4+Math.sin(o.t*1.7+o.ph)*.07,look=Math.sin(o.t*.8+o.ph*3)*.12;
     prisPut(K.im[1],n,hx,hdy,hz,nod,look);prisPut(K.im[12],n,hx,hdy+.025,hz-.012,nod-.28,look);prisPut(K.im[14],n,hx,hdy-.015,hz+.118,nod,look);
     for(let k=0;k<2;k++){const sd=k?1:-1,q=k?-1:1;let th,kb;
@@ -9603,11 +9609,11 @@ function prisTick(rdt){const K=PRIS,N=K.N,a=SQX.a||Z.sq+Math.round(260/SEG),near
       if(k&&!fl&&(o.mob||o.sw>0)){const s_=o.sw>0?1-o.sw/.34:0;ua=o.sw>0?-3+s_*2.4:-2.7+Math.sin(o.t*9)*.15;uz=.3;fa=ua-.4;fz=.1;}
       const sx=sd*.215+swy*1.1,sy=hy+.57-.02*Math.abs(lean),sz_=sl*.38,ex=sx+sd*.29*Math.cos(ua)*Math.sin(uz),ey=sy-.29*Math.cos(ua)*Math.cos(uz),ez=sz_-.29*Math.sin(ua),Hx=ex+sd*.29*Math.cos(fa)*Math.sin(fz),Hy=ey-.29*Math.cos(fa)*Math.cos(fz),Hz=ez-.29*Math.sin(fa);
       prisPut(K.im[3],n*2+k,sx,sy,sz_,ua,sd*uz);prisPut(K.im[9],n*2+k,ex,ey,ez,fa,sd*fz);prisPut(K.im[11],n*2+k,Hx,Hy,Hz,fa,sd*fz);
-      if(k&&o.tl){const ta=o.sw>0?.2+(1-o.sw/.34)*2:.9+.35*ua+((n*7)%9-4)*.28,tz=o.sw>0?0:((n*11)%7-3)*.27;prisPut(K.wp[o.wt],wc[o.wt]++,Hx,Hy,Hz,ta,tz);}}   // the weapon in the right hand
+      if(k&&o.tl&&!o.fly){const ta=o.sw>0?.2+(1-o.sw/.34)*2:.9+.35*ua+((n*7)%9-4)*.28,tz=o.sw>0?0:((n*11)%7-3)*.27;prisPut(K.wp[o.wt],wc[o.wt]++,Hx,Hy,Hz,ta,tz);}}   // the weapon in the right hand
     for(const sd of[-1,1]){const k=n*2+(sd>0?1:0);K.S1.setScalar(1);prisPut(K.eye,k,hx+sd*.033,hdy+.016,hz+.108,nod,0);prisPut(K.pup,k,hx+sd*.032,hdy+.016,hz+.117,nod,0);K.S1.setScalar(1);prisPut(K.brow,k,hx+sd*.038,hdy+.042,hz+.111,nod,sd*.5);}prisPut(K.mo,n,hx,hdy-.062,hz+.108,nod,0);
     for(let q=0;q<5;q++){const a=q*1.26+o.ph;prisPut(K.rag,n*5+q,swy*.8+Math.sin(a)*.14,hy+(q<3?.04:.3),Math.cos(a)*.11+(q<3?0:sl*.2),Math.sin(o.t*7+q)*(run?.5:.12)-.1,Math.sin(a)*.25);}}
-  K.wp.forEach((m,j)=>{m.count=wc[j];m.instanceMatrix.needsUpdate=true;});K.badge.forEach((m,j)=>{m.count=Math.ceil((N-j)/6);m.instanceMatrix.needsUpdate=true;});for(const[m,c]of[[K.eye,N*2],[K.pup,N*2],[K.brow,N*2],[K.mo,0],[K.rag,N*5]]){m.count=c;m.instanceMatrix.needsUpdate=true;}
-  K.im[0].count=K.im[1].count=K.im[12].count=K.im[13].count=K.im[14].count=N;for(const j of[2,3,8,9,10,11])K.im[j].count=N*2;K.im[4].count=nt;K.im[5].count=nh[0];K.im[6].count=nh[1];K.im[7].count=nh[2];for(const m of K.im)m.instanceMatrix.needsUpdate=true;wbullTick(rdt,pe);}
+  K.wp.forEach((m,j)=>{m.count=wc[j];m.instanceMatrix.needsUpdate=true;});K.badge.forEach((m,j)=>{m.count=Math.ceil((N-j)/6);m.instanceMatrix.needsUpdate=true;});for(const[m,c]of[[K.eye,0],[K.pup,0],[K.brow,0],[K.mo,0],[K.rag,0]]){m.count=c;m.instanceMatrix.needsUpdate=true;}
+  K.im[0].count=K.im[1].count=K.im[13].count=N;K.im[12].count=K.im[14].count=0;K.monkey.show(N);for(const j of[2,3,8,9,10,11])K.im[j].count=N*2;K.im[4].count=nt;K.im[5].count=nh[0];K.im[6].count=nh[1];K.im[7].count=nh[2];for(const m of K.im)m.instanceMatrix.needsUpdate=true;wbullTick(rdt,pe);}
 // the watchtower searchlight: sweeps back and forth across the yard, the hole and the road edge; a pale beam you can see by day, bright at dusk and at night
 function searchTick(rdt,near){const S=SQX;if(!S.sp)return;const on=near&&G.state==='race';S.beam.visible=S.pool.visible=on;S.sp.intensity=on?1.5+6*(1-dayK):0;if(!on)return;S.t+=rdt;if(S.beam.parent!==scene){S.beam.removeFromParent();S.pool.removeFromParent();scene.add(S.beam,S.pool);}   /* (the static merge after the build takes loose meshes out of the scene) */
   const u=Math.sin(S.t*.55),v=Math.sin(S.t*.31+1);at(S.s+v*48,lerp(S.lat-24,S.lat+24,.5+.5*u),0,S.tg.position);S.tg.updateMatrixWorld();
@@ -13211,7 +13217,7 @@ function frame(manual){
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
-try{renderer.compile(scene,camera);}catch(e){}
+if(!ALAMEDA_MOBILE){try{renderer.compile(scene,camera);}catch(e){}}
 if(DRIVE&&PARTY.g)PARTY.g.visible=false;
 frame();
 await BOOT.finish();
