@@ -56,6 +56,24 @@ function skin(open) {
   }});
 }
 
+// The 507's long flank intake has a genuine recessed well, not a black patch
+// on the painted skin. Preserve the loft boundary and move only the intake floor.
+function flankVent(K,g,well,edge,depth=.026){
+  const p=g.attributes.position, ix=g.index, edges=new Map(), wall=[];
+  const get=i=>[p.getX(i),p.getY(i),p.getZ(i)], key=v=>v.map(x=>Math.round(x*100000)).join(',');
+  const inset=v=>[v[0]-Math.sign(v[0])*depth,v[1],v[2]];
+  for(let i=0,n=ix?ix.count:p.count;i<n;i+=3){
+    const t=[0,1,2].map(j=>get(ix?ix.getX(i+j):i+j));
+    for(let j=0;j<3;j++){const a=t[j],b=t[(j+1)%3],ka=key(a),kb=key(b);if(ka===kb)continue;
+      const k=ka<kb?ka+'|'+kb:kb+'|'+ka,e=edges.get(k);if(e)e.n++;else edges.set(k,{a,b,n:1});}
+  }
+  for(const {a,b,n} of edges.values())if(n===1){const c=inset(b),d=inset(a);wall.push(...a,...b,...c,...a,...c,...d);}
+  for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)-Math.sign(p.getX(i))*depth);
+  p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
+  K.add(g,well);
+  if(wall.length){const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(wall,3));w.computeVertexNormals();K.add(w,edge);}
+}
+
 let RT = null;
 function roundel() {
   if (RT) return RT;
@@ -106,7 +124,7 @@ export function build(M, {paint = 'navy'} = {}) {
   const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.92, clearcoat: 1, clearcoatRoughness: 0.075, envMapIntensity: 1.48});
   const glass = M.glass, S = skin(open), shut = open ? skin(false) : S, {sideX, topY, noseZ, tailZ} = S, chr = M.chrome;
   glass.color.set(0x66797c); glass.opacity = .30; glass.metalness=0; glass.roughness=.045; glass.clearcoatRoughness=.035;
-  add(S.geo.paint, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);
+  add(S.geo.paint, body); flankVent(K,S.geo.vent,M.dark,M.iron); add(S.geo.under, M.dark);
   if (!open) for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
   else {   // the windscreen alone, taken from the closed shape
     const p = shut.geo.glass.attributes.position.array, P = []; for (let i = 0; i < p.length; i += 9) if (p[i + 2] > -.4) for (let k = 0; k < 9; k++) P.push(p[i + k]);
@@ -137,8 +155,8 @@ export function build(M, {paint = 'navy'} = {}) {
     tube(run(ZF - .44, ZR + .44, 20).map(z => [sd * (W(z) - .09), .222, z]), .026, M.black, {bend: .02});
     // the long side vent: bright surround, raked fins, a bar, and the roundel at its rear end
     tube(onSide(sd, round(VENT, 8), .004), .01, chr, {closed: true, bend: .012});
-    for (let z = .575; z < .915; z += .046) line(onSide(sd, run(0, 1, 6).map(t => [z + t * .028, .612 + t * .132]), .005), .0085, chr);
-    line(onSide(sd, run(.93, .56, 16).map(z => [z, .673]), .012), .0065, chr);
+    for (let z = .575; z < .915; z += .046) line(onSide(sd, run(0, 1, 6).map(t => [z + t * .028, .612 + t * .132]), -.008), .0085, chr);
+    line(onSide(sd, run(.93, .56, 16).map(z => [z, .673]), .004), .0065, chr);
     badge(.05, [sd * (sideX(.525, .675) + .014), .675, .525], 0, sd * PI / 2);
     // door: shut line, long handle up by the sill, lock
     line(onSide(sd, [[.37, .85], [.395, .72], [.4, .55], [.39, .39], [.35, .325], [.22, .315], [-.45, .315], [-.58, .325], [-.64, .38], [-.69, .5], [-.72, .65], [-.74, .8], [-.745, .868]]));
