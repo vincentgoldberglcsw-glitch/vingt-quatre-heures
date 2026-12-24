@@ -281,7 +281,7 @@ export function plantRealTrees(w) {
 
   // the big ones: each kind looks for gaps of its own, well apart from one another
   const placed = [];
-  const scatter = (lists, want, ranges, gap, salt) => {
+  const scatter = (lists, want, ranges, gap, salt, infill = false) => {
     const c = [];
     for (let i = 0; i < NS; i += 3) if (ranges(i)) for (const sd of [-1, 1]) for (const lat of [13.5, 17, 22, 29]) c.push([hash(i * sd + salt, lat), i, sd, lat]);
     c.sort((a, b) => a[0] - b[0]);
@@ -292,8 +292,10 @@ export function plantRealTrees(w) {
       off(i, sd * (lat + XW[i]), 0, v);
       if (w.curved(i) || Math.abs(i - Z.start) < m(32) || (sd > 0 && Math.abs(i - Z.shane) < m(70))) continue;
       if (placed.some(([x, z]) => (x - v.x) ** 2 + (z - v.z) ** 2 < gap * gap) || w.lotHas(v.x, v.z) || !w.farFromRoad(v.x, v.z, lat - 2) || !clear(v.x, v.y, v.z, r + .6)) continue;
-      w.treePos.forEach(([x, z], ti) => { if ((x - v.x) ** 2 + (z - v.z) ** 2 < 49) { dropGeneric(ti); for (let k = OBST.length - 1; k >= 0; k--) if (OBST[k].ti === ti) { OBST[k].x = 1e9; OBST.splice(k, 1); } } });
-      placed.push([v.x, v.z]); plant(kind, v.x, v.y, v.z, h * 977 % 6.283, .85 + hash(i, lat + salt) * .3); n++;
+      // Infill adds only to genuinely open gaps; do not remove an existing tree or occupy a solid obstacle.
+      if (infill && OBST.some(o => (o.x - v.x) ** 2 + (o.z - v.z) ** 2 < (Math.max(3, o.r || 2.5) + r + 1.5) ** 2)) continue;
+      if (!infill) w.treePos.forEach(([x, z], ti) => { if ((x - v.x) ** 2 + (z - v.z) ** 2 < 49) { dropGeneric(ti); for (let k = OBST.length - 1; k >= 0; k--) if (OBST[k].ti === ti) { OBST[k].x = 1e9; OBST.splice(k, 1); } } });
+      placed.push([v.x, v.z]); plant(kind, v.x, v.y, v.z, h * 977 % 6.283, (infill ? .72 : .85) + hash(i, lat + salt) * (infill ? .24 : .3)); n++;
     }
   };
   const rich = i => i > Z.rb1 + m(60) && i < Z.i80 - m(60);
@@ -301,6 +303,9 @@ export function plantRealTrees(w) {
   // ARC-012: reuse branched old-tree and coloured foliage donors in empty areas.
   scatter(['oldtree', 'gumRed', 'cypress', 'gumOrange', 'yucca', 'redwood'], 32, alameda, 29, 1);
   scatter(['yucca', 'cypress', 'redwood'], 14, rich, 30, 2);
+  // Small, irregularly spaced additions in verified gaps, using the same collidable tree donors.
+  scatter(['oldtree', 'gumOrange', 'yucca', 'cypress', 'gumRed'], 16, alameda, 14, 37, true);
+  scatter(['yucca', 'cypress', 'oldtree'], 10, rich, 16, 51, true);
 
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0), S = V(1, 1, 1);
   for (const [kind, list] of Object.entries(spots)) {
