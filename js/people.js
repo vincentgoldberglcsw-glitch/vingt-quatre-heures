@@ -261,7 +261,7 @@ function build(id,shades=false){
   who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
   const hash=p=>{const v=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719)*43758.5453;return v-Math.floor(v);};
-  const tri=(a,b,c,h,fine,d=0)=>{const beard=who==='rafe'&&(h===0x4a3628||h===0x8a8079||h===0xb9b4ac);if(painted&&d<2&&P.salt&&(h===P.hair||h===GREY||beard)){const md=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2],ab=md(a,b),bc=md(b,c),ca=md(c,a);
+  const tri=(a,b,c,h,fine,d=0)=>{const beard=who==='rafe'&&(h===0x4a3628||h===0x8a8079||h===0xb9b4ac);if(painted&&d<2&&P.salt&&who!=='rafe'&&(h===P.hair||h===GREY||beard)){const md=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2],ab=md(a,b),bc=md(b,c),ca=md(c,a);
       for(const t of[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]]){const r=hash(md(t[0],md(t[1],t[2])));let k=Math.floor(r*4);if(h===GREY||h===0xb9b4ac)k=2+(k&1);else if(h===0x4a3628)k=r<.78?(k&1):2;else if(h===0x8a8079)k=1+(k%3);if(d<1)tri(t[0],t[1],t[2],h,false,1);else tri(t[0],t[1],t[2],P.salt[k],true,2);}return;}
     C.setHex(painted?h:CLAY);for(const p of[a,b,c]){pos.push(...p);col.push(C.r,C.g,C.b);}};
   const D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),quad=(a,b,c,d,h)=>{if(D(a,c)<D(b,d)){tri(a,d,c,h);tri(a,c,b,h);}else{tri(a,d,b,h);tri(b,d,c,h);}};   // a b along the upper row, d c below
@@ -271,7 +271,36 @@ function build(id,shades=false){
   for(let j=0;j<9;j++){const a=V[0][j],b=V[0][j+1],h=who==='rafe'&&j>1&&j<4?SKIN:P.hair;tri(top,a,b,h);tri(top,m(b),m(a),h);}
   for(let i=0;i<R.length-1;i++)for(let j=0;j<9;j++){const h=paint(i,j),a=V[i][j],b=V[i][j+1],c=V[i+1][j+1],d=V[i+1][j];quad(a,b,c,d,h);quad(m(b),m(a),m(d),m(c),h);}
   // Shared smoothing for heads without the existing groom subdivision.
-  if(!P.locks){const r=dylanSubdivide(pos,col,{levels:1,crease:55,alpha:.7});pos.length=col.length=0;for(const v of r.pos)pos.push(v);for(const v of r.col)col.push(v);}
+  if(!P.locks){const r=dylanSubdivide(pos,col,{levels:2,crease:70,alpha:.85});pos.length=col.length=0;for(const v of r.pos)pos.push(v);for(const v of r.col)col.push(v);}
+  // P0 pass: continuous scalp/beard pigmentation replaces random flat triangle patches.
+  // Geometry and outfit remain the existing approved character scaffold; no photo-fit claim.
+  if(who==='rafe'||who==='debbie'){
+    const skin=new THREE.Color(SKIN),base=new THREE.Color(who==='rafe'?0x58483c:0x7a3418),grey=new THREE.Color(0x938a80),brown=new THREE.Color(0x49372d),warm=new THREE.Color(0xb27d65),c=new THREE.Color();
+    const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+    for(let i=0;i<pos.length;i+=3){
+      const x=pos[i],y=pos[i+1],z=pos[i+2],ax=Math.abs(x),a=Math.atan2(ax,z+1.8),front=Math.cos(a);
+      c.copy(skin).lerp(warm,.12*Math.exp(-((ax-4)**2/6+(y+2.2)**2/8))*smooth(0,.8,front));
+      if(who==='rafe'){
+        const hairline=8.8-7.7*smooth(.57,1.65,a)-4.8*smooth(1.75,2.8,a)+1.15*Math.exp(-(((a-.48)/.20)**2));
+        const hair=smooth(hairline-.30,hairline+.30,y);
+        const phase=22*a+1.8*y+.32*Math.sin(a*8+y*.45),variation=.5+.5*Math.sin(phase);
+        const hairColor=base.clone().lerp(grey,.16+.27*smooth(.4,1.6,a)+.12*variation);
+        c.lerp(hairColor,hair);
+        // Connected beard, sideburn and moustache masks with a clean mouth opening.
+        const beardTop=-5.5+4.7*smooth(2.2,6.4,ax),back=smooth(-2,3.1,z);
+        const jaw=smooth(beardTop+.5,beardTop-.55,y)*back;
+        const mouthGap=(1-smooth(1.7,3.0,ax))*smooth(-8.25,-7.1,y)*(1-smooth(-5.1,-4.6,y));
+        const moustache=(1-smooth(2.0,3.0,ax))*smooth(-6.45,-5.9,y)*(1-smooth(-4.4,-3.9,y))*smooth(6,8,z);
+        const beard=Math.max(jaw*(1-mouthGap),moustache);
+        const salt=.13+.56*smooth(-7.0,-11.9,y)+.09*(.5+.5*Math.sin(x*19+y*16+Math.sin(z*13)));
+        c.lerp(brown.clone().lerp(grey,Math.max(0,Math.min(1,salt))),beard);
+      }else{
+        const line=8.0-5.5*smooth(.37,1.2,a)-7.5*smooth(1.25,2.25,a);
+        c.lerp(base,smooth(line-.45,line+.45,y));
+      }
+      col[i]=c.r;col[i+1]=c.g;col[i+2]=c.b;
+    }
+  }
   const dylanFaceEnd=pos.length;
   if(who==='dylan'&&P.refine&&P.hairRefine)dylanHair(g,pos,col,{hair:P.hair});
   // neck and shoulders, faceted
@@ -282,7 +311,7 @@ function build(id,shades=false){
   for(const side of [-1,1])g.add(sculptAdultEar(side,P.width*(who==='driver'?1.07:1),who));
   if(P.locks){const o=groom(pos,col);pos.length=col.length=0;for(const v of o.pos)pos.push(v);for(const v of o.col)col.push(v);g.add(o.hair);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
-  if(!P.locks){geo.attributes.normal.array.set(dylanNormals(pos.slice(0,dylanFaceEnd),55).out,0);geo.attributes.normal.needsUpdate=true;}
+  if(!P.locks){geo.attributes.normal.array.set(dylanNormals(pos.slice(0,dylanFaceEnd),70).out,0);geo.attributes.normal.needsUpdate=true;}
   if(P.soft&&!(who==='dylan'&&P.refine)){const q=geo.attributes.position,nr=geo.attributes.normal,sum={},key=k=>q.getX(k).toFixed(2)+','+q.getY(k).toFixed(2)+','+q.getZ(k).toFixed(2);for(let k=0;k<q.count;k++){const a=sum[key(k)]||(sum[key(k)]=new THREE.Vector3());a.x+=nr.getX(k);a.y+=nr.getY(k);a.z+=nr.getZ(k);}
     const v=new THREE.Vector3(),w=new THREE.Vector3();for(let k=0;k<q.count;k++){v.set(nr.getX(k),nr.getY(k),nr.getZ(k));w.copy(sum[key(k)]).normalize();v.lerp(w,P.soft).normalize();nr.setXYZ(k,v.x,v.y,v.z);}}
   const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:painted?.62:.75,flatShading:false,side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
@@ -357,10 +386,10 @@ function groom(pos,col){
     for(let s=1;s<=STEPS;s++){const back=ease(-4,-8,q.z);flow.set(.6*top+(rnd()-.5)*.22,(-.3*(1-top)-.9*back)+(rnd()-.5)*.16,-1+.8*back).normalize();
       n.subVectors(q,CROWN).normalize();flow.addScaledVector(n,-flow.dot(n)).normalize();q.addScaledVector(flow,len);onScalp(q,.04+Math.sin(Math.PI*s/(STEPS+1))*(.18+.5*top));if(above(q)<-.5||isEar(q))break;pts.push(q.clone());}
     if(pts.length<3)continue;
-    const w0=.3+rnd()*.16,rings=pts.map((c,s)=>{const t=s/(pts.length-1),w=w0*(1-.85*t*t)*(s?1:.55),h=w*.45;tan.subVectors(pts[Math.min(s+1,pts.length-1)],pts[Math.max(s-1,0)]).normalize();n.subVectors(c,CROWN).normalize();side.crossVectors(tan,n).normalize();
+    const w0=.20+rnd()*.13,rings=pts.map((c,s)=>{const t=s/(pts.length-1),w=w0*(1-.85*t*t)*(s?1:.55),h=w*.45;tan.subVectors(pts[Math.min(s+1,pts.length-1)],pts[Math.max(s-1,0)]).normalize();n.subVectors(c,CROWN).normalize();side.crossVectors(tan,n).normalize();
       return[c.clone().addScaledVector(side,w),c.clone().addScaledVector(n,h),c.clone().addScaledVector(side,-w),c.clone().addScaledVector(n,-h*.4)];});
-    C.setHex(tint);for(let s=0;s<rings.length-1;s++)for(let j=0;j<4;j++){const a=rings[s][j],b=rings[s][(j+1)%4],c=rings[s+1][(j+1)%4],d=rings[s+1][j];for(const t of[a,b,c,a,c,d]){sp.push(t.x,t.y,t.z);sc.push(C.r,C.g,C.b);}}}}
-  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));hg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));hg.computeVertexNormals();
+    C.setHex(tint).lerp(base,.46);for(let s=0;s<rings.length-1;s++)for(let j=0;j<4;j++){const a=rings[s][j],b=rings[s][(j+1)%4],c=rings[s+1][(j+1)%4],d=rings[s+1][j];for(const t of[a,b,c,a,c,d]){sp.push(t.x,t.y,t.z);sc.push(C.r,C.g,C.b);}}}}
+  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));hg.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));hg.computeVertexNormals();hg.attributes.normal.array.set(dylanNormals(sp,110).out);hg.attributes.normal.needsUpdate=true;
   const hair=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide}));hair.castShadow=true;
   return{pos:op,col:oc,hair};}
 // how far forward the face is at a point, for seating the eyes on it
