@@ -431,7 +431,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     oval(root, joint, 0, 1.3, -.6, 1, .32, 1.7);
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {                                // eight legs, knees high, feet on the rock
       const z = 1.6 - i * .72, a = 1.05 - i * .72, ca = Math.cos(a), sa = Math.sin(a), q = (d, y) => [s * (.75 + d * ca), y, z + d * sa];
-      const hip=q(0,1.3),g=new THREE.Group();g.position.set(...hip);root.add(g);walkLegs.push({g,s,i});
+      const hip=q(0,1.3),g=new THREE.Group();g.position.set(...hip);root.add(g);const tip=q(3.45+i*.48,0);walkLegs.push({g,s,i,foot:new V3(...tip.map((v,j)=>v-hip[j]))});
       limb(g, [q(0, 1.3), q(1.3 + i * .12, 2.25 + i * .1), q(2.5 + i * .3, 1.15), q(3.1 + i * .42, .28), q(3.45 + i * .48, 0)].map(p=>p.map((v,j)=>v-hip[j])), [.27, .23, .17, .11, .04]);
     }
     for (const s of [-1, 1]) {                                                            // the pincers
@@ -506,7 +506,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const palettes=[[0x302e29,0x645145,0x75402b],[0xbca06e,0x76603e,0x8b5d36],[0x65513d,0x937857,0x6f4732]];
     for(let i=0;i<count;i++){const p=i<NC?palettes[i%3]:[0x302a24,0x584536,0x75402b];if(i<NC){for(const f of [...cm,...legMeshes.flatMap(l=>l.parts)])f.mesh.setColorAt(i,new THREE.Color(f.mat===shell?p[0]:p[1]));}for(let j=0;j<6;j++)links.setColorAt(i*6+j,new THREE.Color(p[0]));bulbs.setColorAt(i,new THREE.Color(p[2]));barbs.setColorAt(i,new THREE.Color(p[2]));}
     for(const mesh of [...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs])if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-    const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4();
+    const legPose=new THREE.Object3D(),legMatrix=new THREE.Matrix4(),rootInverse=new THREE.Matrix4();
+    const footLocal=new V3(),footWorld=new V3(),footTarget=new V3(),footA=new V3(),footB=new V3();
+    const footCorrection=new THREE.Quaternion(),footIdentity=new THREE.Quaternion();
     const mist=[],mistPos=new Float32Array(180*3),mistGeo=new THREE.BufferGeometry();
     mistGeo.setAttribute('position',new THREE.BufferAttribute(mistPos,3));
     const mistMat=new THREE.PointsMaterial({color:0xd9d7a1,size:.22,transparent:true,opacity:.34,depthWrite:false});
@@ -609,7 +611,24 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
         if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll;if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
-        for(const l of legMeshes){const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);}
+        // Plant each foot against its own terrain sample, retaining the existing gait and hip attachment.
+        const plantFeet=!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55;
+        if(plantFeet)rootInverse.copy(mx).invert();
+        for(const l of legMeshes){
+          const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);
+          legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');
+          if(plantFeet){
+            footLocal.copy(l.foot).applyQuaternion(legPose.quaternion).add(legPose.position);
+            footWorld.copy(footLocal).applyMatrix4(mx);
+            const targetY=yAt(footWorld.x,footWorld.z)+.015+c.size*.24*Math.max(0,Math.cos(phase))*gait;
+            if(Number.isFinite(targetY)){
+              footTarget.copy(footWorld);footTarget.y=targetY;footTarget.applyMatrix4(rootInverse);
+              footA.copy(footLocal).sub(legPose.position).normalize();footB.copy(footTarget).sub(legPose.position).normalize();
+              if(footB.lengthSq()>.5){footCorrection.setFromUnitVectors(footA,footB);const angle=footCorrection.angleTo(footIdentity);if(angle>.22)footCorrection.slerp(footIdentity,1-.22/angle);legPose.quaternion.premultiply(footCorrection);}
+            }
+          }
+          legPose.updateMatrix();legMatrix.multiplyMatrices(mx,legPose.matrix);for(const f of l.parts)f.mesh.setMatrixAt(i,legMatrix);
+        }
         sting(c,i,mx,P,dt,c.size/CS);
       });
       updateMist(dt);[...cm.map(f=>f.mesh),...legMeshes.flatMap(l=>l.parts.map(f=>f.mesh)),links,bulbs,barbs].forEach(m=>{m.instanceMatrix.needsUpdate=true;});
