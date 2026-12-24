@@ -1,4 +1,4 @@
-// EXPERIMENT ONLY: owner-supplied period side photograph, 2026-12-23. Actual rendered QA not yet performed.
+// EXPERIMENT ONLY: 2026-12-24 actual side render reviewed; updated mirror/arch candidate needs rerender and photo-registration QA.
 // Lamborghini Bravo (Bertone, 1974), from the owner's references: the olive-green three-view render
 // docs/references/images/05/FFEB00BC-8550-4C3D-BDFA-ECCABF65E473.jpg and the scene "Olive Green Concept Car on Misty Mountain Road.jpg".
 // The owner's archive gives no dimensions. Overall size uses the car's published figures (length 3.78 m, width 1.88 m,
@@ -20,7 +20,7 @@ const EDGE=curve([[TAIL,.80],[-1.2,.75],[-.70,.69],[-.43,.63],[-.15,.585],[.25,.
 const SCREEN0=.38,SCREEN1=1.16,SIDE0=-.15,SIDE1=1.12,PILLAR0=-.43;
 const seg=n=>Math.max(3,Math.ceil(n*(DETAIL.low?.64:.9)));
 const mid=(a,b,dx=0,dy=0)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy];
-function arch(z){let y=0;for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const d=Math.abs(z-c);if(d<a)y=Math.max(y,r+Math.sqrt(a*a-d*d));}return y;}
+function arch(z){let y=0;for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const d=Math.abs(z-c);if(d<=a)y=Math.max(y,r+Math.sqrt(Math.max(0,a*a-d*d)));else if(d<a+.025){const t=1-(d-a)/.025;y=Math.max(y,YB(z)+(r-YB(z))*t*t);}}return y;}
 function section(z){
  const w=W(z),bo=Math.max(YB(z),arch(z)),shoulder=Math.max(WAIST(z),bo+.022),xedge=Math.min(EDGE(z),w-.07);
  const sill=[w-.04,bo],lower=[w-.006,bo+.01],flank=[w,Math.max(bo+.018,shoulder-.016)],crest=[w-.014,shoulder],ledge=[w-.05,shoulder+.006],
@@ -41,6 +41,7 @@ function evenZ(zs,keep,gap){const K=keep.map(k=>+k.toFixed(4)),out=[...K];for(co
 function skin(){const zs=[];for(let z=TAIL;z<NOSE;z+=DETAIL.low?.028:.016)zs.push(z);
  const keep=[NOSE,TAIL];for(const b of [SCREEN0,SCREEN1,SIDE0,SIDE1,PILLAR0,-.50,-1.62])keep.push(b-.001,b+.001);
  for(const [c,a] of [[ZF,AF],[ZR,AR]])for(let i=0,n=DETAIL.low?36:56;i<=n;i++)zs.push(c-a*Math.cos(i*PI/n));
+ for(const [c,a] of [[ZF,AF],[ZR,AR]])for(const sd of [-1,1])for(let i=1;i<=4;i++)zs.push(c+sd*(a+.025*i/4));
  return loft({zs:evenZ(zs,keep,DETAIL.low?.012:.008),section,yb:YB,pick,wellX:.62,wellInset:.05,front:.03,rear:.02});} // inner well wall sits under the fender tops: the bonnet between them is lower than the arches
 function wheel(M,K,r,width){const g=new THREE.Group(),h=width/2,bead=.178,face=h*.74;
  const tyre=tyreParts([[-h*.70,bead],[-h*.94,bead+.024],[-h,r-.042],[-h*.95,r-.014],[-h*.79,r-.002],[-h*.55,r],[h*.55,r],[h*.79,r-.002],[h*.95,r-.014],[h,r-.042],[h*.94,bead+.024],[h*.7,bead]]);
@@ -81,7 +82,7 @@ export function build(M,{paint}={}){
   let strip=[];const emit=()=>{if(strip.length>1)tube(strip,.006,gasket,{cap:false,bend:.008});strip=[];};
   for(let i=0;i<=240;i++){const z=TAIL+.035+(NOSE-TAIL-.07)*i/240,y=belt(z);if(y>Math.max(YB(z),arch(z))+.012&&y<WAIST(z)-.015)strip.push(flankP(sd,z,y,.004));else emit();}emit();
   box(.012,.02,.09,M.dark,...flankP(sd,-.15,WAIST(-.15)-.05,.006),.004);
-  const mz=.50,mp=top(sd*Math.min(EDGE(mz),W(mz)-.07),mz,.01);tube([mp,[mp[0]+sd*.08,mp[1]+.04,mp[2]-.02]],.008,M.dark,{bend:.02});box(.10,.05,.035,body,mp[0]+sd*.12,mp[1]+.05,mp[2]-.03,.015);
+  const mz=.50,mp=flankP(sd,mz,DECK(mz)+.06,.005);tube([mp,[mp[0]+sd*.055,mp[1]+.035,mp[2]-.02]],.008,M.dark,{bend:.02});box(.10,.05,.035,body,mp[0]+sd*.075,mp[1]+.045,mp[2]-.03,.015);
   // arch edges, following the analytic arch that cuts the body
   for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const p=Array.from({length:41},(_,i)=>{const t=i*PI/40,z=c-a*Math.cos(t),y=r+a*Math.sin(t);return [sd*(W(z)-.04),Math.max(YB(z),y)+.003,z];});tube(p,.003,body,{cap:false,bend:.006});}
   // concealed headlamp covers: outlined rectangles in the bonnet
