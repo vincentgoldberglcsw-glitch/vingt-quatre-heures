@@ -810,6 +810,14 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // Share cut stems and pale cross-sections. Only broken plants need individual meshes.
   const stem = new THREE.CylinderGeometry(.87, 1, 1, 16);
   const stemMats = [std({color:0x56783b}), std({color:0xd9d58d}), std({color:0xc5bc76})];
+  const brokenBark=std({color:0x69513b,roughness:1}), brokenCut=std({color:0xc3a173,roughness:1});
+  // Vertical support of a capped cylinder at its current XYZ Euler orientation.
+  // The projected half-length and radial cross-section both contribute to the ground contact.
+  function debrisSupport(p){
+    if(!p.cylinderHalf)return p.radius || (p.flat ? .12 : .2);
+    const axisY=Math.cos(p.rx||0)*Math.cos(p.rz||0)-Math.sin(p.rx||0)*Math.sin(p.ry||0)*Math.sin(p.rz||0);
+    return p.cylinderHalf*Math.abs(axisY)+p.radius*Math.sqrt(Math.max(0,1-axisY*axisY));
+  }
   function fracture(o) {
     const plant = o.parts[0], h = o.plantHeight, tall = h > 2;
     o.original = plant;
@@ -824,17 +832,17 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       obj.scale.set(radius, tall ? h * (arm ? .17 : .20) : h * .32, radius);
       obj.castShadow = true; scene.add(obj);
       const offset = tall ? (arm ? plant.s : 0) : radius;
-      const part = {obj, x: plant.x + Math.sin(a)*offset, z: plant.z + Math.cos(a)*offset, y, radius, rx:0, ry:a, rz:0};
+      const part = {obj, x: plant.x + Math.sin(a)*offset, z: plant.z + Math.cos(a)*offset, y, radius, cylinderHalf:obj.scale.y*.5, rx:0, ry:a, rz:0};
       place(part); return part;
     });
   }
   function fractureTree(o){
     const p=o.parts[0];if(!p?.mesh)return;
     o.original=p;p.mesh.setMatrixAt(p.i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;
-    const h=o.treeHeight,s=p.s,bark=std({color:0x69513b,roughness:1}),cut=std({color:0xc3a173,roughness:1});o.parts=[];
+    const h=o.treeHeight,s=p.s;o.parts=[];
     for(let i=0;i<5;i++){const len=h*(i===0?.48:.27),r=s*(i===0?.18:.075),a=i*2.39996;
-      const obj=new THREE.Mesh(new THREE.CylinderGeometry(r*.65,r,len,7),[bark,cut,cut]);obj.castShadow=true;scene.add(obj);
-      const part={obj,x:p.x+Math.sin(a)*s*.45,y:p.y+len*.5+h*(i===0?0:.45),z:p.z+Math.cos(a)*s*.45,radius:r,rx:i===0?0:.5,ry:a,rz:i===0?0:.65};place(part);o.parts.push(part);
+      const obj=new THREE.Mesh(new THREE.CylinderGeometry(r*.65,r,len,7),[brokenBark,brokenCut,brokenCut]);obj.castShadow=true;scene.add(obj);
+      const part={obj,x:p.x+Math.sin(a)*s*.45,y:p.y+len*.5+h*(i===0?0:.45),z:p.z+Math.cos(a)*s*.45,radius:r,cylinderHalf:len*.5,ownedGeometry:true,rx:i===0?0:.5,ry:a,rz:i===0?0:.65};place(part);o.parts.push(part);
     }
     const canopy=new THREE.Mesh(p.mesh.geometry,p.mesh.material);canopy.scale.setScalar(s*.72);canopy.castShadow=true;scene.add(canopy);
     const top={obj:canopy,x:p.x,y:p.y+h*.25,z:p.z,radius:s*.5,rx:0,ry:p.ry,rz:0};place(top);o.parts.push(top);
@@ -925,17 +933,18 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if (!p.live) continue;
         if(o.tip){p.tipTime+=dt;const angle=Math.min(Math.PI/2,p.tipTime*1.9);p.rx=Math.sin(p.tipAngle)*angle;p.rz=-Math.cos(p.tipAngle)*angle;p.y=ground(p.x,p.z)+.03;place(p);if(angle>=Math.PI/2)p.live=false;continue;}
         p.vy -= 18 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx = (p.rx || 0) + p.wx * dt; p.rz = (p.rz || 0) + p.wz * dt;
-        const g = yAt(p.x, p.z) + (p.radius || (p.flat ? .12 : .2));
-        if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }               // a board goes over flat
+        if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }
+        const floor=yAt(p.x,p.z), g=floor+debrisSupport(p);               // a board goes over flat
         if (p.y < g) { if(o.boulder&&p.fragmentSize>.48&&!p.split&&p.vy<-5&&o.parts.length+splits.length<18){p.split=true;splits.push(p);} p.y = g; p.vy = -p.vy * (o.boulder ? .53 : .25); const k = o.boulder ? .68 : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
-          if (Math.abs(p.vy) < .6 && Math.hypot(p.vx, p.vz) < .3) p.live = false; }
+          if(p.cylinderHalf)p.y=floor+debrisSupport(p); // re-seat after impact changes the angle
+           if (Math.abs(p.vy) < .6 && Math.hypot(p.vx, p.vz) < .3) p.live = false; }
         place(p);
       }
       for(const p of splits){const j=o.parts.indexOf(p);if(j<0)continue;scene.remove(p.obj);o.parts.splice(j,1);for(let i=0;i<2;i++){const s=p.fragmentSize*.68,a=(i?1:-1)*.8,obj=new THREE.Mesh(fractureGeos[i],rockMat);obj.scale.setScalar(s);obj.castShadow=true;scene.add(obj);o.parts.push({obj,x:p.x+a*s,y:p.y+s*.3,z:p.z,radius:s*.57,fragmentSize:s,split:true,rx:p.rx,ry:p.ry,rz:p.rz,vx:p.vx+a*2,vz:p.vz-a*2,vy:Math.max(1.5,p.vy),wx:p.wx,wz:p.wz,live:true});}}
       // set up again once you are well away
       if (o.age > 20 && Math.hypot(P.x - o.x, P.z - o.z) > 80) {
         if (o.original) {
-          for (const p of o.parts) scene.remove(p.obj);
+          for (const p of o.parts) {scene.remove(p.obj);if(p.ownedGeometry)p.obj.geometry.dispose();}
           o.parts = [o.original]; place(o.original); o.original = null;
         } else for (const p of o.parts) { [p.x, p.y, p.z, p.rx, p.ry, p.rz] = p.home; p.live = false; place(p); } o.hit = 0; o.tip=false; loose.splice(n, 1); }
     }
