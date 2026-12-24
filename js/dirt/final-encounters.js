@@ -8,6 +8,8 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),T
 export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
  const ground=T.ground,root=new THREE.Group();scene.add(root);
  const sites=[],snakes=[],millis=[],wrecks=[],crates=[],bones=[];
+ let wildlifeAlarm=null;
+ const alertWildlife=(x,z,r=35)=>{wildlifeAlarm={x,z,r,t:4};};
 // Small, shared prop texture bake adapted from the owner's Sonnet weathering batch.
  // Keep vehicle paints, decals, glass, geometry and gameplay unchanged. Only UV-mapped scenery uses these maps.
  function propWeather(kind,color,seed,old){
@@ -149,7 +151,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(const b of bombProps){b.cloud.tick(dt);if(!enabled||b.done)continue;
      const dx=P.x-b.p.x,dz=P.z-b.p.z,d=Math.hypot(dx,dz),sp=Math.hypot(P.vx,P.vz);
      if(d>b.r+(car?.collisionHalf||2.5)||Math.abs(P.y-b.p.y)>4||sp<1.4)continue;
-     b.done=true;b.g.visible=false;const origin=V(b.p.x,b.p.y+.1,b.p.z);b.cloud.start(origin.x,origin.y,origin.z,2.35);blast(origin);impact(1.2);cloudView={x:origin.x,y:origin.y,z:origin.z,t:6.0};
+     b.done=true;b.g.visible=false;const origin=V(b.p.x,b.p.y+.1,b.p.z);b.cloud.start(origin.x,origin.y,origin.z,2.35);alertWildlife(origin.x,origin.z,42);blast(origin);impact(1.2);cloudView={x:origin.x,y:origin.y,z:origin.z,t:6.0};
    }
    if(cloudView){cloudView.t-=dt;if(cloudView.t<=0)cloudView=null;}
  }
@@ -253,7 +255,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  function addDrum(p,i){const g=new THREE.Group(),body=new THREE.Mesh(drumGeo,[drumMats[i%3],drumEnd,drumEnd]);body.position.y=.68;body.castShadow=true;g.add(body);for(const y of [.04,.43,.94,1.32]){const m=new THREE.Mesh(drumRing,drumEnd);m.position.y=y;g.add(m);}const cap=new THREE.Mesh(drumCap,drumEnd);cap.scale.set(.25,1,.25);cap.position.set(.19,1.37,.1);g.add(cap);g.position.set(p.x,p.y,p.z);g.rotation.y=p.ry;root.add(g);drumProps.push({g,p,done:false});}
  for(const [i,f] of [.11,.25,.47,.63,.81,.94].entries()){const p=spot(f,i%2?1:-1,HALF+3.6);if(T.dist(p.x,p.z)>HALF+1&&scenery.free(p.x,p.z,1.3))addDrum(p,i);}
  for(let i=0;i<3;i++){const x=MYSTERY.x-5+i*1.5,z=MYSTERY.z+11;addDrum({x,z,y:ground(x,z),ry:i*1.7},i);}
- function drumTick(P,car,speed){for(const d of drumProps){if(d.done||speed<1.5||Math.abs(P.y-d.p.y)>2.3)continue;const fx=Math.sin(P.h),fz=Math.cos(P.h),dx=d.p.x-P.x,dz=d.p.z-P.z,along=dx*fx+dz*fz,across=dx*fz-dz*fx;if(Math.abs(along)>(car?.collisionHalf||2)+.52||Math.abs(across)>(car?.collisionWidth||1)+.52)continue;d.done=true;debris(d.g,P.vx,P.vz,7);d.g.visible=false;blast(V(d.p.x,d.p.y+.55,d.p.z));impact(.55);}}
+ function drumTick(P,car,speed){for(const d of drumProps){if(d.done||speed<1.5||Math.abs(P.y-d.p.y)>2.3)continue;const fx=Math.sin(P.h),fz=Math.cos(P.h),dx=d.p.x-P.x,dz=d.p.z-P.z,along=dx*fx+dz*fz,across=dx*fz-dz*fx;if(Math.abs(along)>(car?.collisionHalf||2)+.52||Math.abs(across)>(car?.collisionWidth||1)+.52)continue;d.done=true;debris(d.g,P.vx,P.vz,7);d.g.visible=false;alertWildlife(d.p.x,d.p.z,26);blast(V(d.p.x,d.p.y+.55,d.p.z));impact(.55);}}
  // Reuse the industrial sign assembly for a faded Sinclair-style roadside dinosaur enamel sign.
  const sinclairSite=spot(.76,-1,HALF+9),fuelSign=new THREE.Group();
  {const cv=document.createElement('canvas');cv.width=768;cv.height=512;const c=cv.getContext('2d');c.fillStyle='#e6dfba';c.fillRect(0,0,768,512);c.strokeStyle='#9a3029';c.lineWidth=18;c.strokeRect(15,15,738,482);c.fillStyle='#9a3029';c.font='bold 92px Georgia';c.textAlign='center';c.fillText('SINCLAIR',384,106);
@@ -317,7 +319,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
  }
- return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;spawnNext(2);const speed=Math.hypot(P.vx,P.vz);mysteryTick(P,t);drumTick(P,car,speed);
+ return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;if(wildlifeAlarm){wildlifeAlarm.t-=dt;if(wildlifeAlarm.t<=0)wildlifeAlarm=null;}spawnNext(2);const speed=Math.hypot(P.vx,P.vz);mysteryTick(P,t);drumTick(P,car,speed);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;for(const s of w.solids||[])s.hit=1;debris(w.rig.root,P.vx,P.vz,52);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
@@ -329,7 +331,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
        if(d<4.5||P.z>CLIFF.lipZ-1){cliffDone=true;cliffPull=false;debris(ledge,0,6,28);ledge.visible=false;cliff();return;}
      }
    }
-   for(const s of snakes){const d=Math.hypot(P.x-s.x,P.z-s.z),active=d<16;s.cd=Math.max(0,s.cd-dt);let want=active?Math.atan2(P.x+Math.sin(P.h)*5+Math.cos(P.h)*Math.sin(t*.7+s.phase)*6-s.x,P.z+Math.cos(P.h)*5-Math.sin(P.h)*Math.sin(t*.7+s.phase)*6-s.z):s.p.ry+Math.sin(t*.4+s.phase)*1.2;s.h+=Math.atan2(Math.sin(want-s.h),Math.cos(want-s.h))*Math.min(1,dt*3);const v=active?(d>3?6.2:1.1):1.6;s.x+=Math.sin(s.h)*v*dt;s.z+=Math.cos(s.h)*v*dt;if(Math.hypot(s.x-s.p.x,s.z-s.p.z)>28){s.x=s.p.x;s.z=s.p.z;}const bodySafe=outsideVehicle(P,car,s.x,s.z,.55,ground(s.x,s.z)+.5);s.x=bodySafe.x;s.z=bodySafe.z;if(bodySafe.hit&&speed>4){s.squash=2.4;s.cd=3;impact(.45);}s.squash=Math.max(0,(s.squash||0)-dt);const strike=active&&d<6?Math.max(0,Math.sin(t*4+s.phase))**4:0,fx=Math.sin(s.h),fz=Math.cos(s.h),hx=s.x+fx*strike*Math.max(0,Math.min(1.7,d-3.4)),hz=s.z+fz*strike*Math.max(0,Math.min(1.7,d-3.4)),h=active?1.05+strike*.55:.29;
+   for(const s of snakes){const d=Math.hypot(P.x-s.x,P.z-s.z),active=d<16;s.cd=Math.max(0,s.cd-dt);let prey=null,preyDist=12;if(!active&&!s.squash){for(const a of lizards){if(a.whirl||a.coil||Math.hypot(a.x-s.p.x,a.z-s.p.z)>24)continue;const dist=Math.hypot(a.x-s.x,a.z-s.z);if(dist<preyDist){prey=a;preyDist=dist;}}}const alarm=wildlifeAlarm&&Math.hypot(s.x-wildlifeAlarm.x,s.z-wildlifeAlarm.z)<wildlifeAlarm.r?wildlifeAlarm:null;let want=alarm?Math.atan2(s.x-alarm.x,s.z-alarm.z):active?Math.atan2(P.x+Math.sin(P.h)*5+Math.cos(P.h)*Math.sin(t*.7+s.phase)*6-s.x,P.z+Math.cos(P.h)*5-Math.sin(P.h)*Math.sin(t*.7+s.phase)*6-s.z):prey?Math.atan2(prey.x-s.x,prey.z-s.z):s.p.ry+Math.sin(t*.4+s.phase)*1.2;s.h+=Math.atan2(Math.sin(want-s.h),Math.cos(want-s.h))*Math.min(1,dt*3);const v=alarm?3.6:active?(d>3?6.2:1.1):prey?2.8:1.6;s.x+=Math.sin(s.h)*v*dt;s.z+=Math.cos(s.h)*v*dt;if(Math.hypot(s.x-s.p.x,s.z-s.p.z)>28){s.x=s.p.x;s.z=s.p.z;}const bodySafe=outsideVehicle(P,car,s.x,s.z,.55,ground(s.x,s.z)+.5);s.x=bodySafe.x;s.z=bodySafe.z;if(bodySafe.hit&&speed>4){s.squash=2.4;s.cd=3;impact(.45);}s.squash=Math.max(0,(s.squash||0)-dt);const strike=active&&d<6?Math.max(0,Math.sin(t*4+s.phase))**4:0,fx=Math.sin(s.h),fz=Math.cos(s.h),hx=s.x+fx*strike*Math.max(0,Math.min(1.7,d-3.4)),hz=s.z+fz*strike*Math.max(0,Math.min(1.7,d-3.4)),h=active?1.05+strike*.55:.29;
       const headSafe=outsideVehicle(P,car,hx,hz,.68,ground(hx,hz)+h);const arr=s.m.geometry.attributes.position;for(let j=0;j<=48;j++){const u=j/48,back=u*8,w=Math.sin(t*5-u*16+s.phase)*.68*Math.min(1,u*8),x=headSafe.x-fx*back+fz*w,z=headSafe.z-fz*back-fx*w,y=ground(x,z)+.23+h*Math.exp(-u*12),r=.34*(1-u)**.55+.025,safe=outsideVehicle(P,car,x,z,r+.12,y);if(j%6===0&&d<60&&!s.squash)scenery.bendPlants(safe.x,safe.z,r+.42,.72,fx,fz);for(let k=0;k<10;k++){const a=k/10*TAU;arr.setXYZ(j*10+k,safe.x+fz*Math.cos(a)*r,(s.squash?ground(safe.x,safe.z)+.065+(y-ground(x,z)+Math.sin(a)*r)*.12:y+Math.sin(a)*r),safe.z-fx*Math.cos(a)*r);}}arr.needsUpdate=true;s.m.geometry.computeVertexNormals();s.head.position.set(headSafe.x,ground(headSafe.x,headSafe.z)+.23+h,headSafe.z);s.head.rotation.y=s.h;s.head.scale.y=s.squash?.14:1;if(s.squash)s.head.position.y=ground(headSafe.x,headSafe.z)+.12;s.tongue.visible=Math.sin(t*13)>0;if(strike>.8&&d<5&&!s.cd&&Math.abs(P.y-ground(s.x,s.z))<2){s.cd=1.5;P.vx+=fx*3;P.vz+=fz*3;impact(.8);}
    }
    // The small whirlwinds pick up the actual moving wildlife, spin it aloft, and release it safely.
@@ -345,12 +347,14 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      }
      if(!a.cool){const d=funnels.find(d=>d.active&&Math.hypot(a.x-d.x,a.z-d.z)<(d.i%2?4.6:6.4));if(d){a.whirl={d,t:0,angle:Math.atan2(a.z-d.z,a.x-d.x)};continue;}}
      const d=Math.hypot(a.x-P.x,a.z-P.z);a.coil=Math.max(0,a.coil-dt);
-     const threat=P.sparkThreat,scared=threat?.t>0&&Math.hypot(a.x-threat.x,a.z-threat.z)<35;
-     const fleeing=d<(a.giant?8:15);
+     const blastThreat=wildlifeAlarm&&Math.hypot(a.x-wildlifeAlarm.x,a.z-wildlifeAlarm.z)<wildlifeAlarm.r?wildlifeAlarm:null;
+     const threat=blastThreat||P.sparkThreat,scared=threat?.t>0&&Math.hypot(a.x-threat.x,a.z-threat.z)<(threat.r||35);
+     let predator=null,predatorDist=8;for(const s of snakes){if(s.squash)continue;const dist=Math.hypot(a.x-s.x,a.z-s.z);if(dist<predatorDist){predator=s;predatorDist=dist;}}
+     const fleeing=d<(a.giant?8:15)||!!predator,escapeX=predator&&predatorDist<d?predator.x:P.x,escapeZ=predator&&predatorDist<d?predator.z:P.z;
      if(a.giant){
        // Off-road millipede patch: native rig speed is in unscaled metres. Use a persistent gait phase, as Alameda does.
        const homeDist=Math.hypot(a.x-a.site.x,a.z-a.site.z);if(homeDist>23)a.returning=true;else if(homeDist<12)a.returning=false;const home=!!a.returning;
-       let want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):home?Math.atan2(a.site.x-a.x,a.site.z-a.z):a.phase+Math.sin(t*.23+a.phase)*.8;
+       let want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-escapeX,a.z-escapeZ):home?Math.atan2(a.site.x-a.x,a.site.z-a.z):a.phase+Math.sin(t*.23+a.phase)*.8;
        // Steer around nearby millipedes rather than overlapping their segmented bodies.
        if(d<65&&!a.coil){let sx=0,sz=0;for(const other of millis){if(other===a||other.whirl)continue;const dx=a.x-other.x,dz=a.z-other.z,dist=Math.hypot(dx,dz),gap=Math.min(3,Math.max(.35,(a.p.body.length*a.baseScale+other.p.body.length*other.baseScale)*.42));if(dist>1e-5&&dist<gap){const w=1-dist/gap;sx+=dx/dist*w;sz+=dz/dist*w;}}want=Math.atan2(Math.sin(want)+sx*.65,Math.cos(want)+sz*.65);}
        const angle=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));
@@ -376,7 +380,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
        }
        continue;
      }
-     const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):a.phase+Math.sin(t*.6+a.phase);
+     const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-escapeX,a.z-escapeZ):a.phase+Math.sin(t*.6+a.phase);
      a.h+=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h))*Math.min(1,dt*(a.giant?5:9));
      const v=a.coil?0:scared?6.5:fleeing?(a.giant?2.5:7.5):(a.giant?.85:1.8);
      a.x+=Math.sin(a.h)*v*dt;a.z+=Math.cos(a.h)*v*dt;if(!scared&&!fleeing&&Math.hypot(a.x-a.site.x,a.z-a.site.z)>24){a.h=Math.atan2(a.site.x-a.x,a.site.z-a.z);}
