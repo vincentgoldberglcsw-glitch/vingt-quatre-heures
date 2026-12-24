@@ -1465,7 +1465,7 @@ await BOOT.step('LAND AND WATER',.22);
   flat([[-1780,-2150],[-1150,-2150],[-1180,-4700],[-1890,-4820]],urbanM);flat([[-1950,-5300],[-1500,-5250],[-1500,-5760],[-2500,-5700],[-2500,-5330]],urbanM);   // the port yards, and the flats by the toll plaza
   flat([[-1500,-5300],[600,-5300],[600,-6400],[-1500,-6400]],urbanM);flat([[-200,-2300],[1600,-2300],[1600,-4200],[-200,-4200]],urbanM);                 // Emeryville and downtown Oakland
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000),std({color:0x36454a,roughness:.16,metalness:.35,bumpMap:roadBump,bumpScale:1.5}));sea.rotation.x=-Math.PI/2;sea.position.set(-3000,-45,-6000);scene.add(sea);SEAM=sea.material;
-  SEAM.bumpMap=null;SEAM.normalMap=bayNormal(ANISO);SEAM.normalScale.set(.42,.42);SEAM.roughness=.27;SEAM.metalness=.13;
+  SEAM.bumpMap=null;SEAM.normalMap=bayNormal(ANISO);SEAM.normalScale.set(.29,.29);SEAM.roughness=.22;SEAM.metalness=.10; // ARC-046: quieter broad water reflections
   {// owner 2026-12-12: the islands were smooth grey half-balls; now rugged ground with ridges and gullies, a rocky shore, dry grass and dark woods
    const isM=std({vertexColors:true,roughness:1}),trM=std({color:0xffffff,roughness:1,flatShading:true}),trG=new THREE.IcosahedronGeometry(1,0);
    const isl=(x,z,sx,sz,h)=>{let q=(Math.abs(x*7+z*3)|0)+11;const r_=()=>(q=q*16807%2147483647)/2147483647,p1=r_()*6.3,p2=r_()*6.3,p3=r_()*6.3;
