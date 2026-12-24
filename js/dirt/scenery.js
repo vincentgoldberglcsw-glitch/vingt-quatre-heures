@@ -575,7 +575,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       live.forEach((c,i)=>{
         const radius=creatureR*c.size/CS;
         let q=crawlSide(c.k,c.o),x=q.x,z=q.z,y=yAt(x,z),ry=c.heading??q.ry,rx=0,rz=0,sy=1,gait=0;
-        const respawn=()=>{c.k=newK(P);c.o=pick([-1,1])*W;c.dir=-Math.sign(c.o);c.wait=R(1,4);c.fly=null;c.crushed=0;c.speed=0;c.along=0;c.heading=undefined;c.strike=0;c.contactPrev=null;};
+        const respawn=()=>{c.k=newK(P);c.o=pick([-1,1])*W;c.dir=-Math.sign(c.o);c.wait=R(1,4);c.fly=null;c.crushed=0;c.speed=0;c.along=0;c.heading=undefined;c.strike=0;c.contactPrev=null;c.contactReset=true;};
         if(c.crushed>0){c.crushed-=dt;x=c.deadX;z=c.deadZ;y=yAt(x,z);sy=.15;ry=c.deadH;if(c.crushed<=0)respawn();}
         else if(c.fly){
           const f=c.fly;f.t+=dt;
@@ -618,7 +618,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         // Keep bodies outside the rotating car footprint, including when airborne.
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
         if(c.fly&&c.contactPrev){const impact=sweepContact(c.contactPrev,{x,y:y+radius*.45,z},previousContactCar,P,contactShape(),radius,radius*.45);if(impact){const q=reboundContact({x:c.fly.vx,y:c.fly.vy,z:c.fly.vz},{x:P.vx,y:P.vy||0,z:P.vz},impact.normal,.24);x=c.fly.x=impact.point.x;y=c.fly.y=impact.point.y-radius*.45;z=c.fly.z=impact.point.z;c.fly.vx=q.x;c.fly.vy=q.y;c.fly.vz=q.z;}}
-        c.contactPrev={x,y:y+radius*.45,z};
+        c.contactPrev=c.contactReset?null:{x,y:y+radius*.45,z};c.contactReset=false;
         if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll;if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
         // Plant each foot against its own terrain sample, retaining the existing gait and hip attachment.
@@ -978,7 +978,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if(P&&Math.hypot(p.x-P.x,p.z-P.z)<Math.max(18,bodyHalf+8)){
           const radius=Math.max(.08,p.radius||.18),vertical=Math.max(radius,debrisSupport(p)),horizontal=radius+(p.cylinderHalf?Math.sqrt(Math.max(0,p.cylinderHalf**2-Math.max(0,vertical-radius)**2)):0);
           const hit=sweepContact(old,p,previousContactCar,P,contactShape(),horizontal,vertical);
-          if(hit){const q=reboundContact({x:moving?p.vx:0,y:moving?p.vy:0,z:moving?p.vz:0},{x:P.vx,y:P.vy||0,z:P.vz},hit.normal,.23);p.x=hit.point.x;p.y=hit.point.y;p.z=hit.point.z;p.vx=q.x;p.vy=q.y;p.vz=q.z;p.live=true;if(q.impact>2&&t-lastDebrisContact>.22){lastDebrisContact=t;onHit(o,Math.min(.65,q.impact*.035));}}
+          if(hit){const q=reboundContact({x:moving?p.vx:0,y:moving?p.vy:0,z:moving?p.vz:0},{x:P.vx,y:P.vy||0,z:P.vz},hit.normal,.23);p.x=hit.point.x;p.y=hit.point.y;p.z=hit.point.z;p.vx=q.x;p.vy=q.y;p.vz=q.z;p.live=true;if(q.impact>2&&t-lastDebrisContact>.22){lastDebrisContact=t;onHit({debris:true},Math.min(.65,q.impact*.035));}}
         }
         if(!p.live)continue;
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }
