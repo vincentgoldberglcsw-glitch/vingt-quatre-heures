@@ -178,6 +178,50 @@ function dylanHair(g,pos,col,o={}){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(Cl,3));geo.setIndex(I);geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,side:THREE.DoubleSide}));mesh.name='dylanHair';mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return mesh;
 }
+// P0 portrait geometry: independent indexed anatomical surfaces; no claimed photo fit.
+// Ear cross-section: concha bowl, antihelix, helix rim and attached lobe.
+function sculptAdultEar(side,width,id){
+ const N=40,M=14,positions=[],colors=[],indices=[],skin=new THREE.Color(SKIN),shadow=new THREE.Color(0xa36e59),rim=new THREE.Color(0xcc967c),c=new THREE.Color();
+ const x0=6.48*width+(id==='debbie'?.13:0);
+ for(let j=0;j<=M;j++){
+  const r=.015+.985*j/M;
+  for(let k=0;k<=N;k++){
+   const a=k/N*Math.PI*2,u=Math.cos(a),v=Math.sin(a);
+   const lobe=Math.max(0,-u),helix=.42*Math.exp(-(((r-.79)/.15)**2)),anti=.25*Math.exp(-(((r-.46)/.13)**2))*(.65+.35*v),bowl=-.28*Math.exp(-(((r-.23)/.22)**2));
+   const out=.66+.37*r+helix+anti+bowl+.13*lobe;
+   const y=-2.15+r*(2.85+.22*lobe)*u,z=-1.26+r*(1.42*v-.46*u)+.20*lobe*r;
+   positions.push(side*(x0+out),y,z);
+   c.copy(skin).lerp(shadow,.38*Math.exp(-(((r-.24)/.26)**2))).lerp(rim,.32*Math.exp(-(((r-.79)/.17)**2)));
+   colors.push(c.r,c.g,c.b);
+  }
+ }
+ // Close the back of the shell into the side of the skull.
+ for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,u=Math.cos(a),v=Math.sin(a),l=Math.max(0,-u);positions.push(side*(x0-.13),-2.15+(2.85+.22*l)*u,-1.26+1.42*v-.46*u+.20*l);colors.push(skin.r,skin.g,skin.b);}
+ const center=positions.length/3;positions.push(side*(x0-.25),-2.15,-1.26);colors.push(skin.r,skin.g,skin.b);
+ const tri=(a,b,c)=>{if(side>0)indices.push(a,c,b);else indices.push(a,b,c);};
+ for(let j=0;j<=M;j++)for(let k=0;k<N;k++){const a=j*(N+1)+k,b=a+1,d=a+N+1,e=d+1;tri(a,d,b);tri(b,d,e);}
+ const back=(M+1)*(N+1);for(let k=0;k<N;k++)tri(back+k,center,back+k+1);
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+ // Match the duplicated seam normals, without averaging front and rear.
+ const n=geo.attributes.normal,v0=new THREE.Vector3(),v1=new THREE.Vector3();for(let j=0;j<=M+1;j++){const a=j*(N+1),b=a+N;v0.fromBufferAttribute(n,a).add(v1.fromBufferAttribute(n,b)).normalize();n.setXYZ(a,v0.x,v0.y,v0.z);n.setXYZ(b,v0.x,v0.y,v0.z);}n.needsUpdate=true;
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,side:THREE.DoubleSide}));m.name='anatomical ear shell';m.castShadow=m.receiveShadow=true;return m;
+}
+function addDebbieGroom(g){
+ // Preserve the established long auburn silhouette and length, reconstruct as connected flowing volume.
+ const Y=[11.9,9.6,6,2,-2,-6,-10,-14,-18.5],RX=[.04,6.2,8.4,9,8.9,9.2,9.8,10.2,8.8],RZ=[.04,6.6,9,10,9,8.2,7.6,7,5.5],OPEN=[48,48,62,80,98,98,98,84,84],N=64,M=48,p=[],col=[],ix=[];
+ const base=new THREE.Color(0x7a3418),dark=new THREE.Color(0x56230f),light=new THREE.Color(0x9c5127),c=new THREE.Color();
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const interp=(v,t)=>{const i=Math.min(v.length-2,Math.floor(t)),u=t-i,a=v[i],b=v[i+1],m0=(b-v[Math.max(0,i-1)])*.5,m1=(v[Math.min(v.length-1,i+2)]-a)*.5;return Math.max(Math.min(a,b),Math.min(Math.max(a,b),(2*u**3-3*u*u+1)*a+(u**3-2*u*u+u)*m0+(-2*u**3+3*u*u)*b+(u**3-u*u)*m1));};
+ for(let j=0;j<=M;j++){const t=j/M*(Y.length-1),y=interp(Y,t),rx=interp(RX,t),rz=interp(RZ,t),opening=interp(OPEN,t)*Math.PI/180,vol=Math.min(1,t/1.6);
+  for(let k=0;k<=N;k++){const f=k/N,a=opening+(2*Math.PI-2*opening)*f,phase=a*13+t*.83+.65*Math.sin(a*3-t*.8),wave=vol*(.40*Math.sin(phase)+.20*Math.sin(a*5-t*1.4)),hem=Math.max(0,(t-6)/2);
+   p.push(Math.sin(a)*(rx+wave),y+hem*(.65*Math.sin(a*5+.6)+.22*Math.sin(phase)),Math.cos(a)*(rz+wave)-lerp(1.8,1.2,vol));
+   c.copy(base).lerp(dark,.24*(1-Math.sin(phase))+.10*hem).lerp(light,.16*(1+Math.sin(phase))+.06*Math.sin(a*5)**2);col.push(c.r,c.g,c.b);
+  }
+ }
+ for(let j=0;j<M;j++)for(let k=0;k<N;k++){const a=j*(N+1)+k,b=a+1,d=a+N+1,e=d+1;ix.push(a,d,b,b,d,e);}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(ix);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68,side:THREE.DoubleSide}));mesh.name='continuous auburn groom';mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
+}
 function build(id,shades=false){
   if(id==='dylan')return buildDylanSculpt(shades,portraitEyes);
   who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
@@ -200,14 +244,8 @@ function build(id,shades=false){
   const ring=(y,rx,rz,z)=>Array.from({length:10},(_,k)=>{const t=k/10*Math.PI*2+Math.PI/10;return[Math.sin(t)*rx,y,z+Math.cos(t)*rz];});
   const nk=P.neck,N=[ring(-6.5,4.6*nk,4.4*nk,-.8),ring(-11,4.8*nk,4.9*nk,-.6),ring(-15,5.2*nk,5.3*nk,-.4),ring(-17.5,8,6.5,-.8),ring(-20,13,7.5,-1),ring(-25,14,8,-1)];
   for(let i=0;i<1;i++)for(let k=0;k<10;k++)quad(N[i][k],N[i][(k+1)%10],N[i+1][(k+1)%10],N[i+1][k],i>=2?P.shirt:SKIN);
-  // ears
-  for(const s of[1,-1]){
-    const o=[[.6,-1.2],[1.1,-2.4],[.9,-4.6],[-.2,-6],[-1.7,-6.3],[-2.6,-4.6],[-2.2,-2.4],[-1,-4.9]];
-    const outline=[[.2,.6],[-1.7,.9],[-2.9,-.4],[-2.6,-2.8],[-1.4,-4.8],[-.2,-4.9],[.4,-3],[.7,-1]];
-    const O=outline.map(([z,y])=>[s*(7.9-(z>0?.7:0)),y,z-.9]),B=outline.map(([z,y])=>[s*6.6,y*.9-.1,z*.7-.5]),I=[s*7.25,-1.8,-1.7];
-    for(let k=0;k<8;k++){const a=O[k],b=O[(k+1)%8];
-      if(s>0){tri(I,a,b,SKIN);quad(a,B[k],B[(k+1)%8],b,SKIN);}else{tri(I,b,a,SKIN);quad(b,B[(k+1)%8],B[k],a,SKIN);}}
-  }
+  // Independent anatomical ear shells: retain placement, separate from face/groom subdivision.
+  for(const side of [-1,1])g.add(sculptAdultEar(side,P.width*(who==='driver'?1.07:1),who));
   if(P.locks){const o=groom(pos,col);pos.length=col.length=0;for(const v of o.pos)pos.push(v);for(const v of o.col)col.push(v);g.add(o.hair);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
   if(!P.locks){geo.attributes.normal.array.set(dylanNormals(pos.slice(0,dylanFaceEnd),55).out,0);geo.attributes.normal.needsUpdate=true;}
@@ -217,11 +255,8 @@ function build(id,shades=false){
   const std=(c,r=.5)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
   const poly=(pts,c,r=.5,m=0)=>{const q=[];for(let k=1;k<pts.length-1;k++)q.push(...pts[0],...pts[k],...pts[k+1]);const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(q,3));G.computeVertexNormals();const o=new THREE.Mesh(G,new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:THREE.DoubleSide,flatShading:true}));o.castShadow=true;g.add(o);return o;};
   if(painted&&P.long){
-    // long wavy hair: faceted locks falling from the crown, round the sides and back
-    const N=18,Y=[9.6,6,2,-2,-6,-10,-14,-18.5],RX=[6.2,8.4,9,8.9,9.2,9.8,10.2,8.8],RZ=[6.6,9,10,9,8.2,7.6,7,5.5];
-    const pt=(i,k)=>{const t0=(i===0?48:i===1?62:i===2?80:i<5?98:84)*Math.PI/180,t=t0+(Math.PI*2-2*t0)*k/N,w=i<1?0:Math.sin(i*1.9+k*1.7)*.65+(k%2)*.45;return[Math.sin(t)*(RX[i]+w),Y[i]+(i>5?(k%3)*.9:0),Math.cos(t)*(RZ[i]+w)-1.2];};
-    for(let i=0;i<Y.length-1;i++)for(let k=0;k<N;k++){const c=[0x7a3418,0x8d4220,0x6a2c14][(k+(i>>1))%3];poly([pt(i,k),pt(i+1,k),pt(i+1,k+1)],c);poly([pt(i,k),pt(i+1,k+1),pt(i,k+1)],c);}
-    for(let k=0;k<N;k++)poly([[0,11.9,-1.8],pt(0,k),pt(0,k+1)],0x7a3418);
+    // One continuous groom rather than hundreds of isolated flat triangles.
+    addDebbieGroom(g);
     for(const s of[1,-1]){const o=new THREE.Mesh(new THREE.TorusGeometry(1.7,.22,6,14),std(0xd9a93e,.25));o.material.metalness=.85;o.position.set(s*7.9,-7,-.4);o.rotation.y=s*1.15;g.add(o);}
     const Z=6.9;
     if(!bare)for(const[c,q]of[[0x1f9a5a,[[-7.5,-15.2],[-3.4,-14.6],[-2.4,-18],[-6.8,-19]]],[0x2a62c8,[[-6.6,-16],[-4.2,-15.4],[-3.8,-17.4],[-5.8,-18]]],[0xd23a2a,[[-5.9,-16.3],[-4.6,-16],[-4.9,-17.3]]],[0xe0b02c,[[2.4,-17.6],[7.8,-16.4],[8,-18.2],[3,-19.4]]]])poly(q.map(([x,y],n)=>[x,y,Z-Math.abs(x)*.12+(c===0x1f9a5a?0:c===0x2a62c8?.15:.3)]),c);
