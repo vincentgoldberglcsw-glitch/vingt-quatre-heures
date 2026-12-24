@@ -8,7 +8,23 @@
   const T = window.TOUCH = { active: false, st: 0 };
   const coarse = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   const key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true }));
-  const tap = code => { key(code, true); setTimeout(() => key(code, false), 80); };
+  // A rapid second tap must not be released by the previous tap's timer.
+  const tapTimers = new Map();
+  const tap = code => {
+    if (tapTimers.has(code)) clearTimeout(tapTimers.get(code));
+    key(code, true);
+    tapTimers.set(code, setTimeout(() => {
+      tapTimers.delete(code);
+      key(code, false);
+    }, 80));
+  };
+  const releaseTaps = () => {
+    for (const [code, timer] of tapTimers) {
+      clearTimeout(timer);
+      key(code, false);
+    }
+    tapTimers.clear();
+  };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -92,7 +108,7 @@
     el.addEventListener('lostpointercapture', up);
     release.push(() => { if (id !== null) up({pointerId:id}); });
   };
-  const reset = () => release.forEach(fn => fn());
+  const reset = () => { releaseTaps(); release.forEach(fn => fn()); };
   addEventListener('blur', reset);
   addEventListener('pagehide', reset);
   document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
