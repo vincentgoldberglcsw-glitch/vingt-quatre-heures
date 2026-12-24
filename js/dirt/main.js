@@ -20,6 +20,7 @@ import {makePit} from './pit.js';
 import {gulp as gulpSound} from './gulp.js';
 import {makeToxicFauna} from './toxic-fauna.js';
 import {createWinged,poseWinged} from '../wildlife/avian.js';
+import {createWinged as createReconstructedVulture,poseWinged as poseReconstructedVulture} from '../wildlife/black-vulture-review.js';
 import {makeBurgerSystem,outsideVehicle} from './burger-cargo.js';
 import {finalEncounters} from './final-encounters.js';
 import {desertCloud} from './mushroom-cloud.js';
@@ -167,7 +168,7 @@ updateLight.attachCollisions?.(scenery);
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 // Reuse the exact Realm I corbeaux preset and articulated feather rig.
 const vultures=[],vultureScavenge={x:0,z:0,weight:0};
-function spawnVultures(p){if(vultures.length)return;for(let i=0;i<6;i++){const rig=createWinged(p),center=T.S[Math.floor(T.N*(i<3?.33:.69))];scene.add(rig.group);vultures.push({rig,p,center,phase:i*2.39996,period:23+i*1.7,age:0});}}
+function spawnVultures(p){if(vultures.length)return;for(let i=0;i<6;i++){let rig,model=p,pose=poseWinged;try{if(launchParams.get('vulture')!=='legacy'&&p.body.style==='black_vulture'){model={...p,body:{...p.body,vultureLOD:safeDirt?'low':'high'}};rig=createReconstructedVulture(model);pose=poseReconstructedVulture;}}catch(e){console.warn('Vulture reconstruction fallback',e);}if(!rig){model=p;rig=createWinged(p);}const center=T.S[Math.floor(T.N*(i<3?.33:.69))];scene.add(rig.group);vultures.push({rig,p:model,pose,center,phase:i*2.39996,period:23+i*1.7,age:0});}}
 fetch(new URL('../../assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json',import.meta.url)).then(r=>{if(!r.ok)throw Error('vulture preset');return r.json();}).then(spawnVultures).catch(e=>{
   console.warn('Using embedded Realm I vulture preset',e);spawnVultures({body:{length:.65,height:.53,width:.27,tailLength:.16,headReach:.25,legFraction:.3,coat:'26282b',light:'646469',accent:'171719',style:'black_vulture',winged:true,wingspan:1.48},rigTuning:{jointLimitsDeg:{shoulder:85}}});
 });
@@ -181,9 +182,9 @@ function flyVultures(dt,t){
   for(const [i,v] of vultures.entries()){v.age+=dt;const q=v.rig.group;
     const grave=encounters.cemeteryScene,near=i<3;
     if(near){const shot=cemeteryFilm?.t??-1,r=grave.ridge,dx=grave.grave.x-r.x,dz=grave.grave.z-r.z,len=Math.hypot(dx,dz)||1,off=(i-1)*1.16,px=r.x+dz/len*off,pz=r.z-dx/len*off,perch=cemeteryFilm?{x:px,z:pz,y:Math.max(ground(px,pz)+.1,r.y-Math.abs(off)*.10)}:grave.perches[i%grave.perches.length],dist=Math.hypot(P.x-perch.x,P.z-perch.z),rest=(!perch.rig||perch.rig.root.visible)&&(shot>=0?shot<5.4:mode==='desk'||dist>11)&&(shot>=0||v.age%28<19);
-      if(rest){q.position.set(perch.x,perch.y,perch.z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+(cemeteryFilm?[-.34,.12,.46][i]:0),0);poseWinged(v.rig,{flying:false,height:0,state:'Perched',blend:0,phase:i*.12,time:t},v.p,dt);continue;}
+      if(rest){q.position.set(perch.x,perch.y,perch.z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+(cemeteryFilm?[-.34,.12,.46][i]:0),0);v.pose(v.rig,{flying:false,height:0,state:'Perched',blend:0,phase:i*.12,time:t},v.p,dt);continue;}
       v.center=grave.grave;
-      if(shot>=5.4&&shot<9.0){const u=Math.min(1,(shot-5.4)/3.6),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);poseWinged(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
+      if(shot>=5.4&&shot<9.0){const u=Math.min(1,(shot-5.4)/3.6),a=i*1.9;const x=perch.x+(grave.grave.x-perch.x)*u+Math.sin(a)*u*11,z=perch.z+(grave.grave.z-perch.z)*u+Math.cos(a)*u*11,y=Math.max(ground(x,z)+.8,perch.y+u*11);q.position.set(x,y,z);q.rotation.set(0,Math.atan2(grave.grave.x-perch.x,grave.grave.z-perch.z)+.25*i,-.15);v.pose(v.rig,{flying:true,height:10,state:'Flight',blend:0,flightPhase:shot*8+i,phase:shot,time:t},v.p,dt);continue;}
     }
     // Outside the locked cemetery cinematic, each trio shares a circling thermal and
     // descends as a loose flock, with phase offsets and height stagger to keep wings apart.
@@ -192,7 +193,7 @@ function flyVultures(dt,t){
     const x=cx+Math.cos(a)*rad*(1-blend*.67),z=cz+Math.sin(a)*rad*(1-blend*.67),y=ground(x,z)+3+(18+2*slot)*(1-blend)+slot*.55+Math.sin(a*2)*.7;
     const yaw=Math.atan2(-Math.sin(a),Math.cos(a));const safe=outsideVehicle(P,car,x,z,v.p.body.wingspan*.55,y);q.position.set(safe.x,y,safe.z);q.rotation.set(-.17*Math.sin(cycle*1.1)*blend,yaw,-.30*(1-blend)+.16*Math.sin(a*3),'YXZ');
     v.flightPhase=(v.flightPhase||0)+dt*(low?7:.9);
-    poseWinged(v.rig,{flying:true,height:20,state:'Flight',blend:0,flightPhase:v.flightPhase,phase:v.age,time:t},v.p,dt);
+    v.pose(v.rig,{flying:true,height:20,state:'Flight',blend:0,flightPhase:v.flightPhase,phase:v.age,time:t},v.p,dt);
   }
 }
 
