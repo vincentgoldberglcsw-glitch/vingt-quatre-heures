@@ -198,9 +198,10 @@ function sculptAdultEar(side,width,id){
  // Close the back of the shell into the side of the skull.
  for(let k=0;k<=N;k++){const a=k/N*Math.PI*2,u=Math.cos(a),v=Math.sin(a),l=Math.max(0,-u);positions.push(side*(x0-.13),-2.15+(2.85+.22*l)*u,-1.26+1.42*v-.46*u+.20*l);colors.push(skin.r,skin.g,skin.b);}
  const center=positions.length/3;positions.push(side*(x0-.25),-2.15,-1.26);colors.push(skin.r,skin.g,skin.b);
- const tri=(a,b,c)=>{if(side>0)indices.push(a,c,b);else indices.push(a,b,c);};
+ const tri=(a,b,c)=>{if(side>0)indices.push(a,b,c);else indices.push(a,c,b);};
  for(let j=0;j<=M;j++)for(let k=0;k<N;k++){const a=j*(N+1)+k,b=a+1,d=a+N+1,e=d+1;tri(a,d,b);tri(b,d,e);}
  const back=(M+1)*(N+1);for(let k=0;k<N;k++)tri(back+k,center,back+k+1);
+ const bowlCenter=positions.length/3;positions.push(side*(x0+.66-.28*Math.exp(-((.23/.22)**2))),-2.15,-1.26);colors.push(skin.r*.8,skin.g*.8,skin.b*.8);for(let k=0;k<N;k++)tri(bowlCenter,k,k+1);
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  // Match the duplicated seam normals, without averaging front and rear.
  const n=geo.attributes.normal,v0=new THREE.Vector3(),v1=new THREE.Vector3();for(let j=0;j<=M+1;j++){const a=j*(N+1),b=a+N;v0.fromBufferAttribute(n,a).add(v1.fromBufferAttribute(n,b)).normalize();n.setXYZ(a,v0.x,v0.y,v0.z);n.setXYZ(b,v0.x,v0.y,v0.z);}n.needsUpdate=true;
