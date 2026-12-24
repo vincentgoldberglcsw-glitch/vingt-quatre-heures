@@ -6,7 +6,7 @@ const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.Doub
 // Species-specific reconstruction from Realm I reference row 10, not the rejected generic bird.
 // Coordinate convention and shared SkinnedMesh contract are unchanged.
 function buildBlackVulture(p) {
-  const {length:L,height:H,width:W,wingspan}=p.body,S=wingspan/2;
+  const {length:L,height:H,width:W,wingspan}=p.body,S=wingspan/2,low=p.body.vultureLOD==='low';
   const defs=[],parts=[],wings=[],legs=[];
   const charcoal=C('28292c'),dark=C('1d1e21'),edge=C('414247'),skin=C('505155'),skinDark=C('333438'),horn=C('80796b');
   function bone(name,parent,pos){const i=defs.length;defs.push({name,parent,pos});return i;}
@@ -29,6 +29,7 @@ function buildBlackVulture(p) {
   // Smooth closed cross-section loft. Ring centres and paired radii define the actual silhouette.
   // Catmull-Rom interpolation is continuous through the deliberately asymmetric anatomical sections.
   function loft(sections,id,col,{sides=24,steps=28,wrinkle=0,axis=V(1,0,0)}={}){
+    if(low){sides=Math.max(8,Math.round(sides*.6));steps=Math.max(5,Math.round(steps*.6));}
     const centers=sections.map(s=>V(s[0],s[1],s[2])),curve=new THREE.CatmullRomCurve3(centers,false,'centripetal');
     const radii=new THREE.CatmullRomCurve3(sections.map((s,i)=>V(s[3],s[4],i)),false,'centripetal');
     const pos=[],idx=[];
@@ -46,7 +47,7 @@ function buildBlackVulture(p) {
     for(let j=0;j<sides;j++){const n=(j+1)%sides;idx.push(start,n,j,start+1,steps*sides+j,steps*sides+n);}
     mesh(pos,idx,id,col);
   }
-  function ell(q,rx,ry,rz,id,col){const g=new THREE.SphereGeometry(1,24,16);g.scale(rx,ry,rz);g.translate(q.x,q.y,q.z);add(g,id,col);}
+  function ell(q,rx,ry,rz,id,col){const g=new THREE.SphereGeometry(1,low?12:24,low?8:16);g.scale(rx,ry,rz);g.translate(q.x,q.y,q.z);add(g,id,col);}
   function plum(x,y,z){const a=.5+.5*Math.sin(x*96+z*61+Math.sin(y*81));return charcoal.clone().lerp(edge,.06+.15*a).multiplyScalar(.88+.18*y/H);}
   function bare(x,y,z){const a=.5+.5*Math.sin(y*210+Math.sin(z*125)*2+x*97);return skinDark.clone().lerp(skin,.24+.57*a);}
   // One continuous heavy, hunched torso with a full forward breast and taper into short tail.
@@ -76,11 +77,11 @@ function buildBlackVulture(p) {
   // subtle rachis and cupped surface. Mesh normal follows each anatomical feather row.
   function feather(A,B,width,id,col,normal=V(0,1,0),bend=.11){
     const d=B.clone().sub(A),n=normal.clone().normalize(),side=d.clone().cross(n).normalize(),pos=[],idx=[];
-    const steps=12,across=5;
+    const steps=low?6:12,across=low?3:5;
     for(let i=0;i<=steps;i++){
       const t=i/steps,profile=Math.max(.025,Math.sin(Math.PI*t)**.60)*(1-.19*t);
       for(let j=0;j<across;j++){
-        const f=(j-2)/2,asym=f<0?.82:1.18,k=A.clone().addScaledVector(d,t)
+        const f=j/(across-1)*2-1,asym=f<0?.82:1.18,k=A.clone().addScaledVector(d,t)
           .addScaledVector(side,f*width*.5*profile*asym)
           .addScaledVector(n,Math.sin(Math.PI*t)*width*(bend+(1-f*f)*.10));
         pos.push(...k.toArray());
