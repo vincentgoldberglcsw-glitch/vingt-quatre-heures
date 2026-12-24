@@ -83,13 +83,15 @@ function section(z) {
 const WIN = [[.92, .785], [.34, 1.032], [-.52, 1.03], [-.64, .82], [-.62, .795]];
 const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inRear = (z, x) => z < RB - .01 && z > RW && x < .27;
 
-function skin() {
+function skin(rebuildRoof=false) {
+  const sec=rebuildRoof?roofSection:section;
   const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
-  return lp400Loft({section, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
+  if(rebuildRoof)for(const [station] of OWNER_ROOF_TARGETS)zs.push(ZF-station/1000);
+  return lp400Loft({section:sec, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
     if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
-    if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
+    if (id === 'side' && inPoly(z, rebuildRoof?roofOriginalY(z,y):y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
     if (id === 'roofc' && inRear(z, x)) return 'glass';
     return 'paint';
@@ -169,10 +171,10 @@ const OWNER_NOSE_LOWER=[[-920,-5],[-895,-5],[-860,-5],[-810,-6],[-750,-5],[-680,
 const ownerUpper=[...OWNER_NOSE_UPPER.slice(0,-1),...OWNER_CABIN_UPPER];
 const ownerLower=[...OWNER_NOSE_LOWER,[-405,0]];
 function ownerInterpolate(a,x){if(x<=a[0][0])return a[0][1]/1000;if(x>=a.at(-1)[0])return a.at(-1)[1]/1000;let i=1;while(a[i][0]<x)i++;const [l,v]=a[i-1],[h,w]=a[i];return (v+(w-v)*(x-l)/(h-l))/1000;}
-function ownerOutlineFit(root,exterior,referenceFit){
+function ownerOutlineFit(root,exterior,referenceFit,rebuildRoof=false){
   root.updateMatrixWorld(true);
   const point=new THREE.Vector3(),normal=new THREE.Vector3(),inverse=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3(),cache=new Map();
-  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548?0:ownerInterpolate(ownerUpper,x),down=x> -405?0:ownerInterpolate(ownerLower,x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
+  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548||(rebuildRoof&&x>=195&&x<=1900)?0:ownerInterpolate(ownerUpper,x),down=x> -405?0:ownerInterpolate(ownerLower,x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
   function delta(y,z){const a=at(z);if(y>=a.anchor)return a.up*sat((y-a.anchor)/Math.max(.008,a.top-a.anchor));return a.down*sat((a.anchor-y)/Math.max(.008,a.anchor-a.lo));}
   for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.z<ZF-1.548)continue;const copy=g.clone(),p=copy.attributes.position,n=copy.attributes.normal;inverse.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inverse);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const y=point.y,z=point.z,d=delta(y,z);if(n){const h=.0005,sy=1+(delta(y+h,z)-delta(y-h,z))/(2*h),sz=(delta(y,z+h)-delta(y,z-h))/(2*h);normal.fromBufferAttribute(n,i).applyMatrix3(nw);normal.y/=Math.max(.05,sy);normal.z-=sz*normal.y;normal.applyMatrix3(nl).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);}point.y+=d;point.applyMatrix4(inverse);p.setXYZ(i,point.x,point.y,point.z);}p.needsUpdate=true;if(n)n.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
@@ -228,11 +230,46 @@ const OWNER_REAR_CHIN=[[90,363,29,-8],[125,507,17,-92],[160,509,-4,-81],[195,509
 // applied literally without folding the windscreen and tearing the roof.
 // Keep actual submitted points above; use coherent panel displacement.
 const ROOF_MAP=[[100,0,0],[200,0,0],[312,-23,-18],[450,-80,-14],[640,-110,-15],[800,-70,-14],[940,-50,-8],[1120,-50,0],[1300,0,0],[1463,0,0],[1650,-38,4],[1852,0,0],[2050,0,0]];
+
+// Owner-defined silhouette in *target* coordinates, not a displacement field.
+// Duplicate target stations are explicitly reported; the upper envelope is
+// the measurable silhouette. Lower coincident targets remain in the archive.
+const OWNER_ROOF_TARGETS=[[216,802],[261,811],[289,875],[295,879],[326,880],[330,874],[333,847],[407,873],[559,932],[702,990],[764,1015],[796,1023],[835,1039],[886,1081],[903,1080],[905,1068],[1196,1070],[1246,1070],[1303,1068],[1356,1068],[1412,1068],[1464,1069],[1469,1068],[1472,1072],[1493,1072],[1495,1066],[1639,1062],[1773,1063],[1870,1063]];
+export const ownerRoofTargets=Object.freeze([{"originalStation":200,"originalY":792,"targetStation":216,"targetY":802},{"originalStation":256,"originalY":815,"targetStation":261,"targetY":811},{"originalStation":312,"originalY":881,"targetStation":289,"targetY":825},{"originalStation":363,"originalY":857,"targetStation":289,"targetY":875},{"originalStation":420,"originalY":876,"targetStation":295,"targetY":879},{"originalStation":476,"originalY":899,"targetStation":326,"targetY":880},{"originalStation":532,"originalY":923,"targetStation":330,"targetY":874},{"originalStation":583,"originalY":946,"targetStation":333,"targetY":847},{"originalStation":640,"originalY":970,"targetStation":407,"targetY":873},{"originalStation":696,"originalY":988,"targetStation":559,"targetY":932},{"originalStation":752,"originalY":1016,"targetStation":702,"targetY":990},{"originalStation":803,"originalY":1031,"targetStation":764,"targetY":1015},{"originalStation":860,"originalY":1059,"targetStation":796,"targetY":1023},{"originalStation":916,"originalY":1068,"targetStation":835,"targetY":1039},{"originalStation":972,"originalY":1068,"targetStation":886,"targetY":1059},{"originalStation":1023,"originalY":1068,"targetStation":886,"targetY":1081},{"originalStation":1080,"originalY":1068,"targetStation":903,"targetY":1080},{"originalStation":1136,"originalY":1068,"targetStation":905,"targetY":1068},{"originalStation":1192,"originalY":1068,"targetStation":1196,"targetY":1070},{"originalStation":1243,"originalY":1068,"targetStation":1246,"targetY":1070},{"originalStation":1300,"originalY":1068,"targetStation":1303,"targetY":1068},{"originalStation":1356,"originalY":1068,"targetStation":1356,"targetY":1068},{"originalStation":1412,"originalY":1068,"targetStation":1412,"targetY":1068},{"originalStation":1463,"originalY":1073,"targetStation":1464,"targetY":1069},{"originalStation":1520,"originalY":1063,"targetStation":1469,"targetY":1068},{"originalStation":1576,"originalY":1063,"targetStation":1472,"targetY":1072},{"originalStation":1632,"originalY":1063,"targetStation":1493,"targetY":1072},{"originalStation":1683,"originalY":1063,"targetStation":1495,"targetY":1066},{"originalStation":1740,"originalY":1063,"targetStation":1639,"targetY":1062},{"originalStation":1796,"originalY":1063,"targetStation":1773,"targetY":1063},{"originalStation":1852,"originalY":1063,"targetStation":1870,"targetY":1063}]);
+export const ownerRoofConflicts=Object.freeze([{"originalStation":312,"targetStation":289,"targetHeight":825,"upperHeight":875},{"originalStation":972,"targetStation":886,"targetHeight":1059,"upperHeight":1081}]);
+function roofTargetY(z,originalTop){
+  const x=(ZF-z)*1000,A=OWNER_ROOF_TARGETS,a=A[0],b=A.at(-1);
+  if(x<195||x>1900)return originalTop;
+  if(x<a[0])return originalTop+(a[1]/1000-originalTop)*smooth((x-195)/(a[0]-195));
+  if(x>b[0])return originalTop+(b[1]/1000-originalTop)*smooth((1900-x)/(1900-b[0]));
+  let i=1;while(i<A.length-1&&A[i][0]<x)i++;
+  const p=A[i-1],q=A[i];return (p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]))/1000;
+}
+function roofSection(z){
+  const rows=section(z), all=rows.flatMap(r=>r.pts), top=Math.max(...all.map(p=>p[1]));
+  const shoulder=rows.find(r=>r.id==='side').pts[0][1], desired=roofTargetY(z,top);
+  if(Math.abs(desired-top)<1e-9)return rows;
+  if(desired<=shoulder+.003||top<=shoulder+.003)return rows; // report via actual silhouette audit, never certify silently
+  const ratio=(desired-shoulder)/(top-shoulder);
+  for(const r of rows)r.pts=r.pts.map(([x,y])=>[x,y>shoulder?shoulder+(y-shoulder)*ratio:y]);
+  return rows;
+}
+function roofMappedY(z,y){
+  const rows=section(z),top=Math.max(...rows.flatMap(r=>r.pts).map(p=>p[1])),shoulder=rows.find(r=>r.id==='side').pts[0][1],target=roofTargetY(z,top);
+  if(y<=shoulder||top<=shoulder+.003||target<=shoulder+.003)return y;
+  return shoulder+(y-shoulder)*(target-shoulder)/(top-shoulder);
+}
+function roofOriginalY(z,y){
+  const rows=section(z),top=Math.max(...rows.flatMap(r=>r.pts).map(p=>p[1])),shoulder=rows.find(r=>r.id==='side').pts[0][1],target=roofTargetY(z,top);
+  if(y<=shoulder||top<=shoulder+.003||target<=shoulder+.003)return y;
+  return shoulder+(y-shoulder)*(top-shoulder)/(target-shoulder);
+}
+
 const ownerEndPx=.0023;
 function endLinear(a,x,k){if(x<=a[0][0])return a[0][k];if(x>=a.at(-1)[0])return a.at(-1)[k];let i=1;while(a[i][0]<x)i++;const p=a[i-1],q=a[i];return p[k]+(q[k]-p[k])*(x-p[0])/(q[0]-p[0]);}
-function ownerFinalDelta(x,y,z){
+function ownerFinalDelta(x,y,z,rebuildRoof=false){
  const station=(ZF-z)*1000,roofWeight=smooth((y-.74)/.25);
- const rz=-endLinear(ROOF_MAP,station,1)*.001*roofWeight,ry=endLinear(ROOF_MAP,station,2)*.001*roofWeight;
+ const rz=rebuildRoof?0:-endLinear(ROOF_MAP,station,1)*.001*roofWeight,ry=rebuildRoof?0:endLinear(ROOF_MAP,station,2)*.001*roofWeight;
  const frontW=smooth((z-1.68)/.32)*(1-smooth((y-.19)/.18));
  const u=x/ownerEndPx+500;
  // Front chin target mapped at its original x; use vertical edits, but
@@ -247,21 +284,22 @@ function ownerFinalDelta(x,y,z){
  const bx=-Math.sign(x)*.085*smooth((Math.abs(x)-.60)/.32)*rearW;
  return [fx+bx,fy+by+ry,rz];
 }
-function ownerFinalFit(root,exterior){
+function ownerFinalFit(root,exterior,rebuildRoof=false){
  root.updateMatrixWorld(true);const p=new THREE.Vector3(),n=new THREE.Vector3(),inv=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3();
  for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.y<.74&&b.max.z<=1.68&&b.min.z>=-1.69)continue;
  const copy=g.clone(),a=copy.attributes.position,nn=copy.attributes.normal;inv.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inv);
- for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const [x,y,z]=[p.x,p.y,p.z],d=ownerFinalDelta(x,y,z);if(!d.some(Boolean))continue;
- if(nn){const h=.0005,dx=ownerFinalDelta(x+h,y,z),ex=ownerFinalDelta(x-h,y,z),dy=ownerFinalDelta(x,y+h,z),ey=ownerFinalDelta(x,y-h,z),dz=ownerFinalDelta(x,y,z+h),ez=ownerFinalDelta(x,y,z-h);const J=new THREE.Matrix3().set(1+(dx[0]-ex[0])/(2*h),(dy[0]-ey[0])/(2*h),(dz[0]-ez[0])/(2*h),(dx[1]-ex[1])/(2*h),1+(dy[1]-ey[1])/(2*h),(dz[1]-ez[1])/(2*h),(dx[2]-ex[2])/(2*h),(dy[2]-ey[2])/(2*h),1+(dz[2]-ez[2])/(2*h));n.fromBufferAttribute(nn,i).applyMatrix3(nw);if(Math.abs(J.determinant())>.08)n.applyMatrix3(J.invert().transpose());n.applyMatrix3(nl).normalize();nn.setXYZ(i,n.x,n.y,n.z);}
+ for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const [x,y,z]=[p.x,p.y,p.z],d=ownerFinalDelta(x,y,z,rebuildRoof);if(!d.some(Boolean))continue;
+ if(nn){const h=.0005,dx=ownerFinalDelta(x+h,y,z,rebuildRoof),ex=ownerFinalDelta(x-h,y,z,rebuildRoof),dy=ownerFinalDelta(x,y+h,z,rebuildRoof),ey=ownerFinalDelta(x,y-h,z,rebuildRoof),dz=ownerFinalDelta(x,y,z+h,rebuildRoof),ez=ownerFinalDelta(x,y,z-h,rebuildRoof);const J=new THREE.Matrix3().set(1+(dx[0]-ex[0])/(2*h),(dy[0]-ey[0])/(2*h),(dz[0]-ez[0])/(2*h),(dx[1]-ex[1])/(2*h),1+(dy[1]-ey[1])/(2*h),(dz[1]-ez[1])/(2*h),(dx[2]-ex[2])/(2*h),(dy[2]-ey[2])/(2*h),1+(dz[2]-ez[2])/(2*h));n.fromBufferAttribute(nn,i).applyMatrix3(nw);if(Math.abs(J.determinant())>.08)n.applyMatrix3(J.invert().transpose());n.applyMatrix3(nl).normalize();nn.setXYZ(i,n.x,n.y,n.z);}
  p.x+=d[0];p.y+=d[1];p.z+=d[2];p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);}
  a.needsUpdate=true;if(nn)nn.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
 
-export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
+export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuild = true} = {}) {
+  const rebuildRoof=referenceFit&&ownerRoofRebuild;
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.2});
-  const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
+  const S = skin(rebuildRoof), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   // light breaks hard wherever two panels meet at more than a few degrees
   for (const k of ['paint', 'glass', 'pane']) if (S.geo[k]) S.geo[k] = toCreasedNormals(S.geo[k], .23);
   glass.color.set(0x141b20); glass.opacity = .66;
@@ -270,7 +308,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   if(S.geo.intake) add(S.geo.intake,M.dark);
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
-  const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
+  const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => {const yy=rebuildRoof?roofMappedY(z,y):y;return [sd * (sideX(z, yy) + o), yy, z];});
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
   const faceWidth=(z,y)=>{let w=0;const p=section(z).flatMap(r=>r.pts);for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}return w;};
@@ -310,7 +348,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
     // the side glass in a black frame, the slim horizontal split low in it, the screen pillar in black
     tube(onSide(sd, round(WIN, 8), .003), .007, M.black, {closed: true, bend: .01});
     line(onSide(sd, [[.69, .875], [-.63, .875]], .005), .005, M.black);
-    tube(run(SBS, ST, 16).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .01, M.black, {bend: .01});
+    tube(run(SBS, ST, 16).map(z => [sd * (X7(z) + .004), (rebuildRoof?roofMappedY(z,Y7(z)):Y7(z)) + .004, z]), .01, M.black, {bend: .01});
     // the scissor door: its shut lines, the front edge behind the front wheel and the back edge behind the glass
     const doorPath=[[1.0,.76],[.85,.55],[.74,.20],[.04,.20],[-.17,.53],[-.25,.80]];
     // Sample the whole shut line on the sculpted skin; a chord between endpoints
@@ -385,7 +423,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
   if(referenceFit) fitEndCoachwork(K.root);
-  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit);ownerFinalFit(K.root,ownerExterior);}
+  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
