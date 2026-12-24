@@ -15,7 +15,7 @@ jobs:
           path: foliage
       - uses: actions/checkout@v4
         with:
-          ref: fd431f30ddc82f1ddd12f243ffce4448dde46d9a
+          ref: 34ebb8faa117d5106b46eb8874f0e1aa76c750e2
           path: vulture
       - uses: actions/setup-node@v4
         with:
@@ -35,7 +35,7 @@ jobs:
           try {
             for(const [dir,path,button,expected,name] of [
               ['foliage','environment-asset-viewer.html','#save',8,'approved-vegetation'],
-              ['vulture','vulture-reconstruction-review.html','#export',6,'black-vulture-candidate']
+              ['vulture','vulture-reconstruction-review.html','#export',6,'black-vulture-refined']
             ]){
               const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -44,6 +44,26 @@ jobs:
               if(errors.length)throw Error(name+': '+errors.join('; '));
               const download=page.waitForEvent('download');await page.locator(button).click();await (await download).saveAs('evidence/'+name+'.jpg');
               results.push({name,status:await page.locator('#status').innerText()});
+              if(dir==='foliage'){
+                const metrics=await page.evaluate(async()=>{
+                  const T=await import('three'),{foliageKit,plantFoliage,triangles}=await import('./js/world/lemans-foliage.js');
+                  const {kinds}=foliageKit(),spec={pine:[[0,1,0,.4,1]],young:[[4,2,4,.8,.8]],broad:[[8,3,8,1,1.1]],hedge:[[12,4,12,2,.9]]};
+                  const scene=new T.Scene(),p=plantFoliage(scene,spec),camera=new T.PerspectiveCamera(55,4/3,.1,2000),data={};
+                  if(p.count!==4||p.tiles.length!==4)throw Error('instance count');
+                  for(const [k,list] of Object.entries(spec)){
+                    const n=kinds[k].lod.map(parts=>parts.reduce((s,[g,m])=>{
+                      if(!g.attributes.position.array.every(Number.isFinite)||!m)throw Error(k+' invalid geometry');
+                      return s+triangles(g);
+                    },0));if(n[1]>=n[0]||kinds[k].lod[1].length!==2)throw Error(k+' invalid LOD');data[k]=n;
+                  }
+                  camera.position.set(0,20,30);p.update(camera);
+                  for(const tile of p.tiles){if(!tile.levels[0].every(x=>x.visible)||tile.levels[1].some(x=>x.visible))throw Error('near switch');}
+                  camera.position.set(0,100,900);p.update(camera);
+                  for(const tile of p.tiles){if(tile.levels[0].some(x=>x.visible)||!tile.levels[1].every(x=>x.visible))throw Error('far switch');
+                    const m=new T.Matrix4();tile.levels[1][0].getMatrixAt(0,m);if(!m.elements.every(Number.isFinite)||Math.abs(m.elements[13]-tile.centre.y)>1e-5)throw Error('ground transform');}
+                  const renderer=new T.WebGLRenderer({antialias:false});renderer.setSize(320,240);camera.lookAt(6,4,6);scene.add(new T.HemisphereLight(0xffffff,0x777777,2));const t=performance.now();for(let i=0;i<6;i++)renderer.render(scene,camera);renderer.getContext().finish();const render={msPerFrame:(performance.now()-t)/6,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};renderer.dispose();return {data,render};
+                });results.push({name:'foliage runtime and LOD',metrics});console.log(JSON.stringify(metrics));
+              }
               await page.close();
             }
             for(const path of ['index.html','alameda.html']){
@@ -52,8 +72,8 @@ jobs:
               await page.goto('http://127.0.0.1:8765/foliage/'+path+'?safe=1',{waitUntil:'domcontentloaded',timeout:90000});
               await page.waitForFunction(()=>Array.from(document.querySelectorAll('canvas')).some(c=>c.width>100&&c.height>100),null,{timeout:90000});
               await page.waitForTimeout(6000);
-              await page.screenshot({path:'evidence/'+path+'.png'});
-              results.push({path,errors});
+              const canvasCount=await page.locator('canvas').count();console.log(path+' mobile canvas count '+canvasCount);
+              results.push({path,errors,canvasCount});
               if(errors.length)throw Error(path+': '+errors.join('; '));
               await page.close();
             }
@@ -66,5 +86,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: actual-environment-webgl-evidence
+          name: refined-environment-webgl-evidence
           path: evidence/
