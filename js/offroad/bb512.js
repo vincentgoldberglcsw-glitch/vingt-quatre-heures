@@ -48,7 +48,7 @@ function section(z) {
 // the side glass, the NACA duct ahead of each rear wheel (in the black)
 const WIN = [[.43,.715],[-.19,1.035],[-.55,1.058],[-.83,1.005],[-1.01,.755],[-.92,.715]];
 const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], [-1.0, .29], [-.98, .275], [-.86, .29], [-.7, .315]];
-const inScreen = (z, x) => z > ST && z < SBC - .42 * (x / .62) ** 2, inRear = z => z < RB && z > RW;
+const inScreen = (z, x) => z > ST && z < SBC - (SBC-SBS) * (x / .62) ** 2, inRear = z => z < RB && z > RW;
 
 function skin() {
   const keep = [NOSE, TAIL];
@@ -176,7 +176,7 @@ export function build(M, {paint = 'rosso'} = {}) {
     line([[sd * .1 + .05, topY(SBC - .02, .1) + .02, SBC - .02], [sd * .1 + .5, topY(SBC - .15, .55) + .02, SBC - .14]], .005, M.black);
   }
   // the edge of the screen and rear window in black rubber, the line across the front of the lid, the number plate lamp bar
-  tube(run(-1, 1, 40).map(u => { const x = u * .62, z = SBC - .42 * u * u + .006; return [x, topY(z, x) + .004, z]; }), .008, M.black, {bend: .01});
+  tube(run(-1, 1, 40).map(u => { const x = u * .62, z = SBC - (SBC-SBS) * u * u + .006; return [x, topY(z, x) + .004, z]; }), .008, M.black, {bend: .01});
   tube(run(-1, 1, 30).map(u => { const x = u * .54; return [x, topY(ST - .005, x) + .004, ST - .005]; }), .008, M.black, {bend: .01});
   tube(run(-1, 1, 20).map(u => { const x = u * .42; return [x, topY(RW + .004, x) + .004, RW + .004]; }), .007, M.black, {bend: .01});
   line(onTop(run(-1, 1, 20).map(u => [u * .7, 2.1])));
