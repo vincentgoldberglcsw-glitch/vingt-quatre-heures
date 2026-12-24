@@ -1,6 +1,7 @@
 // The owner, Debbie and Rafe as built from the approved mock-ups of 2026-12-14: planar sculptor's heads and jointed, faceted bodies,
 // in place of the smooth and ball-and-tube figures. Heads are written in centimetres with the eyes at y = 0, the face towards +z.
 import * as THREE from 'three';
+import {buildOwnerSculpt} from './owner-photo-sculpt.js';
 
 const R=[
 /*0 crown   */[[0,11.3,2.5],[2,11.2,2.4],[3.6,10.8,2],[4.8,10.3,1.3],[5.4,10,.4],[5.6,10,-1],[5.6,10,-2.6],[4.8,10.2,-4.6],[2.8,10.5,-6],[0,10.6,-6.4]],
@@ -52,7 +53,7 @@ function paint(i,j){
   if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=6)return H; if(i===2&&j===5)return GREY;
   if((i===3||i===4)&&j>=6)return j===6?GREY:H; if(i>=5&&i<=7&&j>=7)return H;
   return skin;}
-function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
+function build(id,shades=false){if(id==='driver')return buildOwnerSculpt(shades);who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
   const hash=p=>{const v=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719)*43758.5453;return v-Math.floor(v);};
   const tri=(a,b,c,h,fine,d=0)=>{const beard=who==='rafe'&&(h===0x4a3628||h===0x8a8079||h===0xb9b4ac);if(painted&&d<2&&P.salt&&(h===P.hair||h===GREY||beard)){const md=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2],ab=md(a,b),bc=md(b,c),ca=md(c,a);
