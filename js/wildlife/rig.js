@@ -51,12 +51,31 @@ function build(p){
  function tube(A,B,r0,r1,weight,paint,n=12){const out=[];for(const [k,m] of [[0,.02],[.04,.9],[.25,1.05],[.52,1],[.85,.95],[.98,.8],[1,.02]]){const r=m*mix(r0,r1,k);out.push([mix(A[0],B[0],k),mix(A[1],B[1],k),mix(A[2],B[2],k),r,r]);}loft(out,weight,paint,n);}
  function weightBody(x,y,z){const seq=[pelvis,sp1,sp2,chest,neck];for(let i=1;i<seq.length;i++){const a=defs[seq[i-1]].pos.z,c=defs[seq[i]].pos.z;if(z<=c){const t=clamp((z-a)/(c-a),0,1);return [[seq[i-1],1-t],[seq[i],t]];}}return [[neck,1]];}
  const shoulder=['wildebeest','gaur','grizzly'].includes(style)?1.32:style==='boar'||style==='warthog'||style==='anteater'?1.12:1;const barrel=style==='capybara'||style==='pig'||style==='tapir'?1.09:1;
- const rings=[[-.53,.01,.01,0],[-.48,.46,.55,-.02],[-.38,.82,.9,-.01],[-.23,.97,1,0],[-.06,barrel,1,0],[.12,.99,1.04,.01],[.25,.93,shoulder,.04],[.35,.67,.76,.04],[.43,.34,.44,.03],[.47,.01,.01,.03]].map(([z,rx,ry,y])=>[0,cy+y*H,z*L,W*.5*rx,rad*ry]);
+ // Species-specific outline stations derived from the existing mammal aspect sheet:
+ // [width, body depth, vertical centre shift as a fraction of total height].
+ // Preserve rest-bone locations, body dimensions, contact and animation contracts.
+ const profiles={
+  raccoon:[[.75,.83,-.02],[.92,1.08,.02],[1.02,1.10,.035],[1.02,1.04,.01],[.95,.96,-.015],[.91,.92,-.02],[.90,.95,-.005],[.90,.96,0]],
+  possum:[[.72,.76,-.02],[1.0,1.04,.015],[1.04,1.16,.045],[.99,1.07,.02],[.88,.91,-.03],[.83,.80,-.05],[.78,.80,-.045],[.70,.83,-.045]],
+  skunk:[[.78,.82,0],[.96,.91,0],[1.0,.94,-.01],[1.0,.88,-.025],[.94,.83,-.035],[.89,.84,-.035],[.82,.83,-.04],[.75,.84,-.04]],
+  rat:[[.70,.72,-.03],[.98,1.02,.02],[1.06,1.15,.04],[.96,1.03,.02],[.83,.88,-.025],[.78,.77,-.04],[.70,.71,-.045],[.65,.70,-.045]],
+  boar:[[.76,.80,-.025],[.90,.92,0],[.94,.95,0],[.97,.98,0],[1.01,1.05,.02],[1.04,1.10,.035],[1.04,1.05,.025],[.93,.96,.01]],
+  warthog:[[.72,.78,-.02],[.86,.91,-.005],[.91,.94,0],[.92,.93,-.005],[.96,.96,.015],[1.02,1.04,.035],[1.02,1.04,.025],[.92,.98,.02]],
+  pig:[[.92,.92,0],[1.04,1.03,0],[1.07,1.07,0],[1.07,1.08,0],[1.03,1.03,0],[.98,.95,0],[.91,.88,0],[.85,.84,0]]
+ };
+ const rings=[[-.53,.01,.01,0],[-.48,.46,.55,-.02],[-.38,.82,.9,-.01],[-.23,.97,1,0],[-.06,barrel,1,0],[.12,.99,1.04,.01],[.25,.93,shoulder,.04],[.35,.67,.76,.04],[.43,.34,.44,.03],[.47,.01,.01,.03]].map(([z,rx,ry,y],i)=>{const k=profiles[style]?.[i-1]??[1,1,0];return [0,cy+(y+k[2])*H,z*L,W*.5*rx*k[0],rad*ry*k[1]];});
  // Interpolate more rings for visible markings and a smoother outline.
  const dense=[];for(let i=0;i<rings.length-1;i++)for(let j=0;j<4;j++)dense.push(rings[i].map((x,k)=>mix(x,rings[i+1][k],j/4)));dense.push(rings.at(-1));loft(dense,weightBody,(...v)=>tint(...v),32);
  if(mega){loft([[0,cy,front-L*.05,W*.34,rad*.73],[0,cy+rad*.28,front+L*.07,W*.31,rad*.76],[0,mix(cy,headY,.65),neckZ,W*.25,rad*.58],[0,headY,headZ-L*.025,W*.20,rad*.46]],weightBody,(...v)=>tint(...v),28);if(hump!==null&&['gaur','wildebeest','grizzly','buffalo','zebu'].includes(style))ell(0,cy+rad*.54,front-L*.10,W*.41,rad*.66,L*.24,hump,(...v)=>tint(...v));}
  const snout=L*b.headReach,wide=['pig','boar','warthog','babirusa','capybara'].includes(style)||bov,long=['anteater','armadillo','possum'].includes(style),hw=W*(wide?.35:style==='tapir'?.34:.27),hh=rad*(wide?.68:.59),noseY=headY-(long?hh*.46:style==='tapir'?hh*.6:hh*.2),endZ=headZ+snout*.65;
- loft([[0,headY,headZ-L*.12,.02,.02],[0,headY,headZ-L*.07,hw*.75,hh*.8],[0,headY,headZ,hw,hh],[0,mix(headY,noseY,.3),headZ+snout*.24,hw*(wide?.88:.62),hh*.70],[0,noseY,endZ-snout*.08,hw*(wide?.62:.24),hh*(wide?.4:.18)],[0,noseY,endZ,.002,.002]],head,(...v)=>tint(...v,'head'),28);
+ const small=['raccoon','possum','skunk','rat'].includes(style);
+ if(small){
+  const neckR=style==='raccoon'?1.0:style==='skunk'?.90:.78;
+  loft([[0,cy,L*.19,W*.35,rad*.68],[0,cy+rad*.10,L*.28,W*.32,rad*.64],[0,mix(cy,headY,.7),L*.38,hw*neckR,hh*.95],[0,headY,headZ,hw*.80,hh*.83]],weightBody,(...v)=>tint(...v),24);
+ }
+ const snoutShape={raccoon:[.69,.69,.32,.24],possum:[.48,.59,.17,.15],rat:[.56,.64,.22,.21],skunk:[.66,.64,.31,.24],warthog:[.94,.77,.72,.48],boar:[.82,.74,.55,.36],pig:[.95,.76,.74,.46]}[style]??[wide?.88:.62,.70,wide?.62:.24,wide?.4:.18];
+ const headRings=[[0,headY,headZ-L*.12,.02,.02],[0,headY,headZ-L*.07,hw*.75,hh*.8],[0,headY,headZ,hw,hh],[0,mix(headY,noseY,.25),headZ+snout*.16,hw*snoutShape[0],hh*snoutShape[1]],[0,mix(headY,noseY,.7),headZ+snout*.43,hw*mix(snoutShape[0],snoutShape[2],.65),hh*mix(snoutShape[1],snoutShape[3],.65)],[0,noseY,endZ-snout*.08,hw*snoutShape[2],hh*snoutShape[3]],[0,noseY,endZ,.002,.002]];
+ loft(headRings,head,(...v)=>tint(...v,'head'),32);
  ell(0,noseY,endZ,hw*(wide?.58:.27),hh*(wide?.37:.19),snout*.08,head,style==='pig'||style==='possum'?pink:dark);
  for(const side of [-1,1]){
   const ez=headZ+snout*.06,ey=headY+hh*.25,ex=side*hw*.88,er=Math.max(.004,hw*.13);ell(ex,ey,ez,er*.7,er,er,head,dark);ell(ex+side*er*.55,ey,ez+er*.11,er*.29,er*.65,er*.61,head,accent.clone().lerp(dark,.48));ell(ex+side*er*.77,ey,ez+er*.13,er*.17,er*.36,er*.34,head,dark);ell(ex+side*er*.79,ey+er*.24,ez+er*.22,er*.10,er*.13,er*.12,head,ivory);
@@ -104,9 +123,18 @@ function build(p){
  }
  // a mouth line and a darker muzzle edge, so the head reads at a distance
  for(const sd of [-1,1])tube([sd*hw*.42,noseY-hh*.22,headZ+snout*.22],[sd*hw*(wide?.3:.1),noseY-hh*(wide?.3:.16),endZ-snout*.06],Math.max(.002,hh*.035),Math.max(.0015,hh*.025),head,dark,6);
- const tail=[];let parent=pelvis,A=[0,cy+rad*.10,-L*.47];const nt=5, bush=style==='skunk'||style==='anteater'||style==='raccoon';for(let i=0;i<nt;i++){
+ const tail=[];let parent=pelvis,A=[0,cy+rad*.10,-L*.47];const nt=5, bush=style==='skunk'||style==='anteater'||style==='raccoon',continuous=['raccoon','skunk','rat','possum','boar','pig','warthog'].includes(style),tailPoints=[A];for(let i=0;i<nt;i++){
   const k=(i+1)/nt, bend=style==='skunk'?Math.sin(k*Math.PI*.82)*b.tailLength*.65:style==='warthog'?k*b.tailLength*.8:style==='anteater'?-.12*k*b.tailLength:-.16*Math.sin(k*Math.PI)*b.tailLength;
-  const B=[0,cy+rad*.1+(bov?-k*b.tailLength*.90:bend),-L*.47-k*b.tailLength*(bov?.24:style==='warthog'?.46:1)],j=bone('tail_'+(i+1),parent,A);tail.push(j);const radius=bush?W*(style==='anteater'?.54:.40)*(Math.sin(Math.PI*(i+.7)/(nt+.6))*.65+.32):W*(style==='armadillo'?.22:.083)*(1-i/nt*.83);tube(A,B,radius,radius*(i===nt-1?.10:.84),j,(...v)=>tint(...v,'tail'),16);parent=j;A=B;
+  const B=[0,cy+rad*.1+(bov?-k*b.tailLength*.90:bend),-L*.47-k*b.tailLength*(bov?.24:style==='warthog'?.46:1)],j=bone('tail_'+(i+1),parent,A);tail.push(j);const radius=bush?W*(style==='anteater'?.54:.40)*(Math.sin(Math.PI*(i+.7)/(nt+.6))*.65+.32):W*(style==='armadillo'?.22:.083)*(1-i/nt*.83);if(!continuous)tube(A,B,radius,radius*(i===nt-1?.10:.84),j,(...v)=>tint(...v,'tail'),16);tailPoints.push(B);parent=j;A=B;
+ }
+ // One continuous skinned tail replaces the bead-like pinched tube segments.
+ // The same five bones remain; cross-section radii follow species silhouette.
+ if(continuous&&b.tailLength>0){
+  const curve=new THREE.CatmullRomCurve3(tailPoints.map(v=>vec(...v))),rings=[],segments=30;
+  const tailRadius=t=>{if(style==='raccoon')return W*.30*Math.pow(Math.sin(Math.PI*(.10+.90*t)),.65);if(style==='skunk')return W*.40*Math.pow(Math.sin(Math.PI*(.08+.92*t)),.7);return W*(style==='rat'||style==='possum'?.10:.072)*Math.pow(1-t,1.25);};
+  for(let i=0;i<=segments;i++){const t=i/segments,v=curve.getPoint(t),r=Math.max(.00015,tailRadius(t));rings.push([v.x,v.y,v.z,r,r*(style==='skunk'?1.15:.86)]);}
+  const weights=(x,y,z)=>{let d=Infinity,t=0;for(let i=0;i<nt;i++){const a=vec(...tailPoints[i]),v=vec(...tailPoints[i+1]).sub(a),u=clamp(vec(x,y,z).sub(a).dot(v)/Math.max(1e-12,v.lengthSq()),0,1),e=a.addScaledVector(v,u).distanceToSquared(vec(x,y,z));if(e<d){d=e;t=i+u;}}const i=Math.min(nt-1,Math.floor(t)),f=t-i;return [[tail[i],1-f],[tail[Math.min(nt-1,i+1)],f]];};
+  loft(rings,weights,(x,y,z)=>tint(x,y,z,'tail'),24);
  }
  // Bristles are merged into the same mesh, with coherent spine weights rather than separate draw calls.
  if(['boar','warthog','anteater'].includes(style))for(let i=0;i<35;i++){const z=mix(-L*.35,L*.25,i/34),y=cy+rad*.94,x=Math.sin(i*7)*W*.07;tube([x,y,z],[x,y+H*(style==='warthog'?.11:.055),z-L*.025],H*.009,H*.001,weightBody,accent,5);}
