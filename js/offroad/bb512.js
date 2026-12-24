@@ -125,8 +125,15 @@ export function build(M, {paint = 'rosso'} = {}) {
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
-  const front = (x, y) => { let z = NOSE; for (; z > 0; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z < NOSE - .002 ? z : noseZ(x, y); };
-  const back = (x, y) => { let z = TAIL; for (; z < 0; z += .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z > TAIL + .002 ? z : tailZ(x, y); };
+  // Limit projection to the actual end sections: sideX's fallback is intended for trim,
+  // not a face search, and can otherwise project the bumper back into a wheel arch.
+  const faceWidth = (z, y) => {
+    const p=section(z).flatMap(r=>r.pts);let w=0;
+    for(let i=0;i<p.length-1;i++){const [a,b]=[p[i],p[i+1]];if((a[1]-y)*(b[1]-y)<=0 && a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}
+    return w;
+  };
+  const front = (x,y) => {for(let z=NOSE;z>=NOSE-.24;z-=.004){if(faceWidth(z,y)>=Math.abs(x))return z>NOSE-.002?noseZ(x,y):z;}return noseZ(x,y);};
+  const back = (x,y) => {for(let z=TAIL;z<=TAIL+.24;z+=.004){if(faceWidth(z,y)>=Math.abs(x))return z<TAIL+.002?tailZ(x,y):z;}return tailZ(x,y);};
   const sheet = (fn, n, m, ro = 3) => { const P = [], U = [], I = []; for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) { const u = i / n[0], v = j / n[1]; P.push(...fn(u, v)); U.push(u, v); }
     for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const a = j * (n[0] + 1) + i, b = a + 1, c = a + n[0] + 2, d = a + n[0] + 1; I.push(a, b, c, a, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const e = add(g, m); e.castShadow = false; e.renderOrder = ro; return e; };
@@ -134,14 +141,14 @@ export function build(M, {paint = 'rosso'} = {}) {
   const lowerC = coat(lower), darkC = coat(M.dark), amberC = coat(M.amber);
 
   // ---- the black lower nose and tail: bumper, grille, the panel under the tail lamps
-  sheet((u, v) => { const x = (2 * u - 1) * .88, y = .12 + (YK(2.1) - .12) * v; return [x, y, front(x, y) + .003]; }, [40, 10], lowerC);
-  sheet((u, v) => { const x = (2 * u - 1) * .82, y = .2 + (YK(-2.1) - .2) * v; return [x, y, back(x, y) - .003]; }, [40, 10], lowerC);
+  sheet((u, v) => { const y = YB(NOSE)+.004+(YK(NOSE)-YB(NOSE)-.004)*v, x=(2*u-1)*faceWidth(NOSE,y)*.98; return [x,y,noseZ(x,y)+.003]; }, [40, 10], lowerC);
+  sheet((u, v) => { const y=YB(TAIL)+.004+(YK(TAIL)-YB(TAIL)-.004)*v, x=(2*u-1)*faceWidth(TAIL,y)*.98; return [x,y,tailZ(x,y)-.003]; }, [40, 10], lowerC);
   // the grille: a dark mesh with thin horizontal bars, between the driving lamps
   sheet((u, v) => { const x = (2 * u - 1) * .52, y = .2 + .17 * v; return [x, y, front(x, y) + .006]; }, [24, 4], darkC, 4);
   for (let k = 0; k < 5; k++) { const y = .215 + k * .035; tube(run(-1, 1, 24).map(u => { const x = u * .52; return [x, y, front(x, y) + .009]; }), .0035, M.alloy, {bend: .01, cap: false}); }
   { const y = .372, z = front(0, y); add(new THREE.PlaneGeometry(.045, .055), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3, metalness: .3}), 0, y + .045, front(0, y + .045) + .008); }
   // the chin spoiler, a black lip under the nose
-  { const pts = run(-1, 1, 30).map(u => { const x = u * .84; return [x, .115, front(x, .14) + .015]; }); tube(pts, .018, M.black, {bend: .04}); }
+  { const pts = run(-1, 1, 30).map(u => { const x=u*faceWidth(NOSE,.14)*.98; return [x,.115,noseZ(x,.14)+.015]; }); tube(pts, .018, M.black, {bend: .04}); }
 
   for (const sd of [-1, 1]) {
     // the side glass: black frame, the split between door glass and quarter light, the screen pillars in black
@@ -165,7 +172,7 @@ export function build(M, {paint = 'rosso'} = {}) {
     // the pop-up headlamp lids, closed: shut lines round them on the bonnet
     line(onTop(round([[sd*.4,1.52],[sd*.76,1.52],[sd*.78,1.92],[sd*.4,1.95]],12).concat([[sd*.4,1.52]]),.003),.0022);
     // the amber lamps on the leading edge of the nose, wrapping round the corner, in a chrome edge
-    sheet((u, v) => { const x = sd * (.44 + .38 * u), z = 1.97 + .22 * v - .05 * u * u, zz = Math.min(z, front(x, topY(z, x)) - .004); return [x, topY(zz, x) + .004, zz]; }, [10, 4], amberC, 4);
+    sheet((u, v) => { const z=1.97+.18*v-.05*u*u, edge=Math.max(...section(z).flatMap(r=>r.pts.map(p=>p[0])))-.028, x=sd*(.44+(Math.min(.80,edge)-.44)*u); return [x,topY(z,x)+.004,z]; }, [10, 4], amberC, 4);
     // driving lamps at the ends of the grille
     { const x = sd * .66, y = .29, z = front(x, y); box(.17, .07, .03, chr, x, y, z - .004, .012); box(.155, .056, .02, M.lens, x, y, z + .006, .01); }
     // tail: two round lamps a side in chrome rims, a small reversing lamp inboard; four pipes under the tail
@@ -199,8 +206,8 @@ export function build(M, {paint = 'rosso'} = {}) {
   }
   // the dash: red leather top under the screen, a black binnacle with two big dials and four small ones in front of the driver
   box(1.4, .12, .26, leather, 0, .58, .66, .04); box(1.36, .05, .3, leather, 0, .65, .64, .02);
-  { const x = .3, hz = .5; box(.46, .05, .16, leather, x, .8, hz + .06, .02); box(.46, .16, .03, crinkle, x, .72, hz + .1, .01);
-    for (const [dx, dy, r, big] of [[-.1, .015, .062, 1], [.1, .015, .062, 1], [-.2, -.035, .03, 0], [.2, -.035, .03, 0], [0, -.04, .028, 0]]) { const g = new THREE.Group(); g.position.set(x + dx, .72 + dy, hz + .085); g.rotation.y = PI; g.rotation.x = .12; K.root.add(g);
+  { const x = .3, hz = .5; box(.46, .05, .16, leather, x, .72, hz + .06, .02); box(.46, .16, .03, crinkle, x, .64, hz + .1, .01);
+    for (const [dx, dy, r, big] of [[-.1, .015, .062, 1], [.1, .015, .062, 1], [-.2, -.035, .03, 0], [.2, -.035, .03, 0], [0, -.04, .028, 0]]) { const g = new THREE.Group(); g.position.set(x + dx, .64 + dy, hz + .085); g.rotation.y = PI; g.rotation.x = .12; K.root.add(g);
       add(new THREE.CircleGeometry(r, 36), new THREE.MeshStandardMaterial({map: dialFace(big), roughness: .4}), 0, 0, 0, g); torus(r + .003, .004, chr, 0, 0, .002, 'z', g, 36);
       box(.004, r * .8, .002, phys({color: 0xf2efe4, roughness: .5}), 0, r * .35, .003, .001, g).rotation.z = .9 - big * 1.7; } }
   // the centre console: a black plate with switches, and the chrome open gate with its lever
