@@ -89,9 +89,14 @@ function fitOverhangs(root){
     if(!o.isMesh)return;const src=o.geometry, p=src.attributes.position;if(!p)return;
     let affected=false;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.z>frontStart||v.z<rearStart){affected=true;break;}}
     if(!affected)return;
-    const g=src.clone(),q=g.attributes.position;inverse.copy(o.matrixWorld).invert();
-    for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld);v.z=map(v.z);v.applyMatrix4(inverse);q.setXYZ(i,v.x,v.y,v.z);}
-    q.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
+    const g=src.clone(),q=g.attributes.position,n=g.attributes.normal;inverse.copy(o.matrixWorld).invert();
+    const toWorld=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),toLocal=new THREE.Matrix3().getNormalMatrix(inverse),nv=new THREE.Vector3();
+    for(let i=0;i<q.count;i++){
+      v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld);const factor=v.z>frontStart?fs:v.z<rearStart?rs:1;
+      v.z=map(v.z);v.applyMatrix4(inverse);q.setXYZ(i,v.x,v.y,v.z);
+      if(n&&factor!==1){nv.fromBufferAttribute(n,i).applyMatrix3(toWorld);nv.z/=factor;nv.applyMatrix3(toLocal).normalize();n.setXYZ(i,nv.x,nv.y,nv.z);}
+    }
+    q.needsUpdate=true;if(n)n.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
   });
 }
 
@@ -138,9 +143,10 @@ function wheel(M, K, disc) {
   const q=new THREE.Vector3(), inv=new THREE.Matrix4();
   for(const o of g.children.slice(-2)){if(!o.isMesh)continue;const p=o.geometry.attributes.position;let needs=false;
     for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(q.x>.086){needs=true;break;}}
-    if(!needs)continue;const geo=o.geometry.clone(),a=geo.attributes.position;inv.copy(o.matrixWorld).invert();
-    for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(q.x>.086)q.x=.086+(q.x-.086)*(.0155/.0353);q.applyMatrix4(inv);a.setXYZ(i,q.x,q.y,q.z);}
-    a.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();o.geometry=geo;
+    if(!needs)continue;const geo=o.geometry.clone(),a=geo.attributes.position,n=geo.attributes.normal;inv.copy(o.matrixWorld).invert();
+    const toWorld=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),toLocal=new THREE.Matrix3().getNormalMatrix(inv),nv=new THREE.Vector3(),factor=.0155/.0353;
+    for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(q.x>.086){q.x=.086+(q.x-.086)*factor;if(n){nv.fromBufferAttribute(n,i).applyMatrix3(toWorld);nv.x/=factor;nv.applyMatrix3(toLocal).normalize();n.setXYZ(i,nv.x,nv.y,nv.z);}}q.applyMatrix4(inv);a.setXYZ(i,q.x,q.y,q.z);}
+    a.needsUpdate=true;if(n)n.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();o.geometry=geo;
   }
   return g;
 }
