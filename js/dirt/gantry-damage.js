@@ -5,7 +5,7 @@ export function createGantryDamage(X,base,height=8.9){
  function impact(side,normalSpeed,dz){
   if(s.collapsed||s.cooldown>0||normalSpeed<3)return false;
   const i=side<0?0:1;s.hits++;s.cooldown=.8;s.settled=false;
-  s.direction[i]=Math.abs(dz)>.1?Math.sign(dz):s.direction[i];
+  if(s.damage[i]===0)s.direction[i]=Math.abs(dz)>.1?Math.sign(dz):s.direction[i];
   s.damage[i]+=Math.min(1.35,.8+normalSpeed*.035);
   // Four distinct impacts, regardless of which post was struck.
   if(s.hits>=4){s.collapsed=true;const d=s.direction[i];s.direction=[d,d];s.target=[d*1.48,d*1.48];}
