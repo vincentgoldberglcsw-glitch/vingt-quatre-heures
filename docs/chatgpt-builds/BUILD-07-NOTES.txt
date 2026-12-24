@@ -1,9 +1,0 @@
-Build 07 — Human Characters & Cinema, first pass
-Based on Build 06B. Changes confined to js/game.js and launch packaging.
-- Crowd textures: rounded clothing silhouettes, shoes, posed arms, neck and shaded facial detail. Original placement and billboard approach retained.
-- Running start: 24-section skinned body lofts, finer small round geometry, subtle suit weave, revised stride cycle, corrected leg length contribution, gentler vertical bounce and shorter pose blending.
-- Running-start montage shot increased from 2.7 to 3.6 seconds; opening cut order unchanged.
-- Flagman: higher-resolution flag mesh, secondary cloth ripple, coordinated shoulder/body sway, smoother wave. Existing portrait, outfit, gag and triggers retained.
-- Cigarette packet close-up: slower zoom with a slightly wider final field of view.
-- Personalized likeness, articulated facial expressions, physical crowd rigs and crash-system changes deferred.
-- Static checks only; browser/mobile playtest pending. Original vehicle code unchanged.

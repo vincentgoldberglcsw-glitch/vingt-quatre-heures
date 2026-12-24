@@ -1,3 +1,0 @@
-Build 12A — starter departure only
-The flagman is hidden when constructed and on every car/livery reset. He stays hidden during car selection, title montage, intro film, countdown and stationary start. The live race reveals him once the player moves forward (speed > .35 m/s and displacement > .18 m). The existing collision checks, ahead-of-car placement, cigarette props, audio and camera gag are preserved. Collision is guarded against hidden, stationary/pre-start and paused state. The title montage's former flagman shot now looks down the pit straight. No vehicle, circuit, physics, garage or other character changes.
-Run PLAY-BUILD-12A.bat (localhost port 8783, to avoid stale prior builds).

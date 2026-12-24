@@ -1,2 +1,0 @@
-# Mobile inventory revision
-Countach LP400 and LPI 800-4 were already in road access; missing static photos caused dark cards. Featured group adds both, existing Four Realms Bravo donor (development only), and white 962C. Lazy thumbnails use actual model geometry, single shared renderer, low detail, no fabricated photographs. Embedded archive models have a neutral placeholder. Browser/iPad verification pending. Existing game access unchanged.
