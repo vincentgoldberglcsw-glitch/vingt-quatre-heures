@@ -350,7 +350,9 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
      if(a.giant){
        // Off-road millipede patch: native rig speed is in unscaled metres. Use a persistent gait phase, as Alameda does.
        const homeDist=Math.hypot(a.x-a.site.x,a.z-a.site.z);if(homeDist>23)a.returning=true;else if(homeDist<12)a.returning=false;const home=!!a.returning;
-       const want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):home?Math.atan2(a.site.x-a.x,a.site.z-a.z):a.phase+Math.sin(t*.23+a.phase)*.8;
+       let want=scared?Math.atan2(a.x-threat.x,a.z-threat.z):fleeing?Math.atan2(a.x-P.x,a.z-P.z):home?Math.atan2(a.site.x-a.x,a.site.z-a.z):a.phase+Math.sin(t*.23+a.phase)*.8;
+       // Steer around nearby millipedes rather than overlapping their segmented bodies.
+       if(d<65&&!a.coil){let sx=0,sz=0;for(const other of millis){if(other===a||other.whirl)continue;const dx=a.x-other.x,dz=a.z-other.z,dist=Math.hypot(dx,dz),gap=Math.min(3,Math.max(.35,(a.p.body.length*a.baseScale+other.p.body.length*other.baseScale)*.42));if(dist>1e-5&&dist<gap){const w=1-dist/gap;sx+=dx/dist*w;sz+=dz/dist*w;}}want=Math.atan2(Math.sin(want)+sx*.65,Math.cos(want)+sz*.65);}
        const angle=Math.atan2(Math.sin(want-a.h),Math.cos(want-a.h));
        a.h+=Math.max(-1.5*dt,Math.min(1.5*dt,angle*(1-Math.exp(-2.4*dt))));
        const target=a.coil?0:scared?3.5:fleeing?2.1:.85;
