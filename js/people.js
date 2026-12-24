@@ -26,12 +26,12 @@ const PEOPLE={
  gendarme:{label:'GENDARME',hair:0x302720,brow:0x413126,lip:0xa76958,jaw:1.08,width:1.02,nose:1.10,neck:1.07,soft:.9,locks:1},
  photographer:{label:'PRESS',hair:0x6d4c32,brow:0x624630,lip:0xad7460,jaw:.90,width:.96,nose:.84,neck:.96,soft:.95,locks:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
- dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1},
+ dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1,refine:1,sub:1,crease:50,alpha:.55},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
 let who='driver',P=PEOPLE.driver;
 function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
   if(i>=7&&i<=9&&j<=1){z-=(1-P.nose)*(j===0&&i===8?2.2:.5);if(j===1)x*=.7+.3*P.nose;}
-  if(who==='dylan'){y*=.86;if(i>=8&&i<=10&&j<=1)z-=.5;if(i<=4)y+=.3;x*=1.1;}   // a child's face: big forehead, small nose and jaw
+  if(who==='dylan'){y*=.86;if(i>=8&&i<=10&&j<=1)z-=.5;if(i<=4)y+=.3;x*=1.1;if(P.refine)for(const[a,b,dx,dy,dz]of DYL)if(a===i&&b===j){x+=dx;y+=dy;z+=dz;}}   // a child's face: big forehead, small nose and jaw
   if(who==='debbie'){if((i===3||i===4)&&j<=3)z-=.3;if(i===1&&j<=2)y+=.2;if(i>=14&&j<=2)y+=.35;if((i===10||i===12)&&j<=1)z+=.25;}
   if(P.smile){if(i===11&&j===2){y+=.75;}if(i===11&&j===1)y+=.3;if(i===10&&j<=1)y+=.15;if(i===12&&j<=1){y-=.45;z-=.15;}if(i===9&&(j===3||j===2))z+=.35;}
   if(P.beard){if(i>=13&&j<=3){y-=(i>=14?.9:.35);z+=.55;}else if(i>=11&&j>=2&&j<=5){x*=1.04;z+=.2;}}
@@ -52,6 +52,44 @@ function paint(i,j){
   if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=6)return H; if(i===2&&j===5)return GREY;
   if((i===3||i===4)&&j>=6)return j===6?GREY:H; if(i>=5&&i<=7&&j>=7)return H;
   return skin;}
+// Dylan-only Sonnet pass 1. Experimental anatomical offsets in cm, not photo measurements.
+const DYL=[[6,4,0,0,.12],[7,3,0,.15,.25],[7,4,.1,.1,.22],[9,1,.15,0,-.05],[9,2,0,-.05,-.15],[10,0,0,0,-.12],[10,1,0,0,.15],[11,3,0,.25,.1],[11,4,0,.12,0],[12,0,0,0,.1],[13,0,0,0,-.25],[13,1,0,0,-.2],[14,0,0,0,.15],[14,1,0,0,.1],[14,4,.18,-.08,0],[14,5,.18,-.1,0],[15,5,.12,0,0]];
+const DK=(x,y,z)=>Math.round(x*1e3)+','+Math.round(y*1e3)+','+Math.round(z*1e3);
+function dylanNormals(pos,deg){
+ const T=pos.length/9,fn=new Float32Array(T*3),ang=new Float32Array(T*3),grp=new Map(),cs=Math.cos(deg*Math.PI/180);
+ const A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),u=new THREE.Vector3(),v=new THREE.Vector3(),n=new THREE.Vector3(),Q=[A,B,C];
+ for(let t=0;t<T;t++){
+  for(let c=0;c<3;c++)Q[c].fromArray(pos,t*9+c*3);
+  n.crossVectors(u.subVectors(B,A),v.subVectors(C,A)).normalize();fn.set([n.x,n.y,n.z],t*3);
+  for(let c=0;c<3;c++){const p=Q[c];u.subVectors(Q[(c+1)%3],p).normalize();v.subVectors(Q[(c+2)%3],p).normalize();ang[t*3+c]=Math.acos(Math.max(-1,Math.min(1,u.dot(v))));const k=DK(p.x,p.y,p.z);if(!grp.has(k))grp.set(k,[]);grp.get(k).push(t*3+c);}
+ }
+ const out=new Float32Array(pos.length),sm=new Map(),S=new THREE.Vector3();
+ for(const[k,L]of grp){
+  S.set(0,0,0);for(const i of L){const f=(i/3|0)*3;S.x+=fn[f]*ang[i];S.y+=fn[f+1]*ang[i];S.z+=fn[f+2]*ang[i];}sm.set(k,S.clone().normalize());
+  for(const i of L){const f=(i/3|0)*3;n.set(0,0,0);for(const j of L){const g=(j/3|0)*3;if(fn[f]*fn[g]+fn[f+1]*fn[g+1]+fn[f+2]*fn[g+2]>=cs){n.x+=fn[g]*ang[j];n.y+=fn[g+1]*ang[j];n.z+=fn[g+2]*ang[j];}}
+   if(n.lengthSq()<1e-12)n.set(fn[f],fn[f+1],fn[f+2]);if(n.lengthSq()<1e-12)n.copy(sm.get(k));if(n.lengthSq()<1e-12)n.set(0,1,0);n.normalize();out.set([n.x,n.y,n.z],i*3);
+  }
+ }return{out,sm,fn};
+}
+// Symmetric tangent correction; retain crease/boundary edges and face-local colors.
+function dylanSubdivide(pos,col,o={}){
+ const al=o.alpha??.5,deg=o.crease??50,cs=Math.cos(deg*Math.PI/180);
+ for(let L=0;L<Math.min(o.levels??1,2);L++){
+  const{sm,fn}=dylanNormals(pos,deg),mid=new Map(),adj=new Map(),P=[],C=[];
+  const key=i=>DK(pos[i],pos[i+1],pos[i+2]),ek=(s,t)=>{const a=key(s),b=key(t);return a<b?a+'|'+b:b+'|'+a;};
+  for(let t=0;t<pos.length;t+=9)for(const[a,b]of[[t,t+3],[t+3,t+6],[t+6,t]]){const k=ek(a,b);if(!adj.has(k))adj.set(k,[]);adj.get(k).push(t/3);}
+  const V=i=>new THREE.Vector3(pos[i],pos[i+1],pos[i+2]);
+  const M=(s,t)=>{const k=ek(s,t);let p=mid.get(k);
+   if(!p){const a=V(s),b=V(t),na=sm.get(key(s)),nb=sm.get(key(t)),m=a.clone().add(b).multiplyScalar(.5),fs=adj.get(k);
+    let smooth=fs.length===2&&fs[0]!==fs[1];if(smooth){const[f,g]=fs;smooth=fn[f]*fn[g]+fn[f+1]*fn[g+1]+fn[f+2]*fn[g+2]>=cs;}
+    if(smooth&&na.lengthSq()>.5&&nb.lengthSq()>.5){const d=Math.max(0,Math.min(1,(na.dot(nb)-cs)/(1-cs))),w=d*d*(3-2*d),da=m.clone().sub(a).dot(na),db=m.clone().sub(b).dot(nb),c=na.clone().multiplyScalar(-.5*al*w*da).addScaledVector(nb,-.5*al*w*db),cap=Math.min(.15,a.distanceTo(b)*.12);if(c.length()>cap)c.setLength(cap);m.add(c);}
+    p=m.toArray();mid.set(k,p);
+   }return{p,c:[(col[s]+col[t])/2,(col[s+1]+col[t+1])/2,(col[s+2]+col[t+2])/2]};
+  };
+  for(let t=0;t<pos.length;t+=9){const s=[t,t+3,t+6],v=s.map(i=>({p:[pos[i],pos[i+1],pos[i+2]],c:[col[i],col[i+1],col[i+2]]})),q=[M(s[0],s[1]),M(s[1],s[2]),M(s[2],s[0])];for(const T of[[v[0],q[0],q[2]],[q[0],v[1],q[1]],[q[2],q[1],v[2]],[q[0],q[1],q[2]]])for(const e of T){P.push(...e.p);C.push(...e.c);}}
+  pos=P;col=C;
+ }return{pos,col};
+}
 function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
   const hash=p=>{const v=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719)*43758.5453;return v-Math.floor(v);};
@@ -64,6 +102,8 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
   const V=R.map((row,i)=>row.map((p,j)=>{let q=shape(i,j,p);if(painted&&!P.long&&!P.locks){const all=[[i-1,j-1],[i-1,j],[i,j-1],[i,j]].every(([a,b])=>a<0||b<0||b>8||isHair(a,b));if(all)q=[q[0]*1.06,q[1]+.4+Math.max(0,q[2])*.05,(q[2]+1.5)*1.05-1.5];}return q;}));
   for(let j=0;j<9;j++){const a=V[0][j],b=V[0][j+1],h=who==='rafe'&&j>1&&j<4?SKIN:P.hair;tri(top,a,b,h);tri(top,m(b),m(a),h);}
   for(let i=0;i<R.length-1;i++)for(let j=0;j<9;j++){const h=paint(i,j),a=V[i][j],b=V[i][j+1],c=V[i+1][j+1],d=V[i+1][j];quad(a,b,c,d,h);quad(m(b),m(a),m(d),m(c),h);}
+  if(who==='dylan'&&P.refine){const r=dylanSubdivide(pos,col,{levels:P.sub,crease:P.crease,alpha:P.alpha});pos.length=col.length=0;for(const v of r.pos)pos.push(v);for(const v of r.col)col.push(v);}
+  const dylanFaceEnd=pos.length;
   // neck and shoulders, faceted
   const ring=(y,rx,rz,z)=>Array.from({length:10},(_,k)=>{const t=k/10*Math.PI*2+Math.PI/10;return[Math.sin(t)*rx,y,z+Math.cos(t)*rz];});
   const nk=P.neck,N=[ring(-6.5,4.6*nk,4.4*nk,-.8),ring(-11,4.8*nk,4.9*nk,-.6),ring(-15,5.2*nk,5.3*nk,-.4),ring(-17.5,8,6.5,-.8),ring(-20,13,7.5,-1),ring(-25,14,8,-1)];
@@ -78,9 +118,10 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
   }
   if(P.locks){const o=groom(pos,col);pos.length=col.length=0;for(const v of o.pos)pos.push(v);for(const v of o.col)col.push(v);g.add(o.hair);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
-  if(P.soft){const q=geo.attributes.position,nr=geo.attributes.normal,sum={},key=k=>q.getX(k).toFixed(2)+','+q.getY(k).toFixed(2)+','+q.getZ(k).toFixed(2);for(let k=0;k<q.count;k++){const a=sum[key(k)]||(sum[key(k)]=new THREE.Vector3());a.x+=nr.getX(k);a.y+=nr.getY(k);a.z+=nr.getZ(k);}
+  if(who==='dylan'&&P.refine){geo.attributes.normal.array.set(dylanNormals(pos.slice(0,dylanFaceEnd),P.crease).out,0);geo.attributes.normal.needsUpdate=true;}
+  if(P.soft&&!(who==='dylan'&&P.refine)){const q=geo.attributes.position,nr=geo.attributes.normal,sum={},key=k=>q.getX(k).toFixed(2)+','+q.getY(k).toFixed(2)+','+q.getZ(k).toFixed(2);for(let k=0;k<q.count;k++){const a=sum[key(k)]||(sum[key(k)]=new THREE.Vector3());a.x+=nr.getX(k);a.y+=nr.getY(k);a.z+=nr.getZ(k);}
     const v=new THREE.Vector3(),w=new THREE.Vector3();for(let k=0;k<q.count;k++){v.set(nr.getX(k),nr.getY(k),nr.getZ(k));w.copy(sum[key(k)]).normalize();v.lerp(w,P.soft).normalize();nr.setXYZ(k,v.x,v.y,v.z);}}
-  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:painted?.62:.75,flatShading:!P.soft,side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:painted?.62:.75,flatShading:!P.soft&&!(who==='dylan'&&P.refine),side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
   const std=(c,r=.5)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
   const poly=(pts,c,r=.5,m=0)=>{const q=[];for(let k=1;k<pts.length-1;k++)q.push(...pts[0],...pts[k],...pts[k+1]);const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(q,3));G.computeVertexNormals();const o=new THREE.Mesh(G,new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:THREE.DoubleSide,flatShading:true}));o.castShadow=true;g.add(o);return o;};
   if(painted&&P.long){
