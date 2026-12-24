@@ -449,7 +449,7 @@ function pose(dt, t) {
 
 // ---------- camera ----------
 // The Alameda game's seven views, in the same order on C: close chase, far chase, cockpit, driver, bonnet, bumper, orbit.
-const CAMS = ['CLOSE CHASE', 'FAR CHASE', 'COCKPIT', 'DRIVER', 'BONNET', 'BUMPER', 'ORBIT'];
+const CAMS = ['CLOSE CHASE', 'WIDE CHASE', 'COCKPIT', '', 'BONNET', '', 'CINEMATIC ORBIT'];
 let cam = 0, camH = 0, orbA = 0; const look = new THREE.Vector3(), tmp = new THREE.Vector3(), lerp = (a, b, t) => a + (b - a) * t;
 const toast = document.createElement('div');
 toast.style.cssText = 'position:fixed;left:0;right:0;top:64px;text-align:center;z-index:3;pointer-events:none;font:700 15px "Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;letter-spacing:.22em;color:#f6efdc;text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.6);opacity:0;transition:opacity .35s';
@@ -555,7 +555,7 @@ addEventListener('keydown', e => {
   if(e.code==='BracketLeft'||e.code==='BracketRight')adjustSteering(e.code==='BracketLeft'?-.1:.1);
   else if (e.code === 'KeyV') toDesk();
   else if (e.code === 'KeyK') { pi[vi] = (pi[vi] + 1) % car.V.paints.length; buildCar(); }
-  else if (e.code === 'KeyC') { cam = [1, 3, 0, 4, 5, 6, 2][cam]; /* same order as Alameda */ say(CAMS[cam]); }
+  else if (e.code === 'KeyC' && !paused) { cam = ({0:1,1:2,2:4,4:6,6:0})[cam] ?? 0; say(CAMS[cam]); }
   else if (e.code === 'KeyP') setPause(!paused);
   else if(e.code==='KeyJ')setDamageMode(!progressiveDamage);
   else if (e.code === 'KeyG') { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); }
@@ -840,7 +840,15 @@ function advance(dt, t) {
     desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);finishIntro();lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   scenery.escort?.(false,null,0,t);
-  if (paused) return;
+  if (paused) {
+    if(!mapBig&&!stunt&&!sw){
+      car.D.view(false,0);
+      const a=P.h+Math.PI+t*.18,r=Math.max(20,car.length*2.6),x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;
+      camera.position.set(x,Math.max(P.y+5.5+Math.sin(t*.18)*.8,ground(x,z)+3.2),z);
+      camera.up.set(0,1,0);camera.lookAt(P.x,P.y+1.1,P.z);camera.fov=60;camera.updateProjectionMatrix();
+    }
+    return;
+  }
   if(stunt){stuntTick(dt);return;}
   stuntCloud.tick(dt);
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
