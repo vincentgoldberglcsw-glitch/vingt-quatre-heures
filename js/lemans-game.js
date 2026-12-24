@@ -52,7 +52,14 @@ renderer.shadowMap.enabled=!LM_MOBILE_BOOT; renderer.shadowMap.type=THREE.PCFSof
 /* owner 2026-12-14 (lag in Alameda): tens of thousands of parked-away, hidden things were having their positions worked out again every frame; a hidden branch of the scene is now skipped */
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+renderer.domElement.id='lmWorldCanvas';
+renderer.domElement.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block';
 document.body.appendChild(renderer.domElement);
+// An explicit recoverable error rather than a silent black display.
+let lmContextLost=false;
+const lmRenderProblem=(message)=>{let e=document.getElementById('lmRenderProblem');if(!e){e=document.createElement('div');e.id='lmRenderProblem';e.style.cssText='position:fixed;z-index:10001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,85vw);padding:16px;background:#24231e;color:#f3ead5;border:1px solid #b9a989;font:16px Arial;text-align:center';const p=document.createElement('p');p.id='lmRenderProblemText';e.append(p);const b=document.createElement('button');b.textContent='RELOAD IN LOW GRAPHICS MODE';b.style.cssText='padding:12px;min-height:44px';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('safe','1');u.searchParams.set('recover',Date.now());location.replace(u);};e.append(b);document.body.append(e);}document.getElementById('lmRenderProblemText').textContent=message;e.hidden=false;window.dispatchEvent(new Event('vqh-preview-failed'));};
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lmContextLost=true;lmRenderProblem('The graphics context was lost. Restart in low graphics mode.');});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{lmContextLost=false;const e=document.getElementById('lmRenderProblem');if(e)e.hidden=true;renderer.setSize(innerWidth,innerHeight);});
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 
 const scene=new THREE.Scene();
@@ -5740,9 +5747,10 @@ function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRI
 
 await BOOT.step('PREPARING CIRCUIT',.92);
 /* ================= POST ================= */
-const rt=LM_MOBILE_BOOT?null:new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
-const composer=LM_MOBILE_BOOT?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
-if(!LM_MOBILE_BOOT){composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));composer.addPass(new OutputPass());}
+const lmDirect=QS.has('safe');
+const rt=lmDirect?null:new THREE.WebGLRenderTarget(Math.max(1,innerWidth),Math.max(1,innerHeight),{type:LM_MOBILE_BOOT?THREE.UnsignedByteType:THREE.HalfFloatType,samples:LM_MOBILE_BOOT?0:4});
+const composer=lmDirect?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
+if(!lmDirect){composer.addPass(new RenderPass(scene,camera));if(!LM_MOBILE_BOOT)composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));composer.addPass(new OutputPass());}
 // grade: muted 1970 print — soft contrast, olive greens, cool shadows, cream highlights, grain
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},titleSharp:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -5761,7 +5769,7 @@ const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},res:{
    c*=1.-r2*.52;
    c+=(hash(vUv*res+fract(time)*91.7)-.5)*.038;
    gl_FragColor=vec4(c,1.);}`});
-composer.addPass(grade);
+if(!LM_MOBILE_BOOT)composer.addPass(grade);
 
 await BOOT.step('DASHBOARD AND CONTROLS',.93);
 /* ================= UI + INPUT ================= */
@@ -5774,7 +5782,7 @@ const ENG={lpi800:['6.5-litre V12 hybrid · 814 PS · 7-speed',6],lp400:['4.0-li
 ENG.d130=['2.5-litre Tdi diesel · 111 bhp',4];
 ENG.t50=['3.9-litre V12 · 670 PS · 6-speed manual',6];ENG.genesis=['3.5-litre twin-turbo V6 hybrid · 1,071 hp · 7-speed sequential',7];ENG.xkss=['3.4-litre XK straight-six · 250 bhp · 4-speed',3];ENG.m6gt=['5.7-litre Chevrolet V8 · 370 bhp · 5-speed',4];ENG.p911=['2.7-litre flat-six · Carrera',3];ENG.f512m=['V12 · provisional 512 S tune',6];ENG.ac=['Concept · fictional entry',6];ENG.fleetwood=['429 cu in V8 · 340 hp gross · 3-speed automatic',4];ENG.osceola=['1.6-litre single-cylinder · 9 hp',.5];ENG.bmwe9=['3.0-litre inline-six · 180 hp · 4-speed manual',3];ENG.swing=['BMC A-series · 4-cylinder · provisional',2];ENG.cane=['460 hp game-tuned diesel · tandem rear axles',3];ENG.greentruck=['Commercial diesel · provisional',3];ENG.firetruck=['Series I utility · provisional',2];ENG.manx=['Air-cooled flat-four · provisional',2];ENG.fury=['383 V8 · 300 hp · provisional',4];ENG.sherp=['Diesel · skid steer',2];
 function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))return;for(const k in SHOWC)SHOWC[k].visible=false;for(const e of ents)if(!e.player)e.car.visible=false;const pe=ents.find(e=>e.player);
-  if(soloMode()||utilityRace()){at(pe.s,pe.lat,0,hero.position);hero.rotation.set(0,PL.h,0);return;} // one utility vehicle at a time
+  if(soloMode()||utilityRace()||LM_MOBILE_BOOT){at(pe.s,pe.lat,0,hero.position);hero.rotation.set(0,PL.h,0);return;} // one utility vehicle at a time
   MKEYS.forEach((m,k)=>{const s=S0-6-k*7.5,lat=RW-2.2,i=wrapI(Math.floor(s/SEG));
     if(m===G.model){pe.s=s;pe.dist=s-S0;at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-GRID_A;G.camH=yaw(PL.idx);hero.position.set(V.x,V.y,V.z);hero.rotation.set(0,PL.h,0);return;}
     let c=SHOWC[m];if(!c){c=SHOWC[m]=mk({...LIVS[m][0],model:m});c.showM=m;if(MODELS[m].hs)c.scale.setScalar(MODELS[m].hs);}c.visible=true;at(s,lat,0,c.position);c.rotation.set(0,yaw(i)-GRID_A,0);});}
@@ -12758,6 +12766,7 @@ window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.rea
     SWR.ap=!!auto;SWR.camT=0;SWR.camI=0;if(radio&&!(SWR.radio&&SWR.radio.on))swingRadio();if(auto)say('AUTOPILOT','ONE LAP OF LE MANS · SIT BACK',3);startRace();return true;},
   radio:()=>swingRadio(),state:()=>SWR.radio?SWR.radio.state:'off'};
 function frame(manual){
+  if(lmContextLost){if(manual!==true)requestAnimationFrame(frame);return;}
   const rdt=Math.min(clock.getDelta(),.05);tm+=rdt;
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
   let dt=rdt*G.slow;if(G.paused||G.state==='title')dt=0;
@@ -12765,7 +12774,7 @@ function frame(manual){
   const pe=ents.find(e=>e.player);swingTick(rdt,pe);railTick(dt);
   if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);sfxBeep(false);}else{say('PARTEZ !','',1.2);sfxBeep(true);sfxRoar();G.waveT=tm+5;G.state='race';first=true;announce("Et c'est parti pour les vingt-quatre heures !");}}placeAll(0);
     // drivers sprint across the road to their cars; engines fire and smoke as they arrive
-    if(!LM_MOBILE_BOOT&&MKEYS!==MISC)runStart(clamp(G.t/2.7,0,1),rdt);else if(LM_MOBILE_BOOT)runners.forEach(r=>{r.visible=false;});}
+    if(!lmDirect&&!utilityRace()&&!soloMode())runStart(clamp(G.t/2.7,0,1),rdt);else runners.forEach(r=>{r.visible=false;});}
   else if(G.state!=='intro'&&runners[0].visible)runners.forEach(r=>{r.visible=false;});
   if(!DRIVE){gridSmoke(rdt);folkTick(rdt);}
   let shot=null;if(G.state==='intro')shot=introTick(rdt);
@@ -12803,7 +12812,7 @@ function frame(manual){
   const gridShot=G.state==='count',walk=G.state==='title'&&!DRIVE&&!QS.has('a');
   if(shot&&G.state==='intro')introCam(shot);
   else if(walk){walkCam(rdt);const opening=document.getElementById('show');if(opening?.classList.contains('live10b')){const ss=Number(opening.dataset.shot||0)%5,u=opening.dataset.motion==='1'?clamp((performance.now()-Number(opening.dataset.started||performance.now()))/6500,0,1):0,p=ents.find(e=>e.player).s;mcq.visible=false;switch(ss){case 0:at(p-22+u*5,-3.5,5.2,camera.position);at(p+22,1.5,.65,look);camera.fov=47;break;case 1:hero.localToWorld(camera.position.set(-3.5+u*.7,1.3,5.2));hero.localToWorld(look.set(0,.55,0));camera.fov=39;break;case 2:hero.localToWorld(camera.position.set(-3.6,1.6,-5.1+u*.6));hero.localToWorld(look.set(0,.55,0));camera.fov=40;break;case 3:at(S0+6+u*2,-RW+2,2.1,camera.position);at(S0+32,0,1.2,look);camera.fov=38;break;default:at(S0-47+u*5,1,3.5,camera.position);at(S0+20,2,.6,look);camera.fov=36;}}}
-  else if(gridShot&&LM_MOBILE_BOOT){const p=ents.find(e=>e.player);at(p.s-10,p.lat,3.5,camera.position);at(p.s+12,p.lat,1,look);camera.fov=55;hero.canopy.visible=true;interior.visible=false;}
+  else if(gridShot&&(lmDirect||utilityRace()||soloMode())){const p=ents.find(e=>e.player);at(p.s-10,p.lat,3.5,camera.position);at(p.s+12,p.lat,1,look);camera.fov=55;hero.canopy.visible=true;interior.visible=false;}
   else if(gridShot){ // the 1970 start photograph: long lens, high behind the grid, looking down the pit straight
     at(S0-96+Math.sin(tm*.15)*2,8.6,6.2,camera.position);camera.fov=25;at(S0+30,1.5,.4,look);hero.canopy.visible=true;interior.visible=false;}
   else if(G.paused&&idle){const a=hero.rotation.y-.85+tm*.18,r=Math.max(20,(hero.M.CL||4.2)*2.6),x=hero.position.x+Math.sin(a)*r,z=hero.position.z+Math.cos(a)*r,base=hero.position.y,terrain=groundNear(x,z);camP.set(x,Math.max(base+5.5+Math.sin(tm*.18)*.8,Number.isFinite(terrain)?terrain+3.2:base+5.5),z);camera.position.copy(camP);camera.fov=60;look.copy(hero.position);look.y+=1.1;}
@@ -12876,8 +12885,9 @@ function frame(manual){
   updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
   grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(lmResolution(),G.state==='intro'?1.5:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
-  if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(G.state==='intro'&&INTRO&&!INTRO.hold&&INTRO.crtTime<8.5){try{if(!openingTV)openingTV=makeOpeningTV(renderer);openingTV.render(INTRO.crtTime);}catch(e){console.warn('CRT opening fallback',e);openingTV?.dispose();openingTV=null;INTRO.crtTime=8.5;}}else if(openingTV){openingTV.dispose();openingTV=null;}if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(frame);
+  if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(G.state==='intro'&&INTRO&&!INTRO.hold&&INTRO.crtTime<8.5){try{if(!openingTV)openingTV=makeOpeningTV(renderer);openingTV.render(INTRO.crtTime);}catch(e){console.warn('CRT opening fallback',e);openingTV?.dispose();openingTV=null;INTRO.crtTime=8.5;}}else if(openingTV){openingTV.dispose();openingTV=null;}if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(lmFrameGuard);
 }
+function lmFrameGuard(){try{frame();}catch(e){console.error('Le Mans render loop',e);lmRenderProblem('The driving scene stopped. '+(e?.message||'Rendering error'));}}
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 // Startup is performed after all module declarations below have initialized.   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
 // Oil tankers that blow up: every so often one of the tankers in view (anchored off the refinery by the Richmond-San Rafael Bridge, or out on the stormy sea along I-80)
@@ -12897,6 +12907,6 @@ if(QS.has('warmshader')){try{renderer.compile(scene,camera);}catch(e){console.wa
 try{frame(true);}catch(e){BOOT.fail(e);throw e;}
 G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));
 if(QS.get('demo')==='watch'){const b=$('raceStart10');if(b){b.textContent='WATCH ONE LAP · AUTO';b.onclick=()=>{if(G.state!=='title'||!G.ready)return;SWR.ap=true;SWR.camT=0;SWR.camI=0;startRace();say('DEMO','ONE LAP · ESC TO LEAVE',3);};}}
-requestAnimationFrame(frame);
+requestAnimationFrame(lmFrameGuard);
 await BOOT.finish();
 if(FILM&&window.TEASER&&QS.has("fastwarm"))setTimeout(()=>TEASER.warm(true),800);   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
