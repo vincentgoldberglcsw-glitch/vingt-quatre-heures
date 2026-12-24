@@ -96,7 +96,7 @@ export function build(M, {paint = 'navy'} = {}) {
     verde: [0x183c30, .35, .24], avorio: [0xe7dfc9, .04, .25], bordeaux: [0x551d2a, .28, .23]
   };
   if (!COL[paint]) paint = 'navy';
-  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.065, envMapIntensity: 1.48}),
+  const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: Math.max(.43, rough + .21), clearcoat: .48, clearcoatRoughness: .30, envMapIntensity: .88}),
     chr = M.chrome, glass = M.glass, S = skin(), {sideX, topY, noseZ, tailZ} = S;
   body.userData.vqhF400Paint=paint;
   // Localized shallow parking dents on the silver example only. Keep the original
