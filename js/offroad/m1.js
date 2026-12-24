@@ -29,7 +29,10 @@ const W = curve([[-2.17, .845], [-2.05, .89], [-1.55, .915], [-.8, .895], [0, .8
   Y8 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .835], [-1.3, .905], [-1.0, .96]], [[-1.0, .96], [-.78, 1.112]], [[-.78, 1.112], [-.4, 1.138], [-.01, 1.115]], [[-.01, 1.115], [.18, .99], [.37, .845]], [[.37, .845], [.83, .815], [1.13, .79], [1.7, .70], [2.05, .62], [2.17, .575]]),
   Y9 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .84], [-1.3, .915], [-1.0, .965]], [[-1.0, .965], [-.78, 1.117]], [[-.78, 1.117], [-.4, 1.148], [-.01, 1.126]], [[-.01, 1.126], [.18, 1.0], [.37, .855]], [[.37, .855], [.83, .82], [1.13, .793], [1.7, .702], [2.05, .622], [2.17, .577]]);
 
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < RA) return TR + Math.sqrt(RA * RA - d * d); } return 0; };
+// Batch A: retain the original opening inside its radius. A 25 mm smoothstep
+// return removes the discontinuous drop at both arch feet without changing axle or tyre size.
+const ARCH_RETURN=.025, ARCHES=[[ZF,RA,1],[ZR,RA,1]];
+const arch = z => { let y=0; for(const [c,r,k] of ARCHES){const d=Math.abs(z-c);if(d<=r)y=Math.max(y,TR+k*Math.sqrt(Math.max(0,r*r-d*d)));else if(d<r+ARCH_RETURN){const t=1-(d-r)/ARCH_RETURN;y=Math.max(y,TR*t*t*(3-2*t));}}return y; };
 const STRIP = z => .545 - Math.max(0, z - 1.6) * .16;
 const flare = z => { let f = 0; for (const c of [ZF, ZR]) f += .016 * Math.exp(-(((z - c) / .34) ** 2)); return f; };
 
@@ -54,7 +57,7 @@ const inPoly = (z, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i
 function skin() {
   const zs = new Set([NOSE, TAIL, .37, .35, -.01, .02, -.78, -.8, -1.0, -.985, -1.86]);
   for (let z = TAIL; z < NOSE; z += .023) zs.add(+z.toFixed(3));
-  for (const c of [ZF, ZR]) for (let i = 0; i <= 36; i++) zs.add(+(c - RA * Math.cos(i / 36 * PI)).toFixed(4));
+for(const [c,r] of ARCHES){for(let i=0;i<=36;i++){const z=c-r*Math.cos(i/36*PI);zs.add(+z.toFixed(7));}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.add(+z.toFixed(7));}}
   const Z = [...zs].sort((a, b) => b - a), S = Z.map(section), paint = [], glass = [], black = [], under = [], vent = [];
   const tri = (list, a, b, c) => list.push(...a, ...b, ...c);
   for (let j = 0; j < Z.length - 1; j++) for (const sd of [1, -1]) {
