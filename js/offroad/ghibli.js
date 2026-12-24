@@ -53,7 +53,7 @@ const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .74) ** 2, inR
 function skin() {
   const zs = [NOSE, TAIL];
   for (const b of [SBC, SBS, ST, RB, RW]) zs.push(b - .001, b + .001);
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  for (let z = TAIL; z < NOSE; z += .022) zs.push(z);
 for(const [c,r] of ARCHES){for(let i=0;i<=48;i++){const z=c-r*Math.cos(i/48*PI);zs.push(z);}for(const sign of [-1,1])for(let i=0;i<=5;i++){const z=c+sign*(r+ARCH_RETURN*i/5);zs.push(z);}}
   return loft({section, yb: YB, zs, front: .025, rear: .025, wellX: .53, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
