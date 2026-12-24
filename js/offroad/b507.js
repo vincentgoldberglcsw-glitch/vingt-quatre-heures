@@ -74,6 +74,27 @@ function flankVent(K,g,well,edge,depth=.026){
   if(wall.length){const w=new THREE.BufferGeometry();w.setAttribute('position',new THREE.Float32BufferAttribute(wall,3));w.computeVertexNormals();K.add(w,edge);}
 }
 
+// BMW Classic gives 4380 mm overall length. The constructed bumper-to-bumper
+// envelope was 4633 mm. Shorten only the nose and tail beyond the wheel arches,
+// retaining the wheel centers, arch circles, cockpit and central body stations.
+function fitOverhangs(root){
+  const frontStart=ZF+RA, rearStart=ZR-RA, frontEnd=2.324125, rearEnd=-2.309124;
+  const reduction=(frontEnd-rearEnd-4.38)/2;
+  const fs=(frontEnd-frontStart-reduction)/(frontEnd-frontStart);
+  const rs=(rearStart-rearEnd-reduction)/(rearStart-rearEnd);
+  const map=z=>z>frontStart?frontStart+(z-frontStart)*fs:z<rearStart?rearStart+(z-rearStart)*rs:z;
+  root.updateMatrixWorld(true);
+  const v=new THREE.Vector3(),inverse=new THREE.Matrix4();
+  root.traverse(o=>{
+    if(!o.isMesh)return;const src=o.geometry, p=src.attributes.position;if(!p)return;
+    let affected=false;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.z>frontStart||v.z<rearStart){affected=true;break;}}
+    if(!affected)return;
+    const g=src.clone(),q=g.attributes.position;inverse.copy(o.matrixWorld).invert();
+    for(let i=0;i<q.count;i++){v.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld);v.z=map(v.z);v.applyMatrix4(inverse);q.setXYZ(i,v.x,v.y,v.z);}
+    q.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
+  });
+}
+
 let RT = null;
 function roundel() {
   if (RT) return RT;
@@ -112,6 +133,15 @@ function wheel(M, K, disc) {
   lathe([[.216, .069], [.208, .083], [.196, .083], [.188, .068], [.188, .056]], M.chrome);
   lathe([[.122, .069], [.115, .082], [.106, .086], [.098, .083], [.088, .092], [.068, .106], [.045, .115], [.02, .119], [.001, .12]], M.chrome);
   K.add(new THREE.CircleGeometry(.035, 36), roundel(), .1213, 0, 0, g).rotation.y = PI / 2;
+  // Correct the overly projecting cap, not the tread, rim or track.
+  g.updateMatrixWorld(true);
+  const q=new THREE.Vector3(), inv=new THREE.Matrix4();
+  for(const o of g.children.slice(-2)){if(!o.isMesh)continue;const p=o.geometry.attributes.position;let needs=false;
+    for(let i=0;i<p.count;i++){q.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(q.x>.086){needs=true;break;}}
+    if(!needs)continue;const geo=o.geometry.clone(),a=geo.attributes.position;inv.copy(o.matrixWorld).invert();
+    for(let i=0;i<a.count;i++){q.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(q.x>.086)q.x=.086+(q.x-.086)*(.0155/.0353);q.applyMatrix4(inv);a.setXYZ(i,q.x,q.y,q.z);}
+    a.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();o.geometry=geo;
+  }
   return g;
 }
 
@@ -228,6 +258,7 @@ export function build(M, {paint = 'navy'} = {}) {
   for (const x of [-.34, .34]) { box(.45, .13, .46, hide, x, .46, -.5, .06); const b = new THREE.Group(); b.position.set(x, .72, -.76); b.rotation.x = -.2; K.root.add(b); box(.44, .44, .1, hide, 0, 0, 0, .05, b); for (let k = -3; k <= 3; k++) tube([[k * .047, -.18, .052], [k * .047, .17, .052]], .011, hide, {par: b}); }
   // under the car: tank, silencer, gearbox and the front axle
   box(.8, .18, .36, M.iron, 0, .4, -1.72, .07); cyl(.07, .07, .7, M.iron, -.3, .25, -.3, 'z'); box(.3, .16, .5, M.iron, 0, .3, .5, .06); cyl(.025, .025, 1.3, M.iron, 0, .31, ZF, 'x');
+  fitOverhangs(K.root);
   const w = wheel(M, K, painted ? body : phys({color: 0xd5d8d6, metalness: .9, roughness: .18, clearcoat: .6}));
   const wheels = [];
   for (const sd of [-1, 1]) for (const [z, x] of [[ZF, XF], [ZR, XR]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
