@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Black vulture reconstruction — engineering review</title>
 <style>body{font:15px system-ui;background:#ecece8;color:#222;margin:16px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}figure{margin:0;background:#fff}img{display:block;width:100%}figcaption{padding:8px}button{padding:10px}#status{white-space:pre-wrap}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
-<h1>Black vulture — reconstruction candidate only</h1><p>Geometry commit bfd1bf0c. Not approved or released. No rejected model displayed.</p><button id="export" disabled>Save six-view JPEG</button><p id="status">Loading actual Three.js asset...</p><main></main>
+<h1>Black vulture — reconstruction candidate only</h1><p>Geometry commit bc1211aa. Not approved or released. No rejected model displayed.</p><button id="export" disabled>Save six-view JPEG</button><p id="status">Loading actual Three.js asset...</p><main></main>
 <script type="module">
 import * as T from 'three';import {createWinged,poseWinged} from './js/wildlife/avian.js';
 const status=document.querySelector('#status'),main=document.querySelector('main'),button=document.querySelector('#export');
@@ -25,6 +25,6 @@ for(const [name,air,dir] of specs){
 const fmt=v=>v.toArray().map(x=>x.toFixed(3)).join(' × ');
 status.textContent='Rendered six candidate views; '+pos.count+' vertices, '+g.index.count/3+' triangles, '+rig.bones.length+' bones.\nFolded bounds (m): '+fmt(folded)+'; extended bounds (m): '+fmt(extended)+'.\nInspection only; no gameplay collision/mobile performance certification.';
 button.disabled=false;
-button.onclick=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=(H+42)*3+60;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#222';ctx.font='bold 24px system-ui';ctx.fillText('Black vulture reconstruction | bfd1bf0c | unqualified',20,38);ctx.font='20px system-ui';shots.forEach(({name,im},i)=>{const x=i%2*W,y=Math.floor(i/2)*(H+42)+60;ctx.drawImage(im,x,y);ctx.fillText(name,x+12,y+H+27)});const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='black-vulture-bfd1bf0c.jpg';a.click();};
+button.onclick=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=(H+42)*3+60;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#222';ctx.font='bold 24px system-ui';ctx.fillText('Black vulture reconstruction | bc1211aa | unqualified',20,38);ctx.font='20px system-ui';shots.forEach(({name,im},i)=>{const x=i%2*W,y=Math.floor(i/2)*(H+42)+60;ctx.drawImage(im,x,y);ctx.fillText(name,x+12,y+H+27)});const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='black-vulture-bc1211aa.jpg';a.click();};
 }catch(e){status.textContent='Render failed: '+e.message;console.error(e);}
 </script></html>
