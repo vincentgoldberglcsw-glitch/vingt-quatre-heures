@@ -26,7 +26,7 @@ const PEOPLE={
  gendarme:{label:'GENDARME',hair:0x302720,brow:0x413126,lip:0xa76958,jaw:1.08,width:1.02,nose:1.10,neck:1.07,soft:.9,locks:1},
  photographer:{label:'PRESS',hair:0x6d4c32,brow:0x624630,lip:0xad7460,jaw:.90,width:.96,nose:.84,neck:.96,soft:.95,locks:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
- dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1,refine:1,sub:1,crease:50,alpha:.55,eyeRefine:1},
+ dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1,refine:1,sub:1,crease:50,alpha:.55,eyeRefine:1,hairRefine:1},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
 let who='driver',P=PEOPLE.driver;
 function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
@@ -126,6 +126,57 @@ function dylanEyes(g,pos,smile=1){
  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
  const mesh=new THREE.Mesh(geo,mat);mesh.name='dylanEyes';mesh.receiveShadow=true;g.add(mesh);return mesh;
 }
+// Dylan-only Sonnet pass 3: reference-unverified hair candidate.
+// Use existing painted scalp as the mask; retain its approved color and geometry.
+function dylanHair(g,pos,col,o={}){
+ const H=new THREE.Color(o.hair??0xd9b768),C=new THREE.Vector3(0,1.5,-1.8),W=new THREE.Vector3(0,10.6,-4);
+ const N=Math.max(1,Math.min(150,o.count??150)),maxT=Math.max(0,Math.min(2800,o.maxTris??2800)),S=6;
+ const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
+ const hl=(x,z)=>(o.hl??6.5)+.7*sm(1,6,z)+.3*sm(-4,-8,z);
+ let seed=0x9e3779b9;
+ const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+ const geo0=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ const mat0=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),m=new THREE.Mesh(geo0,mat0);
+ const rc=new THREE.Raycaster(),d=new THREE.Vector3(),og=new THREE.Vector3();
+ const hit=v=>{d.copy(v).sub(C).normalize();if(d.lengthSq()<.5)return null;og.copy(C).addScaledVector(d,40);rc.set(og,d.clone().negate());
+  const h=rc.intersectObject(m)[0];if(!h||!h.face)return null;
+  const scalp=[h.face.a,h.face.b,h.face.c].every(i=>Math.abs(col[3*i]-H.r)+Math.abs(col[3*i+1]-H.g)+Math.abs(col[3*i+2]-H.b)<.035);
+  if(!scalp)return null;
+  const n=h.face.normal.clone();if(n.dot(d)<0)n.negate();return{p:h.point.clone(),n:n.lerp(d,.5).normalize()};
+ };
+ const P=[],Cl=[],I=[],c=new THREE.Color(),hsl={},b=new THREE.Vector3();H.getHSL(hsl);
+ try{
+ for(let a=0;a<N&&I.length/3+8<=maxT;a++){
+  const u=(a+.5)/N,th=1.38*Math.sqrt(u)+(R()-.5)*.05,ph=a*2.39996+(R()-.5)*.3;
+  const q=new THREE.Vector3(Math.sin(th)*Math.sin(ph),Math.cos(th),Math.sin(th)*Math.cos(ph)).multiplyScalar(12).add(C);
+  let h=hit(q);if(!h||h.p.y<hl(h.p.x,h.p.z)+.1)continue;
+  let p=h.p,n=h.n;
+  const fw=sm(0,6,p.z),L=(3+2.2*R())*(1+.35*fw),vol=.15+.45*fw+.2*sm(9,11,p.y),ph0=R()*Math.PI*2;
+  const dir=new THREE.Vector3().subVectors(p,W).lerp(new THREE.Vector3(1,-.25,0),.7*fw),pts=[];
+  for(let k=0;k<=S;k++){
+   pts.push({p:p.clone().addScaledVector(n,.1+vol*Math.sin(Math.PI*Math.min(1,k/S*1.2)*.8)),n:n.clone()});
+   if(k===S)break;
+   dir.addScaledVector(n,-dir.dot(n));if(dir.lengthSq()<1e-8)break;dir.normalize();
+   dir.applyAxisAngle(n,Math.sin(ph0+k*.83)*.3).y-=.04;
+   const h2=hit(p.clone().addScaledVector(dir,L/S));if(!h2||h2.p.y<hl(h2.p.x,h2.p.z)-.3)break;p=h2.p;n=h2.n;
+  }
+  const maxPoints=Math.floor((maxT-I.length/3)/4)+1;if(pts.length>maxPoints)pts.length=maxPoints;
+  if(pts.length<3)continue;
+  const base=P.length/3,w0=.5+.25*R(),tone=R(),e=pts.length-1;
+  pts.forEach((r,k)=>{
+   const f=k/e,tg=pts[Math.min(k+1,e)].p.clone().sub(pts[Math.max(k-1,0)].p);
+   b.crossVectors(tg,r.n).normalize();if(b.lengthSq()<.5)b.crossVectors(new THREE.Vector3(0,0,1),r.n).normalize();
+   const w=w0*(1-.92*f*f),t=.22*(1-.8*f),l=Math.min(.8,hsl.l*(.82+.3*tone+.12*f)),sat=Math.min(.8,Math.max(.45,hsl.s+(tone-.5)*.25)),hu=hsl.h+(R()-.5)*.02;
+   P.push(r.p.x-b.x*w,r.p.y-b.y*w,r.p.z-b.z*w,r.p.x+b.x*w,r.p.y+b.y*w,r.p.z+b.z*w,r.p.x+r.n.x*t,r.p.y+r.n.y*t,r.p.z+r.n.z*t);
+   for(const k2 of[.88,.88,1]){c.setHSL(hu,sat,l*k2);Cl.push(c.r,c.g,c.b);}
+  });
+  for(let k=0;k<e;k++){const A=base+3*k,B=A+3;I.push(A,B,B+2,A,B+2,A+2,A+2,B+2,B+1,A+2,B+1,A+1);}
+ }
+ }finally{geo0.dispose();mat0.dispose();}
+ if(!I.length)return null;
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(Cl,3));geo.setIndex(I);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,side:THREE.DoubleSide}));mesh.name='dylanHair';mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return mesh;
+}
 function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
   const hash=p=>{const v=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719)*43758.5453;return v-Math.floor(v);};
@@ -140,6 +191,7 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
   for(let i=0;i<R.length-1;i++)for(let j=0;j<9;j++){const h=paint(i,j),a=V[i][j],b=V[i][j+1],c=V[i+1][j+1],d=V[i+1][j];quad(a,b,c,d,h);quad(m(b),m(a),m(d),m(c),h);}
   if(who==='dylan'&&P.refine){const r=dylanSubdivide(pos,col,{levels:P.sub,crease:P.crease,alpha:P.alpha});pos.length=col.length=0;for(const v of r.pos)pos.push(v);for(const v of r.col)col.push(v);}
   const dylanFaceEnd=pos.length;
+  if(who==='dylan'&&P.refine&&P.hairRefine)dylanHair(g,pos,col,{hair:P.hair});
   // neck and shoulders, faceted
   const ring=(y,rx,rz,z)=>Array.from({length:10},(_,k)=>{const t=k/10*Math.PI*2+Math.PI/10;return[Math.sin(t)*rx,y,z+Math.cos(t)*rz];});
   const nk=P.neck,N=[ring(-6.5,4.6*nk,4.4*nk,-.8),ring(-11,4.8*nk,4.9*nk,-.6),ring(-15,5.2*nk,5.3*nk,-.4),ring(-17.5,8,6.5,-.8),ring(-20,13,7.5,-1),ring(-25,14,8,-1)];
