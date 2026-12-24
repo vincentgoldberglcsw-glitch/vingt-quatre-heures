@@ -6,8 +6,8 @@
 // no wing; a louvred engine lid and a tail of black louvres with the rectangular red and amber lamps.
 // "Telephone dial" five-hole alloys on plain tyres. Inside, black leather, a single hooded binnacle and a three-spoke wheel.
 import * as THREE from 'three';
-import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, inPoly, loft, rnd} from './kit.js';
+import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, inPoly, rnd} from './kit.js';
 
 const TR = .32, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
 const SBC = 1.06, SBS = 1.00, ST = .36, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
@@ -87,7 +87,7 @@ function skin() {
   const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
-  return loft({section, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
+  return lp400Loft({section, yb: YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
     if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
@@ -130,7 +130,7 @@ function wheel(M, K, rim) {
 }
 
 // paint as photographed: [body, metalness, roughness]
-const COL = {giallo: [0xf7c600, .02, .18], rosso: [0xd23c18, .02, .2], blu: [0x2a54b4, .25, .22], argento: [0xb8bcbe, .6, .26]};
+const COL = {giallo: [0xf7c600, .02, .18], rosso: [0xd23c18, .02, .2], blu: [0x2a54b4, .25, .22], argento: [0xb8bcbe, .6, .26], verde: [0x354b39,.28,.23], bianco: [0xeeeae0,.02,.21]};
 
 // Reference-dimension candidate: remap only end regions outside the fixed wheel arch
 // footprints. Keep axle/steering/cockpit coordinates and central shell unchanged.
@@ -176,6 +176,87 @@ function ownerOutlineFit(root,exterior,referenceFit){
   function delta(y,z){const a=at(z);if(y>=a.anchor)return a.up*sat((y-a.anchor)/Math.max(.008,a.top-a.anchor));return a.down*sat((a.anchor-y)/Math.max(.008,a.anchor-a.lo));}
   for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.z<ZF-1.548)continue;const copy=g.clone(),p=copy.attributes.position,n=copy.attributes.normal;inverse.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inverse);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const y=point.y,z=point.z,d=delta(y,z);if(n){const h=.0005,sy=1+(delta(y+h,z)-delta(y-h,z))/(2*h),sz=(delta(y,z+h)-delta(y,z-h))/(2*h);normal.fromBufferAttribute(n,i).applyMatrix3(nw);normal.y/=Math.max(.05,sy);normal.z-=sz*normal.y;normal.applyMatrix3(nl).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);}point.y+=d;point.applyMatrix4(inverse);p.setXYZ(i,point.x,point.y,point.z);}p.needsUpdate=true;if(n)n.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
+
+function lp400Loft({section, yb, zs, pick, wellX = .52, front = .06, rear = .05, wellInset = 0, outward = false}) {
+  const Z = [...new Set(zs.map(z => +z.toFixed(4)))].sort((a, b) => b - a), S = Z.map(section), lists = {};
+  const tri = (k, a, b, c) => {
+    if (outward) {
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      if (nx*nx+ny*ny+nz*nz < 1e-22) return;
+    }
+    (lists[k] ||= []).push(...a, ...b, ...c);
+  };
+  const half = z => section(z).flatMap(r => r.pts);
+  for (let j = 0; j < Z.length - 1; j++) for (const sd of [1, -1]) {
+    S[j].forEach((r, ri) => { const r2 = S[j + 1][ri];
+      for (let i = 0; i < r.pts.length - 1; i++) {
+        const P = (q, z) => [sd * q[0], q[1], z], a = P(r.pts[i], Z[j]), b = P(r.pts[i + 1], Z[j]), c = P(r2.pts[i + 1], Z[j + 1]), d = P(r2.pts[i], Z[j + 1]),
+          k = pick(r.id, (Z[j] + Z[j + 1]) / 2, (a[1] + b[1] + c[1] + d[1]) / 4, Math.abs(a[0] + b[0] + c[0] + d[0]) / 4);
+        if ((sd > 0) !== outward) { tri(k, a, b, c); tri(k, a, c, d); } else { tri(k, a, c, b); tri(k, a, d, c); }
+      } });
+    // wheel wells and the belly
+    const u = k => { const s = S[k][0].pts[0], y = yb(Z[k]); return [[sd * s[0], s[1], Z[k]], [sd * wellX, Math.max(s[1]-wellInset, y), Z[k]], [sd * wellX, y, Z[k]], [0, y, Z[k]]]; };
+    const p = u(j), q = u(j + 1); for (let i = 0; i < 3; i++) { if(outward && sd>0){tri('under',p[i],q[i+1],q[i]);tri('under',p[i],p[i+1],q[i+1]);}else{tri('under', p[i], q[i], q[i + 1]); tri('under', p[i], q[i + 1], p[i + 1]);} }
+  }
+  const ends = [[Z[0], front], [Z[Z.length - 1], -rear]].map(([z, depth]) => {
+    const p = half(z), ring = [[0, yb(z)], [wellX, yb(z)], ...p], cy = (yb(z) + p[p.length - 1][1]) / 2, N = 12;
+    // each ring in is a little smaller and a little smoother than the one outside it, so the section's corners do not show as ripples
+    const R = Array.from({length: N + 1}, (_, n) => { const t = n / N, s = Math.cos(t * PI / 2); let q = ring; for (let k = 0; k < n * 5; k++) q = q.map((p, i) => i === 0 || i === q.length - 1 ? p : [(q[i - 1][0] + 2 * p[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * p[1] + q[i + 1][1]) / 4]); return q.map(p => [p[0] * s, cy + (p[1] - cy) * s, z + depth * Math.sin(t * PI / 2)]); });
+    for (let n = 0; n < N; n++) for (const sd of [1, -1]) for (let i = 0; i < ring.length - 1; i++) {
+      const f = q => [sd * q[0], q[1], q[2]], a = f(R[n][i]), b = f(R[n][i + 1]), c = f(R[n + 1][i + 1]), d = f(R[n + 1][i]);
+      if ((sd > 0) === (depth > 0)) { tri('cap', a, b, c); tri('cap', a, c, d); } else { tri('cap', a, c, b); tri('cap', a, d, c); }
+    }
+    // how far the closed end stands out at a point (x, y) on its face
+    return (x, y) => { let s = 0; const dx = Math.abs(x), dy = y - cy; for (let i = 0; i < ring.length - 1; i++) { const a = [ring[i][0], ring[i][1] - cy], b = [ring[i + 1][0], ring[i + 1][1] - cy], ex = b[0] - a[0], ey = b[1] - a[1], den = dx * ey - dy * ex; if (!den) continue; const t = (a[0] * ey - a[1] * ex) / den, v = (a[0] * dy - a[1] * dx) / den; if (t > 0 && v >= -1e-6 && v <= 1 + 1e-6) s = Math.max(s, 1 / t); } return z + depth * Math.sqrt(Math.max(0, 1 - Math.min(1, s) ** 2)); };
+  });
+  const geo = {}; for (const [k, P] of Object.entries(lists)) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (k === 'cap') { const m = mergeVertices(g, 2e-4); m.computeVertexNormals(); geo[k] = m; } else geo[k] = toCreasedNormals(g, PI * .21); }
+  const sideX = (z, y) => { const p = half(z); let best = null; for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]]; if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) { const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); if (best === null || x > best) best = x; } } return best ?? p[1][0] - .1; };
+  const topY = (z, x) => { const p = half(z); x = Math.abs(x); let best = 0; for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) best = Math.max(best, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); } return best || p[p.length - 1][1]; };
+  return {geo, sideX, topY, noseZ: ends[0], tailZ: ends[1]};
+}
+
+
+// All submitted control positions retained exactly. Source archives:
+// docs/qa/lp400-owner-front-rear-consolidated.json
+// docs/qa/lp400-owner-roof-window-corrections.json
+const OWNER_ENDS={"front":[["upper",90,267,0,0,null],["lower",90,363,40,-6,null],["upper",125,188,0,0,null],["lower",125,507,74,3,null],["upper",160,139,0,0,null],["lower",160,509,47,3,null],["upper",195,139,0,0,null],["lower",195,509,19,15,null],["upper",230,122,0,0,null],["lower",230,511,2,13,null],["upper",265,112,0,0,null],["lower",265,511,1,15,null],["upper",300,110,0,0,null],["lower",300,511,-3,16,null],["upper",335,108,0,0,null],["lower",335,511,6,10,null],["upper",370,106,0,0,null],["lower",370,511,1,11,null],["upper",405,105,0,0,null],["lower",405,511,2,11,null],["upper",440,104,0,0,null],["lower",440,511,2,11,null],["upper",475,104,0,0,null],["lower",475,511,1,11,null],["upper",510,103,0,0,null],["lower",510,511,6,11,null],["upper",545,104,0,0,null],["lower",545,511,1,10,null],["upper",580,105,0,0,null],["lower",580,511,-2,10,null],["upper",615,105,0,0,null],["lower",615,511,1,10,null],["upper",650,107,0,0,null],["lower",650,511,0,9,null],["upper",685,109,0,0,null],["lower",685,511,3,7,null],["upper",720,111,0,0,null],["lower",720,511,-7,11,null],["upper",755,116,0,0,null],["lower",755,511,3,13,null],["upper",790,142,0,0,null],["lower",790,509,0,12,null],["upper",825,139,0,0,null],["lower",825,509,-13,0,null],["upper",860,139,0,0,null],["lower",860,509,-27,-9,null],["upper",895,188,0,0,null],["lower",895,449,0,0,null],["side",233,116,0,0,null],["side",766,116,0,0,null],["side",133,144,0,0,null],["side",866,144,0,0,null],["side",133,172,0,0,null],["side",866,172,0,0,null],["side",94,200,0,0,null],["side",905,200,0,0,null],["side",98,228,0,0,null],["side",901,228,0,0,null],["side",91,256,0,0,null],["side",908,256,0,0,null],["side",89,284,0,0,null],["side",910,284,0,0,null],["side",89,312,0,0,null],["side",910,312,0,0,null],["side",87,340,0,0,null],["side",912,340,0,0,null],["side",91,368,0,0,null],["side",908,368,0,0,null],["side",94,396,0,0,null],["side",905,396,0,0,null],["side",98,424,0,0,null],["side",901,424,0,0,null],["side",105,452,0,0,null],["side",894,452,0,0,null],["side",113,480,0,0,null],["side",886,480,0,0,null],["side",131,508,0,0,null],["side",868,508,0,0,null]],"rear":[["upper",90,267,16,-8,null],["lower",90,363,29,-8,null],["upper",125,188,-6,25,null],["lower",125,507,17,-92,null],["upper",160,139,-34,69,null],["lower",160,509,-4,-81,null],["upper",195,139,-60,68,null],["lower",195,509,7,-64,null],["upper",230,122,-89,82,null],["lower",230,511,14,-53,null],["upper",265,112,-123,83,null],["lower",265,511,9,-46,null],["upper",300,110,-158,78,null],["lower",300,511,7,-41,null],["upper",335,108,-192,71,null],["lower",335,511,7,-37,null],["upper",370,106,-227,66,null],["lower",370,511,-5,-38,null],["upper",405,105,-250,62,null],["lower",405,511,9,-37,null],["upper",440,104,-215,47,null],["lower",440,511,24,-36,null],["upper",475,104,-198,36,null],["lower",475,511,27,-38,null],["upper",510,103,-226,49,null],["lower",510,511,17,-38,null],["upper",545,104,-250,39,null],["lower",545,511,0,-38,null],["upper",580,105,-277,36,null],["lower",580,511,6,-38,null],["upper",615,105,-284,34,null],["lower",615,511,-17,-38,null],["upper",650,107,-274,30,null],["lower",650,511,8,-37,null],["upper",685,109,-279,28,null],["lower",685,511,16,-38,null],["upper",720,111,-294,25,null],["lower",720,511,1,-44,null],["upper",755,116,-314,23,null],["lower",755,511,-2,-50,null],["upper",790,142,-342,1,null],["lower",790,509,-10,-53,null],["upper",825,139,-263,3,null],["lower",825,509,-15,-62,null],["upper",860,139,-285,-1,null],["lower",860,509,-1,-84,null],["upper",895,188,-262,-49,null],["lower",895,449,-24,9,null],["side",233,116,0,0,null],["side",766,116,0,0,null],["side",133,144,0,0,null],["side",866,144,0,0,null],["side",133,172,0,0,null],["side",866,172,0,0,null],["side",94,200,0,0,null],["side",905,200,0,0,null],["side",98,228,0,0,null],["side",901,228,0,0,null],["side",91,256,0,0,null],["side",908,256,-4,2,null],["side",89,284,0,0,null],["side",910,284,-10,13,null],["side",89,312,0,0,null],["side",910,312,-11,14,null],["side",87,340,0,0,null],["side",912,340,-19,8,null],["side",91,368,0,0,null],["side",908,368,-21,4,null],["side",94,396,0,0,null],["side",905,396,-27,-2,null],["side",98,424,0,0,null],["side",901,424,-35,-5,null],["side",105,452,0,0,null],["side",894,452,-52,-16,null],["side",113,480,0,0,null],["side",886,480,-81,-30,null],["side",131,508,0,0,null],["side",868,508,-109,-48,null],["feature",650,107,0,0,"Rear right upper body"],["feature",685,109,0,0,"Rear right upper body"],["feature",720,111,0,0,"Rear right upper body"],["feature",755,116,0,0,"Rear right upper body"],["feature",790,142,-3,12,"Rear right upper body"],["feature",825,139,0,26,"Rear right upper body"],["feature",860,139,-2,34,"Rear right upper body"],["feature",895,188,-28,-8,"Rear right upper body"]]};
+const OWNER_ROOF=[[200,792,16,10],[256,815,5,-4],[312,881,-23,-56],[363,857,-74,18],[420,876,-125,3],[476,899,-150,-19],[532,923,-202,-49],[583,946,-250,-99],[640,970,-233,-97],[696,988,-137,-56],[752,1016,-50,-26],[803,1031,-39,-16],[860,1059,-64,-36],[916,1068,-81,-29],[972,1068,-86,-9],[1023,1068,-137,13],[1080,1068,-177,12],[1136,1068,-231,0],[1192,1068,4,2],[1243,1068,3,2],[1300,1068,3,0],[1356,1068,0,0],[1412,1068,0,0],[1463,1073,1,-4],[1520,1063,-51,5],[1576,1063,-104,9],[1632,1063,-139,9],[1683,1063,-188,3],[1740,1063,-101,-1],[1796,1063,-23,0],[1852,1063,18,0]];
+const OWNER_FRONT_CHIN=[[90,363,40,-6],[125,507,74,3],[160,509,47,3],[195,509,19,15],[230,511,2,13],[265,511,1,15],[300,511,-3,16],[335,511,6,10],[370,511,1,11],[405,511,2,11],[440,511,2,11],[475,511,1,11],[510,511,6,11],[545,511,1,10],[580,511,-2,10],[615,511,1,10],[650,511,0,9],[685,511,3,7],[720,511,-7,11],[755,511,3,13],[790,509,0,12],[825,509,-13,0],[860,509,-27,-9],[895,449,0,0]];
+const OWNER_REAR_CHIN=[[90,363,29,-8],[125,507,17,-92],[160,509,-4,-81],[195,509,7,-64],[230,511,14,-53],[265,511,9,-46],[300,511,7,-41],[335,511,7,-37],[370,511,-5,-38],[405,511,9,-37],[440,511,24,-36],[475,511,27,-38],[510,511,17,-38],[545,511,0,-38],[580,511,6,-38],[615,511,-17,-38],[650,511,8,-37],[685,511,16,-38],[720,511,1,-44],[755,511,-2,-50],[790,509,-10,-53],[825,509,-15,-62],[860,509,-1,-84],[895,449,-24,9]];
+// Monotone reduced roof mapping: two crossed owner target stations cannot be
+// applied literally without folding the windscreen and tearing the roof.
+// Keep actual submitted points above; use coherent panel displacement.
+const ROOF_MAP=[[100,0,0],[200,0,0],[312,-23,-18],[450,-80,-14],[640,-110,-15],[800,-70,-14],[940,-50,-8],[1120,-50,0],[1300,0,0],[1463,0,0],[1650,-38,4],[1852,0,0],[2050,0,0]];
+const ownerEndPx=.0023;
+function endLinear(a,x,k){if(x<=a[0][0])return a[0][k];if(x>=a.at(-1)[0])return a.at(-1)[k];let i=1;while(a[i][0]<x)i++;const p=a[i-1],q=a[i];return p[k]+(q[k]-p[k])*(x-p[0])/(q[0]-p[0]);}
+function ownerFinalDelta(x,y,z){
+ const station=(ZF-z)*1000,roofWeight=smooth((y-.74)/.25);
+ const rz=-endLinear(ROOF_MAP,station,1)*.001*roofWeight,ry=endLinear(ROOF_MAP,station,2)*.001*roofWeight;
+ const frontW=smooth((z-1.68)/.32)*(1-smooth((y-.19)/.18));
+ const u=x/ownerEndPx+500;
+ // Front chin target mapped at its original x; use vertical edits, but
+ // restrict horizontal contraction to a monotonic, symmetric corner taper.
+ const fx=.001*(-Math.sign(x))*75*smooth((Math.abs(x)-.60)/.32)*frontW;
+ const fy=-ownerEndPx*endLinear(OWNER_FRONT_CHIN,u,3)*frontW;
+ // Rear reference uses opposite screen x. Lower contour is an absolute
+ // target, not a shift to every part of the floor or to the wheels.
+ const rearW=smooth((-z-1.69)/.32)*(1-smooth((y-.30)/.32));
+ const screen=500-x/ownerEndPx,targetY=(.57+(325-(endLinear(OWNER_REAR_CHIN,screen,1)+endLinear(OWNER_REAR_CHIN,screen,3)))*ownerEndPx);
+ const by=Math.max(0,Math.min(.11,targetY-y))*rearW;
+ const bx=-Math.sign(x)*.085*smooth((Math.abs(x)-.60)/.32)*rearW;
+ return [fx+bx,fy+by+ry,rz];
+}
+function ownerFinalFit(root,exterior){
+ root.updateMatrixWorld(true);const p=new THREE.Vector3(),n=new THREE.Vector3(),inv=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3();
+ for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.y<.74&&b.max.z<=1.68&&b.min.z>=-1.69)continue;
+ const copy=g.clone(),a=copy.attributes.position,nn=copy.attributes.normal;inv.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inv);
+ for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const [x,y,z]=[p.x,p.y,p.z],d=ownerFinalDelta(x,y,z);if(!d.some(Boolean))continue;
+ if(nn){const h=.0005,dx=ownerFinalDelta(x+h,y,z),ex=ownerFinalDelta(x-h,y,z),dy=ownerFinalDelta(x,y+h,z),ey=ownerFinalDelta(x,y-h,z),dz=ownerFinalDelta(x,y,z+h),ez=ownerFinalDelta(x,y,z-h);const J=new THREE.Matrix3().set(1+(dx[0]-ex[0])/(2*h),(dy[0]-ey[0])/(2*h),(dz[0]-ez[0])/(2*h),(dx[1]-ex[1])/(2*h),1+(dy[1]-ey[1])/(2*h),(dz[1]-ez[1])/(2*h),(dx[2]-ex[2])/(2*h),(dy[2]-ey[2])/(2*h),1+(dz[2]-ez[2])/(2*h));n.fromBufferAttribute(nn,i).applyMatrix3(nw);if(Math.abs(J.determinant())>.08)n.applyMatrix3(J.invert().transpose());n.applyMatrix3(nl).normalize();nn.setXYZ(i,n.x,n.y,n.z);}
+ p.x+=d[0];p.y+=d[1];p.z+=d[2];p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);}
+ a.needsUpdate=true;if(nn)nn.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
+}
+
 export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
@@ -304,9 +385,9 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
   if(referenceFit) fitEndCoachwork(K.root);
-  if(referenceFit) ownerOutlineFit(K.root,ownerExterior,referenceFit);
+  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit);ownerFinalFit(K.root,ownerExterior);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
-  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · whole-profile candidate · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
+  return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · owner-aligned Periscopio · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
 }
