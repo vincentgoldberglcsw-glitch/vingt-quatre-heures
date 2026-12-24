@@ -1681,7 +1681,9 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
   let vs=1893;const vq=()=>(vs=(vs*16807)%2147483647)/2147483647;
   const vGlass=mat('vglass',{color:0x1f2a30,roughness:.1,metalness:.4}),vTrunk=mat('ptrunk',{color:0x6e5c46,roughness:1}),vHedge=mat('vhedge',{color:0x8a9a32,roughness:1});
   const vFrondM=std({roughness:.85,side:D2,alphaTest:.5,map:canvas(64,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#5f7a2c';c.lineWidth=3;c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,h);c.stroke();c.lineWidth=2.4;for(let y=8;y<h-6;y+=6){const s=(1-y/h)*.5+.5;c.strokeStyle=y%12?'#4e6e28':'#6d8a34';c.beginPath();c.moveTo(w/2,y);c.lineTo(w/2-28*s,y+14);c.moveTo(w/2,y);c.lineTo(w/2+28*s,y+14);c.stroke();}})});
-  const vFrondG=new THREE.PlaneGeometry(1.5,4.8).translate(0,2.4,0),vTrunkG=cyl(.85,1.05,1,10);
+  // REF 15–17: arch the existing palm frond cards into a natural crown; preserve the existing garden footprint and mesh count.
+  const vFrondG=new THREE.PlaneGeometry(1.5,4.8,4,12).translate(0,2.4,0),vTrunkG=cyl(.85,1.05,1,10);
+  {const p=vFrondG.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),t=y/4.8;p.setXYZ(i,x*(.65+.35*Math.sin(Math.PI*t)),y-.48*t*t,.95*t*t+.14*Math.abs(x)*t);}vFrondG.computeVertexNormals();}
   const vicDress=(g,w,d,h,mm)=>{const bx=w*.3,fz=d/2+1.2;
     for(const y of[1.95,h*.42+.5+h*.22]){B(w*.22,1.95,.05,white,bx,y,fz+.02,0,g);B(w*.17,1.6,.06,vGlass,bx,y,fz+.05,0,g);for(const s of[-1,1]){const sp=B(.9,1.6,.06,vGlass,bx+s*(w*.15+.25),y,fz-.32,0,g);sp.rotation.y=s*.8;}}
     const bg=new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:1.5,bevelEnabled:false}),roofM);bg.scale.set(w*.17,1.7,1);bg.position.set(bx,h*.8+.5,fz-1.4);g.add(bg);
