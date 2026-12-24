@@ -1,8 +1,0 @@
-VINGT-QUATRE HEURES - BUILD 17 - CW311 GEOMETRY CANDIDATE
-Windows: Extract All, open extracted folder, double click OPEN-WORKSHOP-17.bat. Select CW311 inspection or solo drive. Main game launcher: PLAY-BUILD-17.bat.
-
-Changes: revised loft control rails and wheel arches; offline baked indexed geometry with exact glazing and vent boundaries; outward-facing upper-shell normals; recessed headlight pockets (55 mm nominal), lowered lamp assemblies, and corrected rear glazing mask. GLB shell and runtime buffer asset are included. Existing cockpit and wheel assemblies are retained. CW311 moved from Prototypes to the workshop/solo-test pool; other vehicle models, circuit and driving code retained.
-
-Validation: 79 JavaScript syntax checks passed; 97,282 shell triangles, finite coordinates/normals, valid indices and matching triangle counts in the GLB and runtime asset. Offline images were inspected; they show the exact body shell plus simplified exterior fixture geometry and stand-in wheels, without full game materials, decals, lighting, cockpit, or track. This is not a full game render or an approved final vehicle. Body finish and wheel/trim fidelity still need improvement, as does mesh optimization before batching. Three.js CDN DNS unavailable in this environment, so browser/game testing remains unverified. The game requires internet access.
-
-Batch plan: validate the same mesh and visual inspection pipeline on CW311, then apply to Carrera RS and M1; commercial trucks require their own body/cargo workflow. No unapproved candidates promoted to Classics.

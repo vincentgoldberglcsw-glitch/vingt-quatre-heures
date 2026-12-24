@@ -1,7 +1,0 @@
-Build 07B — Crash cinematography
-Based on Build 07. Preserves original painted eyes, forward cockpit shot, abrupt blackout, and wreck sequence.
-- Reduced eye widening, pupil contraction, jitter, lash thickness and grain; added brief blink, subtle gaze shift and weather tint.
-- Eye canvas fits short viewports.
-- Cockpit shot uses speed-scaled approach distance, mostly car-forward aim, less downward framing, restrained smooth motion and gradual FOV change.
-- Eye shot 1.15s, road shot 1.40s, blackout 0.32s; one soft impact cue at black cut.
-- Existing collision triggers and wreck physics unchanged. No personalized facial redesign. Static checks only; browser and audio playtest pending.

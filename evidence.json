@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-24",
+  "method": "Actual Three.js 0.165 full-detail model WebGL side mask, fixed orthographic camera, uniform two-axle similarity registration, mean absolute vertical upper-contour deviation, no floor. Provisional manually traced photographs, includes projected accessories; not overall fidelity or full release QA.",
+  "cars": [
+    {
+      "car": "Ferrari 512 BB",
+      "before": "16ff1c709763eee9daa1a155b582ca867938ba69",
+      "after": "77e859edb18f2b489fb6f439e1ea79ec14988551",
+      "reference": "https://cdn.rmsothebys.com/0/d/f/c/4/1/0dfc41a2faf2af5c4aa249c1dd740c478d88576c.webp",
+      "samples": 759,
+      "meanAbsMm": [
+        25.45361090794557,
+        16.29632154632267
+      ],
+      "maxAbsMm": [
+        156.15940057804596,
+        74.28440057804595
+      ],
+      "triangles": 310390,
+      "invalidCoordinates": 0,
+      "wheelbase": 2500,
+      "dimensionsMm": [
+        1847.17,
+        1125.65,
+        4441.77
+      ]
+    },
+    {
+      "car": "Lamborghini Bravo",
+      "before": "c4dfb9c66b045b926e5fd2f5a7bda6bc5cd3741d",
+      "after": "ddce9b2f7d4a6d26d0e509ba9abf30a887a232a3",
+      "reference": "https://commons.wikimedia.org/wiki/File:Lamborghini_Bravo_1974_seitlich.JPG",
+      "samples": 767,
+      "meanAbsMm": [
+        65.74096931431389,
+        36.42558920440352
+      ],
+      "maxAbsMm": [
+        165.32286225546503,
+        83.06245242928154
+      ],
+      "triangles": 232862,
+      "invalidCoordinates": 0,
+      "wheelbase": 2250,
+      "dimensionsMm": [
+        1887.76,
+        1041.26,
+        3865
+      ]
+    }
+  ],
+  "limits": "Side photo perspective and exact variant dimensions unresolved, no calibrated front/rear registration, cockpit and mobile/drive QA not completed, neither 85%/90% overall fidelity verified. Review branch only; never merge this standalone tree into game."
+}
