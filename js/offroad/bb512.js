@@ -70,6 +70,24 @@ function prelimFrontDelta(z) {
   }
   return 0;
 }
+// Owner's second precision-editor export, baseline 0bae6c31. Exact controls, no averaging.
+const OWNER_FINE_EDITS = [[-1195,0],[-1161,0],[-1126,0],[-1091,0],[-1057,0],[-1022,0],[-987,0],[-948,0],[-913,0],[-878,0],[-843,0],[-809,0],[-774,0],[-739,0],[-705,0],[-670,0],[-635,0],[-601,0],[-566,5],[-531,17],[-497,20],[-462,26],[-427,33],[-392,39],[-353,44],[-318,47],[-283,54],[-249,56],[-214,48],[-179,27],[-145,19],[-110,7],[-75,2],[-41,0],[-6,-2],[29,6],[64,8],[98,18],[133,20],[168,13],[207,22],[242,20],[277,48],[311,60],[346,23],[381,34],[415,48],[450,64],[485,63],[500,42],[534,37],[569,36],[604,26],[639,20],[673,15],[708,15],[743,8],[782,2],[817,1],[852,1],[886,0],[921,-1],[956,2],[990,1],[1025,0],[1060,11],[1095,2],[1129,8],[1164,10],[1199,10],[1233,10],[1268,13],[1303,12],[1342,14],[1377,9],[1412,9],[1446,10],[1481,11],[1516,10],[1551,11],[1585,10],[1620,14],[1655,12],[1689,14],[1724,10],[1759,16],[1793,11],[1798,16],[1833,17],[1868,18],[1907,13],[1942,3],[1977,78],[2012,78],[2046,75],[2081,80],[2116,76],[2150,74],[2185,71],[2220,42],[2254,42],[2289,45],[2324,41],[2358,46],[2393,45],[2428,47],[2463,48],[2502,45],[2537,47],[2572,50],[2606,47],[2641,49],[2676,53],[2710,55],[2745,58],[2780,62],[2814,65],[2849,69],[2884,71],[2919,70],[2953,66],[2988,66],[3023,64],[3062,63],[3097,56],[3132,58]];
+const fineH=OWNER_FINE_EDITS.slice(1).map((p,i)=>p[0]-OWNER_FINE_EDITS[i][0]);
+const fineD=OWNER_FINE_EDITS.slice(1).map((p,i)=>(p[1]-OWNER_FINE_EDITS[i][1])/fineH[i]);
+const fineM=OWNER_FINE_EDITS.map((p,i)=>{
+ if(i===0||i===OWNER_FINE_EDITS.length-1)return 0;
+ const d0=fineD[i-1],d1=fineD[i];if(d0*d1<=0)return 0;
+ const h0=fineH[i-1],h1=fineH[i],w1=2*h1+h0,w2=h1+2*h0;
+ return (w1+w2)/(w1/d0+w2/d1);
+});
+function ownerFineDeltaMm(x){
+ const a=OWNER_FINE_EDITS,n=a.length;
+ if(x<=a[0][0])return a[0][1];if(x>=a[n-1][0])return a[n-1][1];
+ let l=0,r=n-1;while(r-l>1){const m=(l+r)>>1;if(x<a[m][0])r=m;else l=m;}
+ const h=fineH[l],t=(x-a[l][0])/h,t2=t*t,t3=t2*t;
+ return (2*t3-3*t2+1)*a[l][1]+(t3-2*t2+t)*h*fineM[l]+(-2*t3+3*t2)*a[r][1]+(t3-t2)*h*fineM[r];
+}
+const ownerFineDelta=z=>ownerFineDeltaMm((ZF-z)*1000)/1000;
 const profileTop = z => Math.max(...section(Math.max(TAIL,Math.min(NOSE,z))).flatMap(r=>r.pts.map(p=>p[1])));
 // The lower anchor follows the unmodified wheel opening; leave the sill and
 // opening fixed. Use the same continuous field for coachwork and attached trim.
@@ -130,7 +148,7 @@ function applyProfile(root) {
       p.fromBufferAttribute(a,i).applyMatrix4(toRoot);
       const z=p.z, key=Math.round(z*10000);
       let v=cache.get(key);
-      if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)+prelimFrontDelta(zz)];cache.set(key,v);}
+      if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)+prelimFrontDelta(zz)+ownerFineDelta(zz)];cache.set(key,v);}
       const [top,anchor,delta]=v;
       const w=Math.max(0,Math.min(1,(p.y-anchor)/Math.max(.012,top-anchor)));
       const low=lowerDisplacement(z,p.y,p.x);
