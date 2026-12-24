@@ -26,7 +26,7 @@ import {makeFilm} from './film/film.js';
 import {makeOpeningTV} from './film/opening-tv.js';
 import {Terrain} from './world/terrain.js';
 import {applyWeathering} from './offroad/weathering.js';
-import {plantFoliage} from './world/lemans-foliage.js';import {placeTrackside} from './world/lemans-trackside.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {build as k917Open} from './offroad/k917.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
+import {plantFoliage,foliageKit} from './world/lemans-foliage.js';import {placeTrackside} from './world/lemans-trackside.js';import {build as gulfTransporter} from './offroad/gulf-transporter.js';import {build as k917Open} from './offroad/k917.js';import {baseMats as kitMats,DETAIL as KITD} from './offroad/kit.js';   // Le Mans foliage kit and the Gulf transporter (2026-12-19)
 
 await BOOT.step('TYRE AND ENGINE TABLES',.02);
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
@@ -391,6 +391,8 @@ if(!DRIVE){const chk=canvas(256,32,(g,w,h)=>{for(let x=0;x<32;x++)for(let y=0;y<
  const m=new THREE.Mesh(new THREE.PlaneGeometry(13.2,1.2),std({map:chk,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.set(-Math.PI/2,0,yaw(START_I));m.rotation.order='YXZ';m.rotation.set(-Math.PI/2,yaw(START_I),0);m.position.copy(P[START_I]).setY(.025);scene.add(m);}
 
 await BOOT.step('PLANTING THE VERGES',.11);
+// Release Two: reuse the existing scrub leaf cards for ruin vegetation.
+function r2RuinLeaf(radius=1){if(!r2RuinLeaf.geo){const q=foliageKit().kinds.hedge.lod[0][1][0].clone();q.computeBoundingBox();const c=q.boundingBox.getCenter(new THREE.Vector3()),d=q.boundingBox.getSize(new THREE.Vector3());q.translate(-c.x,-c.y,-c.z);q.scale(2/d.x,2/d.y,2/d.z);r2RuinLeaf.geo=q;}return r2RuinLeaf.geo.clone().scale(radius,radius,radius);}
 /* ================= VEGETATION ================= */
 // a grid of the road's points, so "how near is the road" is quick even on a 34 km loop
 const GRID=new Map(),GC=60,gk=(cx,cz)=>cx*100003+cz;
@@ -658,9 +660,9 @@ if(!DRIVE){ // owner 2026-12-12: wheat fields in the distance and, now and then,
       lancet(1.9,6,-1.7,7,24.58,0);lancet(3.6,7,0,0,24.58,0);
       for(let k=0;k<14;k++)beam(rQ(-4,4),rQ(.5,3),rQ(-13,13),rQ(4,9),rQ(-.6,.6),rQ(0,3.14),rQ(-.3,.3));
       rubble(0,-2,110,9,3.6);rubble(4,22,70,10,4.5);rubble(-13,3,34,6,2);rubble(13,-9,34,6,2);rubble(2,-18,26,5,2);
-      for(let k=0;k<70;k++){const g=new THREE.IcosahedronGeometry(rQ(.6,1.7),0);g.scale(1,rQ(.7,1.5),.5);const sd=k%2?1:-1;put('ivy',g,sd*(k%3?10.6:5.6)+rQ(-.3,.3),rQ(.2,k%3?3.5:6),rQ(-15,15),sd*Math.PI/2+rQ(-.3,.3));}
+      for(let k=0;k<70;k++){const g=r2RuinLeaf(rQ(.6,1.7));g.scale(1,rQ(.7,1.5),.5);const sd=k%2?1:-1;put('ivy',g,sd*(k%3?10.6:5.6)+rQ(-.3,.3),rQ(.2,k%3?3.5:6),rQ(-15,15),sd*Math.PI/2+rQ(-.3,.3));}
     }
-    const mats={stone:std({map:stoneT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),wall:std({map:wallT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),slate:std({color:burnt?0x23252a:0x3c434b,roughness:.9,side:THREE.DoubleSide}),dark:std({color:0x141318,roughness:.8,side:THREE.DoubleSide}),char:std({color:0x17120e,roughness:1}),ember:std({color:0x2a0d04,emissive:0xff5a14,emissiveIntensity:2.6,roughness:1}),ivy:std({color:0x3c4a22,roughness:1,flatShading:true})};
+    const mats={stone:std({map:stoneT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),wall:std({map:wallT,color:burnt?0x9a9088:0x948b7d,roughness:1,side:THREE.DoubleSide}),slate:std({color:burnt?0x23252a:0x3c434b,roughness:.9,side:THREE.DoubleSide}),dark:std({color:0x141318,roughness:.8,side:THREE.DoubleSide}),char:std({color:0x17120e,roughness:1}),ember:std({color:0x2a0d04,emissive:0xff5a14,emissiveIntensity:2.6,roughness:1}),ivy:foliageKit().M.hedge};
     const g=new THREE.Group();for(const k in parts)if(parts[k].length)g.add(new THREE.Mesh(mergeGeometries(parts[k]),mats[k]));return g;};
   const BURNT=church(true),WORN=church(false),at_=(c,x,y,z)=>new THREE.Vector3(x,y,z).multiplyScalar(c.scale.x).applyAxisAngle(new THREE.Vector3(0,1,0),c.rotation.y).add(c.position);
   for(let n=0,made=0;n<20&&made<8;n++){const s=spire(105,120,260,45);if(!s)continue;const burnt=made%2===0,c=(burnt?BURNT:WORN).clone(),[x,z,i]=s;c.position.set(x,0,z);c.rotation.y=Math.atan2(Nn[i].x,Nn[i].z)+Math.PI/2+wR(-.6,.6);c.scale.setScalar(wR(.85,1.2));scene.add(c);made++;
@@ -697,14 +699,14 @@ if(!DRIVE){ // owner 2026-12-12: church ruins out in the open ground, after the 
   let sq=8123;const q=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},Q=(a,b)=>a+q()*(b-a);
   const stoneT=canvas(256,256,(g,W,H)=>{g.fillStyle='#6f685a';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=18){let x=-q()*30;while(x<W){const w=18+q()*30;g.fillStyle=`hsl(${34+q()*14},${10+q()*16}%,${36+q()*28}%)`;g.fillRect(x+1.5,y+1.5,w-3,15);x+=w;}}for(let k=0;k<90;k++){g.fillStyle=`rgba(${q()<.5?'62,74,38':'40,36,30'},${.12+q()*.22})`;g.beginPath();g.arc(q()*W,q()*H,4+q()*18,0,7);g.fill();}});
   stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;stoneT.repeat.set(.28,.28);
-  const mats={stone:std({map:stoneT,roughness:1,side:THREE.DoubleSide}),slate:std({color:0x434a52,roughness:.85}),dark:std({color:0x17161a,roughness:.9,side:THREE.DoubleSide}),green:std({color:0x45562a,roughness:1,flatShading:true})};
+  const mats={stone:std({map:stoneT,roughness:1,side:THREE.DoubleSide}),slate:std({color:0x434a52,roughness:.85}),dark:std({color:0x17161a,roughness:.9,side:THREE.DoubleSide}),green:foliageKit().M.hedge};
   const V2_=(x,y)=>new THREE.Vector2(x,y);
   const kit=()=>{const parts={stone:[],slate:[],dark:[],green:[]};const put=(k,g,x=0,y=0,z=0,ry=0)=>{g=g.index?g.toNonIndexed():g;g.rotateY(ry);g.translate(x,y,z);parts[k].push(g);};
     const box=(k,w,h,d,x,y,z,ry)=>{const g=new THREE.BoxGeometry(w,h,d).toNonIndexed(),u=g.attributes.uv,n=g.attributes.normal;for(let i=0;i<u.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i));u.setXY(i,u.getX(i)*(ax>.5?d:w),u.getY(i)*(ay>.5?d:h));}put(k,g,x,y+h/2,z,ry);};
     // a pointed opening as a path, from the springing line y up to the apex
     const point=(P_,x,y0,w,ys,ya)=>{P_.moveTo(x-w/2,y0);P_.lineTo(x-w/2,ys);P_.quadraticCurveTo(x-w/2,ys+(ya-ys)*.7,x,ya);P_.quadraticCurveTo(x+w/2,ys+(ya-ys)*.7,x+w/2,ys);P_.lineTo(x+w/2,y0);P_.closePath();return P_;};
     const wall=(pts,holes,th,x,y,z,ry)=>{const s=new THREE.Shape(pts.map(a=>V2_(a[0],a[1])));for(const[hx,y0,w,ys,ya]of holes)s.holes.push(point(new THREE.Path(),hx,y0,w,ys,ya));put('stone',new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false,curveSegments:8}).translate(0,0,-th/2),x,y,z,ry);};
-    const bush=(x,y,z,r)=>{const g=new THREE.IcosahedronGeometry(r,0);g.scale(1,.6,1);put('green',g,x,y,z,Q(0,6));};
+    const bush=(x,y,z,r)=>{const g=r2RuinLeaf(r);g.scale(1,.6,1);put('green',g,x,y,z,Q(0,6));};
     const rubble=(x,z,n,r)=>{for(let k=0;k<n;k++){const a=Q(0,6.3),d=Q(0,r);box('stone',Q(.4,1.3),Q(.25,.8),Q(.4,1),x+Math.cos(a)*d,0,z+Math.sin(a)*d,Q(0,3));}};
     const done=()=>{const g=new THREE.Group();for(const k in parts)if(parts[k].length){const m=new THREE.Mesh(mergeGeometries(parts[k]),mats[k]);m.castShadow=true;g.add(m);}return g;};
     return{put,box,wall,bush,rubble,done};};
