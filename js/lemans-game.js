@@ -1133,7 +1133,10 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
   const board=(i,o,y,len,ht,face)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.1,ht,len),BM[bn++%BM.length]);off(i,o,y,b.position);b.rotation.order='YXZ';b.rotation.y=yaw(i)+(face?Math.PI:0);b.rotation.x=(face?1:-1)*lmPitch(i);b.castShadow=true;scene.add(b);return b;};
   // pit straight, opposite the stands: big boards up on legs above the hoarding wall
   const lg=new THREE.BoxGeometry(.16,1,.16);
-  for(let i=26;i<228;i+=15){if(i>PIT0-8&&i<PIT1+8)continue;const b=board(i,-13.4,4.1,12,2.4,0);for(const dz of[-5,5]){const p=new THREE.Mesh(lg,wd);p.position.copy(b.position).addScaledVector(T[i],dz);p.scale.y=5.3;p.position.y=b.position.y-1.45+dz*Math.tan(lmPitch(i));scene.add(p);}}
+  for(let i=26;i<228;i+=15){if(i>PIT0-8&&i<PIT1+8)continue;const b=board(i,-13.4,4.1,12,2.4,0);
+    const member=(a,c,t)=>{const d=c.clone().sub(a),p=new THREE.Mesh(new THREE.BoxGeometry(t,d.length(),t),wd);p.position.copy(a).addScaledVector(d,.5);p.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());scene.add(p);};
+    const ends=[];for(const dz of[-5,5]){const top=b.position.clone().addScaledVector(T[i],dz).addScaledVector(Nn[i],-.2);top.y+=1+dz*Math.tan(lmPitch(i));const foot=top.clone();foot.y=groundAt(foot.x,foot.z);if(!Number.isFinite(foot.y))foot.y=b.position.y-4.1;member(foot,top,.3);ends.push([foot,top]);}
+    member(ends[0][0],ends[1][1],.18);member(ends[1][0],ends[0][1],.18);member(ends[0][1],ends[1][1],.2);}
   // along the front of the grandstand, under the first row
   for(let i=GS0+3;i<GS1-3;i+=6)board(i,14.15,.65,9,1.1,1);
   // the tyre footbridge: a banner hung under the arch on each face, and a big board either side
@@ -1436,7 +1439,13 @@ if(!DRIVE){ // roadside advertising boards, as on the old circuit: cigarettes, w
   const ADS=[['balto'],['wine','CLOS DU CIRCUIT','grand vin rouge'],['bread','PAIN DORÉ','le bon pain de chez nous'],['cig','CORSAIRE','filtre · tabac brun'],['wine','VIEUX MOULIN','vins fins de table'],['bread','LA BAGUETTE','boulangerie du Mans'],['balto'],['wine','CLOS DU CIRCUIT','grand vin rouge'],['bread','PAIN DORÉ','le bon pain de chez nous']];
   const postM=std({color:0x4a4038,roughness:.9}),backM=std({color:0x2c2a26,roughness:.9});
   ADS.forEach((a,k)=>{const i=Math.floor(NS*(k+.62)/ADS.length),sd=k%2?1:-1,g=new THREE.Group(),bd=new THREE.Mesh(new THREE.PlaneGeometry(12,5.4),std({map:ad(...a),roughness:.75}));bd.position.y=6.4;g.add(bd);
-    const bk=new THREE.Mesh(new THREE.BoxGeometry(12.3,5.7,.2),backM);bk.position.set(0,6.4,-.12);g.add(bk);for(const x of[-4.5,4.5]){const p=new THREE.Mesh(new THREE.BoxGeometry(.35,7,.35),postM);p.position.set(x,3.5,-.3);g.add(p);}
+    const bk=new THREE.Mesh(new THREE.BoxGeometry(12.3,5.7,.2),backM);bk.position.set(0,6.4,-.12);g.add(bk);
+    const beam=(w,h,d,x,y,z,m=wood)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
+    const strut=(a,b)=>{const A=new THREE.Vector3(...a),D=new THREE.Vector3(...b).sub(A),o=beam(.24,D.length(),.24,0,0,0);o.position.copy(A).addScaledVector(D,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),D.normalize());};
+    for(const x of[-4.5,4.5]){beam(.42,8.6,.42,x,4.3,-.4);beam(.9,.3,.9,x,.15,-.4,concrete);strut([x,.25,-2.5],[x,6.2,-.4]);beam(.8,.3,.8,x,.15,-2.5,concrete);}
+    for(const y of[3.8,6.3,9])beam(12.2,.2,.32,0,y,-.4);
+    for(const x of[-6,6])beam(.2,5.4,.3,x,6.4,-.35);
+    strut([-4.5,.4,-.4],[4.5,6.2,-.4]);strut([4.5,.4,-.4],[-4.5,6.2,-.4]);
     g.traverse(o=>{o.castShadow=true;});off(i,sd*(wallAt[i]+8.5),0,g.position);g.rotation.y=yaw(i)+Math.PI-sd*.38;scene.add(g);});
 }
 if(DRIVE){
