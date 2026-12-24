@@ -1,6 +1,6 @@
 // Hummer H1 wagon, lifted: pale sand-silver metallic, black brush guard and roof frame with light bars, mud tyres on black bead-ring wheels.
 import * as THREE from 'three';
-import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd, dust} from './kit.js';
+import {V, V2, PI, phys, grain, makeKit, tyreParts, rnd, DETAIL, dust} from './kit.js';
 
 const TR = .535, WX = .985, ZF = 1.62, ZR = -1.68;
 
@@ -14,8 +14,8 @@ function wheel(M, K) {
     for (const f of [0, 1]) {                                   // the two halves of the tread, half a pitch apart
       const S = s => f ? 1 - s : s, o = a + f * d * .5;
       const q = (pts, h, opt) => lugs.push(T.block((f ? [pts[1], pts[0], pts[3], pts[2]] : pts).map(([u, s]) => [o + u * d, S(s)]), h, opt));
-      q([[.04, long ? .205 : .235], [.62, long ? .205 : .235], [.7, .292], [.1, .292]], .02, {nu: 4, nv: 5});     // side biters
-      q([[.05, .303], [.7, .303], [.74, .39], [.12, .39]], .034, {nu: 4, nv: 5});                                  // shoulder block
+      q([[.04, long ? .205 : .235], [.62, long ? .205 : .235], [.7, .292], [.1, .292]], .02, {nu: 3, nv: 3});     // side biters
+      q([[.05, .303], [.7, .303], [.74, .39], [.12, .39]], .034, {nu: 3, nv: 3});                                  // shoulder block
       q([[.3, .405], [.8, .405], [1.02, .47], [.55, .47]], .031, {nu: 3, nv: 3});                                   // inner row
       q([[.62, .474], [1.06, .474], [.86, .497], [.42, .497]], .029, {nu: 3, nv: 2});                               // centre row, kicked back
       lugs.push(T.block([[o + d * .76, S(.21)], [o + d * .93, S(.21)], [o + d * .95, S(.27)], [o + d * .8, S(.27)]], .008, {nu: 2, nv: 2}));
@@ -44,7 +44,12 @@ function wheel(M, K) {
 // game paints (Dylan's desk): the preview's sand-silver stays the default
 const PAINTS = {sand: [0xc9c8b4, .74], green: [0x3b4630, .5], black: [0x111214, .6], white: [0xe6e4dc, .5], orange: [0xc8561e, .55]};
 export function build(M, {paint: pk = 'sand'} = {}) {
-  const K = makeKit(M), {add, box, cyl, torus, tube, plate, prism, slab, window: win, rivets, lamp, label, inset} = K;
+  const K = makeKit(M), {add, box: rawBox, cyl: rawCyl, torus: rawTorus, tube: rawTube, plate, prism, slab, window: win, rivets, lamp, label, inset} = K;
+  const economical=(f,args,cond)=>{const prev=DETAIL.low;if(cond)DETAIL.low=true;try{return f(...args);}finally{DETAIL.low=prev;}};
+  const box=(...a)=>economical(rawBox,a,Math.min(a[0],a[1],a[2])<=.18||(a[7]??.008)<=.02);
+  const cyl=(...a)=>economical(rawCyl,a,Math.max(a[0],a[1])<.08);
+  const torus=(...a)=>economical(rawTorus,a,a[0]<.1);
+  const tube=(...a)=>economical(rawTube,a,a[1]<=.042);
   const [pc, pm] = PAINTS[pk] || PAINTS.sand;
   const paint = phys({color: pc, metalness: pm, roughness: .32, clearcoat: 1, clearcoatRoughness: .07}),
     roofM = phys({color: 0x62655f, metalness: .45, roughness: .45, clearcoat: .6}),
@@ -107,7 +112,7 @@ export function build(M, {paint: pk = 'sand'} = {}) {
     box(.075, .12, .09, guard, x(.38), .73, 2.28, .015); torus(.062, .018, M.alloy, x(.38), .645, 2.33, 'z', undefined, 32); cyl(.016, .016, .13, M.chrome, x(.38), .705, 2.33, 'x', 12);
     for (const z of [ZF, ZR]) {
       const coil = []; for (let i = 0; i <= 140; i++) { const t = i / 140, a = t * PI * 14; coil.push(V(x(.62) + Math.cos(a) * .075, .53 + t * .43, z + Math.sin(a) * .075)); }
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 280, .015, 8), M.black);
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), 168, .015, 8), M.black);
       cyl(.028, .028, .44, M.chrome, x(.62), .75, z, 'y', 14);
       for (const dz of [-.22, .22]) { tube([[x(.34), .6, z + dz * 1.4], [x(.76), TR - .09, z + dz * .15]], .032, M.black); tube([[x(.34), .84, z + dz], [x(.76), TR + .12, z]], .022, M.black); }
       cyl(.04, .04, .45, M.iron, x(.58), TR, z, 'x'); cyl(.13, .13, .1, M.iron, x(.78), TR, z, 'x');
