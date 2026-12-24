@@ -1,3 +1,5 @@
+import {createEntranceSign} from './entrance-sign.js';
+import {makeNeonDamage} from './neon-sign-damage.js';
 import {sandstone, terrainMaps, desertLight} from './desert.js';
 import {dirt, development} from '../vehicle-access.js';
 import {resolution, sizeInstrument} from '../resolution.js';
@@ -382,6 +384,7 @@ function step(dt) {
   if (!(++lastTick % 24) && T.dist(P.x, P.z) < HALF && Math.hypot(P.x - PIT.x, P.z - PIT.z) > PIT.R + 4) lastK = T.nearest(P.x, P.z);
 
   scenery.collide(P, car);
+  if(entranceDamage&&!sw)entranceDamage.collide(P,car,dt);
   houseReaction(dt); // fixed-step impact detection, including high-speed contacts
 
   // Time actual displacement, not wheel speed: opposing contacts can leave the engine running in place.
@@ -587,6 +590,28 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 
 // ---------- Dylan's desk: which vehicle would you like? ----------
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
+// Keep the established introduction and existing gameplay. Independently placed neon entrance.
+let entranceDamage=null;
+if(launchParams.get('entrance')!=='0'){
+ const entranceS=T.S[((-120%T.N)+T.N)%T.N];
+ const x=entranceS.x+entranceS.tz*20,z=entranceS.z-entranceS.tx*20;
+ const entranceSign=createEntranceSign();entranceSign.position.set(x,ground(x,z),z);
+ entranceSign.rotation.y=Math.atan2(-entranceS.tx,-entranceS.tz)+.23;scene.add(entranceSign);
+ entranceDamage=makeNeonDamage({scene,root:entranceSign,ground,puff,bump,safe:safeDirt,
+  shock:(at,d)=>scenery.fenceShock(at.x,at.z,-d.x,-d.z,at.y),
+  audio:(kind,level)=>{
+   if(!AC||AC.state!=='running')return;
+   const t=AC.currentTime;
+   if(kind==='metal')thump(level);
+   else fenceBuzz();
+   const len=Math.floor(AC.sampleRate*(kind==='metal'?.32:.11)),buf=AC.createBuffer(1,len,AC.sampleRate),a=buf.getChannelData(0);
+   for(let j=0;j<len;j++)a[j]=(Math.random()*2-1)*Math.exp(-j/len*6);
+   const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();
+   n.buffer=buf;f.type='bandpass';f.frequency.value=kind==='metal'?850:3400;f.Q.value=kind==='metal'?1.3:.7;
+   g.gain.value=level*.15;n.connect(f);f.connect(g);g.connect(AC.destination);n.onended=()=>{n.disconnect();f.disconnect();g.disconnect();};n.start(t);
+  }});
+}
+
 let mode = 'desk', sel = 0;
 const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
 
@@ -874,7 +899,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .75 : 0, P, car);
-  looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
+  entranceDamage?.tick(dt); looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
@@ -1008,7 +1033,7 @@ function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
 advance(H, 0); try{renderer.render(scene,camera);if(dirtGL.isContextLost())dirtGraphicsFailure();else{if(!openingPending&&!gravePreviewPending)$('load')?.remove();requestAnimationFrame(frame);}}catch(e){console.error(e);dirtGraphicsFailure();}
-window.__dirt = {scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {get neonSign(){return entranceDamage?{position:entranceDamage.position.clone(),state:entranceDamage.state()}:null;},scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
