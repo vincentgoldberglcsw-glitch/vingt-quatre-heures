@@ -100,6 +100,43 @@ function fitOverhangs(root){
   });
 }
 
+// Roadster-only contour correction from the wheel-registered MotorTrend side photo.
+// The reference is near-side, not a factory orthographic drawing. Keep the
+// wheel openings, lower chassis, track and wheelbase unchanged.
+const roadsterDrop=curve([[-2.20,.09],[-2.0,.09],[-1.8,.058],[-1.6,.055],[-1.4,.051],[-1.2,.056],[-1.0,.061],[-.8,.050],[-.6,.044],[-.4,.070],[-.2,.068],[0,.067],[.2,.060],[.4,.043],[.6,.044],[.8,.043],[1.0,.032],[1.2,.037],[1.4,.032],[1.6,.038],[1.8,.054],[2.0,.072],[2.20,.072]]);
+function fitRoadsterProfile(root){
+  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+  const map=(x,y,z)=>{
+    const isScreen=z>-.245&&z<.28&&y>.91;
+    const screenBlend=isScreen?smooth((y-.91)/.22):0;
+    const zShift=screenBlend**1.65*(.038+.087*(1-smooth(Math.abs(x)/.57)));
+    // Preserve the rolled wheel opening at its actual rim; corrections rise
+    // smoothly above it to the outer wing/deck, rather than shrinking tyres.
+    let base=.36;
+    const ay=arch(z);if(ay>0)base+=Math.max(0,ay+.008-base)*smooth((Math.abs(x)-.48)/.16);
+    const weight=smooth((y-base)/Math.max(.095,.90-base));
+    const drop=roadsterDrop(z)*weight*(1-.33*screenBlend);
+    return [x,y-drop,z+zShift];
+  };
+  root.updateMatrixWorld(true);
+  const p=new THREE.Vector3(),nv=new THREE.Vector3(),inverse=new THREE.Matrix4(),j=new THREE.Matrix3();
+  root.traverse(o=>{
+    if(!o.isMesh)return;const src=o.geometry,a=src.attributes.position;if(!a)return;
+    let affected=false;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(p.y>.36){affected=true;break;}}
+    if(!affected)return;
+    const g=src.clone(),q=g.attributes.position,n=g.attributes.normal;inverse.copy(o.matrixWorld).invert();
+    const toWorld=new THREE.Matrix3().getNormalMatrix(o.matrixWorld),toLocal=new THREE.Matrix3().getNormalMatrix(inverse),eps=.0001;
+    for(let i=0;i<q.count;i++){
+      p.fromBufferAttribute(q,i).applyMatrix4(o.matrixWorld);const {x,y,z}=p,f=map(x,y,z);
+      if(n&&y>.36){const a=map(x+eps,y,z),b=map(x,y+eps,z),c=map(x,y,z+eps);
+        j.set((a[0]-f[0])/eps,(b[0]-f[0])/eps,(c[0]-f[0])/eps,(a[1]-f[1])/eps,(b[1]-f[1])/eps,(c[1]-f[1])/eps,(a[2]-f[2])/eps,(b[2]-f[2])/eps,(c[2]-f[2])/eps);
+        if(Math.abs(j.determinant())>.01){j.invert().transpose();nv.fromBufferAttribute(n,i).applyMatrix3(toWorld).applyMatrix3(j).applyMatrix3(toLocal).normalize();n.setXYZ(i,nv.x,nv.y,nv.z);}}
+      p.set(...f).applyMatrix4(inverse);q.setXYZ(i,p.x,p.y,p.z);
+    }
+    q.needsUpdate=true;if(n)n.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
+  });
+}
+
 let RT = null;
 function roundel() {
   if (RT) return RT;
@@ -274,6 +311,7 @@ export function build(M, {paint = 'navy'} = {}) {
   // under the car: tank, silencer, gearbox and the front axle
   box(.8, .18, .36, M.iron, 0, .4, -1.72, .07); cyl(.07, .07, .7, M.iron, -.3, .25, -.3, 'z'); box(.3, .16, .5, M.iron, 0, .3, .5, .06); cyl(.025, .025, 1.3, M.iron, 0, .31, ZF, 'x');
   fitOverhangs(K.root);
+  if(open) fitRoadsterProfile(K.root);
   const w = wheel(M, K, painted ? body : phys({color: 0xd5d8d6, metalness: .9, roughness: .18, clearcoat: .6}));
   const wheels = [];
   for (const sd of [-1, 1]) for (const [z, x] of [[ZF, XF], [ZR, XR]]) { const c = w.clone(); c.position.set(sd * x, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
