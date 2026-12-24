@@ -413,6 +413,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // ---------- the scorpion ----------
   let bodyHalf=2.5,bodyWidth=1.25,bodyHeight=2.4,bodyCenter=0;
   let previousContactCar=null,lastDebrisContact=-Infinity;
+  const contactStats={debris:0};
   const contactShape=()=>({half:bodyHalf,width:bodyWidth,height:bodyHeight,center:bodyCenter});
   const scorpion = {claws: []};
   {
@@ -978,7 +979,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if(P&&Math.hypot(p.x-P.x,p.z-P.z)<Math.max(18,bodyHalf+8)){
           const radius=Math.max(.08,p.radius||.18),vertical=Math.max(radius,debrisSupport(p)),horizontal=radius+(p.cylinderHalf?Math.sqrt(Math.max(0,p.cylinderHalf**2-Math.max(0,vertical-radius)**2)):0);
           const hit=sweepContact(old,p,previousContactCar,P,contactShape(),horizontal,vertical);
-          if(hit){const q=reboundContact({x:moving?p.vx:0,y:moving?p.vy:0,z:moving?p.vz:0},{x:P.vx,y:P.vy||0,z:P.vz},hit.normal,.23);p.x=hit.point.x;p.y=hit.point.y;p.z=hit.point.z;p.vx=q.x;p.vy=q.y;p.vz=q.z;p.live=true;if(q.impact>2&&t-lastDebrisContact>.22){lastDebrisContact=t;onHit({debris:true},Math.min(.65,q.impact*.035));}}
+          if(hit){contactStats.debris++;const q=reboundContact({x:moving?p.vx:0,y:moving?p.vy:0,z:moving?p.vz:0},{x:P.vx,y:P.vy||0,z:P.vz},hit.normal,.23);p.x=hit.point.x;p.y=hit.point.y;p.z=hit.point.z;p.vx=q.x;p.vy=q.y;p.vz=q.z;p.live=true;if(q.impact>2&&t-lastDebrisContact>.22){lastDebrisContact=t;onHit({debris:true},Math.min(.65,q.impact*.035));}}
         }
         if(!p.live)continue;
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }
@@ -1002,7 +1003,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, ...(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-contact')?{contactSnapshot:()=>({debrisContacts:contactStats.debris,parts:loose.flatMap(o=>o.parts.map(p=>({x:p.x,y:p.y,z:p.z,radius:p.radius||.18,live:!!p.live})))})}:{}), bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
