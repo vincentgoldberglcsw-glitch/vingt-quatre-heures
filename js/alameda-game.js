@@ -12636,7 +12636,7 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
   if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!(window.TEASER&&TEASER.first(startRace)))startRace();}
   if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
   if(c==='KeyU'){DSH.style=DSH.style==='cluster'?'classic':'cluster';try{localStorage.setItem('vqhGauges',DSH.style)}catch(e){}say(DSH.style==='cluster'?'GAUGES · HUD CLUSTER':'GAUGES · GOLDBERG','',.9);}
-  if(c==='KeyC'){G.cam=[4,5,3,6,1,2,0][G.cam]||0;G.panT=7.6;say(['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER','ORBIT'][G.cam],'',.9);} // six forward-facing driving views
+  if(c==='KeyC'&&!G.paused){G.cam=({0:4,4:1,1:2,2:6,6:0})[G.cam]??0;G.panT=7.6;say(({0:'CLOSE CHASE',4:'WIDE CHASE',1:'COCKPIT',2:'BONNET',6:'CINEMATIC ORBIT'})[G.cam],'',.9);} // five shared driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
   if(c==='KeyN'){ANN.on=!ANN.on;if(!ANN.on&&window.speechSynthesis)speechSynthesis.cancel();say(ANN.on?'ANNOUNCER ON':'ANNOUNCER OFF','',1);}
   if(c==='KeyM'){musicOn=!musicOn;say(musicOn?'MUSIC ON':'MUSIC OFF','',1);}
@@ -13074,7 +13074,7 @@ function railTick(dt){if(dt<=0)return;for(const b of RAILB.l){if(!b.on)continue;
 // ---- owner 2026-12-19: the Swing-A-Ling radio lap, the Le Mans signature. B (or a click on the amp's gain knob) plays Alpha Boys School Radio live
 // through the truck's sound system (js/swing-radio.js). The speaker stack stands beside the truck when it is parked and is packed away when it drives.
 // From the car card: free drive, or the autopilot takes one lap while the view changes by itself.
-const SWR={radio:null,ap:false,camT:0,camI:0,still:9,stuck:0,err:false,music:false},SWVIEWS=[4,6,0,2,5,3,1],SWNAMES=['CLOSE CHASE','COCKPIT','BONNET','BUMPER','FAR CHASE','DRIVER','ORBIT'];
+const SWR={radio:null,ap:false,camT:0,camI:0,still:9,stuck:0,err:false,music:false},SWVIEWS=[4,6,0,2,1],SWNAMES=['CLOSE CHASE','COCKPIT','BONNET','','WIDE CHASE','','CINEMATIC ORBIT'];
 function swingRadio(){if(!SWR.radio){initAudio();SWR.radio=new SwingRadio({context:AC,output:master,onstate:(s)=>{SWR.err=s==='error';
     if(s==='on')say('♫ '+STATION,'LIVE FROM KINGSTON · B TURNS IT OFF',3.2);else if(s==='loading')say('RADIO','TUNING IN…',1.6);else if(s==='error')say('STREAM OFFLINE','THE STATION ISN’T ANSWERING · B TRIES AGAIN',3);else if(s==='off')say('RADIO OFF','',1.2);}});}
   const on=SWR.radio.toggle();if(on&&musicOn){SWR.music=true;musicOn=false;}else if(!on&&SWR.music){musicOn=true;SWR.music=false;}return on;}
@@ -13142,7 +13142,7 @@ function frame(manual){
   else if(walk){walkCam(rdt);const opening=document.getElementById('show');if(opening?.classList.contains('live10b')){const ss=Number(opening.dataset.shot||0)%5,u=opening.dataset.motion==='1'?clamp((performance.now()-Number(opening.dataset.started||performance.now()))/6500,0,1):0,p=ents.find(e=>e.player).s;mcq.visible=false;switch(ss){case 0:at(p-22+u*5,-3.5,5.2,camera.position);at(p+22,1.5,.65,look);camera.fov=47;break;case 1:hero.localToWorld(camera.position.set(-3.5+u*.7,1.3,5.2));hero.localToWorld(look.set(0,.55,0));camera.fov=39;break;case 2:hero.localToWorld(camera.position.set(-3.6,1.6,-5.1+u*.6));hero.localToWorld(look.set(0,.55,0));camera.fov=40;break;case 3:at(S0+6+u*2,-RW+2,2.1,camera.position);at(S0+32,0,1.2,look);camera.fov=38;break;default:at(S0-47+u*5,1,3.5,camera.position);at(S0+20,2,.6,look);camera.fov=36;}}}
   else if(gridShot){ // the 1970 start photograph: long lens, high behind the grid, looking down the pit straight
     at(S0-96+Math.sin(tm*.15)*2,8.6,6.2,camera.position);camera.fov=25;at(S0+30,1.5,.4,look);hero.canopy.visible=true;interior.visible=false;}
-  else if(DRIVE&&G.paused&&idle){const a=hero.rotation.y-.85+tm*.18,r=20,x=hero.position.x+Math.sin(a)*r,z=hero.position.z+Math.cos(a)*r,base=hero.position.y,terrain=groundNear(x,z);camP.set(x,Math.max(base+5.5+Math.sin(tm*.18)*.8,Number.isFinite(terrain)?terrain+3.2:base+5.5),z);camera.position.copy(camP);camera.fov=60;look.copy(hero.position).add(new THREE.Vector3(0,1.1,0));}
+  else if(G.paused&&idle){const a=hero.rotation.y-.85+tm*.18,r=Math.max(20,(hero.M.CL||4.2)*2.6),x=hero.position.x+Math.sin(a)*r,z=hero.position.z+Math.cos(a)*r,base=hero.position.y,terrain=groundNear(x,z);camP.set(x,Math.max(base+5.5+Math.sin(tm*.18)*.8,Number.isFinite(terrain)?terrain+3.2:base+5.5),z);camera.position.copy(camP);camera.fov=60;look.copy(hero.position);look.y+=1.1;}
   else if(idle){const a=QS.has('a')?+QS.get('a'):G.state==='title'?-.85+Math.sin(tm*.12)*.55:-.85+tm*.2;camP.set(hero.position.x+Math.sin(hero.rotation.y+a)*8.8,1.15+Math.sin(tm*.2)*.2,hero.position.z+Math.cos(hero.rotation.y+a)*8.8);camera.position.copy(camP);camera.fov=27;look.copy(hero.position).setY(.75);V.set(G.state==='title'?-1.5:-.5,0,.6);look.add(V.applyAxisAngle(YAX,hero.rotation.y));}
   else if(diving&&PL.crash.lake)lakeCam(PL.crash,rdt,jx);
   else if(diving){const D=PL.crash;   // watch the fall from the deck, then come down to the water for the rescue
