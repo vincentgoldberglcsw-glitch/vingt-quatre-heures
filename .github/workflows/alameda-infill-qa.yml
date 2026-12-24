@@ -1,0 +1,62 @@
+name: Alameda approved foliage integration
+on:
+  push:
+    branches: [review/alameda-infill-contact-qa-20261224]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and browser dependencies
+        run: |
+          node --input-type=module --check < js/world/realtrees-alameda.js
+          mkdir -p .garden-qa evidence
+          cd .garden-qa
+          npm install --no-save --no-package-lock three@0.165.0 playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Verify actual game placements and capture
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/garden-server.log 2>&1 &
+          cat > .garden-qa/run.mjs <<'EOF'
+          import {chromium} from 'playwright';
+          import {readFile,writeFile} from 'node:fs/promises';
+          const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          const results=[];
+          try{
+            for(const mobile of [true,false]){
+              const page=await browser.newPage({viewport:{width:1024,height:768},hasTouch:mobile,isMobile:mobile,userAgent:mobile?'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1':undefined});
+              const errors=[];page.on('pageerror',e=>errors.push(e.message));
+              await page.route('https://cdn.jsdelivr.net/npm/three@0.165.0/**',async route=>{
+                const path=new URL(route.request().url()).pathname.split('/three@0.165.0/')[1];
+                await route.fulfill({contentType:'application/javascript',body:await readFile(new URL('./node_modules/three/'+path,import.meta.url),'utf8')});
+              });
+              await page.goto('http://127.0.0.1:8765/alameda.html?safe=1&qa-infill=1',{waitUntil:'domcontentloaded',timeout:120000});
+              await page.waitForFunction(()=>window.__test?.G?.ready&&window.__test?.scene?.getObjectByName('approved-foliage-infill')?.userData?.infillQA,null,{timeout:180000});
+              const result=await page.evaluate(()=>{
+                const d=window.__test,g=d.scene.getObjectByName('approved-foliage-infill'),qa=g.userData.infillQA;
+                if(qa.count!==qa.items.length||qa.count<1||qa.count>qa.limit)throw Error('invalid plant count');
+                for(const p of qa.items){if(!p.clear||!p.roadClear||!p.lotClear||!p.collider||![p.x,p.y,p.z,p.scale].every(Number.isFinite))throw Error('invalid foliage placement '+JSON.stringify(p));}
+                const p=qa.items.find(x=>x.kind==='broad')||qa.items[0];
+                d.G.paused=true;
+                window.__cam={p:[p.x+7,p.y+3,p.z+9],t:[p.x,p.y+2,p.z]};
+                d.frame();return {count:qa.count,limit:qa.limit,items:qa.items,render:d.info()};
+              });
+              await page.screenshot({path:'evidence/alameda-infill-'+(mobile?'mobile':'desktop')+'.jpg',type:'jpeg',quality:90,timeout:60000});
+              results.push({mobile,result,errors});if(errors.length)throw Error(errors.join('; '));
+              await page.close();
+            }
+          }finally{await writeFile('evidence/infill.json',JSON.stringify({commit:process.env.GITHUB_SHA,results},null,2));await browser.close();}
+          EOF
+          node .garden-qa/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alameda-infill-engine-evidence
+          path: evidence/
