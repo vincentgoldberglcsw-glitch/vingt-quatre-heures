@@ -116,7 +116,7 @@ let desertSurface;
     c.lerp(rock, clamp((slope - .23) * 1.5, 0, 1)); if(d>HALF+5){const wash=Math.abs(Math.sin((x+.42*z)/13+3*noise(x/51,z/48)));c.lerp(dirt,Math.pow(1-wash,5)*.31);c.multiplyScalar(.94+.08*Math.sin(H[n]*.82+noise(x/19,z/21)*2));}
     { const pr = Math.hypot(x - PIT.x, z - PIT.z), t = clamp(1 - pr / (PIT.R + 5), 0, 1);                       // the funnel: darker, damper sand in rings towards the mouth
       if (t > 0) { c.lerp(wet, Math.min(1, t * 1.1)); c.multiplyScalar((1 - .72 * clamp(1 - pr / (PIT.R * .6), 0, 1)) * (1 + .16 * Math.sin(pr * 2.1) * t)); } }
-    if (d < HALF + 2) { const t = clamp((HALF + 2 - d) / 2.5, 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
+    if (d < HALF + 2) { const edge = clamp((HALF + 2 - d) / 2.5, 0, 1); const t = clamp(edge + .30 * (noise(x/3.8,z/4.6)-.5) * Math.sin(Math.PI*edge), 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
     C.set([c.r, c.g, c.b], n * 3);
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
@@ -158,7 +158,7 @@ function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % 
 function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
 
 // ---------- scenery ----------
-sandstone(scene,T,safeDirt);
+sandstone(scene,T,safeDirt,desertSurface);
 const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
 const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => {if(o.blast)canisterBlast(o.blast);bump(v);}});
 updateLight.attachCollisions?.(scenery);

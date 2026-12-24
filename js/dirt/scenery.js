@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
 import {groundTilt} from '../wildlife/contact.js';
+import {timberTex} from '../world/trackside-common.js';
 import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
@@ -13,6 +14,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const at = k => T.S[((k % T.N) + T.N) % T.N];
   const side = (k, o) => { const s = at(k); return {x: s.x + s.tz * o, z: s.z - s.tx * o, ry: Math.atan2(s.tx, s.tz)}; };   // o: + is left of travel
   const std = o => new THREE.MeshStandardMaterial({roughness: .9, envMapIntensity: .35, ...o});
+  // Share the existing period timber finish across perimeter and sponsor supports.
+  const supportGrain=timberTex('#806141'); supportGrain.anisotropy=4;
+  const supportWood=std({map:supportGrain,roughness:1});
 
   // ---------- instancing in tiles ----------
   const dummy = new THREE.Object3D();
@@ -131,7 +135,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const group=new THREE.Group();group.name='DESERT COURSE PERIMETER';scene.add(group);
     const N=280,posts=[],lines=[],braces=[],markers=[];
     const steel=std({color:0x736b57,metalness:.36,roughness:.84});
-    const timber=std({color:0x806141,roughness:1});
+    const timber=supportWood;
     for(let i=0;i<N;i++){
       const a=i/N*Math.PI*2,x=EDGE_X*Math.cos(a),z=EDGE_Z*Math.sin(a),y=ground(x,z);
       posts.push({x,y,z,a});
@@ -733,7 +737,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       [['SCORPION FUEL', 'STINGS ON THE STRAIGHTS'], '#111014', '#e8432a'],
       [['RED MESA MOTOR OIL', 'BUILT FOR THE DUST'], '#8c2b17', '#fbeed0'],
       [['COCONUT CRAB COLA', 'ICE COLD AT THE FINISH'], '#0f4f6e', '#fdf3d6']];
-    const post = new THREE.CylinderGeometry(.07, .07, 2.2, 6), wood = std({color: 0x6a4a2e});
+    const post = new THREE.CylinderGeometry(.07, .07, 2.2, 6), wood = supportWood;
     const sign = (k, o, i, turn, big = 2.05) => {
       const q = side(k, o), y = ground(q.x, q.z), [lines, bg, fg] = SPONSORS[i % SPONSORS.length];
       const yaw=q.ry+Math.PI+turn, base=y-.05;

@@ -2,6 +2,7 @@
 // Hyde Street's trees, parked cars and crosswalks, and the white red-roofed buildings, palms and pier along the Marina.
 // Scenery only: nothing here changes the road, its length or its slopes. Its own seeded numbers, so nothing else on the loop moves.
 import * as THREE from 'three';
+import {timberTex} from './trackside-common.js';
 
 const WATER = -45;
 
@@ -159,11 +160,11 @@ export function sfStreets(w) {
   }
   // ---- a wooden pier running out from the sea wall, and sailing boats off the shore
   {
-    const i = Z.marina + m(520), g = new THREE.Group(), wood = std({color: 0x6e5a44, roughness: 1}), x0 = -(w.edgeAt[i] + 1.5);
+    const i = Z.marina + m(520), g = new THREE.Group(), wood = std({color: 0x6e5a44, roughness: 1}), grain=timberTex('#6e5a44'), support=std({map:grain,roughness:1}), x0 = -(w.edgeAt[i] + 1.5);
     off(i, 0, 0, g.position); g.rotation.y = yaw(i); scene.add(g);
     box(g, 90, .35, 4, wood, x0 - 45, 1.7, 0); box(g, 8, .35, 26, wood, x0 - 94, 1.7, 0);
-    for (let u = 4; u < 90; u += 7) for (const z of [-1.8, 1.8]) cyl(g, .2, .2, 5, 8, wood, x0 - u, -.6, z);
-    for (let u = 2; u <= 90; u += 3) for (const z of [-1.9, 1.9]) box(g, .12, 1, .12, wood, x0 - u, 2.3, z);
+    for (let u = 4; u < 90; u += 7) for (const z of [-1.8, 1.8]) cyl(g, .2, .2, 5, 8, support, x0 - u, -.6, z);
+    for (let u = 2; u <= 90; u += 3) for (const z of [-1.9, 1.9]) box(g, .12, 1, .12, support, x0 - u, 2.3, z);
     for (const z of [-1.9, 1.9]) box(g, 88, .1, .12, wood, x0 - 45, 2.8, z);
     for (const [d, lat] of [[230, -70], [330, -130], [470, -55], [640, -100], [790, -160], [900, -60]]) { const j = Z.marina + m(d); if (j > Z.gg0 - m(360)) continue; const b = boat(k, std, 1); off(j, lat, 0, b.position); b.position.y = .2; b.rotation.y = yaw(j) + rr(-1.4, 1.4); scene.add(b); }
   }

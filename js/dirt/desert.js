@@ -5,10 +5,10 @@ import {noise, HALF, EDGE_X, EDGE_Z} from './track.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const TAU=Math.PI*2;
-export function sandstone(scene,track,mobile=false){
+export function sandstone(scene,track,mobile=false,sharedSurface=null){
   let seed=2156;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide,bumpMap:terrainMaps().relief,bumpScale:.36,envMapIntensity:.18});
+  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide,bumpMap:(sharedSurface || terrainMaps()).relief,bumpScale:.36,envMapIntensity:.18});
   const strata=[0x8c553c,0xaf7955,0xc18d67,0x986346,0xcd9b73,0x80503d,0xb88762,0x9d6c50].map(c=>new T.Color(c));
   // Slightly dipping sedimentary bands; different heights of the same bed share a colour.
   function outcrop(x,z,rx,rz,h,shape){
