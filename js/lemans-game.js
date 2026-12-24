@@ -1170,14 +1170,14 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
     figs[kind].push({p,h:Math.atan2(n.x*face,n.z*face)+(o.turn!=null?o.turn:qr(-.4,.4)),s:qr(.89,1.09),c:[o.shirt??pick(SHIRT),o.legs??pick(TROU),pick(SKIN),o.hair??pick(HAIR)]});
     if(o.umb||q()<(o.up??.16))umb.push({p:p.clone().setY(p.y+(kind==='sit'?1.35:2.12)),c:pick([0xe8681c,0xe8681c,0x2f4f9a,0xc42a22,0x1d1d1f,0xe3c94a,0x2f6b45,0xe8e4d8])});};
   // ---- grandstand: every tier has real seated/standing spectators; fences retain their existing 3D foreground figures
-  for(let r=0;r<3;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.43,.65))if(q()<.83){const up=q()<.14;const lat=15.05+r*1.5+qr(-.10,.12);man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn:qr(-.55,.55)});}
+  for(let r=0;r<3;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.43,.65))if(q()<.83){const up=q()<.14;const lat=(up?14.92:15.12)+r*1.5+qr(-.05,.05);const turn=qr(-.55,.55);if((i-GS0)%12>=.65)man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn});else{const save=figs[up?'stand':'sit'].length,us=umb.length;man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn});figs[up?'stand':'sit'].length=save;umb.length=us;}}
   for(const[sd,i0,i1]of LMCL)for(let i=i0+qr(0,2);i<i1;i+=qr(.95,2.9)){if(q()<.78)man(i,sd*qr(10.8,12.1),0,q()<.15?'lean':'stand',-sd,{up:.06});}
   // Keep the original pit/crowd random sequence intact: extra grandstand rows use a local seed
   // and restore the pre-existing sequence before the pit builders run.
   {const saved=sq;sq=197023;
     for(let r=3;r<6;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.48,.72)){
       if((i-GS0)%12<.65||q()>.88)continue;
-      const up=q()<.13;man(i,15.05+r*1.5+qr(-.08,.08),.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.06,turn:qr(-.48,.48)});
+      const up=q()<.13;man(i,(up?14.92:15.12)+r*1.5+qr(-.05,.05),.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.06,turn:qr(-.48,.48)});
     }
     for(let i=GS0+.5;i<GS1-.5;i+=qr(.65,1.15))if(q()<.77)man(i,12.15+qr(-.12,.32),0,q()<.15?'lean':'stand',-1,{up:.03,turn:qr(-.36,.36)});
     sq=saved;
