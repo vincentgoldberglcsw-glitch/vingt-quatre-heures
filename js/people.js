@@ -26,7 +26,7 @@ const PEOPLE={
  gendarme:{label:'GENDARME',hair:0x302720,brow:0x413126,lip:0xa76958,jaw:1.08,width:1.02,nose:1.10,neck:1.07,soft:.9,locks:1},
  photographer:{label:'PRESS',hair:0x6d4c32,brow:0x624630,lip:0xad7460,jaw:.90,width:.96,nose:.84,neck:.96,soft:.95,locks:1,glasses:'clear'},
  rafe:{label:'RAFE',salt:[0x4e3c2e,0x5c4d40,0x736960,0x938a80],hair:0x5a3f2a,shirt:0x242528,jaw:1.09,width:1.04,nose:1.05,neck:1.14,smile:1,beard:1},
- dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1,refine:1,sub:1,crease:50,alpha:.55},
+ dylan:{label:'DYLAN',hair:0xd9b768,brow:0xa7873f,lip:0xb87a64,shirt:0xb3261c,jaw:.86,width:.9,nose:.5,neck:.85,smile:1,refine:1,sub:1,crease:50,alpha:.55,eyeRefine:1},
  debbie:{label:'DEBBIE',hair:0x7a3418,shirt:0x18171a,jaw:.96,width:.99,nose:.62,neck:.9,smile:1,glasses:'dark',long:1,lip:0xb04a48}};
 let who='driver',P=PEOPLE.driver;
 function shape(i,j,p){let[x,y,z]=p;x*=P.width*(i>=10?P.jaw:1);
@@ -45,7 +45,7 @@ function paint(i,j){
   if((i===10&&j<=1)||(i===12&&j===0&&!P.beard)||(i===12&&j<=1))return P.lip||LIP;
   if(P.beard){if(i>=9&&i<=14&&j<=5&&!(i===9&&j>=2)){return(i>=12&&j<=2)?0xb9b4ac:(i>=13&&j<=4)?0x8a8079:0x4a3628;}if(i>=8&&i<=10&&j===5)return 0x4a3628;}
   if(i===3&&j>0&&j<=2)return who==='debbie'?0x7a4a30:P.brow||BROW;
-  if(i===5&&(j===1||j===2)&&P.glasses!=='dark')return WHITE;
+  if(i===5&&(j===1||j===2)&&P.glasses!=='dark'&&!(who==='dylan'&&P.refine&&P.eyeRefine))return WHITE;
   if(who==='dylan'){if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=5)return H; if((i===3||i===4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}   // a boy of eight: fair hair all round, no grey
   if(who==='rafe'){if(i===0)return j<=1||j>=4?H:skin; if(i===1)return j>=4?H:skin; if((i>=2&&i<=4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}
   if(who==='debbie'){if(i===0)return H; if(i===1&&j>=2)return H; if(i>=2&&i<=4&&j>=5)return H; if(i>=5&&i<=10&&j>=7)return H; return skin;}
@@ -89,6 +89,42 @@ function dylanSubdivide(pos,col,o={}){
   for(let t=0;t<pos.length;t+=9){const s=[t,t+3,t+6],v=s.map(i=>({p:[pos[i],pos[i+1],pos[i+2]],c:[col[i],col[i+1],col[i+2]]})),q=[M(s[0],s[1]),M(s[1],s[2]),M(s[2],s[0])];for(const T of[[v[0],q[0],q[2]],[q[0],v[1],q[1]],[q[2],q[1],v[2]],[q[0],q[1],q[2]]])for(const e of T){P.push(...e.p);C.push(...e.c);}}
   pos=P;col=C;
  }return{pos,col};
+}
+// Dylan-only Sonnet pass 2: surface-conforming stylized eyes, not reference-measured.
+function dylanSurface(pos){
+ const geo=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ const mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide}),m=new THREE.Mesh(geo,mat);
+ const rc=new THREE.Raycaster(),o=new THREE.Vector3(),d=new THREE.Vector3(0,0,-1),cache=new Map();
+ return{z(x,y){const k=x.toFixed(5)+','+y.toFixed(5);if(cache.has(k))return cache.get(k);o.set(x,y,40);rc.set(o,d);const h=rc.intersectObject(m)[0],z=h?40-h.distance:null;cache.set(k,z);return z;},dispose(){geo.dispose();mat.dispose();}};
+}
+function dylanEyes(g,pos,smile=1){
+ const S=dylanSurface(pos),P=[],C=[],I=[],K=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b];};
+ const WHITE=K(0xf1ece4),CARUNCLE=K(0xe0b0a4),LASH=K(0x4a3322),CREASE=K(0xb5806a),LOWER=K(0xc99c88);
+ const IRIS=[K(0x7a5230),K(0x4a2f1b),K(0x1e130b)],PUPIL=[K(0x050403),K(0x050403)],GLINT=[K(0xe8e3da),K(0xe8e3da)];
+ // Consistent +Z winding, even for mirrored eye and lower lid; reject collapsed triangles.
+ const tri=(a,b,c)=>{if(a<0||b<0||c<0)return;const ax=P[a*3],ay=P[a*3+1],cross=(P[b*3]-ax)*(P[c*3+1]-ay)-(P[b*3+1]-ay)*(P[c*3]-ax);if(Math.abs(cross)<1e-8)return;if(cross<0)I.push(a,c,b);else I.push(a,b,c);};
+ try{
+ for(const s of[1,-1]){
+  const cx=s*3.3,a=1.55,up=.62-.06*smile,lo=.44-.07*smile,yc=u=>u*.12,sh=u=>Math.pow(Math.max(0,1-u*u),.7),T=u=>yc(u)+up*sh(u),B=u=>yc(u)-lo*sh(u);
+  const E=(x,y,e,c)=>{const z=S.z(x,y);if(z===null)return-1;const u=s*(x-cx)/a,den=Math.max(T(u)-B(u),.05),w=2*(y-B(u))/den-1;P.push(x,y,z+e+.14*Math.max(0,1-u*u)*Math.max(0,1-w*w));C.push(...c);return P.length/3-1;};
+  const nu=10,nv=4,G=[];
+  for(let i=0;i<=nu;i++){const u=-1+2*i/nu;G.push([]);for(let j=0;j<=nv;j++){const t=j/nv,mix=Math.max(0,Math.min(1,(-u-.68)/.32))*.65,c=WHITE.map((v,k)=>(v*(1-mix)+CARUNCLE[k]*mix)*(1-.15*t));G[i].push(E(cx+s*u*a,B(u)+(T(u)-B(u))*t,.03,c));}}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const p=G[i][j],q=G[i+1][j],r=G[i+1][j+1],t=G[i][j+1];tri(p,q,r);tri(p,r,t);}
+  const disc=(x0,y0,r,cs,e,n,clip)=>{
+   const c0=E(x0,y0,e,cs[0]),rows=[];
+   for(let k=1;k<cs.length;k++){const row=[];for(let q=0;q<n;q++){const t=q/n*Math.PI*2,f=k/(cs.length-1),x=x0+Math.cos(t)*r*f;let y=y0+Math.sin(t)*r*f;if(clip){const u=s*(x-cx)/a;y=Math.min(Math.max(y,B(u)+.03),T(u)-.05);}row.push(E(x,y,e,cs[k]));}rows.push(row);}
+   for(let q=0;q<n;q++){const q2=(q+1)%n;tri(c0,rows[0][q],rows[0][q2]);for(let k=1;k<rows.length;k++){const p=rows[k-1][q],pp=rows[k-1][q2],r=rows[k][q],rr=rows[k][q2];tri(p,r,rr);tri(p,rr,pp);}}
+  };
+  disc(cx,0,.56,IRIS,.085,16,true);disc(cx,0,.22,PUPIL,.135,12,true);disc(cx-.13,.17,.065,GLINT,.18,8,true);
+  const rib=(f,u0,u1,w,c,e)=>{let p=null;for(let i=0;i<=10;i++){const u=u0+(u1-u0)*i/10,x=cx+s*u*a,y=f(u),q=[E(x,y,e,c),E(x,y+w(u),e,c)];if(p){tri(p[0],p[1],q[0]);tri(p[1],q[1],q[0]);}p=q;}};
+  rib(T,-.95,.95,u=>.065+.04*Math.max(0,u),LASH,.055);
+  rib(u=>T(u)+.38,-.7,.8,()=>.035,CREASE,.035);
+  rib(B,-.8,.9,()=>-.045,LOWER,.04);
+ }
+ }finally{S.dispose();}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.setIndex(I);geo.computeVertexNormals();
+ const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const mesh=new THREE.Mesh(geo,mat);mesh.name='dylanEyes';mesh.receiveShadow=true;g.add(mesh);return mesh;
 }
 function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
@@ -143,7 +179,7 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
       bar(F[3],[s*7.9,.4,4],.16,0x3a2012);bar([s*7.9,.4,4],[s*8.5,.6,-1.4],.16,0x3a2012);
       if(s>0)bar([-1.1,.9,11],[1.1,.9,11],.17,0x3a2012);}
   }
-  if(painted&&!P.glasses)for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.48,10),std(0x3b2618,.3));iris.position.set(s*3.3,0,P.locks?faceZ(pos,s*3.3,0)+.06:8.75);iris.rotation.y=s*.12;g.add(iris);}
+  if(painted&&!P.glasses){if(who==='dylan'&&P.refine&&P.eyeRefine)dylanEyes(g,pos.slice(0,dylanFaceEnd),P.smile);else for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.48,10),std(0x3b2618,.3));iris.position.set(s*3.3,0,P.locks?faceZ(pos,s*3.3,0)+.06:8.75);iris.rotation.y=s*.12;g.add(iris);}}
   return g;
 }
 
