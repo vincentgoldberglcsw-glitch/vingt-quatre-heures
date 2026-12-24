@@ -54,6 +54,22 @@ function section(z) {
 // correction aft of last station pending full-photo review. No wheel/chassis scale.
 const PROFILE_EDITS = [[0,0],[42,8],[83,-51],[100,-40],[150,-2],[195,14],[245,33],[270,34],[295,32],[320,18],[340,4],[350,5],[370,1],[395,-5],[420,-10],[445,-20],[470,-39],[490,-58],[511,-79]];
 const profileDelta = curve(PROFILE_EDITS.map(([x,mm])=>[ZF-(x-18)*2.5/421,mm/1000]));
+// Vincent's preliminary front-section adjustments, 2026-12-24. Incremental to V5.
+// Approximate editor station registration; preserve previous owner controls and wheels.
+// Explicit taper outside the front edit region to avoid shifting the cabin.
+const PRELIM_FRONT_EDITS = [[-1195,-9],[-1122,-10],[-999,-6],[-838,-9],[-671,-7],[-510,-10],[-372,-8],[-241,0],[-138,-2],[-22,-2],[95,0],[204,9],[328,-1],[452,7]];
+function prelimFrontDelta(z) {
+  const x=(ZF-z)*1000;
+  const a=PRELIM_FRONT_EDITS;
+  if(x<a[0][0])return a[0][1]/1000;
+  if(x>=500)return 0;
+  if(x>a[a.length-1][0])return a[a.length-1][1]*(500-x)/(500-a[a.length-1][0])/1000;
+  for(let i=1;i<a.length;i++)if(x<=a[i][0]){
+    const [x0,y0]=a[i-1],[x1,y1]=a[i];
+    return (y0+(y1-y0)*(x-x0)/(x1-x0))/1000;
+  }
+  return 0;
+}
 const profileTop = z => Math.max(...section(Math.max(TAIL,Math.min(NOSE,z))).flatMap(r=>r.pts.map(p=>p[1])));
 // The lower anchor follows the unmodified wheel opening; leave the sill and
 // opening fixed. Use the same continuous field for coachwork and attached trim.
@@ -114,7 +130,7 @@ function applyProfile(root) {
       p.fromBufferAttribute(a,i).applyMatrix4(toRoot);
       const z=p.z, key=Math.round(z*10000);
       let v=cache.get(key);
-      if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)];cache.set(key,v);}
+      if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)+prelimFrontDelta(zz)];cache.set(key,v);}
       const [top,anchor,delta]=v;
       const w=Math.max(0,Math.min(1,(p.y-anchor)/Math.max(.012,top-anchor)));
       const low=lowerDisplacement(z,p.y,p.x);
