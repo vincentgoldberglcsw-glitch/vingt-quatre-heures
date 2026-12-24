@@ -1,3 +1,4 @@
+import {createDesertGrass} from './desert-grass.js';
 // Dylan's Off Road Track, stage 2: the desert round the loop, after the owner's storyboard: saguaros, barrel cacti and scrub,
 // boulders and rock walls, red-brown ranges, the start/finish truss, sponsor boards, tyre walls, the scorpion on its rocks and a
 // crowd by the finish. Everything repeated is instanced, in tiles so that what is behind the camera is not drawn.
@@ -311,13 +312,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, P[i * 3] * .5, .85, P[i * 3 + 2] * .5);   // lit like a clump, not like loose flakes
       return g;
     };
-    const grass = () => {
-      const P = [], C = [], c = new THREE.Color();
-      for (let t = 0; t < 46; t++) { const az = R(0, 6.283), lean = R(.05, .6), h = R(.35, .75), x = Math.cos(az), z = Math.sin(az), bx = x * R(0, .16), bz = z * R(0, .16);
-        c.set(pick([0xc9a862, 0xb29457, 0xd6bd7e])); P.push(bx - z * .012, 0, bz + x * .012, bx + z * .012, 0, bz - x * .012, bx + x * lean * h, h, bz + z * lean * h); for (let i = 0; i < 3; i++) C.push(c.r, c.g, c.b); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
-      const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return g;
-    };
+    const grass = () => createDesertGrass(R,pick);
     const leafy = std({vertexColors: true, side: THREE.DoubleSide, roughness: 1});
     const spots = (count, m, smin, smax, colours, rimShare) => {
       const out = [];
