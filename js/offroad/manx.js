@@ -50,14 +50,17 @@ export function build(M, {paint = 'tangerine'} = {}) {
   const half=z=>.59+.17*Math.exp(-Math.pow((z-1.0)/.48,2))+.21*Math.exp(-Math.pow((z+1.0)/.47,2))-.10*Math.exp(-Math.pow((z-nose)/.18,2));
   const lower=z=>{let y=.30;for(const [cz,cy,rr] of [[ZF,.33,.365],[ZR,.385,.455]]){const d=Math.abs(z-cz);if(d<=rr)y=Math.max(y,cy+Math.sqrt(Math.max(0,rr*rr-d*d)));else if(d<rr+.035){const t=1-(d-rr)/.035;y=Math.max(y,.30+(cy-.30)*t*t);}}return y;};
   function skin(n,m,fn,material=body,flip=false){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=i/n,v=j/m;p.push(...fn(u,v));uv.push(v,u);if(i<n&&j<m){const k=i*(m+1)+j;ix.push(...(flip?[k,k+1,k+m+1,k+1,k+m+2,k+m+1]:[k,k+m+1,k+1,k+1,k+m+1,k+m+2]));}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();const mesh=add(geo,material,0,0,0);if(material===body)mesh.userData.manxShell=true;return mesh;}
-  const shoulder=(z,t,sd)=>[sd*(half(z)-.065+.065*Math.sin(t*Math.PI)),lower(z)+(crown(z)-lower(z))*t,z];
-  const deck=(z,t)=>{const x=(t*2-1)*(half(z)-.065),edge=Math.abs(t*2-1);const dome=z>=cowl?.075*Math.exp(-Math.pow((z-cowl)/.20,2))-.035*Math.exp(-Math.pow((z-1.04)/.30,2)):.025;return [x,crown(z)+dome*(1-edge*edge),z];};
+  // Shape-preserving shoulder transition: identical section endpoints and arch clearance,
+  // with a horizontal tangent at the shared deck/cockpit seam. Retains open Manx tub.
+  const shoulderT=t=>{if(t<=.65)return t;const q=(t-.65)/.35;return .65+.35*(q+q*q-q*q*q);};
+  const shoulder=(z,t,sd)=>[sd*(half(z)-.065+.065*Math.sin(t*Math.PI)),lower(z)+(crown(z)-lower(z))*shoulderT(t),z];
+  const deck=(z,t)=>{const x=(t*2-1)*(half(z)-.065),edge=Math.abs(t*2-1);const dome=z>=cowl?.075*Math.exp(-Math.pow((z-cowl)/.20,2))-.035*Math.exp(-Math.pow((z-1.04)/.30,2)):.025;return [x,crown(z)+dome*Math.pow(1-edge*edge,2),z];};
   skin(48,28,(u,v)=>deck(cowl+(nose-cowl)*u,v));
   skin(26,28,(u,v)=>deck(tail+(rearDeck-tail)*u,v));
   for(const sd of [-1,1]){
     skin(112,16,(u,v)=>shoulder(tail+(nose-tail)*u,v,sd),body,sd>0);
     // Rolled lip around the open cockpit, joining the molded fenders.
-    skin(34,9,(u,v)=>{const z=rearDeck+u*(cowl-rearDeck);return [sd*(half(z)-.065-.10*v),crown(z)+.025*Math.sin(Math.PI*v),z];},body,sd<0);
+    skin(34,9,(u,v)=>{const z=rearDeck+u*(cowl-rearDeck);return [sd*(half(z)-.065-.10*v),crown(z)+.025*Math.pow(Math.sin(Math.PI*v),2),z];},body,sd>0);
   }
   skin(12,26,(u,v)=>[(v*2-1)*(half(nose)-.065),.30+(crown(nose)-.30)*u,nose+.012*Math.sin(Math.PI*u)],body,true);
   skin(10,26,(u,v)=>[(v*2-1)*(half(tail)-.065),.76+(crown(tail)-.76+.025*(1-Math.pow(v*2-1,2)))*u,tail]);
