@@ -54,6 +54,20 @@ export function createUnderwaterRoute({hero,renderer,presets,onExit,readInput,ke
    for(let j=0;j<3;j++){const leaf=new THREE.Mesh(bladeGeo,bladeMat);leaf.position.set(Math.sin(j*2)*.22,2.8,Math.cos(j*2)*.22);leaf.rotation.y=j*2.1+i*.71;leaf.rotation.z=(j-1)*.15;leaf.scale.set(.84+.12*((i+j)%4),.85+.12*((i+j)%3),1);g.add(leaf);}
    const h=.65+rnd()*1.1;g.scale.set(.86+h*.21,h*(1+(i%7===0?.25:0)),.86+h*.21);scene.add(g);kelps.push(g);
  }
+ // Photo 14: low rocky anemone colonies, instanced to avoid a draw call per tentacle.
+ const anemoneBodyMat=mat(0xffffff,.86),anemoneTentacleMat=mat(0xffffff,.74);
+ const aBody=new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),anemoneBodyMat,24);
+ const acurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.11,.22,0),new THREE.Vector3(.24,.49,.05),new THREE.Vector3(.45,.63,.08),new THREE.Vector3(.67,.64,.03)]);
+ const ag=new THREE.TubeGeometry(acurve,9,.075,6,false),ap=ag.attributes.position;
+ for(let k=0;k<=9;k++){const p=acurve.getPointAt(k/9),f=1-.76*k/9;for(let j=0;j<=6;j++){let i=k*7+j;ap.setXYZ(i,p.x+(ap.getX(i)-p.x)*f,p.y+(ap.getY(i)-p.y)*f,p.z+(ap.getZ(i)-p.z)*f);}}
+ ag.computeVertexNormals();
+ const aTentacles=new THREE.InstancedMesh(ag,anemoneTentacleMat,24*18);
+ const aColor=[0x96775d,0x8a9c67,0xb78872,0x7b8a79],tColor=[0xb5a68b,0xb0b683,0xc1a28c,0x93b0a0];
+ for(let i=0;i<24;i++){const z=151+i*10.2,side=i%2?1:-1,x=roadX(z)+side*(8.6+(i%4)*1.2),h=.34+.12*(i%3),y=roadY(z);
+   dummy.position.set(x,y+h*.45,z);dummy.rotation.set(0,0,0);dummy.scale.set(h*1.1,h*.8,h*1.1);dummy.updateMatrix();aBody.setMatrixAt(i,dummy.matrix);aBody.setColorAt(i,new THREE.Color(aColor[i%4]));
+   for(let j=0;j<18;j++){const a=j*2.39996,s=.72+.16*((j+i)%4);dummy.position.set(x+Math.cos(a)*h*.35,y+h*.88,z+Math.sin(a)*h*.35);dummy.rotation.set(0,-a,0);dummy.scale.set(s,s,s);dummy.updateMatrix();const n=i*18+j;aTentacles.setMatrixAt(n,dummy.matrix);aTentacles.setColorAt(n,new THREE.Color(tColor[i%4]).multiplyScalar(.88+.03*(j%5)));}
+ }
+ for(const o of [aBody,aTentacles]){o.instanceMatrix.needsUpdate=true;o.instanceColor.needsUpdate=true;o.computeBoundingSphere();scene.add(o);}dummy.scale.setScalar(1);dummy.rotation.set(0,0,0);
  const barrelGeo=new THREE.CylinderGeometry(.55,.55,1.4,14),bandsGeo=new THREE.TorusGeometry(.56,.05,6,16);for(let i=0;i<48;i++){const z=410+rnd()*190,s=rnd()<.5?-1:1,g=new THREE.Group(),o=new THREE.Mesh(barrelGeo,i%3?rust:drum);g.add(o);for(const y of [-.45,.45]){const b=new THREE.Mesh(bandsGeo,rock);b.rotation.x=Math.PI/2;b.position.y=y;g.add(b);}g.position.set(roadX(z)+s*(8+rnd()*16),roadY(z)+.65,z);g.rotation.z=rnd()*2;scene.add(g);}
  for(let i=0;i<8;i++){const z=420+i*23,s=i%2?1:-1,g=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,8,20,1,true),rust);g.rotation.z=Math.PI/2;g.position.set(roadX(z)+s*17,roadY(z)+2,z);scene.add(g);}
  const gateMat=new THREE.MeshStandardMaterial({color:0x568d89,emissive:0x225e56,emissiveIntensity:1.6,metalness:.65,roughness:.3});for(const z of [0,END]){const g=new THREE.Mesh(new THREE.TorusGeometry(5.2,.56,12,48),gateMat);g.position.set(roadX(z),roadY(z)+5,z);g.rotation.y=roadHeading(z);scene.add(g);}
@@ -66,7 +80,7 @@ export function createUnderwaterRoute({hero,renderer,presets,onExit,readInput,ke
  const parent=hero.parent;scene.add(hero);hero.visible=true;hero.canopy.visible=true;hero.gm?.view(false,0);
  const hud=document.createElement('div');hud.setAttribute('style','position:fixed;z-index:8;left:20px;top:18px;padding:14px 18px;background:#102425cc;color:#e8f0e3;font:14px Arial;letter-spacing:.08em;pointer-events:auto');const text=document.createElement('div'),exit=document.createElement('button');exit.textContent='Return to portal entrance';exit.style.cssText='margin-top:10px;padding:7px;cursor:pointer';hud.append(text,exit);document.body.append(hud);for(const id of ['tl','br','lf','map','bl'])document.getElementById(id)?.classList.add('hide');
  let closed=false,t=0;function finish(complete){if(closed)return;closed=true;parent.add(hero);hud.remove();for(const id of ['tl','br','lf','map','bl'])document.getElementById(id)?.classList.remove('hide');onExit(complete); // release only locally owned environment assets; cached wildlife and hero geometry are shared
- scene.remove(hero);const owned=new Set([shaftMat,roadMat,sand,stripe,rock,rust,drum,kelpMat,kelpTip,bladeMat,gateMat,dmat]);scene.traverse(o=>{if(o.isMesh&&owned.has(o.material))o.geometry?.dispose();});for(const m of owned)m.dispose();dg.dispose();for(const q of creatures)q.r.mesh.skeleton?.dispose();}
+ scene.remove(hero);const owned=new Set([shaftMat,roadMat,sand,stripe,rock,rust,drum,kelpMat,kelpTip,bladeMat,gateMat,dmat,anemoneBodyMat,anemoneTentacleMat]);scene.traverse(o=>{if(o.isMesh&&owned.has(o.material))o.geometry?.dispose();});for(const m of owned)m.dispose();dg.dispose();for(const q of creatures)q.r.mesh.skeleton?.dispose();}
  exit.onclick=()=>finish(false);
  function tick(dt){if(closed)return;dt=paused()?0:dt;t+=dt;const [st,thr,brk]=readInput(true);I.st=st;I.thr=thr;I.brk=brk;I.rev=keys.KeyX?1:0;E.grade=(roadY(S.z+1)-roadY(S.z-1))/2;stepVehicle(S,C,I,E,dt);const drag=Math.exp(-dt*.21);S.u=clamp(S.u*drag,-5,19);S.v*=Math.exp(-dt*.65);
  if(keys.KeyR){S.x=roadX(S.z);S.h=roadHeading(S.z);resetVehicle(S,C,0);}
