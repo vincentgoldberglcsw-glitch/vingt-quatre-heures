@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createAnimal,poseAnimal} from '../wildlife/rig.js';
+import {groundTilt} from '../wildlife/contact.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a);
 let geometry,material;
 function burgerGeometry(){
@@ -42,12 +43,15 @@ export function makeBurgerSystem(scene,ground){
    clock+=dt;for(const l of loose){if(l.rest||l.carried||l.gone)continue;l.v.y-=18*dt;l.p.addScaledVector(l.v,dt);const a=l.w.length()*dt;if(a>0)l.q.premultiply(new THREE.Quaternion().setFromAxisAngle(l.w.clone().normalize(),a));const y=ground(l.p.x,l.p.z)+.10;if(l.p.y<y){l.p.y=y;l.b++;if(l.b>3||Math.abs(l.v.y)<2){l.rest=true;l.q.setFromAxisAngle(V(0,1,0),R(0,6.28));}else{l.v.y*=-.30;l.v.x*=.64;l.v.z*=.64;l.w.multiplyScalar(.5);}}}
    if(loose.some(l=>l.rest&&!l.gone&&!l.carried)&&critters.length<2&&clock-lastSpill<10)spawn(P);
    for(let i=critters.length-1;i>=0;i--){const c=critters[i];c.age+=dt;const dcar=Math.hypot(c.x-P.x,c.z-P.z);let target=c.target;
-     if(c.state==='seek'&&(!target||target.carried||target.gone)){target=null;let best=40;for(const l of loose){if(!l.rest||l.carried||l.gone)continue;const d=Math.hypot(c.x-l.p.x,c.z-l.p.z);if(d<best){best=d;target=l;}}c.target=target;}
+     if(c.state==='seek'&&(!target||target.carried||target.gone||!loose.includes(target)||critters.some(other=>other!==c&&other.state==='seek'&&other.target===target&&other.age>c.age))){target=null;let best=40;for(const l of loose){if(!l.rest||l.carried||l.gone||critters.some(other=>other!==c&&other.state==='seek'&&other.target===l))continue;const d=Math.hypot(c.x-l.p.x,c.z-l.p.z);if(d<best){best=d;target=l;}}c.target=target;}
      if(c.state==='seek'&&target&&Math.hypot(c.x-target.p.x,c.z-target.p.z)<.55){target.carried=true;c.state='flee';c.age=0;c.food=target;}
-     const flee=c.state==='flee'||dcar<3.3,goal=flee?Math.atan2(c.x-P.x,c.z-P.z):target?Math.atan2(target.p.x-c.x,target.p.z-c.z):c.h;
+     const flee=c.state==='flee'||dcar<3.3;let goal=flee?Math.atan2(c.x-P.x,c.z-P.z):target?Math.atan2(target.p.x-c.x,target.p.z-c.z):c.h;
+     // Local separation lets scavengers approach distinct food without walking through one another.
+     let sx=0,sz=0;for(const other of critters){if(other===c)continue;const dx=c.x-other.x,dz=c.z-other.z,d=Math.hypot(dx,dz),space=Math.max(.35,(c.p.body.width+other.p.body.width)*.75);if(d>1e-5&&d<space){const w=1-d/space;sx+=dx/d*w;sz+=dz/d*w;}}
+     goal=Math.atan2(Math.sin(goal)+sx*.8,Math.cos(goal)+sz*.8);
      c.h+=Math.atan2(Math.sin(goal-c.h),Math.cos(goal-c.h))*Math.min(1,dt*8);const sp=flee?Math.min(6,c.p.moveSpeed.sprint*1.4):target?Math.max(1.2,c.p.moveSpeed.walk*1.5):0;
      c.x+=Math.sin(c.h)*sp*dt;c.z+=Math.cos(c.h)*sp*dt;const safe=outsideVehicle(P,car,c.x,c.z,Math.max(.35,c.p.body.length*.6),ground(c.x,c.z));c.x=safe.x;c.z=safe.z;
-     c.r.group.position.set(c.x,ground(c.x,c.z),c.z);c.r.group.rotation.y=c.h;c.phase+=dt*sp*7;poseAnimal(c.r,{state:'Walk',blend:0,velocity:sp,lateral:0,phase:c.phase,time:clock},c.p,dt);
+     const tilt=groundTilt(ground,c.x,c.z,c.h,c.p.body.length*.42,c.p.body.width*.45,dt,c.tilt||(c.tilt={pitch:0,roll:0}));c.r.group.position.set(c.x,ground(c.x,c.z),c.z);c.r.group.rotation.set(tilt.pitch,c.h,tilt.roll,'YXZ');c.phase+=dt*sp*7;poseAnimal(c.r,{state:'Walk',blend:0,velocity:sp,lateral:0,phase:c.phase,time:clock},c.p,dt);
      if(c.food){c.food.p.set(c.x+Math.sin(c.h)*c.p.body.length*.48,ground(c.x,c.z)+c.p.body.height*.58,c.z+Math.cos(c.h)*c.p.body.length*.48);c.food.q.setFromAxisAngle(V(0,1,0),c.h);}
      if(c.age>19||c.state==='flee'&&c.age>6){if(c.food)c.food.gone=true;scene.remove(c.r.group);critters.splice(i,1);}
    }
