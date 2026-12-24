@@ -2345,7 +2345,6 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
         g.fillStyle=col(48,178);g.fillRect(40,4,432,166);line('WORK HARD',256,54,76,410,'#f4ead2');line('FOR THE LEADER!',256,130,68,416,'#f4ead2');
         g.fillStyle=col(30,520);g.fillRect(40,500,420,92);line('HE KEEPS US',240,524,44,390,'#1a1512');line('WARM AND FED!',240,570,44,390,'#1a1512');}),
       swal=pic('swallow-matches.jpg',0,0,960,727),brillo=pic('brillo.jpg',0,0,795,800),pathf=pic('pathfinder-eye.jpg',0,0,565,900),   // the owner's vintage packaging: a Swedish matchbox label, a soap-pads box top, a red box with an engraved eye
-      cafe=pic('cafe-con-pan.jpg',30,88,300,468),
       sun=pic('red-sun-poster.jpg',0,68,728,758),
       clown=pic('clown-mask.jpg',0,28,512,612);
     const lead=pic('red-leader-film-poster.jpg',0,0,484,596,[[412,12,66,46,478,90]]),afr=pic('africa-poster.jpg',76,56,328,556),apes=pic('apes-startrek-comic.jpg',0,0,640,640,[[564,514,56,88,628,505]]);
@@ -2361,7 +2360,6 @@ if(DRIVE){ // ---- Alameda scenery: the hill and driveway to the burger, eucalyp
     // owner 2026-12-12: the Pathfinder billboard before the Richmond bridge is gone
     pboard(Z.i80+m(220),-1,[[brillo,795/800]],20);   // I-80 south, off the Richmond bridge (was Good & Plenty)
     pboard(Z.oakland-m(600),1,[[pathf,565/900]],17);   // into Oakland (was Jawbreaker Jim's candy)
-    pboard(Z.oakland+m(600),-1,[[cafe,300/468]],18);   // the last freeway, through Oakland to the Webster Tube: the two biggest
     pboard(Z.oakland+m(1500),1,[[sun,728/758]],18);
     pboard(Z.wt0+m(260),1,[[clown,512/612]],13);}   // out of the Webster Tube into Alameda (on the right, so it no longer stands in Wilma Chan Way)
   {// two wide "VISIBLE MAN / VISIBLE WOMAN" billboards, painted here in the spirit of a 1960s clear-plastic anatomy kit ad (original art: a see-through figure in a dark niche, organs and bones showing): the man on I-80 into Oakland, the woman just before the Richmond bridge
@@ -3068,9 +3066,8 @@ await BOOT.step('SAN FRANCISCO',.55);
         });board(Z.sq+m(110+k*60),(k%2?1:-1)*12.5,5.4,4,tx,0,.05);});}
     {const K=signKit();/* Remove the oversized federal-warning gate; leave the left vista open. Replace the opposite wanted hoarding with a low, supported wayfinding plaque. */signPut(Z.sq-m(640),-1,'wall',K.plate('SAN QUENTIN',['STATE PRISON'],'AUTHORIZED ACCESS ONLY','#1f4a38'),3.6,1.95,.7);signPut(Z.sq-m(440),-1,'wall',K.plate('BEWARE',['ESCAPED PRISONERS','DO NOT STOP FOR HITCHHIKERS'],'BY ORDER OF THE BUREAU OF PRISONS'),10.6,5.96,.85);signPut.q[signPut.q.length-1].on=sqBeacon;}
     {const K=signKit(),FUEL='RICHMOND REFINING COMPANY';   /* refinery notices and invented petroleum houses, well spaced past the Leader's quarter */
-      [['bunker',K.plate('DANGER',['FLAMMABLE VAPOURS','NO OPEN FLAME','NO SMOKING'],FUEL)],['gantry',K.ad('VOLTEX','SYNTHETIC LUBRICATING OILS','MOTOR OIL','Refined and sealed at Richmond, California')],['blast',K.plate('NO STOPPING',['REFINERY ZONE','PHOTOGRAPHY FORBIDDEN'],FUEL,'#14110c','#e9b80d')],
-       ['wall',K.ad('SLICKO','PETROLEUM PREPARATIONS','PETROLEUM JELLY','Surgical and industrial grades','#1f5a45')],['pylon',K.plate('RESTRICTED',['AUTHORIZED VEHICLES ONLY','ALL OTHERS TURN BACK'],FUEL)],['tank',K.ad('KRONOS','PREMIUM UNLEADED SPIRIT','FUELING THE BAY','Richmond Refining Company  ·  Since 1902','#1c3a52')]
-      ].forEach(([kind,tx],k)=>signPut(Z.rb1+m(1330+k*200),k%2?1:-1,kind,tx,10.6,5.96,.9));}
+      [[1,'gantry',K.ad('VOLTEX','SYNTHETIC LUBRICATING OILS','MOTOR OIL','Refined and sealed at Richmond, California')],[3,'wall',K.ad('SLICKO','PETROLEUM PREPARATIONS','PETROLEUM JELLY','Surgical and industrial grades','#1f5a45')],[5,'tank',K.ad('KRONOS','PREMIUM UNLEADED SPIRIT','FUELING THE BAY','Richmond Refining Company  ·  Since 1902','#1c3a52')]
+      ].forEach(([k,kind,tx])=>signPut(Z.rb1+m(1330+k*200),k%2?1:-1,kind,tx,10.6,5.96,.9));}
     {const asp=std({color:0x3a3b3e,roughness:.95}),wal=std({color:0xd8cdb4,roughness:.9}),wal2=std({color:0x8a3a2a,roughness:.85}),stl=std({color:0x9aa0a4,metalness:.6,roughness:.4}),glw=std({color:0x1f2a30,roughness:.1,metalness:.4}),
         lit=(w,h,fn)=>new THREE.MeshBasicMaterial({map:canvas(w,h,fn),side:THREE.DoubleSide}),
         site=(i,sd,fn)=>{const g=new THREE.Group();off(i,sd*(RW+XW[i]+18),0,V);g.position.set(V.x,H[i]-.05,V.z);g.rotation.y=faceRoad(i,sd);fn(g);g.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});scene.add(g);};   // local +z faces the road; the building stands behind a paved forecourt (Shane Drive, before the I-80 ramp)
@@ -11594,7 +11591,7 @@ function signKeep(x,z,rad){(signKeep.l||(signKeep.l=[])).push({x,z,r:rad});}
 // owner 2026-12-04: more original posters and weathered official notices (invented slogans, our own drawing; English), each on one of the heavy mounts
 /* owner 2026-12-15: the SAVE FUEL board is gone; in its place a regular photo billboard with a random one of the owner's pictures, cover-fitted on a plain white frame */
 function photoBoardArt(){const W=720,H=1008,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#d8d4c8';g.fillRect(0,0,W,H);
-  const F=['godzilla-kong-linocut','godzilla-kong-linocut','africa-poster','cafe-con-pan','red-leader-film-poster','pathfinder-eye','clown-mask','red-sun-poster','brillo','swallow-matches','veterano-osborne','lampe-osmine','good-and-plenty'],f=F[Math.floor(Math.random()*F.length)],im=new Image();
+  const F=['godzilla-kong-linocut','godzilla-kong-linocut','africa-poster','red-leader-film-poster','pathfinder-eye','clown-mask','red-sun-poster','brillo','swallow-matches','veterano-osborne','lampe-osmine','good-and-plenty'],f=F[Math.floor(Math.random()*F.length)],im=new Image();
   im.onload=()=>{const bw=660,bh=948;if(im.width>im.height*1.1){const dh=bw*im.height/im.width;g.fillStyle='#e6e0d0';g.fillRect(30,30,bw,bh);g.drawImage(im,30,30+(bh-dh)/2,bw,dh);}else{const sc=Math.max(bw/im.width,bh/im.height),sw=bw/sc,sh=bh/sc;g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,30,30,bw,bh);}g.strokeStyle='#2b2f33';g.lineWidth=10;g.strokeRect(25,25,670,958);if(c.tex)c.tex.needsUpdate=true;};im.src='assets/billboards/'+f+'.jpg';return c;}
 function propArt(k){if(k===1)return photoBoardArt();const W=720,H=1008,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');let s=k*7919+31;const q=()=>(s=(s*16807)%2147483647)/2147483647;
   const[paper,ink,hot,warm,a,b,foot]=[['#e8dcbc','#1b2536','#a82a1c','#d99a2b','EVERY HAND','TO THE LEVEE','THE TIDE WILL NOT WAIT · REPORT AT DAWN'],['#e4d6b4','#171512','#b23a1e','#e0a830','SAVE FUEL','WALK TO WORK','EVERY GALLON KEEPS THE FOUNDRIES LIT'],
@@ -11709,6 +11706,13 @@ function roadSignArt(k,a,b){const c=document.createElement('canvas');c.width=512
   if(k==='shield'){g.fillStyle='#f4f2ea';g.strokeStyle='#161412';g.lineWidth=20;g.beginPath();g.moveTo(70,60);g.quadraticCurveTo(150,100,256,40);g.quadraticCurveTo(362,100,442,60);g.quadraticCurveTo(480,130,450,210);g.quadraticCurveTo(470,400,256,492);g.quadraticCurveTo(42,400,62,210);g.quadraticCurveTo(32,130,70,60);g.fill();g.stroke();
     g.fillRect(70,190,372,0);g.fillStyle='#161412';g.font='900 66px '+F;g.fillText(a,256,170);g.fillRect(70,196,372,12);g.font='900 210px '+F;g.fillText(b,256,390,330);}
   else{g.fillStyle='#1d5a3a';g.fillRect(0,0,512,300);g.strokeStyle='#f4f2ea';g.lineWidth=10;g.strokeRect(14,14,484,272);g.fillStyle='#f4f2ea';g.font='900 86px '+F;g.fillText(a,256,106,460);g.font='900 58px '+F;g.fillText('CITY LIMIT',256,184,460);g.fillText(b,256,256,460);}
+  // Refine only the three owner-selected signs; Route 80 is intentionally unchanged.
+  if((k==='shield'&&b==='24')||(k==='city'&&(a==='PT. RICHMOND'||a==='PORT COSTA'))){
+    g.save();g.globalCompositeOperation='source-atop';
+    if(k==='city'){g.fillStyle='#265239';g.fillRect(0,0,512,300);g.strokeStyle='#e3e3cf';g.lineWidth=5;g.beginPath();g.roundRect(12,12,488,276,15);g.stroke();g.fillStyle='#f0edda';g.font='700 66px '+F;g.fillText(a==='PT. RICHMOND'?'POINT RICHMOND':a,256,100,462);g.font='700 40px '+F;g.fillText('CITY LIMIT',256,177,440);g.font='700 32px '+F;g.fillText(b,256,242,440);}
+    else{g.fillStyle='#f0ecdc';g.fillRect(91,105,330,250);g.fillStyle='#252522';g.font='700 52px '+F;g.fillText('ROUTE',256,160);g.fillRect(95,188,322,6);g.font='900 205px '+F;g.fillText('24',256,382,330);}
+    let q=241;const rand=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<1000;i++){g.fillStyle=i%2?'rgba(63,48,29,.13)':'rgba(235,223,193,.12)';g.fillRect(rand()*c.width,rand()*c.height,1+rand()*3,1+rand()*2);}
+    g.fillStyle='#756f60';for(const y of [28,c.height-28]){g.beginPath();g.arc(256,y,3.5,0,Math.PI*2);g.fill();}g.restore();}
   return c;}
 function adBoards(){const m=x=>Math.round(x/SEG),wood=std({color:0x4a3826,roughness:.95}),white=std({color:0xe8e2d2,roughness:.8}),steel=std({color:0x6a6e72,roughness:.5,metalness:.6}),back=std({color:0x5a5248,roughness:.95});
   const art=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return std({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.16,roughness:.75,transparent:true,alphaTest:.3});};
@@ -11718,11 +11722,11 @@ function adBoards(){const m=x=>Math.round(x/SEG),wood=std({color:0x4a3826,roughn
       for(const x of[-W*.32,W*.32]){B(.42,26,.42,wood,x,y-13,-.55);B(.2,4.6,.2,wood,x+(x>0?1:-1)*.9,2,-1).rotation.z=(x>0?1:-1)*.4;}for(let x=-W/2+.6;x<=W/2-.5;x+=1.1)B(.12,1.3,.12,steel,x,4.2-.75,-.3);B(W+.4,.18,.5,steel,0,3.9,-.2);
       for(const x of[-W*.33,0,W*.33]){B(.08,.08,1.3,steel,x,y+H/2+.55,.45);B(.55,.22,.3,steel,x,y+H/2+.45,1.1);}},W,y+H/2);};
   const road=(i,sd,k,a,b,shield)=>place(i,sd,1.7,(g,B)=>{B(.18,22,.18,steel,0,-6.6,-.1);const f=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.8*300/512),art(roadSignArt('city',a,b)));f.position.set(0,2.7,.02);g.add(f);const s=new THREE.Mesh(new THREE.PlaneGeometry(1.9,1.9),art(roadSignArt('shield',k,shield)));s.position.set(0,4.55,.02);g.add(s);},3,5.5);
-  board(Z.sq-m(880),-1,'alert',11);/* Polish 05: remove floating route shield; official prison signs remain. */board(Z.sq+m(430),1,'offroad',14);
-  road(Z.rb1+m(260),-1,'ROUTE','PT. RICHMOND','ELEV. 12','24');board(Z.richmond+m(170),1,'soda',11);board(Z.richmond+m(620),-1,'pest',11);board(Z.shane-m(160),1,'watch',10);board(Z.refinery-m(330),-1,'tire',13);road(Z.refinery+m(200),1,'ROUTE','PORT COSTA','ELEV. 80','80');}
+  /* Polish 05: remove floating route shield; official prison signs remain. */
+  road(Z.rb1+m(260),-1,'ROUTE','PT. RICHMOND','ELEV. 12','24');board(Z.richmond+m(620),-1,'pest',11);board(Z.shane-m(160),1,'watch',10);road(Z.refinery+m(200),1,'ROUTE','PORT COSTA','ELEV. 80','80');}
 function signExtra(){if(signExtra.done||!DRIVE)return;signExtra.done=1;const m=x=>Math.round(x/SEG),K=signKit(),A=k=>propArt(k),N=(a,b,c,bg,fg)=>K.plate(a,b,c,bg,fg);
-  [[Z.tu0-m(240),1,'wall',A(1),7,9.8,.8],[Z.emeryville+m(330),-1,'tower',govArt('WE ARE WATCHING','FOR YOUR OWN PROTECTION','REPORT YOUR NEIGHBOUR'),7,9.8,.95,1],[Z.berkeley+m(420),1,'bunker',A(0),7,9.8,.9],[Z.berkeley+m(1500),-1,'blast',A(3),6.4,9,.9],[Z.sq-m(1150),1,'gantry',A(4),7,9.8,.9],[Z.tu1+m(2600),1,'wall',govArt('CURFEW AT DUSK','NO ONE IS EXEMPT','STAY INDOORS'),7,9.8,.9,1],[Z.i80+m(960),1,'gantry',A(1),7,9.8,.9],[Z.i80+m(1150),-1,'wall',govArt('OBEY','THE LEADER SEES YOU','DO NOT LOOK AWAY'),7,9.8,.9,1],[Z.i80+m(1330),1,'bunker',A(3),7,9.8,.9],[Z.rb1+m(2500),-1,'bunker',A(1),7,9.8,.85],
-   [Z.oakland+m(1150),-1,'bunker',N('QUARANTINE',['MILLIPEDE INFESTATION','KEEP WINDOWS SHUT'],'BY ORDER OF THE COUNTY HEALTH OFFICER'),9,5.06,.8],[Z.emeryville+m(1250),-1,'wall',N('UNSAFE SHORE',['SINKING GROUND','NO STOPPING ON THE MUD'],'DEPARTMENT OF TIDELANDS','#14110c','#e9b80d'),9,5.06,.9],[Z.berkeley+m(2100),1,'gate',N('POISON',['RAT BAIT LAID','DO NOT TOUCH ANYTHING'],'HARBOUR SANITATION OFFICE'),9,5.06,.85]
+  [[Z.tu0-m(240),1,'wall',A(1),7,9.8,.8],[Z.emeryville+m(330),-1,'tower',govArt('WE ARE WATCHING','FOR YOUR OWN PROTECTION','REPORT YOUR NEIGHBOUR'),7,9.8,.95,1],[Z.tu1+m(2600),1,'wall',govArt('CURFEW AT DUSK','NO ONE IS EXEMPT','STAY INDOORS'),7,9.8,.9,1],[Z.i80+m(960),1,'gantry',A(1),7,9.8,.9],[Z.i80+m(1150),-1,'wall',govArt('OBEY','THE LEADER SEES YOU','DO NOT LOOK AWAY'),7,9.8,.9,1],[Z.rb1+m(2500),-1,'bunker',A(1),7,9.8,.85],
+
   ].forEach(([i,sd,kind,art,w,h,s,lamps])=>{if(Number.isFinite(i)){signPut(i,sd,kind,art,w,h,s);if(lamps)signPut.q[signPut.q.length-1].on=govLamps;}});adBoards();}
 // owner 2026-12-04: every sign and billboard can be knocked over. SIGNK lists them; each is welded into a few meshes of its own (not into the scenery), and goes over backwards when the car ploughs into it,
 // or into the barrier right in front of it, at any real speed
