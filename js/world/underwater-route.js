@@ -37,7 +37,23 @@ export function createUnderwaterRoute({hero,renderer,presets,onExit,readInput,ke
 
  const line=new THREE.InstancedMesh(new THREE.BoxGeometry(.16,.025,2.6),stripe,125);const dummy=new THREE.Object3D();for(let i=0;i<125;i++){const z=4+i*8;dummy.position.set(roadX(z),roadY(z)+.022,z);dummy.rotation.set(-Math.atan((roadY(z+1)-roadY(z-1))/2),roadHeading(z),0);dummy.updateMatrix();line.setMatrixAt(i,dummy.matrix);}scene.add(line);
  const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,1),rock,220);for(let i=0;i<rocks.count;i++){const z=rnd()*END,s=rnd()<.5?-1:1,x=roadX(z)+s*(9+rnd()*42);dummy.position.set(x,roadY(z)+.2,z);dummy.scale.set(1+rnd()*4,.5+rnd()*2,1+rnd()*3);dummy.rotation.set(rnd(),rnd()*6,rnd());dummy.updateMatrix();rocks.setMatrixAt(i,dummy.matrix);}scene.add(rocks);dummy.scale.setScalar(1);
- const kelps=[];const bladeGeo=new THREE.PlaneGeometry(.58,4.5,2,12);const bladeMat=kelpMat.clone();bladeMat.side=THREE.DoubleSide;const stemGeo=new THREE.CylinderGeometry(.065,.095,5,6);const stemMat=kelpTip;for(let i=0;i<94;i++){const z=130+rnd()*280,s=rnd()<.5?-1:1,x=roadX(z)+s*(8+rnd()*23),g=new THREE.Group();g.position.set(x,roadY(z),z);const stem=new THREE.Mesh(stemGeo,stemMat);stem.position.y=2.5;g.add(stem);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(bladeGeo,bladeMat);leaf.position.set(Math.sin(j*2)*.22,2.8,Math.cos(j*2)*.22);leaf.rotation.y=j*2.1;leaf.rotation.z=(j-1)*.12;g.add(leaf);}g.scale.setScalar(.65+rnd()*1.1);scene.add(g);kelps.push(g);}
+ // Reference 11/13: improve the donor kelp silhouette without adding draw calls or changing road physics.
+ const kelps=[],bladeGeo=new THREE.PlaneGeometry(.86,4.5,4,16);
+ const bp=bladeGeo.attributes.position;
+ for(let i=0;i<bp.count;i++){
+   const v=(bp.getY(i)+2.25)/4.5,u=bp.getX(i)/.43;
+   const taper=.10+.90*Math.pow(Math.max(0,Math.sin(Math.PI*v)),.65);
+   bp.setXYZ(i,u*.43*taper*(1+.10*Math.sin(v*25)),bp.getY(i),.32*Math.sin(v*Math.PI*1.4)+.12*u*u*Math.sin(v*9));
+ }
+ bladeGeo.computeVertexNormals();
+ const bladeMat=kelpMat.clone();bladeMat.side=THREE.DoubleSide;
+ const stemGeo=new THREE.CylinderGeometry(.065,.095,5,6),stemMat=kelpTip;
+ for(let i=0;i<94;i++){
+   const z=130+rnd()*280,s=rnd()<.5?-1:1,x=roadX(z)+s*(9.5+rnd()*21.5),g=new THREE.Group();g.position.set(x,roadY(z),z);
+   const stem=new THREE.Mesh(stemGeo,stemMat);stem.position.y=2.5;g.add(stem);
+   for(let j=0;j<3;j++){const leaf=new THREE.Mesh(bladeGeo,bladeMat);leaf.position.set(Math.sin(j*2)*.22,2.8,Math.cos(j*2)*.22);leaf.rotation.y=j*2.1+i*.71;leaf.rotation.z=(j-1)*.15;leaf.scale.set(.84+.12*((i+j)%4),.85+.12*((i+j)%3),1);g.add(leaf);}
+   const h=.65+rnd()*1.1;g.scale.set(.86+h*.21,h*(1+(i%7===0?.25:0)),.86+h*.21);scene.add(g);kelps.push(g);
+ }
  const barrelGeo=new THREE.CylinderGeometry(.55,.55,1.4,14),bandsGeo=new THREE.TorusGeometry(.56,.05,6,16);for(let i=0;i<48;i++){const z=410+rnd()*190,s=rnd()<.5?-1:1,g=new THREE.Group(),o=new THREE.Mesh(barrelGeo,i%3?rust:drum);g.add(o);for(const y of [-.45,.45]){const b=new THREE.Mesh(bandsGeo,rock);b.rotation.x=Math.PI/2;b.position.y=y;g.add(b);}g.position.set(roadX(z)+s*(8+rnd()*16),roadY(z)+.65,z);g.rotation.z=rnd()*2;scene.add(g);}
  for(let i=0;i<8;i++){const z=420+i*23,s=i%2?1:-1,g=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,8,20,1,true),rust);g.rotation.z=Math.PI/2;g.position.set(roadX(z)+s*17,roadY(z)+2,z);scene.add(g);}
  const gateMat=new THREE.MeshStandardMaterial({color:0x568d89,emissive:0x225e56,emissiveIntensity:1.6,metalness:.65,roughness:.3});for(const z of [0,END]){const g=new THREE.Mesh(new THREE.TorusGeometry(5.2,.56,12,48),gateMat);g.position.set(roadX(z),roadY(z)+5,z);g.rotation.y=roadHeading(z);scene.add(g);}
