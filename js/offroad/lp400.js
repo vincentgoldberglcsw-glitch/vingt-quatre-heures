@@ -257,6 +257,42 @@ function ownerFinalFit(root,exterior){
  a.needsUpdate=true;if(nn)nn.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
 
+
+const OWNER_FRONT_TARGET=[[-850.9999999999999,496.4],[-692.3,144.50000000000006],[-673.9,139.90000000000003],[-657.8,112.30000000000001],[-616.4,112.30000000000001],[-538.1999999999999,107.70000000000005],[-466.9,105.40000000000003],[-365.7,119.20000000000005],[-296.7,116.90000000000003],[-213.89999999999998,116.90000000000003],[-133.39999999999998,116.90000000000003],[-55.199999999999996,116.90000000000003],[36.8,116.90000000000003],[105.8,119.20000000000005],[179.39999999999998,119.20000000000005],[266.79999999999995,119.20000000000005],[345,121.50000000000006],[432.4,126.10000000000002],[489.9,116.90000000000003],[593.4,112.30000000000001],[667,119.20000000000005],[717.5999999999999,146.8],[765.9,167.50000000000006],[908.4999999999999,284.8]];
+const OWNER_REAR_TARGET=[[-876.3,501],[-823.4,363],[-791.1999999999999,333.1],[-685.4,294],[-588.8,264.1],[-519.8,248],[-443.9,236.5],[-363.4,227.3],[-310.5,229.60000000000002],[-197.79999999999998,227.3],[-82.8,225],[4.6,229.60000000000002],[62.099999999999994,229.60000000000002],[103.49999999999999,229.60000000000002],[197.79999999999998,229.60000000000002],[225.39999999999998,229.60000000000002],[363.4,227.3],[462.29999999999995,229.60000000000002],[508.29999999999995,243.40000000000003],[581.9,257.20000000000005],[644,268.70000000000005],[713,289.40000000000003],[825.6999999999999,340],[853.3,264.1]];
+// Absolute owner target envelope, not a displacement of a distant floor pixel.
+// Preserve wheels, arches, waist and all previously fitted glazing.
+function ownerEndTargetFit(root,exterior){
+ root.updateMatrixWorld(true);
+ const p=new THREE.Vector3(),n=new THREE.Vector3(),inv=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3();
+ const f=(x,y,z)=>{
+   const rearW=smooth((-z-1.54)/.14),frontW=smooth((z-1.67)/.23);
+   let dy=0;
+   if(rearW>0){
+      const target=endLinear(OWNER_REAR_TARGET,-x*1000,1)*.001,floor=.145;
+      const raise=Math.max(0,target-floor);
+      dy+=raise*sat((.65-y)/(.65-floor))*rearW;
+   }
+   if(frontW>0){
+      const target=endLinear(OWNER_FRONT_TARGET,x*1000,1)*.001;
+      dy+=Math.min(.02,Math.max(-.045,target-.125))*smooth((.44-y)/.29)*frontW*(1-smooth((Math.abs(x)-.63)/.15));
+   }
+   return dy;
+ };
+ for(const o of exterior){
+  if(!o.isMesh||!o.geometry?.attributes.position)continue;
+  const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
+  const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if((b.max.z<=1.67&&b.min.z>=-1.54)||b.min.y>=.65)continue;
+  const copy=g.clone(),a=copy.attributes.position,nn=copy.attributes.normal;inv.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inv);
+  for(let i=0;i<a.count;i++){
+   p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const {x,y,z}=p,d=f(x,y,z);if(!d)continue;
+   if(nn){const h=.0005,sx=(f(x+h,y,z)-f(x-h,y,z))/(2*h),sy=1+(f(x,y+h,z)-f(x,y-h,z))/(2*h),sz=(f(x,y,z+h)-f(x,y,z-h))/(2*h);n.fromBufferAttribute(nn,i).applyMatrix3(nw);n.y/=Math.max(.08,sy);n.x-=sx*n.y;n.z-=sz*n.y;n.applyMatrix3(nl).normalize();nn.setXYZ(i,n.x,n.y,n.z);}
+   p.y+=d;p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);
+  }
+  a.needsUpdate=true;if(nn)nn.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;
+ }
+}
+
 export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
   if (!COL[paint]) paint = 'giallo';
@@ -385,7 +421,7 @@ export function build(M, {paint = 'giallo', referenceFit = true} = {}) {
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
   if(referenceFit) fitEndCoachwork(K.root);
-  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit);ownerFinalFit(K.root,ownerExterior);}
+  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit);ownerFinalFit(K.root,ownerExterior);ownerEndTargetFit(K.root,ownerExterior);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
   for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
