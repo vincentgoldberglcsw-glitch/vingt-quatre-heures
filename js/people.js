@@ -1,6 +1,7 @@
 // The owner, Debbie and Rafe as built from the approved mock-ups of 2026-12-14: planar sculptor's heads and jointed, faceted bodies,
 // in place of the smooth and ball-and-tube figures. Heads are written in centimetres with the eyes at y = 0, the face towards +z.
 import * as THREE from 'three';
+import { buildDylanSculpt } from './portrait-sculpt.js';
 
 const R=[
 /*0 crown   */[[0,11.3,2.5],[2,11.2,2.4],[3.6,10.8,2],[4.8,10.3,1.3],[5.4,10,.4],[5.6,10,-1],[5.6,10,-2.6],[4.8,10.2,-4.6],[2.8,10.5,-6],[0,10.6,-6.4]],
@@ -45,7 +46,7 @@ function paint(i,j){
   if((i===10&&j<=1)||(i===12&&j===0&&!P.beard)||(i===12&&j<=1))return P.lip||LIP;
   if(P.beard){if(i>=9&&i<=14&&j<=5&&!(i===9&&j>=2)){return(i>=12&&j<=2)?0xb9b4ac:(i>=13&&j<=4)?0x8a8079:0x4a3628;}if(i>=8&&i<=10&&j===5)return 0x4a3628;}
   if(i===3&&j>0&&j<=2)return who==='debbie'?0x7a4a30:P.brow||BROW;
-  if(i===5&&(j===1||j===2)&&P.glasses!=='dark'&&!(who==='dylan'&&P.refine&&P.eyeRefine))return WHITE;
+  if(i===5&&(j===1||j===2)&&P.glasses!=='dark')return skin; // separate contoured eyes
   if(who==='dylan'){if(i<=1&&(i<1||j>=4))return H; if(i===2&&j>=5)return H; if((i===3||i===4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}   // a boy of eight: fair hair all round, no grey
   if(who==='rafe'){if(i===0)return j<=1||j>=4?H:skin; if(i===1)return j>=4?H:skin; if((i>=2&&i<=4)&&j>=6)return H; if(i>=5&&i<=7&&j>=7)return H; return skin;}
   if(who==='debbie'){if(i===0)return H; if(i===1&&j>=2)return H; if(i>=2&&i<=4&&j>=5)return H; if(i>=5&&i<=10&&j>=7)return H; return skin;}
@@ -97,7 +98,7 @@ function dylanSurface(pos){
  const rc=new THREE.Raycaster(),o=new THREE.Vector3(),d=new THREE.Vector3(0,0,-1),cache=new Map();
  return{z(x,y){const k=x.toFixed(5)+','+y.toFixed(5);if(cache.has(k))return cache.get(k);o.set(x,y,40);rc.set(o,d);const h=rc.intersectObject(m)[0],z=h?40-h.distance:null;cache.set(k,z);return z;},dispose(){geo.dispose();mat.dispose();}};
 }
-function dylanEyes(g,pos,smile=1){
+function portraitEyes(g,pos,smile=1,options={}){
  const S=dylanSurface(pos),P=[],C=[],I=[],K=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b];};
  const WHITE=K(0xf1ece4),CARUNCLE=K(0xe0b0a4),LASH=K(0x4a3322),CREASE=K(0xb5806a),LOWER=K(0xc99c88);
  const IRIS=[K(0x7a5230),K(0x4a2f1b),K(0x1e130b)],PUPIL=[K(0x050403),K(0x050403)],GLINT=[K(0xe8e3da),K(0xe8e3da)];
@@ -105,7 +106,7 @@ function dylanEyes(g,pos,smile=1){
  const tri=(a,b,c)=>{if(a<0||b<0||c<0)return;const ax=P[a*3],ay=P[a*3+1],cross=(P[b*3]-ax)*(P[c*3+1]-ay)-(P[b*3+1]-ay)*(P[c*3]-ax);if(Math.abs(cross)<1e-8)return;if(cross<0)I.push(a,c,b);else I.push(a,b,c);};
  try{
  for(const s of[1,-1]){
-  const cx=s*3.3,a=1.55,up=.62-.06*smile,lo=.44-.07*smile,yc=u=>u*.12,sh=u=>Math.pow(Math.max(0,1-u*u),.7),T=u=>yc(u)+up*sh(u),B=u=>yc(u)-lo*sh(u);
+  const cx=s*(options.eyeX??3.3),a=options.eyeWidth??1.55,up=.62-.06*smile,lo=.44-.07*smile,yc=u=>u*.12,sh=u=>Math.pow(Math.max(0,1-u*u),.7),T=u=>yc(u)+up*sh(u),B=u=>yc(u)-lo*sh(u);
   const E=(x,y,e,c)=>{const z=S.z(x,y);if(z===null)return-1;const u=s*(x-cx)/a,den=Math.max(T(u)-B(u),.05),w=2*(y-B(u))/den-1;P.push(x,y,z+e+.14*Math.max(0,1-u*u)*Math.max(0,1-w*w));C.push(...c);return P.length/3-1;};
   const nu=10,nv=4,G=[];
   for(let i=0;i<=nu;i++){const u=-1+2*i/nu;G.push([]);for(let j=0;j<=nv;j++){const t=j/nv,mix=Math.max(0,Math.min(1,(-u-.68)/.32))*.65,c=WHITE.map((v,k)=>(v*(1-mix)+CARUNCLE[k]*mix)*(1-.15*t));G[i].push(E(cx+s*u*a,B(u)+(T(u)-B(u))*t,.03,c));}}
@@ -124,7 +125,7 @@ function dylanEyes(g,pos,smile=1){
  }finally{S.dispose();}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.setIndex(I);geo.computeVertexNormals();
  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
- const mesh=new THREE.Mesh(geo,mat);mesh.name='dylanEyes';mesh.receiveShadow=true;g.add(mesh);return mesh;
+ const mesh=new THREE.Mesh(geo,mat);mesh.name='portraitEyes';mesh.receiveShadow=true;g.add(mesh);return mesh;
 }
 // Dylan-only Sonnet pass 3: reference-unverified hair candidate.
 // Use existing painted scalp as the mask; retain its approved color and geometry.
@@ -177,7 +178,9 @@ function dylanHair(g,pos,col,o={}){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(Cl,3));geo.setIndex(I);geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,side:THREE.DoubleSide}));mesh.name='dylanHair';mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return mesh;
 }
-function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
+function build(id,shades=false){
+  if(id==='dylan')return buildDylanSculpt(shades,portraitEyes);
+  who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:PEOPLE[who];const painted=true,bare=true;
   const g=new THREE.Group(),pos=[],col=[],C=new THREE.Color();
   const hash=p=>{const v=Math.sin(p[0]*12.9898+p[1]*78.233+p[2]*37.719)*43758.5453;return v-Math.floor(v);};
   const tri=(a,b,c,h,fine,d=0)=>{const beard=who==='rafe'&&(h===0x4a3628||h===0x8a8079||h===0xb9b4ac);if(painted&&d<2&&P.salt&&(h===P.hair||h===GREY||beard)){const md=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2],ab=md(a,b),bc=md(b,c),ca=md(c,a);
@@ -189,7 +192,8 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
   const V=R.map((row,i)=>row.map((p,j)=>{let q=shape(i,j,p);if(painted&&!P.long&&!P.locks){const all=[[i-1,j-1],[i-1,j],[i,j-1],[i,j]].every(([a,b])=>a<0||b<0||b>8||isHair(a,b));if(all)q=[q[0]*1.06,q[1]+.4+Math.max(0,q[2])*.05,(q[2]+1.5)*1.05-1.5];}return q;}));
   for(let j=0;j<9;j++){const a=V[0][j],b=V[0][j+1],h=who==='rafe'&&j>1&&j<4?SKIN:P.hair;tri(top,a,b,h);tri(top,m(b),m(a),h);}
   for(let i=0;i<R.length-1;i++)for(let j=0;j<9;j++){const h=paint(i,j),a=V[i][j],b=V[i][j+1],c=V[i+1][j+1],d=V[i+1][j];quad(a,b,c,d,h);quad(m(b),m(a),m(d),m(c),h);}
-  if(who==='dylan'&&P.refine){const r=dylanSubdivide(pos,col,{levels:P.sub,crease:P.crease,alpha:P.alpha});pos.length=col.length=0;for(const v of r.pos)pos.push(v);for(const v of r.col)col.push(v);}
+  // Shared smoothing for heads without the existing groom subdivision.
+  if(!P.locks){const r=dylanSubdivide(pos,col,{levels:1,crease:55,alpha:.7});pos.length=col.length=0;for(const v of r.pos)pos.push(v);for(const v of r.col)col.push(v);}
   const dylanFaceEnd=pos.length;
   if(who==='dylan'&&P.refine&&P.hairRefine)dylanHair(g,pos,col,{hair:P.hair});
   // neck and shoulders, faceted
@@ -206,10 +210,10 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
   }
   if(P.locks){const o=groom(pos,col);pos.length=col.length=0;for(const v of o.pos)pos.push(v);for(const v of o.col)col.push(v);g.add(o.hair);}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
-  if(who==='dylan'&&P.refine){geo.attributes.normal.array.set(dylanNormals(pos.slice(0,dylanFaceEnd),P.crease).out,0);geo.attributes.normal.needsUpdate=true;}
+  if(!P.locks){geo.attributes.normal.array.set(dylanNormals(pos.slice(0,dylanFaceEnd),55).out,0);geo.attributes.normal.needsUpdate=true;}
   if(P.soft&&!(who==='dylan'&&P.refine)){const q=geo.attributes.position,nr=geo.attributes.normal,sum={},key=k=>q.getX(k).toFixed(2)+','+q.getY(k).toFixed(2)+','+q.getZ(k).toFixed(2);for(let k=0;k<q.count;k++){const a=sum[key(k)]||(sum[key(k)]=new THREE.Vector3());a.x+=nr.getX(k);a.y+=nr.getY(k);a.z+=nr.getZ(k);}
     const v=new THREE.Vector3(),w=new THREE.Vector3();for(let k=0;k<q.count;k++){v.set(nr.getX(k),nr.getY(k),nr.getZ(k));w.copy(sum[key(k)]).normalize();v.lerp(w,P.soft).normalize();nr.setXYZ(k,v.x,v.y,v.z);}}
-  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:painted?.62:.75,flatShading:!P.soft&&!(who==='dylan'&&P.refine),side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:painted?.62:.75,flatShading:false,side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
   const std=(c,r=.5)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
   const poly=(pts,c,r=.5,m=0)=>{const q=[];for(let k=1;k<pts.length-1;k++)q.push(...pts[0],...pts[k],...pts[k+1]);const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(q,3));G.computeVertexNormals();const o=new THREE.Mesh(G,new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,side:THREE.DoubleSide,flatShading:true}));o.castShadow=true;g.add(o);return o;};
   if(painted&&P.long){
@@ -223,7 +227,7 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
     if(!bare)for(const[c,q]of[[0x1f9a5a,[[-7.5,-15.2],[-3.4,-14.6],[-2.4,-18],[-6.8,-19]]],[0x2a62c8,[[-6.6,-16],[-4.2,-15.4],[-3.8,-17.4],[-5.8,-18]]],[0xd23a2a,[[-5.9,-16.3],[-4.6,-16],[-4.9,-17.3]]],[0xe0b02c,[[2.4,-17.6],[7.8,-16.4],[8,-18.2],[3,-19.4]]]])poly(q.map(([x,y],n)=>[x,y,Z-Math.abs(x)*.12+(c===0x1f9a5a?0:c===0x2a62c8?.15:.3)]),c);
   }
   if(painted&&P.glasses){
-    for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.52,10),std(0x3b2618,.3));iris.position.set(s*3.15,0,P.locks?faceZ(pos,s*3.15,0)+.06:8.72);iris.rotation.y=s*.12;if(P.glasses==='clear')g.add(iris);
+    for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.52,10),std(0x3b2618,.3));iris.position.set(s*3.15,0,P.locks?faceZ(pos,s*3.15,0)+.06:8.72);iris.rotation.y=s*.12;iris.geometry.dispose();iris.material.dispose();
       const bar=(a,b,r,c)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),6),std(c,.35));o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());g.add(o);return o;};
       // tortoiseshell frames
       const F=[[1.1,.9],[2,1.45],[4.6,1.45],[5.5,.6],[5,-1.2],[3.4,-1.75],[1.7,-1.3]].map(([x,y])=>[s*x,y,11-Math.max(0,x-3.5)*.5]);
@@ -231,7 +235,7 @@ function build(id,shades=false){who=id;P=shades?{...PEOPLE[who],glasses:'dark'}:
       bar(F[3],[s*7.9,.4,4],.16,0x3a2012);bar([s*7.9,.4,4],[s*8.5,.6,-1.4],.16,0x3a2012);
       if(s>0)bar([-1.1,.9,11],[1.1,.9,11],.17,0x3a2012);}
   }
-  if(painted&&!P.glasses){if(who==='dylan'&&P.refine&&P.eyeRefine)dylanEyes(g,pos.slice(0,dylanFaceEnd),P.smile);else for(const s of[1,-1]){const iris=new THREE.Mesh(new THREE.CircleGeometry(.48,10),std(0x3b2618,.3));iris.position.set(s*3.3,0,P.locks?faceZ(pos,s*3.3,0)+.06:8.75);iris.rotation.y=s*.12;g.add(iris);}}
+  if(painted&&P.glasses!=='dark')portraitEyes(g,P.locks?pos:pos.slice(0,dylanFaceEnd),P.smile||0,{eyeX:3.3*P.width*(who==='driver'?1.07:1),eyeWidth:1.45*P.width});
   return g;
 }
 
