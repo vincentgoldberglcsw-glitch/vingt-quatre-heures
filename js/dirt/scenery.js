@@ -688,6 +688,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     g.position.set(s.x, s.y, s.z); g.rotation.y = ry; scene.add(g);
   }
 
+  // Keep upright sign faces at their approved height on level ground, but seat each post
+  // independently into the actual height field. Local offsets use the sign's yaw.
+  function signFoot(x,z,y,yaw,lx,lz=0){
+    return ground(x+Math.cos(yaw)*lx+Math.sin(yaw)*lz,z-Math.sin(yaw)*lx+Math.cos(yaw)*lz)-y;
+  }
+
   // ---------- sponsor boards ----------
   {
     const SPONSORS = [
@@ -699,9 +705,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const post = new THREE.CylinderGeometry(.07, .07, 2.2, 6), wood = std({color: 0x6a4a2e});
     const sign = (k, o, i, turn, big = 2.05) => {
       const q = side(k, o), y = ground(q.x, q.z), [lines, bg, fg] = SPONSORS[i % SPONSORS.length];
-      const g = new THREE.Group(), b = board(5.4 * big, 1.6 * big, lines, bg, fg); b.position.y = 1.75 * big; g.add(b);
-      for (const s of [-1, 1]) { const p = new THREE.Mesh(post, wood); p.position.set(s * 2.3 * big, .9 * big, -.09); p.scale.setScalar(big); p.castShadow = true; g.add(p); }
-      g.position.set(q.x, y - .05, q.z); g.rotation.order = 'YXZ'; g.rotation.y = q.ry + Math.PI + turn; scene.add(g);
+      const yaw=q.ry+Math.PI+turn, base=y-.05;
+      const feet=[-1,1].map(s=>signFoot(q.x,q.z,base,yaw,s*2.3*big,-.09));
+      const lift=Math.max(0,...feet.map(v=>v-.05));
+      const g = new THREE.Group(), b = board(5.4 * big, 1.6 * big, lines, bg, fg); b.position.y = 1.75 * big+lift; g.add(b);
+      for (const [i,s] of [-1,1].entries()) { const low=feet[i]-.2*big-.05, high=2*big+lift, p=new THREE.Mesh(post,wood); p.position.set(s*2.3*big,(low+high)/2,-.09); p.scale.set(big,(high-low)/2.2,big); p.castShadow=true; g.add(p); }
+      g.position.set(q.x,base,q.z); g.rotation.order='YXZ'; g.rotation.y=yaw; scene.add(g);
       knock(q.x, q.z, 1.6 * big, 2.8, [{obj: g, x: q.x, y: y - .05, z: q.z, rx: 0, ry: g.rotation.y, rz: 0, flat: true}], .9);
     };
     // along the start straight, angled to face the driver
@@ -713,7 +722,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
 
   // Large warning boards at the approach and around the sand-pit lip.
   {
-    const warning=(x,z,yaw,lines)=>{const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#c6a356':'#e0d7bf',caution?'#2b261c':'#6c211a',caution?'#332b1d':'#8d3829');m.position.y=3.35;g.add(m);for(const sx of [-2.6,2.6]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,3.5,8),steel);p.position.set(sx,1.75,0);g.add(p);}g.position.set(x,ground(x,z),z);g.rotation.y=yaw;scene.add(g);knock(x,z,1.9,3.7,[{obj:g,x,y:g.position.y,z,rx:0,ry:yaw,rz:0,flat:true}],.97);};
+    const warning=(x,z,yaw,lines)=>{
+      const base=ground(x,z),feet=[-2.6,2.6].map(sx=>signFoot(x,z,base,yaw,sx)),lift=Math.max(0,...feet);
+      const g=new THREE.Group(),caution=/WARNING|CAUTION/.test(lines[0]),m=board(caution?5.8:7,caution?2.3:2.8,lines,caution?'#c6a356':'#e0d7bf',caution?'#2b261c':'#6c211a',caution?'#332b1d':'#8d3829');
+      m.position.y=3.35+lift;g.add(m);
+      for(const [i,sx] of [-2.6,2.6].entries()){const low=feet[i]-.18,high=3.5+lift;const p=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,high-low,8),steel);p.position.set(sx,(high+low)/2,0);p.castShadow=true;g.add(p);}
+      g.position.set(x,base,z);g.rotation.y=yaw;scene.add(g);knock(x,z,1.9,3.7+lift,[{obj:g,x,y:g.position.y,z,rx:0,ry:yaw,rz:0,flat:true}],.97);
+    };
     warning(PIT_JUMP.x-11,-52,Math.PI,['DANGER · MONSTER PIT','JUMP AHEAD →']);
     warning(PIT_JUMP.x+11,-34,Math.PI,['WARNING','SINKING SAND']);
     for(const a of [.15,2.25,4.35]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER: PHILIP','DEEP MONSTER PIT']);}
