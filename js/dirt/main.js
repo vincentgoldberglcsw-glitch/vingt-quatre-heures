@@ -589,44 +589,56 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
 /* Isolated owner-review entrance: real course terrain and existing skull office / start arch.
    The sign is an original procedural mesh with light sand abrasion, not a photographic concept. */
+
 const entranceReview=new URLSearchParams(location.search).get('entrance')==='1';
 const entranceAt=k=>T.S[((Math.round(k)%T.N)+T.N)%T.N];
 const entranceSign=new THREE.Group();
-const entranceS=entranceAt(-33);
-const entranceX=entranceS.x-entranceS.tz*(13+5),entranceZ=entranceS.z+entranceS.tx*(13+5);
+const entranceS=entranceAt(-120);
+const entranceX=entranceS.x+entranceS.tz*20,entranceZ=entranceS.z-entranceS.tx*20;
 if(entranceReview){
-  entranceSign.position.set(entranceX,ground(entranceX,entranceZ),entranceZ);
-  entranceSign.rotation.y=Math.atan2(-entranceS.tx,-entranceS.tz);
-  scene.add(entranceSign);
-  const eMat=(c,m=.35)=>new THREE.MeshStandardMaterial({color:c,roughness:.77,metalness:m});
-  const steel=eMat(0x72675a),cream=eMat(0xb8aa8b),teal=eMat(0x527f7b);
-  const mount=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;entranceSign.add(m);return m;};
-  mount(new THREE.BoxGeometry(.86,.24,.85),cream,0,.12,0);
-  mount(new THREE.CylinderGeometry(.18,.27,3.65,12),steel,0,1.94,0);
-  function panel(w,h,y,color,bg,paint){
-    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=384;
-    const ctx=canvas.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,1024,384);
-    for(let i=0;i<2600;i++){const a=Math.sin(i*91.37)*43758.54,b=Math.sin(i*13.79)*19437.3;ctx.fillStyle=i%4===0?'rgba(94,66,45,.15)':'rgba(231,204,152,.10)';ctx.fillRect((a-Math.floor(a))*1024,(b-Math.floor(b))*384,1+i%13,1+i%3);}
-    paint(ctx);const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-    mount(new THREE.BoxGeometry(w,h,.18),color,0,y,0);
-    mount(new THREE.PlaneGeometry(w*.985,h*.96),new THREE.MeshStandardMaterial({map:tex,roughness:.68,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.16}),0,y,.102);
-  }
-  panel(5.2,1.65,4.7,teal,'#477b78',c=>{c.textAlign='center';c.textBaseline='middle';c.font='italic bold 228px Georgia';c.lineWidth=10;c.strokeStyle='#ff7e4b';c.shadowColor='#ff6441';c.shadowBlur=18;c.strokeText('Dylan’s',512,198);c.fillStyle='#ffbd8e';c.fillText('Dylan’s',512,198);});
-  panel(4.6,.88,3.44,cream,'#c9b995',c=>{c.textAlign='center';c.textBaseline='middle';c.font='bold 96px Arial Narrow, Arial';c.fillStyle='#8b4938';c.fillText('OFF-ROAD EXPERIENCE',512,192,960);});
-  panel(3.3,.64,2.67,teal,'#638f87',c=>{c.textAlign='center';c.textBaseline='middle';c.font='bold 102px Arial Narrow, Arial';c.fillStyle='#4d3127';c.fillText('ENTER AT YOUR OWN RISK!',512,192,950);});
-  const neon=new THREE.MeshStandardMaterial({color:0xffa06a,emissive:0xff5424,emissiveIntensity:2.4,roughness:.3});
-  const curve=pts=>mount(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x,y,z])=>new THREE.Vector3(x,y,z))),30,.044,8,false),neon,0,0,0);
-  curve([[2.65,4.9,.16],[3.24,4.55,.16],[3.54,3.96,.16],[3.42,3.27,.16],[3.1,2.42,.16],[3.75,2.35,.16]]);
-  curve([[3.2,2.66,.16],[3.75,2.35,.16],[3.2,2.04,.16]]);
-  const light=new THREE.PointLight(0xff7e47,17,11,2);light.position.set(1,4.1,1.1);entranceSign.add(light);
+ entranceSign.position.set(entranceX,ground(entranceX,entranceZ),entranceZ);
+ entranceSign.rotation.y=Math.atan2(-entranceS.tx,-entranceS.tz)+.23;
+ scene.add(entranceSign);
+ // Contours registered to the approved reference, with image-space axes converted to world metres.
+ const P=(x,y,z=0)=>new THREE.Vector3((x-480)/110,(750-y)/110,z);
+ const M=(c,r=.73,m=.23,e=0,i=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:e,emissiveIntensity:i});
+ const rim=M(0x63453b,.83,.45),teal=M(0x507a77),cream=M(0xc5b38e),red=M(0xb94a29),base=M(0x8a725f),neon=M(0xffba83,.2,.05,0xff4c20,2.6),cyan=M(0x9eeedb,.25,.1,0x6be7cb,1.6);
+ const add=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;entranceSign.add(m);return m;};
+ function contour(cmds){const s=new THREE.Shape();for(const [op,...a] of cmds){let v=[];for(let i=0;i<a.length;i+=2){let p=P(a[i],a[i+1]);v.push(p.x,p.y);}if(op==='M')s.moveTo(...v);else if(op==='L')s.lineTo(...v);else if(op==='Q')s.quadraticCurveTo(...v);else if(op==='C')s.bezierCurveTo(...v);}s.closePath();return s;}
+ function slab(cmds,mat,z,depth=.12){const shape=contour(cmds);const g=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.028,bevelSize:.028,bevelSegments:2,curveSegments:20});g.translate(0,0,z);add(g,[mat,rim]);return shape;}
+ function pathTube(pts,mat,z=.29,r=.018){let curve=new THREE.CatmullRomCurve3(pts.map(([x,y])=>P(x,y,z)));add(new THREE.TubeGeometry(curve,Math.max(12,pts.length*8),r,7,false),mat);}
+ function plateText(shape,rect,paint,z){const [x,y,w,h]=rect,cv=document.createElement('canvas');cv.width=1024;cv.height=Math.round(1024*h/w);const c=cv.getContext('2d');c.scale(1024/w,1024/w);paint(c,w,h);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;const g=new THREE.PlaneGeometry(w/110,h/110);const m=add(g,new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.08,roughness:.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.position.copy(P(x+w/2,y+h/2,z));}
+ // Concrete footing, tapered fluted pedestal.
+ slab([['M',308,696],['L',575,696],['L',585,750],['L',302,750]],base,-.28,.65);
+ slab([['M',311,438],['L',573,438],['L',518,696],['L',385,696]],cream,-.17,.33);
+ for(const [x,y] of [[338,392],[382,421],[430,455],[477,488],[524,520]]){pathTube([[x,450],[y,690]],rim,.19,.014);}
+ // Sweeping, broad arrow housing behind the marquees.
+ slab([['M',736,169],['C',984,176,1086,367,934,542],['L',986,565],['L',812,626],['L',843,468],['L',875,496],['C',985,363,912,268,733,247]],red,-.08,.20);
+ pathTube([[756,186],[844,200],[930,253],[974,337],[981,418],[956,484],[924,535],[967,564],[830,609],[850,489],[875,513],[915,455],[938,390],[922,324],[873,274],[787,238]],neon,.155,.022);
+ // Tapered teal boomerang with rolled radiused edges.
+ const top=slab([['M',149,124],['Q',120,72,190,83],['L',770,145],['Q',833,155,817,204],['Q',808,232,764,247],['L',219,319]],teal,.04,.18);
+ const middle=slab([['M',205,320],['L',843,324],['Q',884,324,882,350],['L',851,438],['Q',843,461,819,461],['L',187,448],['Q',141,443,152,415],['L',179,350],['Q',188,322,205,320]],cream,.05,.22);
+ const bottom=slab([['M',387,439],['L',630,439],['C',693,441,695,492,648,529],['Q',633,542,610,542],['L',416,542],['Q',360,541,348,502],['Q',336,463,387,439]],teal,.09,.23);
+ // Hand-traced tube lettering, not a typeface or flat sign image.
+ const script=[[[270,173],[303,144],[350,129],[406,128],[433,150],[426,181],[394,223],[350,263],[292,294],[264,302],[254,296],[279,285],[305,262]],[[354,150],[348,177],[333,210],[315,249],[296,287]],[[437,193],[417,225],[419,248],[443,248],[477,222],[491,190],[480,222],[462,259],[435,307],[440,318],[461,304],[484,269],[516,214]],[[512,233],[548,189],[580,137],[590,106],[582,98],[566,116],[547,152],[525,203],[519,237],[532,249],[559,229]],[[559,229],[583,191],[605,180],[619,186],[617,207],[599,231],[580,236],[572,225],[592,193],[612,190],[605,221],[616,229],[641,205]],[[640,211],[659,180],[670,164],[672,181],[660,209],[675,186],[698,165],[715,171],[708,192],[705,211],[717,212],[743,190]],[[745,118],[747,130],[737,145]],[[757,185],[775,154],[788,139],[793,147],[782,169],[777,184],[783,197],[767,210],[746,207],[751,195],[763,192]]];
+ for(const p of script){pathTube(p, M(0x8c3327,.57,.4),.25,.035);pathTube(p,neon,.285,.017);}
+ plateText(middle,[230,333,605,90],(c,w,h)=>{c.font='italic bold 61px Liberation Sans Narrow, Arial Narrow, sans-serif';c.textBaseline='middle';c.textAlign='center';c.fillStyle='#893925';c.fillText('OFF-ROAD EXPERIENCE',w/2,h/2,w-6)},.295);
+ plateText(bottom,[390,449,245,75],(c,w,h)=>{c.font='italic bold 30px Arial';c.textAlign='center';c.fillStyle='#2d3b32';c.fillText('ENTER AT YOUR',w/2,27,w);c.fillText('OWN RISK!',w/2,61,w)},.34);
+ pathTube([[386,453],[414,445],[611,445],[639,451]],cyan,.35,.013);pathTube([[410,529],[434,533],[600,533],[621,528]],cyan,.35,.013);
+ // Atomic star, sculpted double-sided steel silhouette.
+ const star=[];for(let i=0;i<16;i++){let a=-Math.PI/2+i*Math.PI/8,r=i%2?14:(i%4?45:82);star.push([i?'L':'M',366+Math.cos(a)*r,45+Math.sin(a)*r]);}slab(star,M(0xa66c41,.68,.6),.015,.055);
+ slab([['M',352,48],['L',378,48],['L',380,104],['L',351,100]],rim,-.02,.11);
+ // Small edge chips and fine sand abrasion, never extreme rust or blanket glowing paint.
+ const wear=M(0x9d8060,.93,.05);
+ for(let i=0;i<42;i++){const u=((i*0.6180339)%1),x=218+u*555,y=323+((i%2)*115);const m=add(new THREE.BoxGeometry(.012+(i%4)*.007,.012,.006),wear);m.position.copy(P(x,y,.29));}
 }
 function entranceCamera(time){
  const V=THREE.Vector3, point=(k,side=0,height=2.8)=>{const s=entranceAt(k),x=s.x+s.tz*side,z=s.z-s.tx*side;return new V(x,ground(x,z)+height,z);};
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
  let eye,look,fov=55;
- if(time<4.5){const a=smooth(time/4.5);eye=point(-49,-10,4.8).lerp(point(-41,-13,3.7),a);look=entranceSign.position.clone().add(new V(0,3.85,0));fov=51;}
- else if(time<8){const a=smooth((time-4.5)/3.5);eye=point(-33,0,3).lerp(point(-20,0,3),a);look=point(-8,0,2);fov=64;}
- else if(time<14){const a=smooth((time-8)/6);eye=point(-21,0,4.2).lerp(point(-12,0,3.2),a);look=desk.position.clone().add(new V(0,2.5,0));fov=57;}
+ if(time<4.5){const a=smooth(time/4.5);entranceSign.updateMatrixWorld(true);eye=entranceSign.localToWorld(new V(1.8-a*1.3,3.8,13.8-a*2));look=entranceSign.localToWorld(new V(0,3.35,0));fov=48;}
+ else if(time<8){const a=smooth((time-4.5)/3.5);eye=point(-115,0,3).lerp(point(-33,0,3),a);look=point(-20,0,2);fov=64;}
+ else if(time<14){const a=smooth((time-8)/6);eye=point(-33,0,4.2).lerp(point(-12,0,3.2),a);look=desk.position.clone().add(new V(0,2.5,0));fov=57;}
  else{const a=smooth((time-14)/7);eye=point(-12,0,3.4).lerp(point(-5,0,4.3),a);look=point(0,0,5);fov=62;}
  camera.position.copy(eye);camera.up.set(0,1,0);camera.lookAt(look);camera.fov=fov;camera.updateProjectionMatrix();
 }
