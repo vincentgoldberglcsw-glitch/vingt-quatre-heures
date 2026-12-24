@@ -1,3 +1,4 @@
+// EXPERIMENT ONLY: owner-supplied period side photograph, 2026-12-23. Actual rendered QA not yet performed.
 // Lamborghini Bravo (Bertone, 1974), from the owner's references: the olive-green three-view render
 // docs/references/images/05/FFEB00BC-8550-4C3D-BDFA-ECCABF65E473.jpg and the scene "Olive Green Concept Car on Misty Mountain Road.jpg".
 // The owner's archive gives no dimensions. Overall size uses the car's published figures (length 3.78 m, width 1.88 m,
@@ -13,9 +14,10 @@ const W=curve([[TAIL,.86],[-1.6,.925],[-1.125,.94],[-.5,.928],[.3,.918],[1.125,.
 const YB=curve([[TAIL,.24],[-1.6,.15],[-1.3,.12],[1.4,.12],[1.7,.16],[NOSE,.21]]);
 const WAIST=curve([[TAIL,.73],[-1.4,.755],[-.8,.74],[-.2,.70],[.4,.665],[.8,.678],[1.125,.705],[1.35,.67],[1.6,.575],[NOSE,.44]]); // fender tops stand over the front wheels
 const DECK=curve([[TAIL,.74],[-1.4,.77],[-.8,.755],[-.2,.715],[.4,.675],[.8,.66],[1.125,.675],[1.35,.645],[1.6,.565],[NOSE,.445]]);
-const CANOPY=curve([[TAIL,.745],[-1.55,.795],[-1.2,.87],[-.80,.95],[-.45,1.01],[-.15,1.035],[.05,1.02],[.25,.93],[.45,.82],[.62,.725],[.72,.695],[1.0,.625],[1.5,.553],[NOSE,.455]]);
-const EDGE=curve([[TAIL,.80],[-1.2,.75],[-.70,.63],[-.15,.585],[.25,.62],[.62,.68],[.80,.60],[1.125,.59],[1.45,.61],[1.70,.72],[NOSE,.80]]); // bonnet recessed between the raised front fenders
-const SCREEN0=.04,SCREEN1=.66,SIDE0=-.47,SIDE1=.60,PILLAR0=-.80;
+// Period photo: approximate axle-registered side outline; retain the provisional maximum height.
+const CANOPY=curve([[TAIL,.745],[-1.55,.755],[-1.2,.79],[-.80,.875],[-.45,.965],[-.15,1.025],[.10,1.035],[.38,1.015],[.65,.94],[.90,.84],[1.16,.735],[1.35,.645],[1.6,.565],[NOSE,.455]]);
+const EDGE=curve([[TAIL,.80],[-1.2,.75],[-.70,.69],[-.43,.63],[-.15,.585],[.25,.59],[.62,.66],[.90,.70],[1.125,.73],[1.45,.61],[1.70,.72],[NOSE,.80]]); // bonnet recessed between the raised front fenders
+const SCREEN0=.38,SCREEN1=1.16,SIDE0=-.15,SIDE1=1.12,PILLAR0=-.43;
 const seg=n=>Math.max(3,Math.ceil(n*(DETAIL.low?.64:.9)));
 const mid=(a,b,dx=0,dy=0)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy];
 function arch(z){let y=0;for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const d=Math.abs(z-c);if(d<a)y=Math.max(y,r+Math.sqrt(a*a-d*d));}return y;}
@@ -26,7 +28,7 @@ function section(z){
  return [arc2('lip',seg(4),sill,mid(sill,lower,.004,-.002),lower),arc2('flank',seg(12),lower,mid(lower,flank,.006),flank),arc2('crease',seg(5),flank,[w+.001,shoulder-.005],crest),
   arc2('ledge',seg(7),crest,mid(crest,ledge,0,.002),ledge),arc2('deck',seg(8),ledge,mid(ledge,foot,0,.002),foot),arc2('side',seg(14),foot,mid(foot,roof,.004),roof),
   arc2('roof',seg(10),roof,mid(roof,crown,0,.002),crown),arc2('centre',seg(8),crown,mid(crown,centre),centre)];}
-const screenEnd=x=>SCREEN1-.05*Math.min(1,(x/.62)**2);
+const screenEnd=x=>SCREEN1-.08*Math.min(1,(x/.73)**2);
 function pick(id,z,y,x){
  if(id==='lip'||(id==='flank'&&y<.17))return 'sill';
  if(z>SCREEN0+.01&&z<screenEnd(x)-.01&&['roof','centre'].includes(id))return 'glass';
@@ -54,7 +56,8 @@ function wheel(M,K,r,width){const g=new THREE.Group(),h=width/2,bead=.178,face=h
  return g;}
 export function build(M,{paint}={}){
  const K=makeKit(M),{add,box,cyl,tube,torus}=K;
- const body=phys({color:paint||'#76844a',metalness:.48,roughness:.24,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.2});
+ const colors={champagne:'#b5a477',olive:'#76844a',white:'#e6e2d9'};
+ const body=phys({color:colors[paint]||paint||colors.champagne,metalness:.42,roughness:.34,clearcoat:.65,clearcoatRoughness:.16,envMapIntensity:1.05});
  const sill=phys({color:'#18191a',metalness:.1,roughness:.7}),satin=phys({color:0x96978f,metalness:.8,roughness:.3});
  M.glass.color.set('#3a4a4a');M.glass.metalness=0;M.glass.roughness=.045;M.glass.clearcoatRoughness=.035;M.glass.opacity=.44;M.glass.side=THREE.DoubleSide;
  const S=skin(),mats={paint:body,cap:body,under:sill,glass:M.glass,recess:M.dark,sill};
@@ -67,14 +70,17 @@ export function build(M,{paint}={}){
  const gasket=phys({color:0x161716,roughness:.75});
  tube(run(-.60,.60,60,x=>top(x,screenEnd(x)-.01,.003)),.005,gasket,{bend:.01,cap:false});tube(run(-EDGE(SCREEN0+.01)+.01,EDGE(SCREEN0+.01)-.01,40,x=>top(x,SCREEN0+.012,.003)),.005,gasket,{bend:.01,cap:false});
  for(const sd of [-1,1]){const roofEdge=z=>Math.min(EDGE(z),W(z)-.07);
-  tube(run(PILLAR0,.64,60,z=>top(sd*roofEdge(z),z,.004)),.006,gasket,{bend:.008,cap:false});
-  tube(run(PILLAR0+.02,.58,50,z=>flankP(sd,z,DECK(z)+.012,.002)).map(p=>[p[0]*.985,p[1],p[2]]),.005,gasket,{bend:.008,cap:false});
+  tube(run(PILLAR0,SCREEN1,60,z=>top(sd*roofEdge(z),z,.004)),.006,gasket,{bend:.008,cap:false});
+  tube(run(PILLAR0+.02,SCREEN1-.05,50,z=>flankP(sd,z,DECK(z)+.012,.002)).map(p=>[p[0]*.985,p[1],p[2]]),.005,gasket,{bend:.008,cap:false});
   // louvres in the black C-pillar
-  for(let i=0;i<6;i++){const z=PILLAR0+.04+i*.055;tube(run(DECK(z)+.03,CANOPY(z)-.03,6,y=>{const x=Math.min(EDGE(z),W(z)-.07)+(W(z)-.065-Math.min(EDGE(z),W(z)-.07))*(1-(y-DECK(z))/Math.max(.01,CANOPY(z)-DECK(z)));return [sd*(x+.006),y,z];}),.006,sill,{cap:false,bend:.01});}
+  for(let i=0;i<5;i++){const z=PILLAR0+.025+i*.045;tube(run(DECK(z)+.03,CANOPY(z)-.03,6,y=>{const x=Math.min(EDGE(z),W(z)-.07)+(W(z)-.065-Math.min(EDGE(z),W(z)-.07))*(1-(y-DECK(z))/Math.max(.01,CANOPY(z)-DECK(z)));return [sd*(x+.006),y,z];}),.006,sill,{cap:false,bend:.01});}
   // door shut lines, handle, the thin side line at the arch tops, mirror
-  const seam=[[.58,WAIST(.58)-.01],[.55,.22],[-.44,.22],[-.47,WAIST(-.47)-.01]];const pts=[];for(let j=0;j<3;j++)for(let i=0;i<14;i++){const t=i/14;pts.push(flankP(sd,seam[j][0]+(seam[j+1][0]-seam[j][0])*t,seam[j][1]+(seam[j+1][1]-seam[j][1])*t));}pts.push(flankP(sd,...seam[3]));tube(pts,.0018,M.dark,{cap:false,bend:.008});
-  tube(run(-.78,.78,40,z=>flankP(sd,z,.47-.035*z,.002)),.0025,M.dark,{cap:false,bend:.01});
-  box(.012,.02,.09,M.dark,...flankP(sd,-.30,WAIST(-.30)-.05,.006),.004);
+  const seam=[[.73,WAIST(.73)-.01],[.70,.22],[-.20,.22],[-.21,WAIST(-.21)-.01]];const pts=[];for(let j=0;j<3;j++)for(let i=0;i<14;i++){const t=i/14;pts.push(flankP(sd,seam[j][0]+(seam[j+1][0]-seam[j][0])*t,seam[j][1]+(seam[j+1][1]-seam[j][1])*t));}pts.push(flankP(sd,...seam[3]));tube(pts,.0018,M.dark,{cap:false,bend:.008});
+  // Continuous black period side molding, broken only by the actual wheel openings.
+  const belt=curve([[TAIL,.55],[-1.25,.54],[-.4,.50],[.45,.465],[1.12,.42],[NOSE,.36]]);
+  let strip=[];const emit=()=>{if(strip.length>1)tube(strip,.006,gasket,{cap:false,bend:.008});strip=[];};
+  for(let i=0;i<=240;i++){const z=TAIL+.035+(NOSE-TAIL-.07)*i/240,y=belt(z);if(y>Math.max(YB(z),arch(z))+.012&&y<WAIST(z)-.015)strip.push(flankP(sd,z,y,.004));else emit();}emit();
+  box(.012,.02,.09,M.dark,...flankP(sd,-.15,WAIST(-.15)-.05,.006),.004);
   const mz=.50,mp=top(sd*Math.min(EDGE(mz),W(mz)-.07),mz,.01);tube([mp,[mp[0]+sd*.08,mp[1]+.04,mp[2]-.02]],.008,M.dark,{bend:.02});box(.10,.05,.035,body,mp[0]+sd*.12,mp[1]+.05,mp[2]-.03,.015);
   // arch edges, following the analytic arch that cuts the body
   for(const [c,r,a] of [[ZF,RF,AF],[ZR,RR,AR]]){const p=Array.from({length:41},(_,i)=>{const t=i*PI/40,z=c-a*Math.cos(t),y=r+a*Math.sin(t);return [sd*(W(z)-.04),Math.max(YB(z),y)+.003,z];});tube(p,.003,body,{cap:false,bend:.006});}
@@ -108,5 +114,5 @@ export function build(M,{paint}={}){
  const steer=new THREE.Group();steer.position.set(.33,.56,.18);steer.rotation.x=.35;K.root.add(steer);torus(.17,.014,leather,0,0,0,'z',steer,64);cyl(.04,.04,.03,M.chrome,0,0,0,'z',32,steer);for(const a of [0,PI,-PI/2])box(.13,.022,.012,M.alloy,.09*Math.cos(a),.09*Math.sin(a),0,.003,steer).rotation.z=a;
  cyl(.009,.012,.15,M.chrome,0,.44,0,'y',20);add(new THREE.SphereGeometry(.026,20,14),leather,0,.52,0);
  const wheels=[];for(const [z,r,width,track] of [[ZF,RF,.205,1.52],[ZR,RR,.235,1.54]]){const w=wheel(M,K,r,width);for(const s of [-1,1]){const n=w.clone();n.position.set(s*track/2,r,z);if(s<0)n.rotation.y=PI;K.root.add(n);wheels.push({node:n,of:w,front:z>0,r});}}
- return {root:K.root,wheels,steer,cockpit:{eye:[.33,.86,-.22],look:[.33,.62,2],fov:74},name:'Lamborghini Bravo',sub:'1974 Bertone · from your references · provisional dimensions',length:NOSE-TAIL,height:1.035,centre:.52,road:true};
+ return {root:K.root,wheels,steer,cockpit:{eye:[.33,.86,-.22],look:[.33,.62,2],fov:74},name:'Lamborghini Bravo',sub:'1974 Bertone · period profile experiment · visual QA pending',length:NOSE-TAIL,height:1.035,centre:.52,road:true};
 }
