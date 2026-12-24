@@ -157,7 +157,16 @@ const COL = {navy: [0x172d66, .45, .25, true], turquoise: [0x0cb09a, .08, .24, t
 export function build(M, {paint = 'navy'} = {}) {
   const K = makeKit(M), {add, box, cyl, torus, tube, label} = K;
   if (!COL[paint]) paint = 'navy';
-  const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.92, clearcoat: 1, clearcoatRoughness: 0.075, envMapIntensity: 1.48});
+  const [hex, metal, rough, open, painted] = COL[paint], body = phys({color: hex, metalness: metal * .82, roughness: Math.max(.44,rough + .20), clearcoat: .22, clearcoatRoughness: .36, envMapIntensity: .82});
+  // Age the original paint gently: broad uneven oxidation, not rust or dirt.
+  // Object-space variation keeps the finish independent of the loft's UV layout.
+  body.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 v507Paint;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n v507Paint = position;');
+    shader.fragmentShader = 'varying vec3 v507Paint;\n' + shader.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\n float patina507 = 0.5 + 0.5*sin(v507Paint.z*17.0+sin(v507Paint.x*13.0)*1.3+sin(v507Paint.y*19.0))*sin(v507Paint.x*23.0+v507Paint.y*11.0);\n diffuseColor.rgb *= mix(0.92,1.0,patina507);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (1.0-patina507)*0.095,0.0,1.0);');
+  };
+  body.customProgramCacheKey = () => 'b507-aged-factory-paint-v1';
   const glass = M.glass, S = skin(open), shut = open ? skin(false) : S, {sideX, topY, noseZ, tailZ} = S, chr = M.chrome;
   glass.color.set(0x66797c); glass.opacity = .30; glass.metalness=0; glass.roughness=.045; glass.clearcoatRoughness=.035;
   add(S.geo.paint, body); flankVent(K,S.geo.vent,M.dark,M.iron); add(S.geo.under, M.dark);
