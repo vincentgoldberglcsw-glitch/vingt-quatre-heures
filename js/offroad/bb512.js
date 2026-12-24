@@ -64,6 +64,26 @@ function profileAnchor(z, top) {
   }
   return Math.min(a,top-.012);
 }
+
+// Owner's lower-body control heights, measured in mm aft of the front axle.
+// The baseline loft is retained for the previously accepted upper-profile mapping.
+const LOWER_EDITS = [[-1185,124],[-1120,115],[-980,139],[-820,151],[-650,146],[-500,151],[-387,151],[387,171],[500,166],[700,171],[950,171],[1200,176],[1450,181],[1700,181],[1950,186],[2106,186],[2894,176],[2960,173],[3040,190],[3130,236]];
+const lowerTarget = curve(LOWER_EDITS.map(([x,y])=>[ZF-x/1000,y/1000]));
+function lowerDisplacement(z,y,x) {
+  const old=YB(z), d=lowerTarget(z)-old;
+  // Taper to zero at the beltline. Preserve the wheel opening above its sill join.
+  const t=Math.max(0,Math.min(1,(.40-y)/Math.max(.06,.40-old)));
+  let w=t*t*(3-2*t);
+  for(const [c,r,track,width] of WHEELS){
+    const dz=Math.abs(z-c);
+    if(Math.abs(x)>track-width/2-.025 && dz<r+.045 && y>old+.012){
+      const edge=Math.max(0,Math.min(1,(dz-r+.035)/.08));
+      w*=edge*edge*(3-2*edge);
+    }
+  }
+  return d*w;
+}
+
 function applyProfile(root) {
   root.updateMatrixWorld(true);
   const invRoot=root.matrixWorld.clone().invert(), p=new THREE.Vector3(), q=new THREE.Vector3();
@@ -80,8 +100,9 @@ function applyProfile(root) {
       if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)];cache.set(key,v);}
       const [top,anchor,delta]=v;
       const w=Math.max(0,Math.min(1,(p.y-anchor)/Math.max(.012,top-anchor)));
-      if(w===0)continue;
-      p.y+=delta*w*w*(3-2*w);
+      const low=lowerDisplacement(z,p.y,p.x);
+      if(w===0&&low===0)continue;
+      p.y+=delta*w*w*(3-2*w)+low;
       q.copy(p).applyMatrix4(fromRoot);a.setXYZ(i,q.x,q.y,q.z);
     }
     a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
@@ -89,7 +110,7 @@ function applyProfile(root) {
 }
 
 // the side glass, the NACA duct ahead of each rear wheel (in the black)
-const WIN = [[.47, .705], [-.08, 1.045], [-.93, 1.05], [-.95, 1.0], [-.95, .705]];
+const WIN = [[.42,.765],[.25,.841],[.04,.930],[-.13,1.017],[-.28,1.041],[-.49,1.041],[-.67,1.033],[-.86,1.018],[-.935,.988],[-.952,.950],[-.927,.901],[-.855,.856],[-.72,.817],[-.55,.788],[-.25,.781],[.10,.776],[.32,.770]];
 const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], [-1.0, .29], [-.98, .275], [-.86, .29], [-.7, .315]];
 const inScreen = (z, x) => z > ST && z < SBC - .42 * (x / .62) ** 2, inRear = z => z < RB && z > RW;
 
@@ -157,7 +178,7 @@ export function build(M, {paint = 'rosso'} = {}) {
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.45});
   const lower = phys({color:0x202124,metalness:.12,roughness:.36,clearcoat:.7,clearcoatRoughness:.18,envMapIntensity:1.05});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
-  glass.color.set(0x36434a);glass.opacity=.47;glass.roughness=.08;
+  glass.color.set(0x34464b);glass.opacity=.61;glass.roughness=.13;
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.lower, lower); add(S.geo.deck, M.trim); add(S.geo.under, M.dark);
   for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
@@ -177,17 +198,18 @@ export function build(M, {paint = 'rosso'} = {}) {
   sheet((u, v) => { const y = .132 + (YK(2.1) - .132) * v, x = (2 * u - 1) * (.69 + .095 * Math.sin(v * PI / 2)); return [x, y, front(x, y) + .003]; }, [40, 10], lowerC);
   sheet((u, v) => { const y = .195 + (YK(-2.1) - .195) * v, x = (2 * u - 1) * (.68 + .115 * Math.sin(v * PI / 2)); return [x, y, back(x, y) - .003]; }, [40, 10], lowerC);
   // the grille: a dark mesh with thin horizontal bars, between the driving lamps
-  sheet((u, v) => { const x = (2 * u - 1) * .52, y = .2 + .17 * v; return [x, y, front(x, y) + .006]; }, [24, 4], darkC, 4);
-  for (let k = 0; k < 5; k++) { const y = .215 + k * .035; tube(run(-1, 1, 24).map(u => { const x = u * .52; return [x, y, front(x, y) + .009]; }), .0035, M.alloy, {bend: .01, cap: false}); }
+  sheet((u, v) => { const x = (2 * u - 1) * (.68+.055*Math.sin(v*PI)), y = .197 + .155 * v; return [x, y, front(x, y) + .006]; }, [24, 4], darkC, 4);
+  for (let k = 0; k < 5; k++) { const y = .207 + k * .032; tube(run(-1, 1, 32).map(u => { const x = u * .70; return [x, y, front(x, y) + .009]; }), .0035, M.alloy, {bend: .01, cap: false}); }
   { const y = .372, z = front(0, y); add(new THREE.PlaneGeometry(.045, .055), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3, metalness: .3}), 0, y + .045, front(0, y + .045) + .008); }
   // the chin spoiler, a black lip under the nose
-  { const pts = run(-1, 1, 30).map(u => { const x = u * .73; return [x, .115, front(x, .14) + .015]; }); tube(pts, .018, M.black, {bend: .04}); }
+  { const pts = run(-1, 1, 30).map(u => { const x = u * .73; return [x, .115, front(x, .14) + .008]; }); tube(pts, .009, M.black, {bend: .04}); }
 
   for (const sd of [-1, 1]) {
     // the side glass: black frame, the split between door glass and quarter light, the screen pillars in black
     tube(onSide(sd, round(WIN, 8), .003), .008, M.black, {closed: true, bend: .01});
-    line(onSide(sd, [[-.5, .705], [-.5, 1.048]], .005), .009, M.black);
-    tube(run(SBS, ST, 16).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .012, M.black, {bend: .01});
+    line(onSide(sd, [[-.56,.789],[-.65,1.034]], .006), .011, M.black);
+    line(onSide(sd, [[.15,.777],[.04,.929]], .005), .007, M.black);
+    tube(run(SBS, ST, 24).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .007, M.black, {bend: .008});
     // shut lines: the door, the front lid along the wing, the rear clamshell along the crease
     line(onSide(sd, [[.47, .7], [.47, .4], [.46, .2], [.44, .16], [-.6, .16], [-.62, .2], [-.62, .4], [-.6, .7]]));
     line(onTop(run(SBC + .03, 2.1, 30).map(z => [sd * Math.min(.7, X6(z) - .05), z])));
