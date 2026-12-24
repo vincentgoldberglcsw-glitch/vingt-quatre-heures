@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Black vulture reconstruction — engineering review</title>
+<style>body{font:15px system-ui;background:#ecece8;color:#222;margin:16px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}figure{margin:0;background:#fff}img{display:block;width:100%}figcaption{padding:8px}button{padding:10px}#status{white-space:pre-wrap}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<h1>Black vulture — reconstruction candidate only</h1><p>Geometry commit bc1211aa. Not approved or released. No rejected model displayed.</p><button id="export" disabled>Save six-view JPEG</button><p id="status">Loading actual Three.js asset...</p><main></main>
+<script type="module">
+import * as T from 'three';import {createWinged,poseWinged} from './js/wildlife/black-vulture-review.js';
+const status=document.querySelector('#status'),main=document.querySelector('main'),button=document.querySelector('#export');
+const W=720,H=510,shots=[],specs=[['Front',false,[0,.10,1]],['Side',false,[1,.05,0]],['Three-quarter',false,[1,.25,1]],['Overhead',true,[0,1,.001]],['Folded wings',false,[-1,.5,-1]],['Extended wings',true,[.05,.4,1]]];
+try{
+const p=await fetch('./assets/wildlife/presets/BIRD_R1_CorbeauxVulture_10.json').then(x=>{if(!x.ok)throw Error('preset unavailable');return x.json()});
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.toneMapping=T.ACESFilmicToneMapping;
+const scene=new T.Scene();scene.background=new T.Color(0xf4f4f1);scene.add(new T.HemisphereLight(0xffffff,0x8d8b87,2.1));for(const [x,y,z,i] of [[4,5,6,3],[-5,3,-4,1.8]]){const l=new T.DirectionalLight(0xffffff,i);l.position.set(x,y,z);scene.add(l);}
+const camera=new T.OrthographicCamera(-1,1,1,-1,.001,30),rig=createWinged(p),g=rig.mesh.geometry;scene.add(rig.group);
+const pos=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight;
+if(!pos||!si||!sw||pos.count!==si.count||pos.count!==sw.count||!g.index)throw Error('invalid geometry attributes');
+for(let i=0;i<pos.count;i++){if(!Number.isFinite(pos.getX(i)+pos.getY(i)+pos.getZ(i))||si.getX(i)>=rig.bones.length||Math.abs(sw.getX(i)+sw.getY(i)+sw.getZ(i)+sw.getW(i)-1)>1e-5)throw Error('invalid vertex or skin weights');}
+let folded,extended;
+for(const [name,air,dir] of specs){
+ poseWinged(rig,{flying:air,height:air?1:0,state:'Idle',flightPhase:0,time:0,phase:0,blend:0},p,0);rig.group.updateMatrixWorld(true);rig.mesh.skeleton.update();rig.mesh.computeBoundingBox();
+ const box=new T.Box3().setFromObject(rig.group,true),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());if(box.isEmpty()||!Number.isFinite(size.length()))throw Error('bad bounds '+name);
+ if(air)extended=size.clone();else folded=size.clone();
+ const rad=Math.max(size.x,size.y,size.z)*.64;camera.left=-rad*W/H;camera.right=rad*W/H;camera.top=rad;camera.bottom=-rad;camera.position.copy(center).add(new T.Vector3(...dir).normalize().multiplyScalar(4));camera.lookAt(center);camera.updateProjectionMatrix();
+ renderer.render(scene,camera);const src=renderer.domElement.toDataURL('image/jpeg',.94),im=new Image();im.src=src;await im.decode();const fig=document.createElement('figure'),cap=document.createElement('figcaption');cap.textContent=name;im.alt=name;fig.append(im,cap);main.append(fig);shots.push({name,im});await new Promise(requestAnimationFrame);
+}
+const fmt=v=>v.toArray().map(x=>x.toFixed(3)).join(' × ');
+status.textContent='Rendered six candidate views; '+pos.count+' vertices, '+g.index.count/3+' triangles, '+rig.bones.length+' bones.\nFolded bounds (m): '+fmt(folded)+'; extended bounds (m): '+fmt(extended)+'.\nInspection only; no gameplay collision/mobile performance certification.';
+button.disabled=false;
+button.onclick=()=>{const c=document.createElement('canvas');c.width=W*2;c.height=(H+42)*3+60;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#222';ctx.font='bold 24px system-ui';ctx.fillText('Black vulture reconstruction | bc1211aa | unqualified',20,38);ctx.font='20px system-ui';shots.forEach(({name,im},i)=>{const x=i%2*W,y=Math.floor(i/2)*(H+42)+60;ctx.drawImage(im,x,y);ctx.fillText(name,x+12,y+H+27)});const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='black-vulture-bc1211aa.jpg';a.click();};
+}catch(e){status.textContent='Render failed: '+e.message;console.error(e);}
+</script></html>
