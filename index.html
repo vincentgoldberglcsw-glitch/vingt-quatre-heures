@@ -307,7 +307,7 @@ body.touch #raceStart10{position:sticky;bottom:0;min-height:48px;touch-action:ma
 
 
 <script type="module">
-  import('./js/lemans-game.js?v=20261225-touchviewport3').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
+  import('./js/lemans-game.js?v=20261225-phone-simple1').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
 </script>
 <script src="js/garage.js"></script><script src="js/swing-ui.js"></script>
 <script src="js/startbtn.js"></script><style>
@@ -429,6 +429,27 @@ html.lm-phone body:not(.lm-driving) #tc *{pointer-events:none!important}
  #title.lm:not(.home) #card .classPick {min-height:32px}
  #title.lm:not(.home) #card .cn h3 {font-size:12px}
  #title.lm:not(.home)>h1 {font-size:16px}
+}
+</style>
+<style id="lmPhoneSimple">
+/* Phone only: one native class selector, car arrows, one start action. */
+@media (orientation:landscape) {
+ html.lm-phone #title.lm:not(.home)>h1 {font-size:20px;max-width:48vw;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 8px)}
+ html.lm-phone #title.lm:not(.home) #card {
+  left:50%;right:auto;bottom:max(6px,env(safe-area-inset-bottom));
+  width:min(640px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px));
+  max-width:none;max-height:42dvh;overflow:auto;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;
+  gap:5px 8px;padding:7px;box-sizing:border-box;transform:translateX(-50%);
+ }
+ html.lm-phone #title.lm:not(.home) #card .pickClasses {display:none!important}
+ html.lm-phone #title.lm:not(.home) #card #mobileRaceClass {display:block!important;grid-column:1;grid-row:1;width:100%;height:44px;min-height:44px;font-size:16px;padding:5px;touch-action:manipulation}
+ html.lm-phone #title.lm:not(.home) #card .cn {grid-column:1/-1;grid-row:2;gap:8px;min-width:0}
+ html.lm-phone #title.lm:not(.home) #card .cn button {width:48px;min-width:48px;height:44px;flex:0 0 48px}
+ html.lm-phone #title.lm:not(.home) #card .cn h3 {font-size:16px;overflow-wrap:anywhere}
+ html.lm-phone #title.lm:not(.home) #card #raceStart10 {grid-column:2!important;grid-row:1!important;min-height:44px;width:100%!important;font-size:15px!important;white-space:normal}
+ html.lm-phone #title.lm:not(.home) #card #pickDetails,html.lm-phone #title.lm:not(.home) #card .pickPaint,html.lm-phone #title.lm:not(.home) #card>a {display:none!important}
+ html.lm-phone #title.lm:not(.home)>#resolution {display:none!important}
 }
 </style>
 </body>
