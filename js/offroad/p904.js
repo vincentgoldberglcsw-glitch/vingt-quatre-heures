@@ -144,9 +144,9 @@ export function build(M, {paint = 'olive63'} = {}) {
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x5d6d72); glass.opacity = .32;
   const cover = phys({color: 0x2a3438, metalness: .3, roughness: .04, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false, envMapIntensity: 1.6});
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);
-  for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
-  { const e = add(S.geo.cover, cover); e.castShadow = false; e.renderOrder = 2; }
+  add(S.geo.paint, body).userData.p904Shell=true; add(S.geo.cap, body).userData.p904Shell=true; add(S.geo.vent, M.dark).userData.p904Shell=true; add(S.geo.under, M.dark);
+  for (const g of [S.geo.glass, S.geo.pane]) {const m=add(g,glass);m.userData.p904Shell=true;m.castShadow=false;}
+  { const e = add(S.geo.cover, cover); e.userData.p904Shell=true; e.castShadow = false; e.renderOrder = 2; }
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => {const yy=profileY(z,y);return [sd * (sideX(z, yy) + o), yy, z];});
