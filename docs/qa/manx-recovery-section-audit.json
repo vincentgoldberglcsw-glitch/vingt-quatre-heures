@@ -1,0 +1,207 @@
+{
+  "source": "96710d7d3c31be3feb1590e0f27334d7efd15bef",
+  "productionBase": "071d9b315f422d0b250c86ba671489867abd4e3b",
+  "status": "Isolated candidate: exact archived three-section targets; latest screenshots are visual guidance only, not exact coordinates. No release until rendered QA. Candidate baseline includes earlier approved shell method, trim/windshield and rollbar locations; no wheel changes.",
+  "metrics": {
+    "samples": 1201,
+    "nonfinite": 0,
+    "minCrownToOpeningMM": 46.493192116342954,
+    "minNominalRadialClearanceMM": 13.999999999999957,
+    "upperMAE": 0,
+    "archMAE": 0,
+    "residuals": [
+      {
+        "z": 1.335,
+        "target": 550,
+        "achieved": 550
+      },
+      {
+        "z": 1.315,
+        "target": 606,
+        "achieved": 606
+      },
+      {
+        "z": 1.263,
+        "target": 670,
+        "achieved": 670
+      },
+      {
+        "z": 1.207,
+        "target": 712,
+        "achieved": 712
+      },
+      {
+        "z": 1.169,
+        "target": 746,
+        "achieved": 746
+      },
+      {
+        "z": 1.121,
+        "target": 786,
+        "achieved": 786
+      },
+      {
+        "z": 1.026,
+        "target": 802,
+        "achieved": 802
+      },
+      {
+        "z": 0.873,
+        "target": 824,
+        "achieved": 824
+      },
+      {
+        "z": 0.682,
+        "target": 863,
+        "achieved": 863
+      },
+      {
+        "z": 0.458,
+        "target": 725,
+        "achieved": 725
+      },
+      {
+        "z": 0.328,
+        "target": 737,
+        "achieved": 737
+      },
+      {
+        "z": 0.221,
+        "target": 748,
+        "achieved": 748
+      },
+      {
+        "z": 0.131,
+        "target": 751,
+        "achieved": 751
+      },
+      {
+        "z": 0.014,
+        "target": 756,
+        "achieved": 756
+      },
+      {
+        "z": -0.067,
+        "target": 763,
+        "achieved": 763
+      },
+      {
+        "z": -0.607,
+        "target": 923,
+        "achieved": 923
+      },
+      {
+        "z": -0.673,
+        "target": 965,
+        "achieved": 965
+      },
+      {
+        "z": -0.776,
+        "target": 999,
+        "achieved": 999
+      },
+      {
+        "z": -0.963,
+        "target": 1014,
+        "achieved": 1014
+      },
+      {
+        "z": -1.149,
+        "target": 1012,
+        "achieved": 1012
+      },
+      {
+        "z": -1.289,
+        "target": 997,
+        "achieved": 997
+      },
+      {
+        "z": -1.391,
+        "target": 971,
+        "achieved": 971
+      },
+      {
+        "z": -1.491,
+        "target": 916,
+        "achieved": 916
+      }
+    ],
+    "archResiduals": [
+      {
+        "z": 1.197,
+        "target": 613,
+        "achieved": 613
+      },
+      {
+        "z": 1.163,
+        "target": 652,
+        "achieved": 652
+      },
+      {
+        "z": 1.107,
+        "target": 681,
+        "achieved": 681
+      },
+      {
+        "z": 0.993,
+        "target": 700,
+        "achieved": 700
+      },
+      {
+        "z": 0.858,
+        "target": 667,
+        "achieved": 667
+      },
+      {
+        "z": 0.738,
+        "target": 582,
+        "achieved": 582
+      },
+      {
+        "z": 0.675,
+        "target": 492,
+        "achieved": 492
+      },
+      {
+        "z": -0.569,
+        "target": 538,
+        "achieved": 538
+      },
+      {
+        "z": -0.624,
+        "target": 645,
+        "achieved": 645
+      },
+      {
+        "z": -0.747,
+        "target": 766,
+        "achieved": 766
+      },
+      {
+        "z": -0.897,
+        "target": 834,
+        "achieved": 834
+      },
+      {
+        "z": -0.999,
+        "target": 842,
+        "achieved": 842
+      },
+      {
+        "z": -1.167,
+        "target": 813,
+        "achieved": 813
+      },
+      {
+        "z": -1.321,
+        "target": 710,
+        "achieved": 710
+      },
+      {
+        "z": -1.402,
+        "target": 600,
+        "achieved": 600
+      }
+    ]
+  }
+}

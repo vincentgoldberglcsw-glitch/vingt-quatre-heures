@@ -2,7 +2,7 @@
 // open to the sky, chrome windscreen frame and roll bar, twin round lamps on the fenders, the bare air-cooled flat-4 across the tail with a merged stinger exhaust,
 // Torq Thrust mags (narrow in front, wide behind) and two ribbed black bucket seats.
 import * as THREE from 'three';
-import {V2, PI, phys, canvasTex, grain, makeKit, tyreParts, rnd} from './kit.js';
+import {V2, PI, phys, canvasTex, grain, makeKit, tyreParts, rnd, curve} from './kit.js';
 
 const ZF = 1.0, ZR = -1.0, WXF = .68, WXR = .74, RF = .33, RR = .385;
 
@@ -44,32 +44,52 @@ export function build(M, {paint = 'tangerine'} = {}) {
   const arch = (cz, cy, r, n = 14, from = PI, to = 0) => Array.from({length: n + 1}, (_, i) => { const a = from + (to - from) * i / n; return [cz + Math.cos(a) * r, cy + Math.sin(a) * r]; });
 
   // ---- the tub's side, with its two arches; the black skirt below the doorless opening
-  // Smooth sampled fiberglass skin: crown, rolled shoulder, wheel clearance and inset cockpit sill.
-  const crown=z=>{if(z<-.55)return .64+.30*Math.exp(-Math.pow((z+1.03)/.43,2));if(z<.4)return .62+.10*Math.pow(Math.max(0,z+.1)/.5,2);return .63+.25*Math.exp(-Math.pow((z-1.05)/.57,2))+.10*Math.exp(-Math.pow((z-.4)/.19,2));};
-  const half=z=>.59+.17*Math.exp(-Math.pow((z-1.0)/.48,2))+.21*Math.exp(-Math.pow((z+1.0)/.47,2))-.10*Math.exp(-Math.pow((z-1.68)/.18,2));
-  const lower=z=>{let y=.30;for(const [cz,cy,rr] of [[ZF,.33,.39],[ZR,.385,.455]]){const q=(z-cz)/rr;if(Math.abs(q)<1)y=Math.max(y,cy+rr*Math.sqrt(1-q*q));}return y;};
-  function skin(n,m,fn,material=body){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=i/n,v=j/m;p.push(...fn(u,v));uv.push(v,u);if(i<n&&j<m){const k=i*(m+1)+j;ix.push(k,k+m+1,k+1,k+1,k+m+1,k+m+2);}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();return add(geo,material,0,0,0);}
-  const shoulder=(z,t,sd)=>[sd*(half(z)-.065+.065*Math.sin(t*Math.PI)),lower(z)+(crown(z)-lower(z))*t,z];
-  const deck=(z,t)=>{const x=(t*2-1)*(half(z)-.065),edge=Math.abs(t*2-1);return [x,crown(z)+.075*(1-edge*edge),z];};
-  skin(48,28,(u,v)=>deck(.40+1.29*u,v));
-  skin(26,28,(u,v)=>deck(-1.54+.62*u,v));
+  // Geometry-first fit: supplementary 1968 Manx #0731 side photograph (Petrolicious / RM Sotheby's), 512px preview, mirrored and axle registered. Approximate side-rim landmarks, not a calibrated whole-car silhouette. Preserve existing axle/physics positions.
+  const nose=1.405,tail=-1.54,cowl=.49,rearDeck=-.65;
+  // Absolute signed owner surface targets, from matching source blob 96710d7d.
+  const OWNER_TOP=[[1.335,0.55],[1.315,0.606],[1.263,0.67],[1.207,0.712],[1.169,0.746],[1.121,0.786],[1.026,0.802],[0.873,0.824],[0.682,0.863],[0.458,0.725],[0.328,0.737],[0.221,0.748],[0.131,0.751],[0.014,0.756],[-0.067,0.763],[-0.607,0.923],[-0.673,0.965],[-0.776,0.999],[-0.963,1.014],[-1.149,1.012],[-1.289,0.997],[-1.391,0.971],[-1.491,0.916]];
+  const OWNER_FRONT_ARCH=[[1.197,0.613],[1.163,0.652],[1.107,0.681],[0.993,0.7],[0.858,0.667],[0.738,0.582],[0.675,0.492]];
+  const OWNER_REAR_ARCH=[[-0.569,0.538],[-0.624,0.645],[-0.747,0.766],[-0.897,0.834],[-0.999,0.842],[-1.167,0.813],[-1.321,0.71],[-1.402,0.6]];
+  const topEnvelope=curve([[tail,.87],...OWNER_TOP,[nose,.48]]);
+  // Deck and cockpit lip share their upper envelope, not a second displacement.
+  const domeAt=z=>z>=cowl?.025+.035*Math.pow(Math.sin(Math.PI*Math.min(1,(z-cowl)/(nose-cowl))),2):.025;
+  const crown=z=>topEnvelope(z)-domeAt(z);
+  const half=z=>.59+.17*Math.exp(-Math.pow((z-1.0)/.48,2))+.21*Math.exp(-Math.pow((z+1.0)/.47,2))-.10*Math.exp(-Math.pow((z-nose)/.18,2));
+  const frontOpening=curve([[.59,.303],...OWNER_FRONT_ARCH,[1.37,.303]]);
+  const rearOpening=curve([[tail,.303],...OWNER_REAR_ARCH,[-.50,.303]]);
+  const tyreTop=(z,cz,r)=>{const q=Math.abs(z-cz),rad=r+.014;return q<rad?r+Math.sqrt(rad*rad-q*q):0;};
+  const lower=z=>Math.max(.303,z>=.59&&z<=1.37?frontOpening(z):0,z<=-.50?rearOpening(z):0,tyreTop(z,ZF,RF),tyreTop(z,ZR,RR));
+  const shellStations=(a,b,n)=>[...new Set([...Array.from({length:n+1},(_,i)=>a+(b-a)*i/n),...OWNER_TOP.map(p=>p[0]),...OWNER_FRONT_ARCH.map(p=>p[0]),...OWNER_REAR_ARCH.map(p=>p[0]),.59,1.37,-.50].filter(z=>z>=a&&z<=b))].sort((a,b)=>a-b).map(z=>(z-a)/(b-a));
+  function skin(n,m,fn,material=body,flip=false,stations=null){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=stations?stations[i]:i/n,v=j/m;p.push(...fn(u,v));uv.push(v,u);if(i<n&&j<m){const k=i*(m+1)+j;ix.push(...(flip?[k,k+1,k+m+1,k+1,k+m+2,k+m+1]:[k,k+m+1,k+1,k+1,k+m+1,k+m+2]));}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();const mesh=add(geo,material,0,0,0);if(material===body)mesh.userData.manxShell=true;return mesh;}
+  // Shape-preserving shoulder transition: identical section endpoints and arch clearance,
+  // with a horizontal tangent at the shared deck/cockpit seam. Retains open Manx tub.
+  const shoulderT=t=>{if(t<=.65)return t;const q=(t-.65)/.35;return .65+.35*(q+q*q-q*q*q);};
+  const shoulder=(z,t,sd)=>[sd*(half(z)-.065+.065*Math.sin(t*Math.PI)),lower(z)+(crown(z)-lower(z))*shoulderT(t),z];
+  const deck=(z,t)=>{const x=(t*2-1)*(half(z)-.065),edge=Math.abs(t*2-1);return [x,crown(z)+domeAt(z)*Math.pow(1-edge*edge,2),z];};
+  const fs=shellStations(cowl,nose,96),rs=shellStations(tail,rearDeck,80),ss=shellStations(tail,nose,176),cs=shellStations(rearDeck,cowl,80);
+  skin(fs.length-1,28,(u,v)=>deck(cowl+(nose-cowl)*u,v),body,false,fs);
+  skin(rs.length-1,28,(u,v)=>deck(tail+(rearDeck-tail)*u,v),body,false,rs);
   for(const sd of [-1,1]){
-    skin(72,12,(u,v)=>shoulder(-1.54+3.23*u,v,sd));
+    skin(ss.length-1,22,(u,v)=>shoulder(tail+(nose-tail)*u,v,sd),body,sd>0,ss);
     // Rolled lip around the open cockpit, joining the molded fenders.
-    skin(34,9,(u,v)=>{const z=-.92+u*1.32;return [sd*(half(z)-.065-.10*v),crown(z)+.025*Math.sin(Math.PI*v),z];});
+    skin(cs.length-1,12,(u,v)=>{const z=rearDeck+u*(cowl-rearDeck);return [sd*(half(z)-.065-.10*v),crown(z)+domeAt(z)*Math.pow(Math.sin(Math.PI*v),2),z];},body,sd>0,cs);
   }
-  skin(12,26,(u,v)=>[(v*2-1)*half(1.69)*(.94+.06*u),.36+(crown(1.69)-.36+.055*(1-Math.abs(v*2-1)))*u,1.69+.025*Math.sin(Math.PI*u)]);
-  skin(10,26,(u,v)=>[(v*2-1)*half(-1.54),.76+(crown(-1.54)-.76+.045*(1-Math.abs(v*2-1)))*u,-1.54]);
+  // End caps share their perimeter exactly with the shoulder and deck; the rear
+  // remains open below the original engine aperture at y=.76.
+  const capPoint=(z,t,v,bulge=0)=>{const edge=shoulder(z,t,1),w=2*v-1;return [w*edge[0],edge[1]+(deck(z,v)[1]-crown(z))*shoulderT(t),z+bulge*Math.sin(Math.PI*t)*(1-w*w)];};
+  const tailT=(()=>{let a=0,b=1;for(let i=0;i<32;i++){const t=(a+b)/2;if(shoulder(tail,t,1)[1]<.76)a=t;else b=t;}return(a+b)/2;})();
+  skin(20,28,(u,v)=>capPoint(nose,u,v,.012),body,true);
+  skin(16,28,(u,v)=>capPoint(tail,tailT+(1-tailT)*u,v));
   for (const sd of [-1, 1]) {
     const x = v => sd * v;
     // Side skin and integrated arches are sampled above.
-    box(.075, .17, 1.1, blk, x(.725), .385, .04, .02);                                 // the gloss-black sill between the arches
-    box(.07, .12, .4, blk, x(.72), .5, 1.55, .03);
+    skin(40,8,(u,v)=>{const z=-.50+1.04*u,lo=lower(z),hi=Math.min(crown(z),.47),t=v*Math.max(0,hi-lo)/Math.max(.001,crown(z)-lo);const p=shoulder(z,t,sd);p[0]+=sd*.002;return p;},blk,sd>0);                                 // the gloss-black sill between the arches
+    // Front return is the continuous molded tub, not a detached block.
     // flared lips on the arches, standing proud of the side
-    for(const [cz,cy,rr] of [[ZF,.33,.39],[ZR,.385,.455]])tube(arch(cz,cy,rr,28).map(([z,y])=>[x(half(z)-.065),y,z]),.012,body,{bend:.06,cap:false});
+    for(const [a,b] of [[.59,1.37],[tail,-.50]]){const zs=shellStations(a,b,100).map(u=>a+(b-a)*u);tube(zs.map(z=>[x(half(z)-.065),lower(z),z]),.006,body,{bend:.009,cap:false});}
     // lamps on the fender crowns, amber pod beside
-    const hl = lamp(.07, x(.5), .93, 1.43); hl.rotation.x = -.1;
-    box(.1, .055, .07, M.amber, x(.66), .91, 1.42, .02);
+    const hl = lamp(.07, x(.5), .855, 1.17); hl.rotation.x = -.1;
+    box(.1, .055, .07, M.amber, x(.60), .815, 1.13, .02);
     // mirror on the windscreen post
     tube([[x(.58), .93, .42], [x(.68), 1.02, .36]], .008, M.chrome); cyl(.05, .05, .018, M.chrome, x(.7), 1.03, .35, 'z', 20);
     // seat belt latch, orange and chrome
@@ -83,22 +103,22 @@ export function build(M, {paint = 'tangerine'} = {}) {
     // Cropped graphic from the owner's supplied skateboard reference; UV-conforming bonnet decal.
     const art=new THREE.TextureLoader().load('data:image/webp;base64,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');
     art.colorSpace=THREE.SRGBColorSpace;
-    skin(28,22,(u,v)=>{const p=deck(.69+.68*u,.20+.60*v);p[1]+=.003;return p;},phys({map:art,color:0xffffff,roughness:.28,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-1}));
+    skin(28,22,(u,v)=>{const p=deck(.62+.62*u,.20+.60*v);p[1]+=.003;return p;},phys({map:art,color:0xffffff,roughness:.28,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-1}));
   }
   // nose: shield emblem, skid hoop and front tubing
-  cyl(.04, .04, .012, M.chrome, 0, .86, 1.66, 'z', 6).rotation.x = PI / 2;
-  tube([[-.4, .52, 1.62], [-.4, .42, 1.8], [.4, .42, 1.8], [.4, .52, 1.62]], .017, M.chrome, {bend: .08});
-  tube([[-.4, .44, 1.78], [-.34, .34, 1.4]], .014, M.chrome); tube([[.4, .44, 1.78], [.34, .34, 1.4]], .014, M.chrome);
+  cyl(.04, .04, .012, M.chrome, 0, .585, 1.365, 'z', 6).rotation.x = PI / 2;
+  tube([[-.4,.52,1.32],[-.4,.42,1.50],[.4,.42,1.50],[.4,.52,1.32]], .017, M.chrome, {bend: .08});
+  tube([[-.4,.44,1.48],[-.34,.34,1.16]], .014, M.chrome); tube([[.4,.44,1.48],[.34,.34,1.16]], .014, M.chrome);
   // ---- windscreen: chrome frame, clear glass, wipers, rear-view mirror
-  const sc = [[-.6, .8, .4], [.6, .8, .4], [.6, 1.2, .25], [-.6, 1.2, .25]];
+  const sc = [[-.56,.775,.49],[.56,.775,.49],[.56,1.29,.25],[-.56,1.29,.25]];
   plate(sc, .006, M.glass, {inside: [0, .95, -1], r: .01, bev: 0});
-  tube([[-.6, .8, .4], [-.6, 1.2, .25], [.6, 1.2, .25], [.6, .8, .4]], .014, M.chrome, {bend: .05});
-  tube([[-.6, .96, .355], [.6, .96, .355]], .006, M.chrome);
+  tube([sc[0],sc[3],sc[2],sc[1]], .014, M.chrome, {bend: .05});
+  // Single uninterrupted windshield pane.
   for (const x of [-.32, .2]) tube([[x, .83, .39], [x + .3, .95, .36]], .006, M.black);
   box(.14, .05, .04, M.dark, 0, 1.12, .27, .01);
   // ---- roll bar behind the seats, braced down to the tail
-  tube([[-.56, .64, -.52], [-.56, 1.22, -.6], [.56, 1.22, -.6], [.56, .64, -.52]], .018, M.chrome, {bend: .13});
-  tube([[-.56, 1.2, -.6], [-.5, .9, -1.1]], .014, M.chrome); tube([[.56, 1.2, -.6], [.5, .9, -1.1]], .014, M.chrome);
+  tube([[-.56,.90,-.63],[-.56,1.35,-.77],[.56,1.35,-.77],[.56,.90,-.63]], .018, M.chrome, {bend: .13});
+  tube([[-.56,1.32,-.77],[-.5,.98,-1.1]], .014, M.chrome); tube([[.56,1.32,-.77],[.5,.98,-1.1]], .014, M.chrome);
   // ---- seats: ribbed black vinyl buckets with a rear bench pad
   const helm = new THREE.Group(), DX = .3;
   for (const x of [-DX, DX]) {
