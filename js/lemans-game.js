@@ -72,7 +72,7 @@ renderer.shadowMap.enabled=!LM_MOBILE_BOOT; renderer.shadowMap.type=THREE.PCFSof
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
-if(LM_MOBILE_BOOT&&!DRIVE){renderer.domElement.classList.add('lm-main-canvas');Object.assign(renderer.domElement.style,{position:'fixed',inset:'0',width:'100%',height:'100%',display:'block'});}
+if(LM_MOBILE_BOOT){renderer.domElement.classList.add('lm-main-canvas');Object.assign(renderer.domElement.style,{position:'fixed',inset:'0',width:'100%',height:'100%',display:'block'});}
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 
 const scene=new THREE.Scene();
