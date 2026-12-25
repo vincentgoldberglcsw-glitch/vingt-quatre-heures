@@ -4080,6 +4080,16 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
       g.lineTo(X(m.zR),YT(s*.77));g.lineTo(X(m.zR),YT(s*.55));g.lineTo(...P(.55,340));g.bezierCurveTo(...P(.53,235),...P(.23,195),...P(.03,150));g.closePath();g.fill();}}
     if(o.sideF){g.fillStyle=o.sideF;const z1=ZF-300/kyo*m.CL/1024,z2=ZF-430/kyo*m.CL/1024;sides((sd)=>{const yb=sd>0?H:0;poly(g,[[0,YT(sd*.84)],[X(z1),YT(sd*.84)],[X(z2),yb],[0,yb]]);});}   // white front wings down the sides
     if(o.twin){g.fillStyle=o.twin;for(const s of[-1,1])topPoly(g,[[s*.17,ZF],[s*.27,ZF],[s*.27,m.zR],[s*.17,m.zR]],2);}
+    // Austria No. 1: paint follows the existing 917 shell UVs, no geometry changes.
+    if(o.austria&&m.key==='k'){
+      g.fillStyle='#df1927';
+      for(const sd of [-1,1]){
+        for(const [a,b] of [[.58,.68],[.72,.84]]){
+          topPoly(g,[[sd*a,L(72)],[sd*b,L(72)],[sd*(b+.035),L(175)],[sd*(b-.055),L(300)],[sd*(a+.035),L(300)],[sd*(a+.01),L(175)]],8);
+          topPoly(g,[[sd*(a+.04),L(720)],[sd*(b-.04),L(720)],[sd*b,m.zR],[sd*a,m.zR]],8);
+        }
+      }
+    }
     if(o.martini)for(const s of[-1,1])['#14244f','#3d8fcf','#c4202a'].forEach((c,i)=>{const e=(z,w)=>{const f=s3(ZF-.05,ZF-1.1,z);return s*(.2+.5*f+w);},up=[],dn=[];   // owner 2026-12-11, Martini 917K No. 22: three stripes from the nose sweeping out over each front wing and back along the flank to the tail
       for(let k=0;k<=40;k++){const z=lerp(ZF-.03,m.zR,k/40);up.push([e(z,i*.055),z]);dn.unshift([e(z,i*.055+.048),z]);}g.fillStyle=c;topPoly(g,up.concat(dn),1);});
     if(o.band){g.fillStyle=o.band;g.fillRect(X(L(88)),0,X(L(122))-X(L(88)),H);g.fillRect(X(L(430)),0,X(L(488))-X(L(430)),H);}   // bands right round the body
@@ -4091,14 +4101,20 @@ function livery917(o,m,res){const W=1024*res,H=512*res,kx=W/m.CL,ky=H/ARC917.P,X
     if(o.bare){put(g,X(L(60)),YT(0),PI/2,()=>{tag(g,36,7,'S - 917','#ecebe4','#202224',5);g.strokeStyle='#202224';g.lineWidth=.5;g.strokeRect(-18,-3.5,36,7);});   // slim plate on the nose, little Porsche crest behind it
       put(g,X(L(150)),YT(0),PI/2,()=>{g.fillStyle='#b8943c';g.beginPath();g.moveTo(-6,-7);g.lineTo(6,-7);g.lineTo(6,1.5);g.quadraticCurveTo(5.5,6,0,8);g.quadraticCurveTo(-5.5,6,-6,1.5);g.closePath();g.fill();
         g.fillStyle='#b3241c';g.fillRect(-4.6,-5.6,4.2,2.8);g.fillRect(.4,.4,4.2,2.8);g.fillStyle='#141414';g.fillRect(.4,-5.6,4.2,2.8);g.fillRect(-4.6,.4,4.2,2.8);g.fillStyle='#e3b63a';g.fillRect(-1.8,-2.4,3.6,3.6);});}
+    else if(o.austria&&m.key==='k'){
+      const word=(t,fs,w,weight)=>{g.fillStyle='#11191e';g.font=weight+' '+fs+'px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,0,w);};
+      put(g,X(L(105)),YT(0),PI/2,()=>word('AUSTRIA',24,110,'900'));
+      put(g,X(L(165)),YT(0),PI/2,()=>word('P O R S C H E',9,102,'600'));
+      sides((sd,r)=>put(g,X(-.12),YS(sd,.12),r,()=>word('1',37,35,'900')));
+    }
     else if(!m.cls){put(g,X(L(186)),YT(0),PI/2,()=>disc(g,20,o.num,26));   // race number on the nose (the classic cars carry no numbers or stickers)
       sides((sd,r)=>put(g,X(-.12),YS(sd,.12),r,()=>disc(g,19,o.num,24)));}   // and on each door
     if(o.logos==='shell'){put(g,X(L(262)),YT(0),PI/2,()=>{tag(g,36,10,'Shell','#f3efe2','#c4231a',8);g.fillStyle='#f3efe2';g.font='900 6px Arial';g.textAlign='center';g.fillText('PORSCHE',0,-10);});
       sides((sd,r)=>{put(g,X(.5),YS(sd,-.15),r,()=>tag(g,24,8,'Shell','#f3efe2','#c4231a',7));put(g,X(.05),YS(sd,-.55),r,()=>tag(g,62,10,'PORSCHE','#c4281c','#f3efe2',8.5));});}
     if(o.logos==='gulf'){const badge=s=>()=>{g.fillStyle='#1c2f55';g.beginPath();g.arc(0,0,9*s,0,7);g.fill();g.fillStyle='#e0612a';g.beginPath();g.arc(0,0,7.5*s,0,7);g.fill();g.fillStyle='#1c2f55';g.font=`900 ${5.5*s}px Arial`;g.textAlign='center';g.textBaseline='middle';g.fillText('Gulf',0,.4*s);};
-      put(g,X(L(262)),YT(0),PI/2,badge(1));sides((sd,r)=>put(g,X(-.44),YS(sd,.12),r,badge(.9)));}
+      if(!o.austria)put(g,X(L(262)),YT(0),PI/2,badge(1));sides((sd,r)=>put(g,X(-.44),YS(sd,.12),r,badge(.9)));}
     else if(!o.logos&&!o.bare&&!m.cls&&!o.martini)sides((sd,r)=>{put(g,X(.5),YS(sd,.05),r,()=>tag(g,24,8,'HUILES','#f2ead2','#a3301f',6));put(g,X(.5),YS(sd,-.3),r,()=>tag(g,24,8,'PNEUS','#e3b63a','#111',6));put(g,X(-.62),YS(sd,.05),r,()=>tag(g,24,8,'BOUGIES','#1f4f8a','#f2ead2',6));});
-    if(!o.bare&&!m.cls)[[.8,250,'HUILES','#f2ead2','#a3301f'],[-.8,250,'PNEUS','#e3b63a','#111'],[.83,292,'BOUGIES','#1f4f8a','#f2ead2'],[-.83,292,'FREINS','#f2ead2','#111']].forEach(([la,y,t,bg,fg])=>put(g,X(L(y)),YT(la),PI/2,()=>tag(g,17,6,t,bg,fg,4.5)));
+    if(!o.bare&&!m.cls&&!o.austria)[[.8,250,'HUILES','#f2ead2','#a3301f'],[-.8,250,'PNEUS','#e3b63a','#111'],[.83,292,'BOUGIES','#1f4f8a','#f2ead2'],[-.83,292,'FREINS','#f2ead2','#111']].forEach(([la,y,t,bg,fg])=>put(g,X(L(y)),YT(la),PI/2,()=>tag(g,17,6,t,bg,fg,4.5)));
     g.fillStyle='#0d0e0f';if(p9)for(const s of[-1,1])topPoly(g,[[s*.66,L(268)],[s*.74,L(268)],[s*.72,L(306)],[s*.68,L(306)]],2);   // vents on the front wings
     if(p9)for(let y=792;y<980;y+=11){const z=L(y);if(z<m.zR+.12)break;g.fillRect(X(z),YT(.34),.02*kx,YT(.05)-YT(.34));g.fillRect(X(z),YT(-.05),.02*kx,YT(-.34)-YT(-.05));}   // engine-cover slats
     if(p9)for(const s of[-1,1])for(let y=742;y<800;y+=9){const z=L(y);g.fillRect(X(z),Math.min(YT(s*.68),YT(s*.86)),.018*kx,Math.abs(YT(s*.86)-YT(s*.68)));}
@@ -4262,7 +4278,7 @@ const GULF={name:'BLEU CIEL ET ORANGE',d:'Pale blue with the orange stripe.',bas
 const GULF20={...GULF,name:'GULF',d:'Gulf light blue, orange stripe down the middle, Gulf badges. No. 20.',base:'#94c6e4',num:'20',logos:'gulf',rim:'black'},SALZ23={name:'SALZBURG',d:'Bright red with white nose lobes, rakes and sill band, Shell and PORSCHE. No. 23.',base:'#f03a26',swoop:'#f3efe2',num:'23',helmet:'#e6e1d0',logos:'shell',rim:'black'};   // the two famous 917 schemes
 const LIVS={
   lp400:[{name:'ROSSO ARANCIO',d:'Red-orange, as in the brochure.',base:'#d8401c',mp:'rosso',num:'71',helmet:'#e6e1d0'},{name:'BLU TAHITI',d:'Bright mid blue.',base:'#2c56b8',mp:'blu',num:'72',helmet:'#e6e1d0'},{name:'ARGENTO',d:'Metallic silver.',base:'#b8bcbe',mp:'argento',num:'73',helmet:'#c4231a'},{name:'GIALLO FLY',d:'Yellow, as in the photos of chassis 1120168.',base:'#e8b414',mp:'giallo',num:'74',helmet:'#141414'}],   // each car has its own set of colours
-  k:[{name:'FACTORY WHITE / GREEN',d:'White with green nose and tail fins; black No. 917 lettering.',base:'#f6f5ee',factoryGreen:'#389b50',num:'917',rim:'black',helmet:'#e6e1d0',logos:'factory1969'},GULF20,SALZ23,{...SALZ23,name:'SALZBURG 25',d:'The Salzburg red and white, No. 25.',num:'25'},{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'}],
+  k:[{name:'FACTORY WHITE / GREEN',d:'White with green nose and tail fins; black No. 917 lettering.',base:'#f6f5ee',factoryGreen:'#389b50',num:'917',rim:'black',helmet:'#e6e1d0',logos:'factory1969'},GULF20,SALZ23,{...SALZ23,name:'SALZBURG 25',d:'The Salzburg red and white, No. 25.',num:'25'},{name:'BLANC ET BLEU',d:'White with a dark blue stripe. No. 21.',base:'#eae6d8',stripe:'#1f3358',pin:'#b3241c',num:'21',helmet:'#b3241c'},{name:'MARTINI',d:'White with the dark blue, light blue and red Martini stripes. No. 22.',base:'#ecebe4',martini:1,num:'22',helmet:'#14244f'},{name:'PORSCHE AUSTRIA No. 1',d:'White with red fender ribbons, black Porsche Austria nose lettering and Gulf side badges.',base:'#f6f5f1',austria:1,num:'1',logos:'gulf',rim:'black',helmet:'#e6e1d0'}],
   o:[{name:'BLANC USINE',d:'Works white with a red nose and sills. No. 12.',base:'#ece8dc',nose:'#b3241c',edge:'#b3241c',num:'12',helmet:'#b3241c'},{name:'BLEU NUIT',d:'Midnight blue with a yellow stripe. No. 14.',base:'#1f3358',stripe:'#e3c94a',pin:'#0e1830',num:'14',helmet:'#e3c94a'},{name:'VERT ANGLAIS',d:'Dark green with a white nose. No. 15.',base:'#23492f',nose:'#ece8dc',edge:'#ece8dc',num:'15',helmet:'#ece8dc'},SALZ23,GULF20],
   lhs:[GULF20,SALZ23],
   lh:[{name:'PSYCHÉDÉLIQUE',d:'Purple with green swirls. No. 3.',base:'#4a2f7a',swirl:'#7fc46a',num:'3',helmet:'#e6e1d0'},{name:'ARGENT RAYÉ',d:'Silver with blue and red stripes. No. 21.',base:'#c9cbc8',twin:'#1f3358',stripe:'#b3241c',pin:'#7a1512',num:'21',helmet:'#1f3358'},{...GULF,d:GULF.d+' No. 18.',num:'18'},SALZ23,GULF20],
