@@ -6,7 +6,7 @@
 // Initial design stations, not a calibrated photo trace. Keep isolated pending reference and visual QA.
 import * as THREE from 'three';
 import {V2, PI, DETAIL, phys, makeKit, tyreParts, curve, arc2, loft} from './kit.js';
-const F=1.60,R=-1.60,N=2.68,T=-2.68,rad=.365,AF=.425,AR=.425;
+const F=1.60,R=-1.60,N=2.646,T=-2.646,rad=.365,AF=.425,AR=.425;
 const W=curve([[-2.68,.885],[-2.48,.935],[-1.60,.975],[-.5,.966],[.9,.966],[1.60,.975],[2.45,.938],[2.68,.89]]);
 const B=curve([[-2.68,.46],[-2.45,.35],[-2.05,.27],[-1,.25],[1.05,.25],[2.15,.28],[2.5,.36],[2.68,.43]]);
 const D=curve([[-2.68,.875],[-2.38,.91],[-1.55,.965],[-.75,.984],[.72,.987],[1.6,.958],[2.35,.925],[2.68,.90]]);
@@ -55,7 +55,7 @@ export function build(M,{paint:color='graphite'}={}){
   }
   // A narrow painted C-pillar blends back glass to the side glass.
   sheet((u,v)=>{const p=side(b(v),L(.995,1.445,v)),q=rear(sd>0?1:0,v);return p.map((x,i)=>L(x,q[i],u));},8,12,paint);
-  for(const y of [.42,.875])trim(run(T+.23,N-.23,60).filter(z=>arch(z)<y-.018).map(z=>[sd*(S.sideX(z,y)+.006),y,z]),y<.5?.012:.007);
+  for(const [a,b] of [[T+.23,R-AR],[R+AR,F-AF],[F+AF,N-.23]])trim(run(a,b,24).map(z=>[sd*(S.sideX(z,.42)+.006),.42,z]),.012); trim(run(T+.23,N-.23,60).map(z=>[sd*(S.sideX(z,.875)+.006),.875,z]),.007);
   for(const z of [.83,-.22,-1.47])trim(run(.31,.965,14).map(y=>[sd*(S.sideX(z,y)+.003),y,z]),.003,M.dark);
   for(const z of [-.06,-1.26])box(.023,.032,.16,chr,sd*(S.sideX(z,.91)+.018),.91,z,.012);
   for(const c of [F,R])trim(run(.06,PI-.06,32).map(t=>{const z=c-AF*Math.cos(t),y=rad+AF*Math.sin(t);return [sd*(W(z)-.045),y+.005,z];}),.006);
