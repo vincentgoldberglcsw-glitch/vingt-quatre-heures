@@ -16,8 +16,9 @@ const mid=(a,b,dx=0,dy=0)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy];
 const arc=(id,n,a,b,dx=0,dy=0)=>arc2(id,n,a,[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy],b);
 function arch(z){
  let a=B(z);
- for(const [c,r] of [[ZF,RF],[ZR,RR]]){const d=Math.abs(z-c),rr=r+.035,edge=rr+.055;
- if(d<edge){const y=d<rr-.012?r+Math.sqrt(rr*rr-d*d):(()=>{const t=(d-(rr-.012))/(edge-(rr-.012));return B(z)+(r+Math.sqrt(rr*rr-(rr-.012)**2)-B(z))*(1-t*t*(3-2*t));})();a=Math.max(a,y);}}
+ for(const [c,r] of [[ZF,RF],[ZR,RR]]){const d=Math.abs(z-c),rr=r+.027,edge=rr+.027;
+ // Preserve 27 mm radial clearance; the short skirt transition begins outside the tyre envelope.
+ if(d<edge){const inner=rr-.008;const y=d<inner?r+Math.sqrt(rr*rr-d*d):(()=>{const t=(d-inner)/(edge-inner);return B(z)+(r+Math.sqrt(rr*rr-inner*inner)-B(z))*(1-t*t*(3-2*t));})();a=Math.max(a,y);}}
  return a;
 }
 // Actual seven-arc architecture from approved Bravo/F400, with S1-specific datum and creases.
@@ -25,10 +26,11 @@ function section(z){
  const w=W(z),bo=arch(z),h=Math.max(TOP(z),bo+.035);
  const yw=Math.min(h-.003,Math.max(H(z),bo+.020)),yc=Math.max(bo+.006,Math.min(yw-.008,bo+(yw-bo)*.48));
  const xw=Math.min(w-.028,Math.max(EDGE(z)+.065,w-.065));
- const sill=[w-.070,bo],c=[w,yc],sh=[w-.042,Math.max(yc+.003,yw-.023)],top=[xw,yw];
+ const nose=THREE.MathUtils.smoothstep(z,1.43,N);
+ const sill=[w-.070+.025*nose,bo],c=[w,yc],sh=[w-.042+.012*nose,Math.max(yc+.003,yw-.023+.010*nose)],top=[xw,yw];
  const p6=[Math.min(xw-.018,Math.max(EDGE(z)+.024,w-.105)),Math.min(h-.004,Math.max(DECK(z),bo+.018))];
  const p7=[Math.min(EDGE(z),p6[0]-.015),Math.max(p6[1],h-.004)],p8=[Math.max(.08,p7[0]*.48),h-.001],p9=[0,h];
- return [arc2('low',DETAIL.low?3:9,sill,[w-.006,bo+(yc-bo)*.38],c),arc2('up',DETAIL.low?5:12,c,mid(c,sh,.03),sh),arc2('sh',DETAIL.low?5:12,sh,[w-.055,yw+.008],top),arc2('led',DETAIL.low?3:5,top,mid(top,p6,0,.012),p6),arc2('side',DETAIL.low?11:25,p6,[Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]],p7),arc2('roofo',DETAIL.low?4:10,p7,[p7[0]-(p7[0]-p8[0])*.28,Math.min(h,p8[1]+.005)],p8),arc2('roofc',DETAIL.low?4:11,p8,mid(p8,p9,0,Math.min(.008,(h-p8[1])*.5)),p9)];
+ return [arc2('low',DETAIL.low?3:9,sill,[w-.006,bo+(yc-bo)*.38],c),arc2('up',DETAIL.low?5:12,c,mid(c,sh,.03*(1-.75*nose)),sh),arc2('sh',DETAIL.low?5:12,sh,[w-.055+.010*nose,yw+.008*(1-nose)],top),arc2('led',DETAIL.low?3:5,top,mid(top,p6,0,.012*(1-nose)),p6),arc2('side',DETAIL.low?11:25,p6,[Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]],p7),arc2('roofo',DETAIL.low?4:10,p7,[p7[0]-(p7[0]-p8[0])*.28,Math.min(h,p8[1]+.005)],p8),arc2('roofc',DETAIL.low?4:11,p8,mid(p8,p9,0,Math.min(.008,(h-p8[1])*.5)),p9)];
 }
 const screenEnd=x=>.95-.04*Math.min(1,(x/.70)**2);
 function pick(id,z,y,x){
@@ -61,7 +63,7 @@ export function build(M,{paint='orange'}={}){
  const zs=[],keep=[N,T,...keys,-.72,-.38,.29,.95,-1.63].filter(z=>z>=T&&z<=N);
  for(const b of [-.72,-.38,.29,.95,-1.63])keep.push(b-.001,b+.001);
  for(let z=T;z<N;z+=DETAIL.low?.028:.016)zs.push(z);
- for(const [c,r] of [[ZF,RF],[ZR,RR]])for(let i=0;i<=36;i++)zs.push(c+(r+.09)*Math.cos(PI*i/36));
+ for(const [c,r] of [[ZF,RF],[ZR,RR]]){for(let i=0;i<=36;i++)zs.push(c+(r+.054)*Math.cos(PI*i/36));for(const sd of [-1,1])for(const d of [r+.019,r+.027,r+.040,r+.054])keep.push(c+sd*d);}
  const S=loft({section,yb:B,zs:evenZ(zs.filter(z=>z>=T&&z<=N),keep,DETAIL.low?.012:.008),front:.006,rear:.005,wellX:.57,wellInset:.05,pick});
  for(const [key,g] of Object.entries(S.geo))add(g,key==='glass'?glass:key==='under'?M.dark:body);
  const top=(x,z,o=.003)=>[x,S.topY(z,x)+o,z],flankP=(sd,z,y,o=.003)=>[sd*(S.sideX(z,y)+o),y,z],run=(a,b,n,f)=>Array.from({length:n+1},(_,i)=>f(a+(b-a)*i/n));
@@ -84,12 +86,14 @@ export function build(M,{paint='orange'}={}){
   box(.19,.062,.014,M.amber,sd*.65,.324,N+.018,.004);
   box(.105,.062,.014,M.lens,sd*.48,.324,N+.018,.004);
   // Flush pop-up lid perimeter sampled on actual bonnet.
-  const pts=[[.47,1.92],[.77,1.92],[.76,1.60],[.48,1.60],[.47,1.92]].map(([x,z])=>[sd*x,S.topY(z,x)+.002,z]);
-  tube(pts,.003,black,{bend:.004,closed:false});
+  const corners=[[.47,1.92],[.77,1.92],[.76,1.60],[.48,1.60],[.47,1.92]];
+  const pts=corners.slice(0,-1).flatMap(([x,z],i)=>run(0,1,8,t=>{const [nx,nz]=corners[i+1],xx=x+(nx-x)*t,zz=z+(nz-z)*t;return top(sd*xx,zz,.002);}).slice(i?1:0));
+  tube(pts,.0022,black,{bend:.002,closed:false});
   // Thin black beltline and door shut lines, no later-series side air scoops.
-  for(const [lo,hi] of [[T+.06,ZR-.36],[ZR+.36,ZF-.36],[ZF+.36,N-.06]])tube(run(lo,hi,30,z=>flankP(sd,z,.56-.055*Math.max(0,z-1.5),.002)),.006,black,{bend:.008,cap:false});
+  for(const [lo,hi] of [[T+.06,ZR-.39],[ZR+.39,ZF-.39],[ZF+.39,N-.06]])tube(run(lo,hi,40,z=>flankP(sd,z,Math.max(B(z)+.025,Math.min(.56,H(z)-.055)),.002)),.0038,black,{bend:.005,cap:false});
   const door=[[-.55,.74],[-.55,.37],[-.47,.25],[.75,.25],[.86,.72]];
-  tube(door.map(([z,y])=>[sd*(S.sideX(z,y)+.002),y,z]),.003,black,{bend:.012});
+  const shut=door.slice(0,-1).flatMap(([z,y],i)=>run(0,1,12,t=>{const [nz,ny]=door[i+1],zz=z+(nz-z)*t,yy=Math.max(B(zz)+.012,Math.min(y+(ny-y)*t,H(zz)-.015));return flankP(sd,zz,yy,.002);}).slice(i?1:0));
+  tube(shut,.0022,black,{bend:.007});
   box(.014,.060,.12,M.chrome,...flankP(sd,-.40,.67,.004),.004);
   box(.015,.032,.057,black,...flankP(sd,-.40,.67,.013),.002);
   // Period mirror.
