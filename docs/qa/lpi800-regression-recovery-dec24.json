@@ -1,0 +1,63 @@
+{
+  "status": "Isolated recovery candidate. Restored production coachwork and finish baseline, applied 8 in-domain upper-front targets. Remaining 1 cap, 9 lower-front and 5 lower-rear targets preserved; not fitted. Section diagnostics only; no rendered mesh or visual fidelity check. Do not promote.",
+  "base": "071d9b315f422d0b250c86ba671489867abd4e3b",
+  "metrics": {
+    "samples": 967,
+    "bad": 0,
+    "join": 0,
+    "arch": 0,
+    "max": 0.2326032015466808,
+    "residuals": [
+      {
+        "z": 2.119,
+        "targetMM": 519,
+        "oldMM": 427.0720844112662,
+        "newMM": 519.2326032015467
+      },
+      {
+        "z": 1.944,
+        "targetMM": 598,
+        "oldMM": 512.7494189238112,
+        "newMM": 598.2299175219555
+      },
+      {
+        "z": 1.766,
+        "targetMM": 664,
+        "oldMM": 642.1845783279101,
+        "newMM": 664.1734825178793
+      },
+      {
+        "z": 1.593,
+        "targetMM": 719,
+        "oldMM": 709.5148659999999,
+        "newMM": 719.0983964658997
+      },
+      {
+        "z": 1.39,
+        "targetMM": 771,
+        "oldMM": 779.9395263167073,
+        "newMM": 771.0945972180374
+      },
+      {
+        "z": 1.228,
+        "targetMM": 803,
+        "oldMM": 834.8761175136182,
+        "newMM": 803.2024471142469
+      },
+      {
+        "z": 1.002,
+        "targetMM": 874,
+        "oldMM": 932.7885258154408,
+        "newMM": 874.1826645927946
+      },
+      {
+        "z": 0.797,
+        "targetMM": 934,
+        "oldMM": 1024.5047398204917,
+        "newMM": 934
+      }
+    ],
+    "oldMeanMM": 49.82349522540884,
+    "newMeanMM": 0.15176357904499582
+  }
+}
