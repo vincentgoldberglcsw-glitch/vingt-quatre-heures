@@ -26,7 +26,7 @@ function section(z) {
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), a + .075)], p8 = [X8(z), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
   return [arc2('low', 9, sill, [w - .002, bo + (yc - bo) * .35], c), arc2('up', 12, c, mid(c, sh, .028), sh), arc2('sh', 10, sh, [w - .055, yw + .008], top),
-    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, mid(p6, p7, .024, .008), p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .006], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .008), p9)];
+    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, mid(p6, p7, .024, .008), p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .006], p8), arc2('roofc', 9, p8, [p8[0] * .5, p9[1]], p9)];
 }
 
 const WIN = [[.59, .917], [.17, 1.215], [.07, 1.245], [-.18, 1.255], [-.39, 1.242], [-.405, .915]], QUARTER = [[-.465, .918], [-.468, 1.232], [-.62, 1.212], [-.82, 1.135], [-1.0, 1.0], [-1.02, .955], [-.95, .932]];
@@ -95,7 +95,7 @@ export function build(M, {paint = 'blue'} = {}) {
   // slate and bleu are the film's plain cars (the storyboard's 911): no side band, no ducktail
   const old = paint === 'classic', plain = old || paint === 'slate' || paint === 'bleu', tint = old ? 0x8e1418 : paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : 0xfbf9f1;
   if (!ACC[paint]) paint = 'blue';
-  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: old ? .7 : 1.15, emissive: tint, emissiveIntensity: old ? .16 : plain ? 0 : .075}),
+  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: old ? .7 : 1.15, emissive: 0x000000, emissiveIntensity: 0}),
     rubber = phys({color: 0x101112, roughness: .5, clearcoat: .4}), glass = M.glass, chr = M.chrome;
   const S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x38505a); glass.opacity = .46;
@@ -215,9 +215,20 @@ export function build(M, {paint = 'blue'} = {}) {
   box(.17, .13, .85, M.trim, 0, .45, -.05, .05); cyl(.009, .009, .17, M.black, 0, .57, .05); add(new THREE.SphereGeometry(.026, 18, 12), M.black, 0, .665, .05);
   for (const x of [-.33, .33]) { box(.46, .12, .46, cloth, x, .47, -.16, .06); const b = new THREE.Group(); b.position.set(x, .76, -.44); b.rotation.x = -.22; K.root.add(b); box(.36, .52, .09, cloth, 0, 0, 0, .045, b); for (const s of [-1, 1]) box(.085, .48, .14, M.trim, s * .2, -.01, .025, .042, b); box(.22, .15, .08, M.trim, 0, .33, -.02, .035, b); }
   cyl(.025, .025, 1.2, M.iron, 0, .3, ZF, 'x'); box(.5, .22, .6, M.iron, 0, .38, -1.35, .08);
-  const fit = old ? [.97, 1, .958] : [1, 1, 1];   // 1610 wide, 4163 long: the body is drawn in before the wheels go on
+  const fit = old ? [.97, 1, 2.211 / (ZF - ZR)] : [1, 1, 1]; // 1964 SWB axle registration: 2211 mm; remaining body envelope needs photo QA
   if (old) for (const c of K.root.children) { c.position.x *= fit[0]; c.position.z *= fit[2]; c.scale.x *= fit[0]; c.scale.z *= fit[2]; }
-  const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, old ? .094 : .11), wheels = [];
+  // 1964 pre-Fuchs steel wheels: reuse existing tire profile; separate stamped rim, vents and hubcap.
+  function earlyWheel() {
+    const g = new THREE.Group(), half = .083, T = tyreParts([[-.74,.1905],[-.9,.215],[-1,.26],[-.90,.296],[-.60,.310],[0,.318],[.60,.310],[.90,.296],[1,.26],[.9,.215],[.74,.1905]].map(([a,r])=>[a*half,r]));
+    add(T.carcass,M.rubber,0,0,0,g);
+    const steel=phys({color:0xa7a9a7,metalness:.80,roughness:.32}), outer=half-.009;
+    const lathe=(p,m)=>add(new THREE.LatheGeometry(p.map(a=>V2(...a)),64).rotateZ(-PI/2),m,0,0,0,g);
+    lathe([[.1905,-half*.82],[.1905,outer],[.195,outer+.008],[.183,outer+.012],[.164,outer-.015],[.145,outer-.025],[.105,outer-.016],[.001,outer-.016]],steel);
+    for(let i=0;i<10;i++){const a=i*2*PI/10;cyl(.013,.013,.004,M.dark,outer-.012,.142*Math.cos(a),.142*Math.sin(a),'x',20,g);}
+    lathe([[.115,outer-.006],[.109,outer+.014],[.082,outer+.032],[.038,outer+.039],[.001,outer+.041]],chr);
+    return g;
+  }
+  const fw = old ? earlyWheel() : wheel(M, K, accent, .094), rw = old ? fw : wheel(M, K, accent, .11), wheels = [];
   for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x * fit[0], TR, z * fit[2]); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
   return {root: K.root, wheels, cockpit: old ? {eye: [.32, 1.08, -.2]} : null, name: old ? 'Porsche 911' : 'Porsche 911 Carrera RS 2.7', sub: old ? '1964 · 2.0 short wheelbase' : '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: old ? 4.16 : 4.35, height: 1.32, centre: .55, road: true};
 }
