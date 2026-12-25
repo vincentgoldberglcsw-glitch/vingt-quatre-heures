@@ -4348,8 +4348,8 @@ function disposeCar(c){scene.remove(c);c.traverse(m=>{if(m.material&&m.material.
 // owner 2026-12-12: choosing a car was laggy, because every step along the grid threw the car away and built it again. Built cars are kept (HEROC, the newest 10),
 // and the next one along is built ahead of time while you look at this one.
 const HEROC=new Map();
-function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=10)break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
-function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
+function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=(ALAMEDA_MOBILE?2:10))break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
+function heroAhead(d){clearTimeout(heroAhead.t);if(ALAMEDA_MOBILE)return;heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
     const was=[hero,interior,spot];heroMake(m,LIVS[m][0]);heroKeep(key);scene.remove(hero);[hero,interior,spot]=was;},450);}
 function buildHero(model){
   if(hero)scene.remove(hero);
@@ -5813,7 +5813,7 @@ await BOOT.step('LOADING THE FILM',.92);
 /* ================= POST ================= */
 const rt=ALAMEDA_MOBILE?null:new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
 // On iOS render straight to the screen: no HDR ping-pong buffers, MSAA or bloom pyramid.
-const composer=ALAMEDA_MOBILE?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);
+const composer=ALAMEDA_MOBILE?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);
 composer.setPixelRatio(renderer.getPixelRatio());
 if(!ALAMEDA_MOBILE){composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));composer.addPass(new OutputPass());}
 // grade: muted 1970 print — soft contrast, olive greens, cool shadows, cream highlights, grain
