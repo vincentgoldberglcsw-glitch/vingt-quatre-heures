@@ -1,0 +1,390 @@
+{
+  "car": "1976 Lotus Esprit S1 · line editor",
+  "modelFile": "esprit-s1-donor.js",
+  "paint": "orange",
+  "baseline": "5eedd88c08037a7fc96713661c1bac58e55bcbcf",
+  "schema": "manx-sculpture-landmarks-v3",
+  "wheelbase_mm": 2438,
+  "modelAxles": [
+    [
+      0.7555,
+      0.3143,
+      1.219
+    ],
+    [
+      0.7555,
+      0.3213,
+      -1.219
+    ]
+  ],
+  "referenceAxles": [
+    [
+      1067.9759999999999,
+      1084.7730000000001
+    ],
+    [
+      2850.12,
+      817.922
+    ]
+  ],
+  "referenceStatus": "provisional preloaded hub estimates",
+  "reference": "https://commons.wikimedia.org/wiki/File:Early_Lotus_Esprit_S1_white.jpg",
+  "referenceMirrored": true,
+  "referenceCaveat": "Oblique photograph; provisional visual guidance only, not exact profile calibration",
+  "edges": {
+    "upper": [
+      {
+        "section": 1,
+        "points": [
+          {
+            "station_mm_from_front_axle": -925,
+            "original_y_mm": 354,
+            "delta_station_mm": -281,
+            "target_station_mm": -1206,
+            "height_delta_mm": 315,
+            "target_y_mm": 669
+          },
+          {
+            "station_mm_from_front_axle": -681,
+            "original_y_mm": 508,
+            "delta_station_mm": -52,
+            "target_station_mm": -733,
+            "height_delta_mm": 265,
+            "target_y_mm": 773
+          },
+          {
+            "station_mm_from_front_axle": -436,
+            "original_y_mm": 574,
+            "delta_station_mm": -15,
+            "target_station_mm": -451,
+            "height_delta_mm": 255,
+            "target_y_mm": 829
+          },
+          {
+            "station_mm_from_front_axle": -192,
+            "original_y_mm": 653,
+            "delta_station_mm": 33,
+            "target_station_mm": -159,
+            "height_delta_mm": 216,
+            "target_y_mm": 869
+          },
+          {
+            "station_mm_from_front_axle": 48,
+            "original_y_mm": 715,
+            "delta_station_mm": 319,
+            "target_station_mm": 367,
+            "height_delta_mm": 238,
+            "target_y_mm": 953
+          },
+          {
+            "station_mm_from_front_axle": 293,
+            "original_y_mm": 760,
+            "delta_station_mm": 450,
+            "target_station_mm": 743,
+            "height_delta_mm": 348,
+            "target_y_mm": 1108
+          },
+          {
+            "station_mm_from_front_axle": 537,
+            "original_y_mm": 897,
+            "delta_station_mm": 500,
+            "target_station_mm": 1037,
+            "height_delta_mm": 335,
+            "target_y_mm": 1232
+          }
+        ]
+      },
+      {
+        "section": 2,
+        "points": [
+          {
+            "station_mm_from_front_axle": 537,
+            "original_y_mm": 897,
+            "delta_station_mm": -117,
+            "target_station_mm": 420,
+            "height_delta_mm": -3,
+            "target_y_mm": 894
+          },
+          {
+            "station_mm_from_front_axle": 786,
+            "original_y_mm": 1034,
+            "delta_station_mm": -257,
+            "target_station_mm": 529,
+            "height_delta_mm": -99,
+            "target_y_mm": 935
+          },
+          {
+            "station_mm_from_front_axle": 1034,
+            "original_y_mm": 1113,
+            "delta_station_mm": 145,
+            "target_station_mm": 1179,
+            "height_delta_mm": 121,
+            "target_y_mm": 1234
+          },
+          {
+            "station_mm_from_front_axle": 1283,
+            "original_y_mm": 1117,
+            "delta_station_mm": 500,
+            "target_station_mm": 1783,
+            "height_delta_mm": 73,
+            "target_y_mm": 1190
+          },
+          {
+            "station_mm_from_front_axle": 1531,
+            "original_y_mm": 1113,
+            "delta_station_mm": 473,
+            "target_station_mm": 2004,
+            "height_delta_mm": 53,
+            "target_y_mm": 1166
+          },
+          {
+            "station_mm_from_front_axle": 1780,
+            "original_y_mm": 1059,
+            "delta_station_mm": 500,
+            "target_station_mm": 2280,
+            "height_delta_mm": 11,
+            "target_y_mm": 1070
+          }
+        ]
+      },
+      {
+        "section": 3,
+        "points": [
+          {
+            "station_mm_from_front_axle": 1780,
+            "original_y_mm": 1059,
+            "delta_station_mm": 0,
+            "target_station_mm": 1780,
+            "height_delta_mm": 0,
+            "target_y_mm": 1059
+          },
+          {
+            "station_mm_from_front_axle": 2041,
+            "original_y_mm": 980,
+            "delta_station_mm": 0,
+            "target_station_mm": 2041,
+            "height_delta_mm": 0,
+            "target_y_mm": 980
+          },
+          {
+            "station_mm_from_front_axle": 2306,
+            "original_y_mm": 910,
+            "delta_station_mm": 0,
+            "target_station_mm": 2306,
+            "height_delta_mm": 0,
+            "target_y_mm": 910
+          },
+          {
+            "station_mm_from_front_axle": 2567,
+            "original_y_mm": 843,
+            "delta_station_mm": 0,
+            "target_station_mm": 2567,
+            "height_delta_mm": 0,
+            "target_y_mm": 843
+          },
+          {
+            "station_mm_from_front_axle": 2828,
+            "original_y_mm": 789,
+            "delta_station_mm": 0,
+            "target_station_mm": 2828,
+            "height_delta_mm": 0,
+            "target_y_mm": 789
+          },
+          {
+            "station_mm_from_front_axle": 3093,
+            "original_y_mm": 744,
+            "delta_station_mm": 0,
+            "target_station_mm": 3093,
+            "height_delta_mm": 0,
+            "target_y_mm": 744
+          },
+          {
+            "station_mm_from_front_axle": 3354,
+            "original_y_mm": 272,
+            "delta_station_mm": 0,
+            "target_station_mm": 3354,
+            "height_delta_mm": 0,
+            "target_y_mm": 272
+          }
+        ]
+      }
+    ],
+    "lower": [
+      {
+        "section": 1,
+        "points": [
+          {
+            "station_mm_from_front_axle": -925,
+            "original_y_mm": 297,
+            "delta_station_mm": 0,
+            "target_station_mm": -925,
+            "height_delta_mm": 0,
+            "target_y_mm": 297
+          },
+          {
+            "station_mm_from_front_axle": -681,
+            "original_y_mm": 189,
+            "delta_station_mm": 0,
+            "target_station_mm": -681,
+            "height_delta_mm": 0,
+            "target_y_mm": 189
+          },
+          {
+            "station_mm_from_front_axle": -436,
+            "original_y_mm": 164,
+            "delta_station_mm": 0,
+            "target_station_mm": -436,
+            "height_delta_mm": 0,
+            "target_y_mm": 164
+          },
+          {
+            "station_mm_from_front_axle": -192,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": -192,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 48,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 48,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 293,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 293,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 537,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 537,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          }
+        ]
+      },
+      {
+        "section": 2,
+        "points": [
+          {
+            "station_mm_from_front_axle": 537,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 537,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 786,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 786,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 1034,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 1034,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 1283,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 1283,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 1531,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 1531,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 1780,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 1780,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          }
+        ]
+      },
+      {
+        "section": 3,
+        "points": [
+          {
+            "station_mm_from_front_axle": 1780,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 1780,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 2041,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 2041,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 2306,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 2306,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 2567,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 2567,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 2828,
+            "original_y_mm": 156,
+            "delta_station_mm": 0,
+            "target_station_mm": 2828,
+            "height_delta_mm": 0,
+            "target_y_mm": 156
+          },
+          {
+            "station_mm_from_front_axle": 3093,
+            "original_y_mm": 239,
+            "delta_station_mm": 0,
+            "target_station_mm": 3093,
+            "height_delta_mm": 0,
+            "target_y_mm": 239
+          },
+          {
+            "station_mm_from_front_axle": 3354,
+            "original_y_mm": 205,
+            "delta_station_mm": 0,
+            "target_station_mm": 3354,
+            "height_delta_mm": 0,
+            "target_y_mm": 205
+          }
+        ]
+      }
+    ]
+  }
+}
