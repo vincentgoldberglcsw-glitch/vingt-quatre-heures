@@ -226,12 +226,14 @@ const VEHICLES = [
   {key: 'dump', name: 'GREEN TIPPER · DUMP TRUCK', top: 23, acc: 3.8, grip: 6.4, turn: .9, skid: false, spring: 80, damp: 11, pitch: .85, low: .5, travel: .6, exh: [[.8, .6, -2.2]],
     paints: [['GREEN', {base: '#4a6b3a'}]]},
   {key: 'gas', name: 'GAS CYLINDER DELIVERY TRUCK', top: 29, acc: 3.2, grip: 6, turn: .8, skid: false, spring: 85, damp: 12, pitch: .8, low: .48, travel: .55, exh: [[.9, .6, -3.5]],
-    paints: [['WHITE / GALVANISED', {base: '#e4e4de'}]]}];
+    paints: [['WHITE / GALVANISED', {base: '#e4e4de'}]]},
+  // Owner-approved R05; provisional game handling, no changes to other vehicles.
+  {key:'scg',name:'SCG BOOT',top:48,acc:16,grip:16,turn:1.65,skid:false,spring:74,damp:7,pitch:1.45,low:.52,travel:1.35,exh:[[-.65,1.24,-2.23],[.65,1.24,-2.23]],paints:[['RED / BLACK',{base:'#b91d19'}]]}];
 // The trucks (owner 2026-12-20): plenty of engine for the hills and the jumps, loose and wobbly on soft springs, thick black smoke,
 // and the sugarcane load spills on a hard landing. Everything here is a provisional tune, not a measured figure.
 const TRUCK = {greentruck: {top: 34}, cane: {top: 30}, gulf: {top: 31}, dump: {top: 36}, gas: {top: 33}, firetruck: {top: 32}};
 for (const v of VEHICLES) if (TRUCK[v.key]) Object.assign(v, {truck: 1, acc: 11, grip: 9.5, turn: 1.1, spring: 26, damp: 2.4, pitch: 2.6, wob: 2.4, sqmax: .42, travel: 1.5, smoke: 1}, TRUCK[v.key]);
-const CHOICES = [0, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+const CHOICES = [0, 2, 1, 3, 13, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
 let hiGear = false;
 function setGear(on) { hiGear = on;
   const touchGear = document.querySelector('#tc [data-t="KeyG"]');
