@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
-const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 1.99, TAIL = -1.90, TRK = .69;
+const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 1.99, TAIL = -1.973, TRK = .69;
 const SB = .88, ST = .24, RB = -.5, RW = -.7;   // screen base and top, the back of the roof, the foot of the rear window
 
 const W = curve([[-2.05, .56], [-1.97, .66], [-1.8, .75], [-1.5, .795], [-1.15, .815], [-.8, .81], [-.4, .8], [0, .8], [.4, .8], [.8, .81], [1.15, .82], [1.45, .8], [1.7, .74], [1.88, .64], [1.98, .52], [2.05, .4]]),
@@ -67,11 +67,11 @@ const WIN = [[.76, .695], [.26, .945], [-.4, .95], [-.47, .9], [-.47, .695]];
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW, COVER_Z = -1.62;
 
 function skin() {
-  const zs = [NOSE, TAIL];
+  const zs = [NOSE, TAIL, ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW, COVER_Z]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
-  return loft({section, yb: YB, zs, front: .065, rear: .075, wellX: .5, pick: (id, z, y, x) => {
+  return loft({section, yb: YB, zs, front: .065, rear: .003, wellX: .5, pick: (id, z, y, x) => {
     if (id === 'side' && inPoly(z, unprofileY(z,y), WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z)) return 'glass';
     if (id === 'roofc' && inRear(z)) return 'glass';
@@ -229,7 +229,7 @@ export function build(M, {paint = 'white34'} = {}) {
     box(.12, .08, .3, M.alloy, 0, .66, -1.3, .02);
     for (let k = 0; k < 8; k++) { const z = -.82 - k * .1; for (const sd of [-1, 1]) line(onTop(run(.04, .44, 6).map(x => [sd * x, z]), .005), .0042, phys({color: 0x6a5a30, roughness: .4})); } }
   // twin megaphone tail pipes, the exposed rear: a black valance, the transaxle casing and the rear links under the tail
-  for (const x of [-.14, .14]) { cyl(.04, .04, .34, chr, x, .26, TAIL - .02, 'z', 20); add(new THREE.CircleGeometry(.032, 20), M.dark, x, .26, TAIL - .19).rotation.y = PI; }
+  for (const x of [-.14, .14]) { cyl(.04, .04, .18, chr, x, .26, TAIL + .07, 'z', 20); add(new THREE.CircleGeometry(.032, 20), M.dark, x, .26, TAIL - .02).rotation.y = PI; }
   box(.34, .14, .3, phys({color: 0x6e7174, metalness: .6, roughness: .5}), 0, .24, TAIL + .24, .03);
   tube([[-.34, .2, TAIL + .36], [-.62, .26, TAIL + .16]], .012, M.dark); tube([[.34, .2, TAIL + .36], [.62, .26, TAIL + .16]], .012, M.dark);
 
