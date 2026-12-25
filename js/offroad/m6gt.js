@@ -87,7 +87,7 @@ export function build(M, {paint = 'cream'} = {}) {
   const alu = phys({color: 0xb9bdbf, metalness: .85, roughness: .35}), seatM = phys({color: papaya ? 0x1b1c1e : 0x1c5a46, roughness: .72, sheen: .18, sheenRoughness: .7}), carpet = phys({color: 0x141414, roughness: .95});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x1d262b); glass.opacity = .35; glass.metalness = 0; glass.roughness = .05; glass.clearcoatRoughness = .04;
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark); add(S.geo.glass, glass).castShadow = false;
+  add(S.geo.paint, body).userData.m6gtShell=true; add(S.geo.cap, body).userData.m6gtShell=true; add(S.geo.under, M.dark); {const m=add(S.geo.glass, glass);m.castShadow=false;m.userData.m6gtShell=true;}
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0022, m = M.dark) => tube(pts, r, m, {bend: .01, cap: false});
   const onSide = (sd, zy, o = .003) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
