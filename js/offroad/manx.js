@@ -59,7 +59,8 @@ export function build(M, {paint = 'tangerine'} = {}) {
   const rearOpening=curve([[tail,.303],...OWNER_REAR_ARCH,[-.50,.303]]);
   const tyreTop=(z,cz,r)=>{const q=Math.abs(z-cz),rad=r+.014;return q<rad?r+Math.sqrt(rad*rad-q*q):0;};
   const lower=z=>Math.max(.303,z>=.59&&z<=1.37?frontOpening(z):0,z<=-.50?rearOpening(z):0,tyreTop(z,ZF,RF),tyreTop(z,ZR,RR));
-  const shellStations=(a,b,n)=>[...new Set([...Array.from({length:n+1},(_,i)=>a+(b-a)*i/n),...OWNER_TOP.map(p=>p[0]),...OWNER_FRONT_ARCH.map(p=>p[0]),...OWNER_REAR_ARCH.map(p=>p[0]),.59,1.37,-.50].filter(z=>z>=a&&z<=b))].sort((a,b)=>a-b).map(z=>(z-a)/(b-a));
+  // Explicit endpoints avoid floating-point exclusion of the final ring.
+  const shellStations=(a,b,n)=>[a,b,...Array.from({length:n-1},(_,i)=>a+(b-a)*(i+1)/n),...OWNER_TOP.map(p=>p[0]),...OWNER_FRONT_ARCH.map(p=>p[0]),...OWNER_REAR_ARCH.map(p=>p[0]),.59,1.37,-.50].filter(z=>z>=a&&z<=b).sort((a,b)=>a-b).filter((z,i,all)=>i===0||z-all[i-1]>1e-10).map(z=>(z-a)/(b-a));
   function skin(n,m,fn,material=body,flip=false,stations=null){const p=[],uv=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const u=stations?stations[i]:i/n,v=j/m;p.push(...fn(u,v));uv.push(v,u);if(i<n&&j<m){const k=i*(m+1)+j;ix.push(...(flip?[k,k+1,k+m+1,k+1,k+m+2,k+m+1]:[k,k+m+1,k+1,k+1,k+m+1,k+m+2]));}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();const mesh=add(geo,material,0,0,0);if(material===body)mesh.userData.manxShell=true;return mesh;}
   // Shape-preserving shoulder transition: identical section endpoints and arch clearance,
   // with a horizontal tangent at the shared deck/cockpit seam. Retains open Manx tub.
