@@ -46,37 +46,86 @@ export function scullOffice(){const g=new T.Group(),planks=[mat(0x65513c),mat(0x
 const rubber=mat(0x302e29),hub=mat(0x8b8981,.54,.6),black=mat(0x282b29),lamp=mat(0xd9d2a2,.24,.15),redLamp=mat(0xa02b22,.35),orange=mat(0xb76b32,.79,.12);
 function utilityWheel(g,x,z,r,width,lug=0){const p=new T.Group();p.position.set(x,r,z);g.add(p);const w=new T.Group();mesh(w,new T.CylinderGeometry(r,r,width,36).rotateZ(Math.PI/2),rubber);mesh(w,new T.CylinderGeometry(r*.59,r*.59,width+.018,28).rotateZ(Math.PI/2),hub);const sign=Math.sign(x);mesh(w,new T.CylinderGeometry(r*.24,r*.24,.075,20).rotateZ(Math.PI/2),steel,sign*(width/2+.04),0,0);for(let i=0;i<8;i++){const a=i*Math.PI/4;mesh(w,new T.CylinderGeometry(r*.035,r*.035,.025,6).rotateZ(Math.PI/2),dark,sign*(width/2+.016),Math.sin(a)*r*.36,Math.cos(a)*r*.36);}if(lug)for(let i=0;i<28;i++){const a=i*Math.PI/14;const b=box(w,rubber,width*.94,.045,r*.16,0,(r-.012)*Math.cos(a),(r-.012)*Math.sin(a));b.rotation.x=a;b.rotation.y=(i%2?1:-1)*.2;}p.add(compact(w));return {node:p,r,front:z>0};}
 function wheelSet(g,wb,track,rF,rR,wF,wR,lug=0){const a=[];for(const s of [-1,1]){a.push(utilityWheel(g,s*track/2,wb/2,rF,wF,lug),utilityWheel(g,s*track/2,-wb/2,rR,wR,lug));}return a;}
-function wheelCutSide(g,m,x,z0,z1,bottom,top,axles,r){const P=[],I=[];const steps=Math.ceil((z1-z0)/.09);for(let i=0;i<=steps;i++){const z=z0+(z1-z0)*i/steps;let y=bottom;for(const a of axles){const d=z-a;if(Math.abs(d)<r)y=Math.max(y,r+Math.sqrt(r*r-d*d));}P.push(x,Math.min(y,top-.025),z,x,top,z);if(i){const j=i*2;I.push(j-2,j-1,j,j-1,j+1,j);}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();const side=m.clone();side.side=T.DoubleSide;mesh(g,geo,side);}
-function busCandidate(){const root=new T.Group(),g=new T.Group(),ivory=mat(0xd5d0be,.76),teal=mat(0x407d7d,.73),red=mat(0xa45343,.76),al=mat(0x9ea39f,.65,.55),win=new T.MeshStandardMaterial({color:0x77999b,roughness:.24,metalness:.05,transparent:true,opacity:.39,depthWrite:false,side:T.DoubleSide}),seat=mat(0x445c5f),wb=6.1;
+function wheelCutSide(g,m,x,z0,z1,bottom,top,axles,r,zScale=1){const P=[],I=[];const steps=Math.ceil((z1-z0)/.09);for(let i=0;i<=steps;i++){const z=z0+(z1-z0)*i/steps;let y=bottom;for(const a of axles){const d=(z-a)*zScale;if(Math.abs(d)<r)y=Math.max(y,r+Math.sqrt(r*r-d*d));}P.push(x,Math.min(y,top-.025),z,x,top,z);if(i){const j=i*2;I.push(j-2,j-1,j,j-1,j+1,j);}}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();const side=m.clone();side.side=T.DoubleSide;mesh(g,geo,side);}
+// #2738: owner reference photo shows the period stacked a/c roundel, red and turquoise
+// wing device, separate TRANSIT tab, fleet number and route 43. Drawn as geometry/canvas,
+// not a pasted photograph. 1991 Gillig Phantom, 30 ft x 96 in (Pacific Bus Museum).
+function phantomRoundel(){
+ const c=document.createElement('canvas');c.width=512;c.height=392;const a=c.getContext('2d');
+ a.save();a.scale(1.28,1.28);a.translate(-48,-39);
+ a.fillStyle='#dadcda';a.beginPath();a.ellipse(264,189,184,135,0,0,Math.PI*2);a.fill();
+ a.fillStyle='#a83d3d';a.beginPath();a.ellipse(247,178,68,103,.23,0,Math.PI*2);a.fill();
+ a.fillStyle='#4b9790';a.beginPath();a.moveTo(80,172);a.lineTo(354,196);a.lineTo(352,205);a.bezierCurveTo(324,202,304,215,301,244);a.lineTo(136,225);a.quadraticCurveTo(112,217,80,172);a.fill();
+ a.lineWidth=2.8;a.strokeStyle='#333536';a.fillStyle='#eeeeea';a.lineJoin='round';
+ // Hand-traced outlines from the supplied roundel close-up.
+ let glyph=new Path2D('M205 127 Q216 127 218 121 Q222 111 238 110 Q260 110 251 131 L245 147 Q205 141 194 159 Q179 181 196 190 Q212 205 234 187 L228 199 L252 198 L270 142 Q282 108 257 97 Q230 87 211 105 Z M230 155 Q245 151 241 164 Q236 178 222 179 Q211 180 214 170 Q217 160 230 155 Z');a.fill(glyph,'evenodd');a.stroke(glyph);
+ glyph=new Path2D('M279 173 L273 192 Q254 181 239 195 Q219 212 223 234 Q227 250 248 239 L260 229 L267 246 Q244 265 219 260 Q194 253 194 229 Q195 207 211 188 Q231 166 256 170 Z');a.fill(glyph);a.stroke(glyph);
+ a.fillStyle='#343638';a.beginPath();a.moveTo(254,238);a.lineTo(381,255);a.lineTo(373,283);a.lineTo(248,263);a.fill();
+ a.save();a.translate(264,255);a.rotate(.14);a.fillStyle='#f0f0ec';a.font='italic bold 20px sans-serif';a.textBaseline='middle';a.fillText('TRANSIT',0,0,107);a.restore();a.restore();
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ return new T.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+}
+function phantomLetter(g,material,w,h,x,y,z,side=0){
+ const o=mesh(g,new T.PlaneGeometry(w,h),material,x,y,z);if(side)o.rotation.y=side*Math.PI/2;return o;
+}
+function phantomText(text,{dot=false}={}){
+ const c=document.createElement('canvas');c.width=512;c.height=96;const a=c.getContext('2d');
+ if(dot){a.fillStyle='#232727';a.fillRect(0,0,512,96);const mask=document.createElement('canvas');mask.width=512;mask.height=96;const m=mask.getContext('2d');m.font='bold 58px monospace';m.textAlign='center';m.textBaseline='middle';m.fillText(text,256,48,488);const pixels=m.getImageData(0,0,512,96).data;a.fillStyle='#d6c68f';for(let y=3;y<96;y+=4)for(let x=3;x<512;x+=4)if(pixels[(y*512+x)*4+3]>100)a.fillRect(x,y,2.7,2.7);
+ }else{a.fillStyle='#25292a';a.font='bold 75px sans-serif';a.textAlign='center';a.textBaseline='middle';a.fillText(text,256,48);}
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:tex,transparent:!dot,depthWrite:dot});
+}
+function phantomStripe(g,m,side,a,b,offset,thickness,axles,zScale){
+ // The reference's stripes visibly drop behind the front wheel and continue
+ // through the door edge. Clip at the actual circular wheel opening.
+ const P=[],I=[],n=Math.ceil((b-a)/.035);
+ for(let i=0;i<=n;i++){
+  const z=a+(b-a)*i/n,drop=T.MathUtils.clamp((z-1.85)/1.0,0,1)*.25;
+  let lo=1.39-drop+offset,hi=lo+thickness;
+  for(const axle of axles){const d=(z-axle)*zScale;if(Math.abs(d)<.59)lo=Math.max(lo,.59+Math.sqrt(.59*.59-d*d));}
+  lo=Math.min(lo,hi);P.push(side*1.248,lo,z,side*1.248,hi,z);if(i){let j=i*2;I.push(j-2,j-1,j,j-1,j+1,j);}
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();const copy=m.clone();copy.side=T.DoubleSide;mesh(g,geo,copy);
+}
+function phantomWindowBorder(g,m,side,x,y,z,w,h,r,sw){
+ const path=(q,W,H,R)=>{const a=-W/2,b=-H/2,c=W/2,d=H/2;q.moveTo(a+R,b);q.lineTo(c-R,b);q.quadraticCurveTo(c,b,c,b+R);q.lineTo(c,d-R);q.quadraticCurveTo(c,d,c-R,d);q.lineTo(a+R,d);q.quadraticCurveTo(a,d,a,d-R);q.lineTo(a,b+R);q.quadraticCurveTo(a,b,a+R,b);q.closePath();};
+ const shape=new T.Shape();path(shape,w,h,r);const hole=new T.Path();path(hole,w-2*sw,h-2*sw,Math.max(.01,r-sw));shape.holes.push(hole);const node=mesh(g,new T.ShapeGeometry(shape,6),m,x,y,z);node.rotation.y=side*Math.PI/2;
+}
+function busCandidate(){const root=new T.Group(),g=new T.Group(),ivory=mat(0xe0ded6,.76),teal=mat(0x358e84,.73),red=mat(0xc34e42,.76),al=mat(0x9ea39f,.65,.55),win=new T.MeshStandardMaterial({color:0x77999b,roughness:.24,metalness:.05,transparent:true,opacity:.39,depthWrite:false,side:T.DoubleSide}),seat=mat(0x445c5f),wb=6.1,zScale=9.144/12,xScale=2.4384/2.5,mark=phantomRoundel();
  const panes=new T.Group(),doors=new T.Group();
  // Outer roof and lower coachwork, with actual open window bays between them.
- mesh(g,loftStations([[-5.96,.08,2.69,2.72],[-5.85,1.08,2.59,3.03],[-5.48,1.22,2.54,3.18],[0,1.25,2.54,3.22],[5.45,1.23,2.55,3.16],[5.86,1.07,2.59,3.03],[5.96,.08,2.69,2.72]]),ivory);
+ mesh(g,loftStations([[-5.96,.08,2.72,2.75],[-5.85,1.08,2.67,2.98],[-5.48,1.22,2.68,3.04],[0,1.25,2.69,3.06],[5.45,1.23,2.68,3.04],[5.86,1.07,2.67,2.98],[5.96,.08,2.72,2.75]]),ivory);
  box(g,ivory,2.15,.23,11.65,0,1.16,0);box(g,dark,1.68,.28,8.2,0,.77,0);box(g,dark,2.28,.10,11.35,0,1.32,0);
  for(const side of [-1,1]){
-  const x=side*1.24;wheelCutSide(g,ivory,x,-5.85,5.85,.52,1.53,[-wb/2,wb/2],.59);
+  const x=side*1.24;box(g,ivory,.085,.33,11.7,x,2.692,0);box(g,dark,.02,.048,11.65,side*1.29,2.68,0);wheelCutSide(g,ivory,x,-5.85,5.85,.52,1.53,[-wb/2,wb/2],.59,zScale);
   const doorRanges=side>0?[[ -.68,.68],[4.51,5.79]]:[];
   const strips=[[-5.85,5.85]];if(side>0){strips.splice(0,1,[-5.85,-.68],[.68,4.51],[5.79,5.85]);}
-  for(const [a,b] of strips){box(g,ivory,.055,.21,b-a,x,1.635,(a+b)/2);box(g,teal,.02,.16,b-a,side*1.275,1.61,(a+b)/2);box(g,red,.022,.065,b-a,side*1.278,1.75,(a+b)/2);box(g,al,.05,.075,b-a,x,2.53,(a+b)/2);}
-  for(const [a,b] of strips){const n=Math.max(1,Math.round((b-a)/1.09)),d=(b-a)/n;for(let j=0;j<n;j++){const z=a+j*d;box(g,al,.085,.85,.095,x,2.145,z+.047);if(d>.13){box(panes,win,.015,.74,d-.095,side*1.249,2.15,z+d/2);box(g,al,.055,.035,d-.095,side*1.263,2.02,z+d/2);}}box(g,al,.085,.85,.075,x,2.145,b-.037);}
-  for(const [a,b] of doorRanges){box(g,al,.10,1.94,.075,x,1.57,a);box(g,al,.10,1.94,.075,x,1.57,b);for(const edge of [a,b]){const leaf=new T.Group();leaf.position.set(x,0,edge);const dz=(b-a)/2*(edge===a?1:-1);box(leaf,al,.065,1.91,.045,0,1.57,dz);box(leaf,al,.07,1.91,.045,0,1.57,0);box(leaf,teal,.065,.37,Math.abs(dz),0,.82,dz/2);box(leaf,al,.07,.06,Math.abs(dz),0,2.5,dz/2);box(leaf,win,.02,1.43,Math.abs(dz)-.055,side*.02,1.70,dz/2);doors.add(leaf);}}
-  for(const z of [-wb/2,wb/2]){const arch=mesh(g,new T.TorusGeometry(.61,.025,7,28,Math.PI),al,side*1.265,.59,z);arch.rotation.y=Math.PI/2;}
+  for(const [a,b] of strips){box(g,ivory,.055,.21,b-a,x,1.635,(a+b)/2);phantomStripe(g,teal,side,a,b,0,.14,[-wb/2,wb/2],zScale);phantomStripe(g,red,side,a,b,-.16,.14,[-wb/2,wb/2],zScale);box(g,al,.05,.075,b-a,x,2.53,(a+b)/2);}
+  for(const [a,b] of strips){const n=Math.max(1,Math.round((b-a)/1.96)),d=(b-a)/n;for(let j=0;j<n;j++){const z=a+j*d;box(g,ivory,.081,.84,.102,x,2.145,z+.048);if(d>.13){box(panes,win,.015,.74,d-.12,side*1.249,2.15,z+d/2);phantomWindowBorder(g,dark,side,side*1.278,2.15,z+d/2,d-.075,.80,.12,.048);phantomWindowBorder(g,al,side,side*1.283,2.15,z+d/2,d-.068,.81,.123,.018);box(g,al,.055,.032,d-.155,side*1.278,2.26,z+d/2);}}box(g,ivory,.085,.85,.075,x,2.145,b-.037);}
+  for(const [a,b] of doorRanges){box(g,al,.10,1.94,.075,x,1.57,a);box(g,al,.10,1.94,.075,x,1.57,b);for(const edge of [a,b]){const leaf=new T.Group();leaf.position.set(x,0,edge);const dz=(b-a)/2*(edge===a?1:-1);box(leaf,al,.065,1.91,.045,0,1.57,dz);box(leaf,al,.07,1.91,.045,0,1.57,0);box(leaf,ivory,.065,.75,Math.abs(dz),0,1.0,dz/2);const yBand=a>3?1.14:1.39;box(leaf,teal,.067,.14,Math.abs(dz),0,yBand+.07,dz/2);box(leaf,red,.068,.14,Math.abs(dz),0,yBand-.09,dz/2);box(leaf,al,.07,.06,Math.abs(dz),0,2.5,dz/2);box(leaf,win,.02,.98,Math.abs(dz)-.055,side*.02,1.99,dz/2);doors.add(leaf);}}
+  for(const z of [-wb/2,wb/2]){const arch=mesh(g,new T.TorusGeometry(.61,.048,8,32,Math.PI),dark,side*1.265,.59,z);arch.rotation.y=Math.PI/2;arch.scale.x=1/zScale;const edge=mesh(g,new T.TorusGeometry(.642,.012,6,32,Math.PI),al,side*1.282,.59,z);edge.rotation.y=Math.PI/2;edge.scale.x=1/zScale;}
   for(let j=0;j<4;j++)box(g,al,.02,.028,1.45,side*1.27,.82+j*.09,-4.58);
+  for(const [z0,z1] of [[-5.82,-wb/2-.85],[-wb/2+.85,wb/2-.85],[wb/2+.85,side>0?4.48:5.82]]){if(z1>z0)box(g,dark,.027,.06,z1-z0,side*1.257,.67,(z0+z1)/2);}
+  for(const y of [.93,1.06]){mesh(g,new T.CylinderGeometry(.052,.052,.023,24).rotateZ(Math.PI/2),dark,side*1.257,y,4.37);mesh(g,new T.CylinderGeometry(.043,.043,.027,24).rotateZ(Math.PI/2),orange,side*1.269,y,4.37);}
+  phantomLetter(g,mark,.39/zScale,.30,side*1.253,1.42,4.04,side);
+  phantomLetter(g,phantomText("2738"),.25/zScale,.075,side*1.295,2.60,5.13,side);
+  if(side>0)phantomLetter(g,phantomText("43 FOOTHILL BLVD",{dot:true}),1.06/zScale,.13,side*1.290,2.40,3.5525,side);
  }
  // Framed windshield panes and rear glass, no solid wall behind windows.
- for(const side of [-1,1]){const w=box(panes,win,1.03,.92,.018,side*.53,2.22,5.86);w.rotation.y=side*.10;box(g,al,.06,.96,.10,side*1.08,2.22,5.75);box(g,ivory,1.05,.20,.14,side*.52,1.62,5.85);for(const x of [side*.72,side*.99])box(g,lamp,.19,.15,.09,x,1.13,5.98);box(g,redLamp,.16,.36,.07,side*1.05,1.2,-5.95);tube(g,steel,[side*1.14,2.35,5.52],[side*1.45,2.35,5.69],.035);box(g,dark,.12,.36,.22,side*1.45,2.22,5.7);}
- box(g,al,.06,.98,.09,0,2.22,5.9);box(g,ivory,2.37,.83,.18,0,1.12,5.8);box(g,dark,2.42,.21,.2,0,.68,5.95);box(g,dark,2.42,.21,.2,0,.68,-5.95);box(g,ivory,2.33,.94,.16,0,1.22,-5.85);for(const side of [-1,1])box(g,ivory,.19,.89,.12,side*1.04,2.14,-5.88);box(panes,win,1.87,.76,.018,0,2.16,-5.96);flatText(g,'AC TRANSIT',1.62,.24,0,2.88,5.94,'#ffba63','#252a29');flatText(g,'AC TRANSIT',1.65,.24,0,1.15,5.92,'#137781','#e5e2d8');
+ for(const side of [-1,1]){const w=box(panes,win,1.03,.92,.018,side*.53,2.22,5.86);w.rotation.y=side*.10;box(g,al,.06,.96,.10,side*1.08,2.22,5.75);box(g,ivory,1.05,.20,.14,side*.52,1.62,5.85);for(const x of [side*.72,side*.99]){box(g,dark,.23,.19,.045,x,1.13,5.94);box(g,lamp,.19,.15,.055,x,1.13,5.967);}box(g,redLamp,.16,.36,.07,side*1.05,1.2,-5.95);tube(g,steel,[side*1.14,2.35,5.52],[side*1.45,2.35,5.69],.035);box(g,dark,.12,.36,.22,side*1.45,2.22,5.7);}
+ box(g,al,.06,.98,.09,0,2.22,5.9);box(g,ivory,2.37,.83,.18,0,1.12,5.8);box(g,dark,2.42,.21,.2,0,.68,5.95);box(g,dark,2.42,.21,.2,0,.68,-5.95);box(g,ivory,2.33,.94,.16,0,1.22,-5.85);for(const side of [-1,1])box(g,ivory,.19,.89,.12,side*1.04,2.14,-5.88);box(panes,win,1.87,.76,.018,0,2.16,-5.96);box(g,ivory,2.24,.29,.14,0,2.73,5.91);phantomLetter(g,phantomText('43 FOOTHILL BLVD',{dot:true}),1.54,.19,0,2.73,5.987);phantomLetter(g,mark,.50,.383,0,1.40,5.902);
  for(const side of [-1,1])for(let j=0;j<7;j++){const z=-4.55+j*1.18;if(side>0&&Math.abs(z)<.75)continue;box(g,seat,.59,.12,.49,side*.79,1.41,z);box(g,seat,.59,.51,.10,side*.79,1.69,z-.22);}
  for(const side of [-1,1]){tube(g,al,[side*.70,2.45,-5],[side*.70,2.45,5],.022);for(const z of [-3.6,-.8,2.3,4.1])tube(g,al,[side*.56,1.37,z],[side*.56,2.45,z],.019);}
  box(g,dark,.64,.44,.46,-.70,1.56,4.85);box(g,dark,.76,.18,.32,-.65,1.93,5.45);mesh(g,new T.TorusGeometry(.15,.015,8,24).rotateX(-Math.PI/3),dark,-.65,2.00,5.18);
- root.add(compact(g),panes,doors);const wheels=wheelSet(root,wb,2.02,.51,.51,.30,.36);
+ const body=new T.Group();body.add(compact(g),panes,doors);body.scale.set(xScale,1,zScale);root.add(body);const wheels=wheelSet(root,wb*zScale,2.02*xScale,.51,.51,.30,.36);
  // Default service-aged finish. Paint wear is isolated to this bus, not shared donor materials.
+ const wheelChrome=mat(0xaaa9a4,.38,.72);for(const w of wheels)w.node.traverse(o=>{if(o.isMesh&&o.material===hub)o.material=wheelChrome;});
  const bodyColors=new Set([ivory,teal,red].map(m=>m.color.getHex()));
- const bodyWear={id:'ac-transit-aged-body',amount:.79,patina:true};
- const trimWear={id:'ac-transit-aged-trim',amount:.64,patina:false};
+ const bodyWear={id:'ac-transit-aged-body',amount:.53,patina:true};
+ const trimWear={id:'ac-transit-aged-trim',amount:.34,patina:false};
  root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const m=o.material;if(!m.isMeshStandardMaterial||m.transparent||m===lamp||m===redLamp||m===seat)return;
  if(bodyColors.has(m.color.getHex()))o.material=weatherMaterial(m,bodyWear);
  else if([al,dark,steel,rubber,hub].includes(m))o.material=weatherMaterial(m,trimWear);});
- return {root,wheels,length:12,update(t){for(const w of wheels)w.node.rotation.x=t*.5/w.r;}};
+ return {root,wheels,length:9.144,update(t){for(const w of wheels)w.node.rotation.x=t*.5/w.r;}};
 }
 function truckCab(g,{paint,z=1.05,w=1.04,base=.8,top=2.65}={}){mesh(g,loftStations([[z-1.10,.04,base+.1,base+.12],[z-1.05,w*.94,base,top-.23],[z-.70,w,base,top],[z+.23,w,base,top],[z+.52,w*.97,base,top-.16],[z+.66,w*.87,base,top-.4],[z+.71,.04,base+.15,base+.17]]),paint);
  for(const s of [-1,1]){const o=box(g,glass,w*.93,.70,.035,s*w*.48,top-.57,z+.61);o.rotation.y=s*.055;box(g,glass,.033,.66,.71,s*(w+.015),top-.62,z-.12);box(g,steel,.04,.055,.2,s*(w+.03),top-1.14,z-.13);tube(g,steel,[s*w,top-.7,z+.34],[s*(w+.29),top-.7,z+.54],.028);box(g,dark,.11,.26,.17,s*(w+.29),top-.65,z+.54);}
@@ -111,4 +160,5 @@ function tractorCandidate(big){const root=new T.Group(),g=new T.Group(),wb=big?1
  box(g,black,.40,.10,.33,0,1.08,-a+.03);box(g,black,.40,.27,.085,0,1.23,-a-.15);tube(g,steel,[0,.82,-.06],[0,1.49,-.28],.027);const steering=mesh(g,new T.TorusGeometry(.17,.017,8,24),dark,0,1.49,-.28);steering.rotation.x=Math.PI*.36;tube(g,dark,[w*.68,.90,.18],[w*.68,top+.63,.18],.037);box(g,steel,.54,.12,.20,0,.46,-a-.37);flatText(g,big?'2R':'1R',.28,.15,0,top-.08,a+.29,'#e4d5a6','#343730');root.add(compact(g));const wheels=wheelSet(root,wb,tr,rf,rr,big?.19:.16,big?.31:.28,1);return {root,wheels,length:wb+1,update(t){for(const w of wheels)w.node.rotation.x=t*.36/w.r;}};
 }
 
-export const candidates=[['motel','01 · Retro motel sign',motel,'Provisional original neon geometry; impact hookup pending'],['crane','02 · Industrial crane',crane,'Reference-inspired truss candidate; placement pending'],['case','03 · Collector case',collectorCase,'Empty display cabinet; exact miniature refs pending'],['clearing','04 · Deforestation patch',clearing,'Instanced-equivalent merged scenery sample; terrain integration pending'],['store','05 · Discount store',store,'Original provisional building; Wilma Chan placement pending'],['windup','07 · Wind-up racer mechanism',windup,'Existing cast-iron racer donor; finite spring-energy preview, original wheel orientation preserved; key location provisional'],['steel','08 · Steelworks',steelworks,'Industrial cluster candidate; smoke and route integration pending'],['bus','10 · Vintage AC Transit candidate',busCandidate,'Weathered vintage bus; faded paint, service grime and oxidation; original photos and exact livery pending; no gameplay integration'],['unimog','11 · Unimog utility candidate',unimogCandidate,'Open cab, clear glazing, portal-style axle detail; exact variant and photos outstanding'],['sweeper','12 · Street sweeper candidate',sweeperCandidate,'Provisional cab and hopper with animated gutter brushes; original photos outstanding'],['tractor1','13A · Lamborghini 1R candidate',()=>tractorCandidate(false),'Estimated separate 1R proportions; original side/rear views and dimensions pending'],['tractor2','13B · Lamborghini 2R candidate',()=>tractorCandidate(true),'Estimated separate 2R proportions; original side/rear views and dimensions pending']];
+export const candidates=[['motel','01 · Retro motel sign',motel,'Provisional original neon geometry; impact hookup pending'],['crane','02 · Industrial crane',crane,'Reference-inspired truss candidate; placement pending'],['case','03 · Collector case',collectorCase,'Empty display cabinet; exact miniature refs pending'],['clearing','04 · Deforestation patch',clearing,'Instanced-equivalent merged scenery sample; terrain integration pending'],['store','05 · Discount store',store,'Original provisional building; Wilma Chan placement pending'],['windup','07 · Wind-up racer mechanism',windup,'Existing cast-iron racer donor; finite spring-energy preview, original wheel orientation preserved; key location provisional'],['steel','08 · Steelworks',steelworks,'Industrial cluster candidate; smoke and route integration pending'],['bus','10 · Vintage AC Transit candidate',busCandidate,'1991 Gillig Phantom #2738, 30 ft; period roundel and stripe pass from original photos, weathered; exact multi-angle shape and gameplay integration pending'],['unimog','11 · Unimog utility candidate',unimogCandidate,'Open cab, clear glazing, portal-style axle detail; exact variant and photos outstanding'],['sweeper','12 · Street sweeper candidate',sweeperCandidate,'Provisional cab and hopper with animated gutter brushes; original photos outstanding'],['tractor1','13A · Lamborghini 1R candidate',()=>tractorCandidate(false),'Estimated separate 1R proportions; original side/rear views and dimensions pending'],['tractor2','13B · Lamborghini 2R candidate',()=>tractorCandidate(true),'Estimated separate 2R proportions; original side/rear views and dimensions pending']];
+
