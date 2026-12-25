@@ -325,9 +325,23 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       }
       return out;
     };
-    scatter(bush(9, .075), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90, reactive:true});
+    // Extra pockets in the sparse outer basin; reuse the existing instanced meshes.
+    // Separate deterministic sequence: original scattering, obstacles and cinematic layout stay intact.
+    const stuntPockets=(count,smin,smax,colours,seed0)=>{
+      let state=seed0;const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+      const centers=[[-242,-130],[-256,112],[-90,-198],[104,-205],[251,-116],[258,115],[116,195],[-90,204]];
+      const out=[];
+      for(let k=0;k<count*6&&out.length<count;k++){
+        const c=centers[k%centers.length],a=rand()*Math.PI*2,r=8+Math.sqrt(rand())*27,x=c[0]+Math.cos(a)*r,z=c[1]+Math.sin(a)*r;
+        if(!clear(x,z,9)||Math.hypot(x/EDGE_X,z/EDGE_Z)>.92||Math.hypot(x-68,z-146)<45)continue;
+        const y=yAt(x,z);if(!Number.isFinite(y)||Math.max(Math.abs(yAt(x+1,z)-y),Math.abs(yAt(x,z+1)-y))>.85)continue;
+        out.push({x,z,y:y-.08,ry:rand()*Math.PI*2,s:smin+(smax-smin)*rand(),c:colours[Math.floor(rand()*colours.length)]});
+      }
+      return out;
+    };
+    scatter(bush(9, .075), leafy, [...spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2),...stuntPockets(160,.85,1.7,[0x7e8445,0x8f9461,0x6d7a3c,0xa39a66],24017)], {cell: 90, reactive:true});
     scatter(bush(6, .065), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120, reactive:true});
-    scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90, reactive:true});
+    scatter(grass(), leafy, [...spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08),...stuntPockets(280,.65,1.4,[0xffffff,0xe8dcc0,0xfff0d0],24019)], {cell: 90, reactive:true});
   }
 
   // Low prickly pear colonies and spiky agave rosettes, separately instanced.
