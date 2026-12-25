@@ -1,0 +1,176 @@
+{
+  "status": "Section function diagnostic only. No actual mesh or visual clearance certification. Latest (4) roof, earlier (2) rear partial retained, duplicate station 553mm uses latest roof section 943mm instead of 934mm with conflict recorded. Front lower and cap pending; no release.",
+  "metrics": {
+    "samples": 967,
+    "invalid": 0,
+    "join": 0,
+    "frontDiff": 0,
+    "minRearTyreRadialClearanceMM": 2.9999999999998916,
+    "roofMAE": 0.09774844459096077,
+    "rearMAE": 0.8548786818539383,
+    "residuals": [
+      {
+        "z": 2.119,
+        "targetMM": 519,
+        "oldMM": 519.2326032015467,
+        "newMM": 519.2326032015467
+      },
+      {
+        "z": 1.944,
+        "targetMM": 598,
+        "oldMM": 598.2299175219555,
+        "newMM": 598.2299175219555
+      },
+      {
+        "z": 1.766,
+        "targetMM": 664,
+        "oldMM": 664.1734825178793,
+        "newMM": 664.1734825178793
+      },
+      {
+        "z": 1.593,
+        "targetMM": 719,
+        "oldMM": 719.0983964658997,
+        "newMM": 719.0983964658997
+      },
+      {
+        "z": 1.39,
+        "targetMM": 771,
+        "oldMM": 771.0945972180374,
+        "newMM": 771.0945972180374
+      },
+      {
+        "z": 1.228,
+        "targetMM": 803,
+        "oldMM": 803.2024471142469,
+        "newMM": 803.2024471142469
+      },
+      {
+        "z": 1.002,
+        "targetMM": 874,
+        "oldMM": 874.1826645927946,
+        "newMM": 874.1826645927946
+      },
+      {
+        "z": 0.797,
+        "targetMM": 943,
+        "oldMM": 934,
+        "newMM": 943
+      },
+      {
+        "z": 0.647,
+        "targetMM": 983,
+        "oldMM": 1079.3660918713422,
+        "newMM": 983
+      },
+      {
+        "z": 0.48,
+        "targetMM": 1018.9999999999999,
+        "oldMM": 1124.021087406461,
+        "newMM": 1018.9999999999999
+      },
+      {
+        "z": 0.362,
+        "targetMM": 1040,
+        "oldMM": 1132.9088170804657,
+        "newMM": 1040
+      },
+      {
+        "z": 0.173,
+        "targetMM": 1057,
+        "oldMM": 1138.992071965918,
+        "newMM": 1057
+      },
+      {
+        "z": -0.074,
+        "targetMM": 1066,
+        "oldMM": 1131.3366137565113,
+        "newMM": 1066
+      },
+      {
+        "z": -0.272,
+        "targetMM": 1059,
+        "oldMM": 1118.5861381722784,
+        "newMM": 1059
+      },
+      {
+        "z": -0.472,
+        "targetMM": 1044,
+        "oldMM": 1099.1817538677135,
+        "newMM": 1044
+      },
+      {
+        "z": -0.698,
+        "targetMM": 1022.9999999999999,
+        "oldMM": 1077.5156041487505,
+        "newMM": 1023.0887285067394
+      },
+      {
+        "z": -0.902,
+        "targetMM": 999,
+        "oldMM": 1055.0373430495354,
+        "newMM": 999.3588864189469
+      }
+    ],
+    "rearResiduals": [
+      {
+        "z": -0.88,
+        "targetMM": 345,
+        "oldMM": 115.08408505700541,
+        "newMM": 345
+      },
+      {
+        "z": -0.929,
+        "targetMM": 462,
+        "oldMM": 115.2175020390416,
+        "newMM": 462
+      },
+      {
+        "z": -1.213,
+        "targetMM": 709,
+        "oldMM": 709.1023812664461,
+        "newMM": 709
+      },
+      {
+        "z": -1.497,
+        "targetMM": 707,
+        "oldMM": 705.2706855466786,
+        "newMM": 707
+      },
+      {
+        "z": -1.677,
+        "targetMM": 498,
+        "oldMM": 558.9095186273065,
+        "newMM": 502.2743934092697
+      }
+    ],
+    "conflicts": [
+      [
+        {
+          "added_control": false,
+          "automatic_proposal": false,
+          "manual_edit": true,
+          "station_mm_from_front_axle": 353,
+          "station_delta_mm": 200,
+          "target_station_mm_from_front_axle": 553,
+          "original_y_mm": 732,
+          "height_delta_mm": 202,
+          "target_y_mm": 934,
+          "section": 1
+        },
+        {
+          "added_control": false,
+          "automatic_proposal": false,
+          "manual_edit": true,
+          "station_mm_from_front_axle": 353,
+          "station_delta_mm": 200,
+          "target_station_mm_from_front_axle": 553,
+          "original_y_mm": 732,
+          "height_delta_mm": 211,
+          "target_y_mm": 943,
+          "section": 2
+        }
+      ]
+    ]
+  }
+}
