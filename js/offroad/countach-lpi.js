@@ -4,7 +4,8 @@ import {PI,V2,DETAIL,phys,canvasTex,makeKit,curve,arc2,loft,tyreParts,inPoly} fr
 export const TARGET={length:4.870,width:2.099,height:1.139,wheelbase:2.700,frontTrack:1.784,rearTrack:1.709,frontTyre:[.255,.3305,.254],rearTyre:[.355,.35545,.2667]};
 const ZF=1.35,ZR=-1.35,N=2.315,T=-2.515,SB=1.30,ST=.46,DB=-.71,DF=.88;
 const W=curve([[T,.935],[-2.3,.994],[-1.8,1.047],[-1.35,1.0495],[-.85,1.028],[-.35,.97],[.25,.96],[.9,1.015],[1.35,1.039],[1.75,1.02],[2.12,.975],[N,.89]]);
-const YB=curve([[T,.285],[-2.18,.19],[-1.85,.128],[-.8,.115],[.8,.115],[1.75,.126],[N,.16]]);
+const OWNER_LOWER_NOSE=[[2.123,0.17],[1.941,0.245],[1.789,0.344]],OWNER_FRONT_ARCH=[[1.771,0.382],[1.715,0.484],[1.509,0.665],[1.246,0.692],[1.104,0.589],[1.014,0.474]];
+const YB=curve([[T,.285],[-2.18,.19],[-1.85,.128],[-.8,.115],[.8,.115],[1.65,.125],...OWNER_LOWER_NOSE,[N,.16]]);
 const BELT=curve([[T,.73],[-2.0,.765],[-1.35,.785],[-.8,.78],[-.2,.731],[.5,.69],[1.05,.704],[1.35,.739],[1.65,.697],[2.0,.48],[N,.35]]);
 const DECK0=curve([[T,.765],[-2.0,.81],[-1.35,.847],[-.8,.835],[-.25,.79],[.55,.70],[1.09,.695],[1.35,.731],[1.48,.72],[1.65,.647],[1.85,.545],[2.1,.425],[N,.35]]);
 // Side-photo alignment: move the greenhouse crown forward and retain the long, shallow rear taper. Published axle separation and body length remain locked. Reference projection/overhang discrepancy is unresolved.
@@ -19,14 +20,16 @@ const CW=curve([[T,.32],[-1.7,.38],[-1.15,.50],[-.78,.64],[-.4,.735],[.18,.745],
 const OWNER_REAR_ARCH=[[-0.88,0.345],[-0.929,0.462],[-1.213,0.709],[-1.497,0.707],[-1.677,0.498]];
 const REAR_ARCH=curve([[-1.86,YB(-1.86)],...OWNER_REAR_ARCH,[-.84,YB(-.84)]]);
 const rearTyreTop=z=>{const q=Math.abs(z-ZR);return q<.35545+.003?.35545+Math.sqrt((.35545+.003)**2-q*q):0;};
-const arch=z=>{if(z>=-1.86&&z<=-.84)return Math.max(REAR_ARCH(z),rearTyreTop(z));const q=Math.abs(z-ZF);return q<.363?.3305+Math.sqrt(1-(q/.363)**2)*(.363-.01):0;};
+const FRONT_ARCH=curve([[.93,YB(.93)],...OWNER_FRONT_ARCH,[1.789,YB(1.789)]]);
+const frontTyreTop=z=>{const q=Math.abs(z-ZF),r=.3305;return q<r+.003?r+Math.sqrt((r+.003)**2-q*q):0;};
+const arch=z=>{if(z>=-1.86&&z<=-.84)return Math.max(REAR_ARCH(z),rearTyreTop(z));return Math.max(z>=.93&&z<=1.789?FRONT_ARCH(z):0,frontTyreTop(z));};
 const lerp=(a,b,t)=>a+(b-a)*t,run=(a,b,n)=>Array.from({length:n+1},(_,i)=>lerp(a,b,i/n));
 const intake=[[-.87,.72],[-.97,.68],[-.83,.43],[-.69,.405],[.49,.58],[-.62,.715]];
 // The NACA intake is a continuous, section-aligned depression. Its triangular floor
 // and return walls share the same longitudinal stations as the surrounding body.
 const IL=curve([[-.95,.59],[-.915,.465],[-.78,.412],[-.55,.435],[.44,.578],[.50,.581]]),IH=curve([[-.95,.59],[-.915,.69],[-.78,.728],[-.55,.708],[.44,.585],[.50,.581]]);
 function section(z){const w=W(z),bottom=Math.max(YB(z),arch(z)),belt=Math.max(BELT(z),bottom+.045),d=DECK(z),h=Math.max(H(z),d),cw=Math.min(CW(z),w-.14);const a=[w-.058,bottom],c=[w-.025,belt],e=[cw,d],f=[cw*.78,lerp(d,h,.92)],g=[0,h];const mid=(p,q,dx=0,dy=0)=>[(p[0]+q[0])/2+dx,(p[1]+q[1])/2+dy];const outer=y=>lerp(a[0],c[0],(y-bottom)/(belt-bottom))+.045*Math.sin(PI*(y-bottom)/(belt-bottom));let active=z>-.95&&z<.50;let l=active?Math.max(bottom+.008,Math.min(belt-.019,IL(z))):lerp(bottom,belt,.34),u=active?Math.min(belt-.006,Math.max(l+.003,IH(z))):lerp(bottom,belt,.67);let dep=active?.105*Math.min(1,(z+.95)/.07,(.50-z)/.23):0;if(u-l<.022)dep*=Math.max(0,(u-l)/.022);const lo=[outer(l),l],li=[outer(l+.003)-dep,l+.003],ui=[outer(u-.003)-dep,u-.003],up=[outer(u),u];return [arc2('lower',7,a,mid(a,lo,.008),lo),arc2('ductLow',3,lo,mid(lo,li),li),arc2('ductFloor',7,li,mid(li,ui,.002),ui),arc2('ductHigh',3,ui,mid(ui,up),up),arc2('shoulder',6,up,mid(up,c,.006),c),arc2('ledge',9,c,mid(c,e,0,-.003),e),arc2('side',12,e,mid(e,f,.008,.003),f),arc2('roof',12,f,mid(f,g,0,.009*Math.min(1,(h-d)/.16)),g)];}
-function makeSkin(){let zs=[...OWNER_UPPER_FRONT.map(p=>p[0]),...OWNER_REAR_ARCH.map(p=>p[0]),-1.86,-.84,T,N,DB,DF,ST,SB,-.80,-.18,-2.10,-.95,-.915,-.78,-.55,.44,.50];for(let z=T;z<N;z+=DETAIL.low?.035:.018)zs.push(z);for(const [c,a] of [[ZF,.363],[ZR,.388]])for(let i=0;i<=38;i++)zs.push(c-a*Math.cos(i*PI/38));return loft({section,yb:YB,zs,wellX:.60,front:.025,rear:.015,pick:(id,z,y,x)=>{let moving=z<DF&&z>DB; if(id==='roof'&&z>ST&&z<SB)return 'screen';if(id==='side'&&z>ST&&z<SB&&z>=DF)return 'screen';if(id==='side'&&z<DF&&z>-.80&&y>DECK(z)+.021)return moving?'doorGlass':'quarter';if(z>-.95&&z<.50&&id==='ductFloor')return moving?'ductDoor':'ductFixed';if(z>-.95&&z<.50&&(id==='ductLow'||id==='ductHigh'))return moving?'ductWallDoor':'ductWallFixed';if(moving&&id!=='roof')return 'doorPaint';if(z<-.95&&z>-2.10&&x<.32&&(id==='side'||id==='roof'))return 'engine';return 'paint';}});}
+function makeSkin(){let zs=[...OWNER_UPPER_FRONT.map(p=>p[0]),...OWNER_REAR_ARCH.map(p=>p[0]),...OWNER_LOWER_NOSE.map(p=>p[0]),...OWNER_FRONT_ARCH.map(p=>p[0]),.93,1.789,-1.86,-.84,T,N,DB,DF,ST,SB,-.80,-.18,-2.10,-.95,-.915,-.78,-.55,.44,.50];for(let z=T;z<N;z+=DETAIL.low?.035:.018)zs.push(z);for(const [c,a] of [[ZF,.363],[ZR,.388]])for(let i=0;i<=38;i++)zs.push(c-a*Math.cos(i*PI/38));return loft({section,yb:YB,zs,wellX:.60,front:.025,rear:.015,pick:(id,z,y,x)=>{let moving=z<DF&&z>DB; if(id==='roof'&&z>ST&&z<SB)return 'screen';if(id==='side'&&z>ST&&z<SB&&z>=DF)return 'screen';if(id==='side'&&z<DF&&z>-.80&&y>DECK(z)+.021)return moving?'doorGlass':'quarter';if(z>-.95&&z<.50&&id==='ductFloor')return moving?'ductDoor':'ductFixed';if(z>-.95&&z<.50&&(id==='ductLow'||id==='ductHigh'))return moving?'ductWallDoor':'ductWallFixed';if(moving&&id!=='roof')return 'doorPaint';if(z<-.95&&z>-2.10&&x<.32&&(id==='side'||id==='roof'))return 'engine';return 'paint';}});}
 // Construct small shaped component meshes, not box-built body panels.
 function mesh(P,I,uv){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P.flat(),3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv.flat(),2));g.setIndex(I);g.computeVertexNormals();return g;}
 function patch(fn,n=12,k=5){const p=[],i=[],uv=[];for(let j=0;j<=k;j++)for(let l=0;l<=n;l++){p.push(fn(l/n,j/k));uv.push([l/n,j/k]);if(j<k&&l<n){let a=j*(n+1)+l;i.push(a,a+1,a+n+1,a+1,a+n+2,a+n+1);}}return mesh(p,i,uv);}
@@ -60,7 +63,7 @@ for(let j=0;j<4;j++){let z=-.79-j*.085;surface((u,v)=>{const zz=z-.035*u-.018*v,
 const d=doors[sd===1?0:1].content;line(run(DB+.007,DF-.007,28).map(z=>side(sd,z,.27,.002)),.003,black,d);line(run(.29,.64,14).map(y=>side(sd,DF-.006,y,.003)),.0028,black,d);line(run(.29,.74,18).map(y=>side(sd,DB+.007,y,.003)),.0028,black,d);
 // rocker blade and carbon wheel-arch trim
 surface((u,v)=>{let z=lerp(-.91,.92,u);return side(sd,z,lerp(.126,.206,v),.006);},carbon,undefined,48,4);
-line(run(.12,PI-.12,40).map(t=>{const zz=ZF-.363*Math.cos(t);return side(sd,zz,.3305+.353*Math.sin(t)+.005,.002);}),.0035,carbon);line(run(-1.84,-.86,96).map(z=>side(sd,z,Math.max(YB(z),arch(z))+.005,.002)),.0035,carbon);
+line(run(.97,1.771,96).map(z=>side(sd,z,Math.max(YB(z),arch(z))+.005,.002)),.0035,carbon);line(run(-1.84,-.86,96).map(z=>side(sd,z,Math.max(YB(z),arch(z))+.005,.002)),.0035,carbon);
 // door mirror, flush handle, inner panel and aperture gasket
 const mx=sd*.91;box(.14,.065,.16,carbon,mx,.755,.79,.025,d);line([[sd*.78,.69,.84],[mx,.745,.8]],.012,carbon,d);surface((u,v)=>[mx+lerp(-.053,.053,u),lerp(.736,.779,v),.704],M.chrome,d,5,4);
 box(.014,.021,.12,carbon,sd*(S.sideX(-.48,.73)+.006),.73,-.48,.006,d);

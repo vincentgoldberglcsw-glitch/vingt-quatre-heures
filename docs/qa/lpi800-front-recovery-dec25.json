@@ -1,0 +1,68 @@
+{
+  "status": "Source-level section fit; actual new mesh/render QA outstanding. Exact archived front lower nine targets, independently reconstructed arch trim. No production promotion.",
+  "metrics": {
+    "samples": 967,
+    "bad": 0,
+    "join": 0,
+    "minNominalFrontTyreClearanceMM": 24.400785210645203,
+    "maxUpperDeltaMM": 0,
+    "rearDiff": 0,
+    "mae": 0,
+    "residuals": [
+      {
+        "z": 2.123,
+        "targetMM": 170,
+        "oldMM": 146.6904976179774,
+        "newMM": 170
+      },
+      {
+        "z": 1.941,
+        "targetMM": 245,
+        "oldMM": 134.08288883971707,
+        "newMM": 245
+      },
+      {
+        "z": 1.789,
+        "targetMM": 344,
+        "oldMM": 126.9692789478755,
+        "newMM": 344
+      },
+      {
+        "z": 1.771,
+        "targetMM": 382,
+        "oldMM": 126.47028135300167,
+        "newMM": 382
+      },
+      {
+        "z": 1.715,
+        "targetMM": 484,
+        "oldMM": 125.32573586549658,
+        "newMM": 484
+      },
+      {
+        "z": 1.509,
+        "targetMM": 665,
+        "oldMM": 647.835322197234,
+        "newMM": 665
+      },
+      {
+        "z": 1.246,
+        "targetMM": 692,
+        "oldMM": 668.7021800064097,
+        "newMM": 692
+      },
+      {
+        "z": 1.104,
+        "targetMM": 589,
+        "oldMM": 590.0790612728506,
+        "newMM": 589
+      },
+      {
+        "z": 1.014,
+        "targetMM": 474,
+        "oldMM": 464.0944912090882,
+        "newMM": 474
+      }
+    ]
+  }
+}
