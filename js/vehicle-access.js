@@ -6,5 +6,5 @@ export const classic = ['f400','lp400','t87','bz','carabo','phantom','ghibli','m
 export const sports = ['lpi800','t50','xkss','m6gt'];
 export const utility = ['swing','cane','firetruck','sherp'];
 export const road = [...racing,...classic,...sports,...utility];
-export const dirt = ['sherp','firetruck','cane','h1','lr','dump','manx','greentruck','gulf','gas'];
+export const dirt = ['sherp','firetruck','cane','h1','lr','dump','manx','scg','greentruck','gulf','gas'];
 export const development = 'IN DEVELOPMENT';
