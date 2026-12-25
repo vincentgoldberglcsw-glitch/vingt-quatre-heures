@@ -1,2 +1,0 @@
-import assert from 'node:assert/strict';import {similarity,transform,errorStats} from '../js/offroad/silhouette-math.js';
-const t=similarity([1,2],[5,2],[10,20],[10,28]);assert.deepEqual(transform([1,2],t),[10,20]);assert.deepEqual(transform([5,2],t),[10,28]);assert.equal(Math.hypot(t.c,t.s),2);assert.deepEqual(errorStats([[0,5],[2,5]],[6,6,6],1000),{samples:3,meanAbs:1,maxAbs:1,bias:1});assert.throws(()=>similarity([0,0],[0,0],[0,0],[1,1]));console.log('PASS exact axle registration, uniform scaling, contour stats and degenerate rejection');

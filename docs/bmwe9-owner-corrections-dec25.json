@@ -1,0 +1,485 @@
+{
+  "car": "BMW 3.0 CS (E9)",
+  "modelFile": "bmwe9.js",
+  "paint": null,
+  "baseline": "c320498741a06afa5d29f40bf17a480aed7cb167",
+  "schema": "manx-sculpture-landmarks-v3",
+  "wheelbase_mm": 2624,
+  "modelAxles": [
+    [
+      0.723,
+      0.3143,
+      1.312
+    ],
+    [
+      0.701,
+      0.3143,
+      -1.312
+    ]
+  ],
+  "referenceAxles": [
+    [
+      253.43999999999994,
+      540.4799999999999
+    ],
+    [
+      934.4,
+      540.4799999999999
+    ]
+  ],
+  "referenceStatus": "provisional preloaded hub estimates",
+  "reference": "https://commons.wikimedia.org/wiki/File:BMW_3.0CSi-Side.jpg",
+  "referenceMirrored": true,
+  "edges": {
+    "upper": [
+      {
+        "section": 1,
+        "points": [
+          {
+            "station_mm_from_front_axle": -1014,
+            "original_y_mm": 775,
+            "delta_station_mm": 339,
+            "target_station_mm": -675,
+            "height_delta_mm": -295,
+            "target_y_mm": 480
+          },
+          {
+            "station_mm_from_front_axle": -815,
+            "original_y_mm": 788,
+            "delta_station_mm": 87,
+            "target_station_mm": -728,
+            "height_delta_mm": -79,
+            "target_y_mm": 709
+          },
+          {
+            "station_mm_from_front_axle": -616,
+            "original_y_mm": 815,
+            "delta_station_mm": 286,
+            "target_station_mm": -330,
+            "height_delta_mm": 4,
+            "target_y_mm": 819
+          },
+          {
+            "station_mm_from_front_axle": -418,
+            "original_y_mm": 838,
+            "delta_station_mm": 288,
+            "target_station_mm": -130,
+            "height_delta_mm": 7,
+            "target_y_mm": 845
+          },
+          {
+            "station_mm_from_front_axle": -219,
+            "original_y_mm": 852,
+            "delta_station_mm": 284,
+            "target_station_mm": 65,
+            "height_delta_mm": 3,
+            "target_y_mm": 855
+          },
+          {
+            "station_mm_from_front_axle": -20,
+            "original_y_mm": 861,
+            "delta_station_mm": 481,
+            "target_station_mm": 461,
+            "height_delta_mm": 10,
+            "target_y_mm": 871
+          },
+          {
+            "station_mm_from_front_axle": 178,
+            "original_y_mm": 865,
+            "delta_station_mm": 0,
+            "target_station_mm": 178,
+            "height_delta_mm": 0,
+            "target_y_mm": 865
+          },
+          {
+            "station_mm_from_front_axle": 377,
+            "original_y_mm": 874,
+            "delta_station_mm": 162,
+            "target_station_mm": 539,
+            "height_delta_mm": 10,
+            "target_y_mm": 884
+          },
+          {
+            "station_mm_from_front_axle": 576,
+            "original_y_mm": 991,
+            "delta_station_mm": 282,
+            "target_station_mm": 858,
+            "height_delta_mm": 107,
+            "target_y_mm": 1098
+          }
+        ]
+      },
+      {
+        "section": 2,
+        "points": [
+          {
+            "station_mm_from_front_axle": 576,
+            "original_y_mm": 991,
+            "delta_station_mm": 0,
+            "target_station_mm": 576,
+            "height_delta_mm": 0,
+            "target_y_mm": 991
+          },
+          {
+            "station_mm_from_front_axle": 765,
+            "original_y_mm": 1190,
+            "delta_station_mm": 0,
+            "target_station_mm": 765,
+            "height_delta_mm": 0,
+            "target_y_mm": 1190
+          },
+          {
+            "station_mm_from_front_axle": 959,
+            "original_y_mm": 1339,
+            "delta_station_mm": 0,
+            "target_station_mm": 959,
+            "height_delta_mm": 0,
+            "target_y_mm": 1339
+          },
+          {
+            "station_mm_from_front_axle": 1149,
+            "original_y_mm": 1362,
+            "delta_station_mm": 0,
+            "target_station_mm": 1149,
+            "height_delta_mm": 0,
+            "target_y_mm": 1362
+          },
+          {
+            "station_mm_from_front_axle": 1343,
+            "original_y_mm": 1366,
+            "delta_station_mm": 0,
+            "target_station_mm": 1343,
+            "height_delta_mm": 0,
+            "target_y_mm": 1366
+          },
+          {
+            "station_mm_from_front_axle": 1533,
+            "original_y_mm": 1371,
+            "delta_station_mm": 0,
+            "target_station_mm": 1533,
+            "height_delta_mm": 0,
+            "target_y_mm": 1371
+          },
+          {
+            "station_mm_from_front_axle": 1727,
+            "original_y_mm": 1371,
+            "delta_station_mm": 0,
+            "target_station_mm": 1727,
+            "height_delta_mm": 0,
+            "target_y_mm": 1371
+          },
+          {
+            "station_mm_from_front_axle": 1916,
+            "original_y_mm": 1366,
+            "delta_station_mm": 0,
+            "target_station_mm": 1916,
+            "height_delta_mm": 0,
+            "target_y_mm": 1366
+          }
+        ]
+      },
+      {
+        "section": 3,
+        "points": [
+          {
+            "station_mm_from_front_axle": 1916,
+            "original_y_mm": 1366,
+            "delta_station_mm": 0,
+            "target_station_mm": 1916,
+            "height_delta_mm": 0,
+            "target_y_mm": 1366
+          },
+          {
+            "station_mm_from_front_axle": 2133,
+            "original_y_mm": 1357,
+            "delta_station_mm": 0,
+            "target_station_mm": 2133,
+            "height_delta_mm": 0,
+            "target_y_mm": 1357
+          },
+          {
+            "station_mm_from_front_axle": 2350,
+            "original_y_mm": 1330,
+            "delta_station_mm": 0,
+            "target_station_mm": 2350,
+            "height_delta_mm": 0,
+            "target_y_mm": 1330
+          },
+          {
+            "station_mm_from_front_axle": 2566,
+            "original_y_mm": 1172,
+            "delta_station_mm": 0,
+            "target_station_mm": 2566,
+            "height_delta_mm": 0,
+            "target_y_mm": 1172
+          },
+          {
+            "station_mm_from_front_axle": 2783,
+            "original_y_mm": 982,
+            "delta_station_mm": 0,
+            "target_station_mm": 2783,
+            "height_delta_mm": 0,
+            "target_y_mm": 982
+          },
+          {
+            "station_mm_from_front_axle": 3000,
+            "original_y_mm": 829,
+            "delta_station_mm": 0,
+            "target_station_mm": 3000,
+            "height_delta_mm": 0,
+            "target_y_mm": 829
+          },
+          {
+            "station_mm_from_front_axle": 3217,
+            "original_y_mm": 793,
+            "delta_station_mm": 0,
+            "target_station_mm": 3217,
+            "height_delta_mm": 0,
+            "target_y_mm": 793
+          },
+          {
+            "station_mm_from_front_axle": 3433,
+            "original_y_mm": 766,
+            "delta_station_mm": 0,
+            "target_station_mm": 3433,
+            "height_delta_mm": 0,
+            "target_y_mm": 766
+          },
+          {
+            "station_mm_from_front_axle": 3650,
+            "original_y_mm": 671,
+            "delta_station_mm": 0,
+            "target_station_mm": 3650,
+            "height_delta_mm": 0,
+            "target_y_mm": 671
+          }
+        ]
+      }
+    ],
+    "lower": [
+      {
+        "section": 1,
+        "points": [
+          {
+            "station_mm_from_front_axle": -1014,
+            "original_y_mm": 373,
+            "delta_station_mm": 0,
+            "target_station_mm": -1014,
+            "height_delta_mm": 0,
+            "target_y_mm": 373
+          },
+          {
+            "station_mm_from_front_axle": -815,
+            "original_y_mm": 337,
+            "delta_station_mm": 0,
+            "target_station_mm": -815,
+            "height_delta_mm": 0,
+            "target_y_mm": 337
+          },
+          {
+            "station_mm_from_front_axle": -616,
+            "original_y_mm": 314,
+            "delta_station_mm": 0,
+            "target_station_mm": -616,
+            "height_delta_mm": 0,
+            "target_y_mm": 314
+          },
+          {
+            "station_mm_from_front_axle": -418,
+            "original_y_mm": 269,
+            "delta_station_mm": 0,
+            "target_station_mm": -418,
+            "height_delta_mm": 0,
+            "target_y_mm": 269
+          },
+          {
+            "station_mm_from_front_axle": -219,
+            "original_y_mm": 256,
+            "delta_station_mm": 0,
+            "target_station_mm": -219,
+            "height_delta_mm": 0,
+            "target_y_mm": 256
+          },
+          {
+            "station_mm_from_front_axle": -20,
+            "original_y_mm": 251,
+            "delta_station_mm": 0,
+            "target_station_mm": -20,
+            "height_delta_mm": 0,
+            "target_y_mm": 251
+          },
+          {
+            "station_mm_from_front_axle": 178,
+            "original_y_mm": 247,
+            "delta_station_mm": 0,
+            "target_station_mm": 178,
+            "height_delta_mm": 0,
+            "target_y_mm": 247
+          },
+          {
+            "station_mm_from_front_axle": 377,
+            "original_y_mm": 247,
+            "delta_station_mm": 0,
+            "target_station_mm": 377,
+            "height_delta_mm": 0,
+            "target_y_mm": 247
+          },
+          {
+            "station_mm_from_front_axle": 576,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 576,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          }
+        ]
+      },
+      {
+        "section": 2,
+        "points": [
+          {
+            "station_mm_from_front_axle": 576,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 576,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 765,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 765,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 959,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 959,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 1149,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 1149,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 1343,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 1343,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 1533,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 1533,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 1727,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 1727,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 1916,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 1916,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          }
+        ]
+      },
+      {
+        "section": 3,
+        "points": [
+          {
+            "station_mm_from_front_axle": 1916,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 1916,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 2133,
+            "original_y_mm": 242,
+            "delta_station_mm": 0,
+            "target_station_mm": 2133,
+            "height_delta_mm": 0,
+            "target_y_mm": 242
+          },
+          {
+            "station_mm_from_front_axle": 2350,
+            "original_y_mm": 247,
+            "delta_station_mm": 0,
+            "target_station_mm": 2350,
+            "height_delta_mm": 0,
+            "target_y_mm": 247
+          },
+          {
+            "station_mm_from_front_axle": 2566,
+            "original_y_mm": 251,
+            "delta_station_mm": 0,
+            "target_station_mm": 2566,
+            "height_delta_mm": 0,
+            "target_y_mm": 251
+          },
+          {
+            "station_mm_from_front_axle": 2783,
+            "original_y_mm": 256,
+            "delta_station_mm": 0,
+            "target_station_mm": 2783,
+            "height_delta_mm": 0,
+            "target_y_mm": 256
+          },
+          {
+            "station_mm_from_front_axle": 3000,
+            "original_y_mm": 260,
+            "delta_station_mm": 0,
+            "target_station_mm": 3000,
+            "height_delta_mm": 0,
+            "target_y_mm": 260
+          },
+          {
+            "station_mm_from_front_axle": 3217,
+            "original_y_mm": 301,
+            "delta_station_mm": 0,
+            "target_station_mm": 3217,
+            "height_delta_mm": 0,
+            "target_y_mm": 301
+          },
+          {
+            "station_mm_from_front_axle": 3433,
+            "original_y_mm": 337,
+            "delta_station_mm": 0,
+            "target_station_mm": 3433,
+            "height_delta_mm": 0,
+            "target_y_mm": 337
+          },
+          {
+            "station_mm_from_front_axle": 3650,
+            "original_y_mm": 581,
+            "delta_station_mm": 0,
+            "target_station_mm": 3650,
+            "height_delta_mm": 0,
+            "target_y_mm": 581
+          }
+        ]
+      }
+    ]
+  }
+}

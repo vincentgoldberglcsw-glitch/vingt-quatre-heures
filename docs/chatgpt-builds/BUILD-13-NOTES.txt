@@ -1,8 +1,0 @@
-BUILD 13 — three-car development candidate
-Baseline: 12A. Scope: Cadillac Fleetwood, BMW E9, Alfa Romeo Carabo.
-BMW: revised width/hood/shoulder stations; forward-raked fascia with twin shaped kidneys, grille vanes with lamp clearances, bumper wrap, hood roundel and lower intake.
-Fleetwood: revised formal slab-side shoulder stations, shaped grille and headlamp surround, revised skirt trim, deck seams and bumper wrap.
-Carabo: closed-section deck louvers conforming to actual transverse profile, thinner wheel-opening and door trims, passenger dash detail.
-Other vehicle functions, original 917, physics, garage, cinematics and track unchanged.
-Use PLAY-BUILD-13.bat, or VIEW-FLEETWOOD-13.bat, VIEW-BMW-E9-13.bat, VIEW-CARABO-13.bat, VIEW-917K-13.bat. Close the server window before using a different launcher.
-No live WebGL test: CDN DNS unavailable. These are proposed visual refinements, not approval at 917 standard. Cadillac width and height estimates remain; exact exterior dimensions including trim not validated.
