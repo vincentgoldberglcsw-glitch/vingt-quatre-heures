@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCG Boot · photo-to-geometry pilot</title>
 <style>body{margin:0;background:#1c2025;color:#f0f0f0;font:15px system-ui}header{padding:14px;max-width:1000px;margin:auto}h1{font-size:21px;margin:0 0 8px}p{margin:6px 0;color:#c5c8ce}button{background:#353e47;color:white;padding:8px;margin:3px;border:1px solid #68717a;border-radius:5px}#stage{width:100%;height:min(62vh,600px);min-height:260px}#stage canvas{display:block}#stats{white-space:pre-wrap}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
-<header><h1>SCG Boot — geometry pilot 04</h1><p>Red/black Matchbox-inspired two-door. Actual procedural prototype, not certified fidelity or a playable release. Wheelbase 2.946 m; target width 2.133 m, length 4.622 m, 37-inch tires. Geometry revision 04: coordinated body, cabin, side door, spare and high exhaust from manufacturer photo; provisional reference fit. Height, track, cockpit and underside remain provisional.</p><div id="buttons"></div><button id="finish">Toggle neutral gray</button><p id="stats" role="status" aria-live="polite">Loading 3D viewer…</p><p><a id="detailLink" style="color:#d6e7ff" href="?detail=1">Full-detail inspection</a></p></header><div id="stage"></div>
+<header><h1>SCG Boot — geometry pilot 05 — Manx method</h1><p>Red/black Matchbox-inspired two-door. Actual procedural prototype, not certified fidelity or a playable release. Wheelbase 2.946 m; target width 2.133 m, length 4.622 m, 37-inch tires. Geometry revision 05: axle-registered closed fenders, integrated inner returns and continuous bonnet crown. Existing cabin, proportions and mechanical details retained; reference fit remains provisional. Height, track, cockpit and underside remain provisional.</p><div id="buttons"></div><button id="finish">Toggle neutral gray</button><p id="stats" role="status" aria-live="polite">Loading 3D viewer…</p><p><a id="detailLink" style="color:#d6e7ff" href="?detail=1">Full-detail inspection</a></p></header><div id="stage"></div>
 <script type="module">
 const status=document.querySelector('#stats'),full=new URLSearchParams(location.search).get('detail')==='1';
 document.querySelector('#detailLink').href=full?'?detail=0':'?detail=1';
@@ -25,23 +25,53 @@ box(1.18,.15,3.35,black,0,.43,0,.035);
 // Provisional red two-door road Boot, manufacturer 2020 NHTSA side photo; axle positions retained.
 const w=curve([[-1.23,.63],[-1.08,.72],[-.72,.773],[-.25,.785],[.35,.775],[.74,.744],[1.02,.65],[1.4,.54],[1.68,.44],[1.89,.40]]),bot=curve([[-1.23,.67],[-1.05,.58],[-.72,.43],[-.40,.40],[.35,.41],[.70,.45],[1.02,.58],[1.68,.59],[1.89,.64]]),crest=curve([[-1.23,1.04],[-.9,1.05],[.35,1.06],[.74,1.085],[1.02,1.08],[1.4,.98],[1.68,.82],[1.89,.73]]);
 const section=z=>{let x=w(z),b=bot(z),h=crest(z),n=full?16:8;return [arc2('sill',n,[x*.78,b],[x*.99,b+.015],[x,b+.12]),arc2('side',n,[x,b+.12],[x*1.01,b+(h-b)*.58],[x*.95,h-.065]),arc2('shoulder',n,[x*.95,h-.065],[x*.89,h-.012],[x*.73,h-.005]),arc2('deck',n,[x*.73,h-.005],[x*.37,h+.004],[0,h])];};
-const body=loft({section,yb:bot,zs:Array.from({length:full?113:57},(_,i)=>-1.23+3.12*i/(full?112:56)),wellX:.35,front:.025,rear:.020,pick:(id,z,y,x)=>id==='deck'&&z<.74&&z>-1.08?'opening':'paint'});for(const [id,g] of Object.entries(body.geo)){if(id==='opening')g.dispose();else K.add(g,id==='under'?black:red);}
+const body=loft({section,yb:bot,zs:[...Array.from({length:full?113:57},(_,i)=>-1.23+3.12*i/(full?112:56)),-1.08,.74,-.72,-.25,.35,1.02,1.4,1.68],wellX:.35,front:.025,rear:.020,pick:(id,z,y,x)=>id==='deck'&&z<.74&&z>-1.08?'opening':'paint'});for(const [id,g] of Object.entries(body.geo)){if(id==='opening')g.dispose();else K.add(g,id==='under'?black:red);}
 // Smooth sectional hood, the short central red cowl falls into a dark nose between independent wings.
-function skin(stations,mat){const v=[],idx=[],N=24;for(const [z,w,base,crest] of stations){for(let i=0;i<=N;i++){const u=i/N*2-1;v.push(u*w,base+(crest-base)*Math.pow(Math.max(0,1-u*u),.65),z);}}for(let j=0;j<stations.length-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;idx.push(a,b,a+1,b,b+1,a+1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return K.add(g,mat);}
-// Bonnet is now the integral forward part of the loft; no overlapping slab.
-skin([[1.62,.43,.67,.77],[1.83,.44,.61,.70],[2.03,.43,.53,.63],[2.20,.40,.45,.52]],black);
+// R05: Manx-style shared longitudinal sections, tangent-continuous crown, explicit endpoints.
+function skin(stations,mat){
+ const v=[],idx=[],N=full?32:20,keys=stations.map(p=>p[0]),start=keys[0],end=keys.at(-1);
+ const rings=[...new Set([...keys,...Array.from({length:full?65:33},(_,i)=>start+(end-start)*i/(full?64:32))].map(z=>+z.toFixed(6)))].sort((a,b)=>a-b);
+ const width=curve(stations.map(p=>[p[0],p[1]])),edge=curve(stations.map(p=>[p[0],p[2]])),top=curve(stations.map(p=>[p[0],p[3]]));
+ for(const z of rings)for(let i=0;i<=N;i++){const u=i/N*2-1;v.push(u*width(z),edge(z)+(top(z)-edge(z))*Math.pow(1-u*u,2),z);}
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;idx.push(a,b,a+1,b,b+1,a+1);}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return K.add(g,mat);
+}
+// Start the black nose at the red shell's forward termination. Match its upper cross-section
+// rather than burying a second panel under the bonnet.
+skin([[1.89,.40,.645,.73],[2.03,.43,.53,.63],[2.20,.40,.45,.52]],black);
 box(1.25,.39,.89,black,0,.80,-1.49,.055);
 for(const s of [-1,1]){
 // Door skin shares the continuous body surface. Fine perimeter seam follows its section.
 const sx=(z,y)=>s*(body.sideX(z,y)+.003);const doorPoints=[[.52,1.035],[.49,.84],[.47,.62],[.45,.46],[.25,.435],[-.15,.435],[-.51,.46],[-.63,.51],[-.65,.72],[-.60,.91],[-.55,1.035]];tube(doorPoints.map(([z,y])=>[sx(z,y),y,z]),.004,black);box(.023,.092,.07,black,sx(-.49,.965),.965,-.49,.009);
 tube([[s*.75,.46,-.91],[s*.80,.40,-.60],[s*.80,.40,.55],[s*.73,.48,.91]],.031,black);
 for(const z of [zf,zr]){
-// Curved, asymmetric fender crown, with inner/outer return lips rather than a flat extruded ring.
-const front=z===zf, n=48, across=12, v=[],ix=[];
-for(let i=0;i<=n;i++){const a=(-.12+(Math.PI+.24)*i/n),c=Math.cos(a),h=Math.sin(a);for(let j=0;j<=across;j++){const u=j/across,xx=.69+(.366*u),rr=.535+.035*Math.sin(Math.PI*u)+.008*Math.cos(a);const zz=z+rr*c*(front&&c>0?1.10:1);v.push(s*xx,R+rr*h-.032*Math.pow(Math.abs(2*u-1),3),zz);}}
-for(let i=0;i<n;i++)for(let j=0;j<across;j++){const a=i*(across+1)+j,b=a+across+1;if(s>0)ix.push(a,a+1,b,b,a+1,b+1);else ix.push(a,b,a+1,b,b+1,a+1);}
-const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();K.add(g,black);
-const lip=[];for(let i=0;i<=30;i++){const a=-.12+(Math.PI+.24)*i/30;lip.push([s*1.056,R+.535*Math.sin(a)-.032,z+.535*Math.cos(a)*(front&&Math.cos(a)>0?1.10:1)]);}tube(lip,.012,black);
+// R05: continuous molded fender, using the Manx lesson that every arch surface
+// shares axle-registered rings and exact seams. Keep Boot-specific asymmetric shape.
+const front=z===zf,n=full?64:40,across=full?18:12;
+const tireClear=R+.047;
+const point=(a,u,inside=false)=>{
+ const x=.675+(outer-.675)*u,c=Math.cos(a),h=Math.sin(a);
+ const shape=front&&c>0?1+.09*c*c:1;
+ // Smooth outward crown, with a modest rolled edge; minimum underside radius exceeds tyre radius.
+ const r=tireClear+.013+.045*Math.sin(Math.PI*u)**2+.012*(1-u)+(inside?0:.019);
+ return [s*x,R+r*h,z+r*c*shape];
+};
+const verts=[],ix=[],stride=across+1,layer=(n+1)*stride;
+for(const inner of [false,true])for(let i=0;i<=n;i++){const a=-.08+(Math.PI+.16)*i/n;for(let j=0;j<=across;j++)verts.push(...point(a,j/across,inner));}
+const q=(a,b,c,d,flip=false)=>{if((s<0)!==flip)ix.push(a,c,b,a,d,c);else ix.push(a,b,c,a,c,d);};
+for(let i=0;i<n;i++)for(let j=0;j<across;j++){let a=i*stride+j,b=a+1,c=a+stride+1,d=a+stride;q(a,b,c,d);q(a+layer,b+layer,c+layer,d+layer,true);}
+for(let i=0;i<n;i++){let a=i*stride,b=a+stride;q(a,b,b+layer,a+layer);a+=across;b+=across;q(a,a+layer,b+layer,b);}
+for(let j=0;j<across;j++){let a=j,b=j+1;q(a,a+layer,b+layer,b);a+=n*stride;b+=n*stride;q(a,b,b+layer,a+layer);}
+const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(ix);g.computeVertexNormals();K.add(g,black);
+// Inner bridge follows the crown and joins the existing coachwork where their envelopes overlap.
+// Retain exposed suspension ahead of and behind the tub.
+const joinV=[],joinI=[];for(let i=0;i<=n;i++){
+ const a=-.08+(Math.PI+.16)*i/n,p=point(a,0),zz=p[2],yy=p[1];
+ const side=zz>=-1.23&&zz<=1.89?Math.min(.675,Math.max(.36,body.sideX(zz,Math.min(crest(zz)-.012,Math.max(bot(zz)+.025,yy))))):.60;
+ joinV.push(...p,s*side,yy-.026,zz);
+ if(i<n){const k=i*2;if(s>0)joinI.push(k,k+2,k+1,k+1,k+2,k+3);else joinI.push(k,k+1,k+2,k+1,k+3,k+2);}
+}
+const bridge=new T.BufferGeometry();bridge.setAttribute('position',new T.Float32BufferAttribute(joinV,3));bridge.setIndex(joinI);bridge.computeVertexNormals();K.add(bridge,black);
 for(const end of [-1,1])tube([[s*.72,.48,z+end*.54],[s*.94,.48,z+end*.58],[s*1.04,.49,z+end*.53]],.018,steel);
 }
 tube([[s*.69,1.085,.74],[s*.63,1.62,.365],[s*.63,1.62,-.90],[s*.70,1.055,-1.19]],.033,black);
