@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 1.99, TAIL = -1.973, TRK = .69;
-const SB = .88, ST = .24, RB = -.5, RW = -.7;   // screen base and top, the back of the roof, the foot of the rear window
+const SB = .578, ST = .126, RB = -.404, RW = -.548;   // screen base and top, the back of the roof, the foot of the rear window
 
 const W = curve([[-2.05, .56], [-1.97, .66], [-1.8, .75], [-1.5, .795], [-1.15, .815], [-.8, .81], [-.4, .8], [0, .8], [.4, .8], [.8, .81], [1.15, .82], [1.45, .8], [1.7, .74], [1.88, .64], [1.98, .52], [2.05, .4]]),
   YB = curve([[-2.05,.22],[-1.90,.17],[-1.65,.15],[-1.55,.14],[-.78,.104],[.75,.104],[1.5,.13],[1.75,.16],[1.99,.19],[2.05,.22]]),
@@ -49,13 +49,12 @@ const OWNER_PROFILE_PX = [[22,338],[40,329],[65,321],[90,303],[120,273],[150,248
 const ownerZ = x => ZF - (x-275)*(ZF-ZR)/643;
 const ownerY = y => TR+(319-y)*(ZF-ZR)/643;
 const ownerTop = curve(OWNER_PROFILE_PX.map(([x,y])=>[ownerZ(x),ownerY(y)]));
-// Owner's exported nine nose targets, station mm measured aft of front axle, height mm above ground.
-// Absolute X/Y targets, not attenuated. Last moved target overlaps original cabin station 481;
-// station 649 is the first untouched cabin anchor beyond the moved nose.
-const OWNER_NOSE_TARGETS = [[-653,373],[-583,439],[-473,536],[-283,651],[-76,720],[164,739],[377,728],[446,723],[534,744]];
+// Owner export 2, absolute station mm aft of front axle and height mm above ground.
+// Both nose and cabin edited landmarks are kept, including the interleaved section boundary.
+const OWNER_UPPER_TARGETS = [[-653,373],[-583,439],[-473,536],[-283,651],[-76,720],[164,739],[377,728],[446,723],[486,723],[526,742],[534,744],[572,746],[717,815],[890,901],[1024,938],[1459,955],[1554,979]];
 const noseStationZ = mm=>ZF-mm/1000;
-const ownerNoseTop = curve([[NOSE,ownerTop(NOSE)],...OWNER_NOSE_TARGETS.map(([mm,y])=>[noseStationZ(mm),y/1000]),[noseStationZ(649),ownerTop(noseStationZ(649))]]);
-const desiredTop = z => z>=noseStationZ(649) ? ownerNoseTop(z) : ownerTop(z);
+const ownerEditedTop = curve([[NOSE,ownerTop(NOSE)],...OWNER_UPPER_TARGETS.map(([mm,y])=>[noseStationZ(mm),y/1000]),[noseStationZ(1698),ownerTop(noseStationZ(1698))]]);
+const desiredTop = z => z>=noseStationZ(1698) ? ownerEditedTop(z) : ownerTop(z);
 const profileCache = new Map();
 function profileAt(z,raw) {
   if(profileCache.has(z))return profileCache.get(z);
@@ -70,11 +69,11 @@ function unprofileY(z,y){const {anchor,scale}=profileAt(z);return y<=anchor?y:an
 function section(z){const raw=rawSection(z),{anchor,scale}=profileAt(z,raw);return raw.map(r=>({...r,pts:r.pts.map(([x,y])=>[x,y<=anchor?y:anchor+(y-anchor)*scale])}));}
 
 // the door glass with its quarter light behind
-const WIN = [[.76, .695], [.26, .945], [-.4, .95], [-.47, .9], [-.47, .695]];
+const WIN = [[.505, .695], [.144, .945], [-.345, .95], [-.382, .9], [-.382, .695]];
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW, COVER_Z = -1.62;
 
 function skin() {
-  const zs = [NOSE, TAIL, ...OWNER_NOSE_TARGETS.map(([mm])=>noseStationZ(mm)), noseStationZ(649), ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
+  const zs = [NOSE, TAIL, ...OWNER_UPPER_TARGETS.map(([mm])=>noseStationZ(mm)), noseStationZ(1698), ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW, COVER_Z]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
@@ -245,15 +244,15 @@ export function build(M, {paint = 'white34'} = {}) {
   const crinkle = phys({color: 0x16171a, roughness: .78, map: grain('#bfc0c2', ['rgba(255,255,255,.15)', 'rgba(0,0,0,.2)'], 6000, 1.2, {repeat: [4, 4]})});
   const shell = phys({color: 0x6e7174, roughness: .7}), mat = phys({color: 0x8a8678, roughness: .95});
   box(1.22, .02, 1.2, mat, 0, .145, .12, .005); box(.2, .16, .96, shell, 0, .22, .06, .04);
-  box(.7, .012, .72, M.trim, 0, .95, -.1, .005); box(1.3, .5, .05, shell, 0, .42, RB - .02, .02);
+  box(.56, .012, .39, M.trim, 0, .91, -.135, .005); box(1.3, .5, .05, shell, 0, .42, RB - .02, .02);
   for (const sd of [-1, 1]) box(.04, .4, .75, shell, sd * .7, .4, -.02, .02);
   for (const x of [-.3, .3]) {
     box(.42, .07, .46, velour, x, .2, -.14, .03);
     const b = new THREE.Group(); b.position.set(x, .5, -.38); b.rotation.x = -.38; K.root.add(b); box(.42, .6, .08, velour, 0, 0, 0, .035, b);
     for (const s of [-1, 1]) { box(.06, .54, .13, velour, s * .2, -.02, .035, .03, b); box(.06, .09, .4, velour, 0, 0, 0, .03).position.set(x + s * .2, .25, -.14); }
   }
-  box(1.3, .1, .2, crinkle, 0, .62, .66, .03); box(1.26, .04, .26, crinkle, 0, .68, .7, .015);
-  { const x = .3, hz = .53; box(.4, .04, .17, crinkle, x, .775, hz + .055, .02); box(.4, .15, .03, crinkle, x, .7, hz + .1, .01);
+  box(1.3, .1, .2, crinkle, 0, .59, .49, .03); box(1.26, .04, .26, crinkle, 0, .65, .5, .015);
+  { const x = .3, hz = .39; box(.4, .04, .17, crinkle, x, .775, hz + .055, .02); box(.4, .15, .03, crinkle, x, .7, hz + .1, .01);
     for (const [dx, r, k] of [[-.12, .046, 1], [0, .056, 0], [.12, .046, 1]]) { const g = new THREE.Group(); g.position.set(x + dx, .705, hz + .075); g.rotation.y = PI; g.rotation.x = .12; K.root.add(g);
       add(new THREE.CircleGeometry(r, 36), new THREE.MeshStandardMaterial({map: dialFace(k), roughness: .4}), 0, 0, 0, g); torus(r + .003, .005, chr, 0, 0, .002, 'z', g, 36);
       add(new THREE.CircleGeometry(r,36),phys({color:0xffffff,transparent:true,opacity:.10,roughness:.03,depthWrite:false}),0,0,.006,g);
