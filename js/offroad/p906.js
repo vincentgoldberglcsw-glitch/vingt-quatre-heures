@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
-const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 1.99, TAIL = -1.973, TRK = .69;
+const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 2.016, TAIL = -1.973, TRK = .69;
 const SB = .578, ST = .126, RB = -.404, RW = -.963;   // screen base and top, the back of the roof, the foot of the rear window
 
 const W = curve([[-2.05, .56], [-1.97, .66], [-1.8, .75], [-1.5, .795], [-1.15, .815], [-.8, .81], [-.4, .8], [0, .8], [.4, .8], [.8, .81], [1.15, .82], [1.45, .8], [1.7, .74], [1.88, .64], [1.98, .52], [2.05, .4]]),
@@ -24,7 +24,7 @@ const W = curve([[-2.05, .56], [-1.97, .66], [-1.8, .75], [-1.5, .795], [-1.15, 
   Y9 = pieces([[SB, .69], [1.1, .684], [1.4, .664], [1.7, .61], [1.9, .54], [2.05, .45]], [[ST, .975], [.55, .835], [SB, .69]], [[RB, .975], [0, .98], [ST, .975]], [[-2.05, .795], [-1.7, .825], [-1.3, .855], [-1.0, .895], [RW, .94], [RB, .975]]);
 
 // Owner export 4: seven absolute sill stations. No correction to the circular wheel openings.
-const OWNER_SILL_TARGETS = [[397,115],[617,118],[845,120],[1096,122],[1334,122],[1593,125],[1866,128]];
+const OWNER_SILL_TARGETS = [[395,123],[554,124],[704,123],[892,125],[999,123],[1013,127],[1134,129]];
 const sillZ = mm => ZF-mm/1000;
 const ownerSill = curve([[sillZ(360),YB_BASE(sillZ(360))],...OWNER_SILL_TARGETS.map(([mm,y])=>[sillZ(mm),y/1000]),[sillZ(1890),YB_BASE(sillZ(1890))]]);
 const YB = z => z<=sillZ(360)&&z>=sillZ(1890) ? ownerSill(z) : YB_BASE(z);
@@ -58,9 +58,9 @@ const ownerTop = curve(OWNER_PROFILE_PX.map(([x,y])=>[ownerZ(x),ownerY(y)]));
 // Owner export 3: all 26 absolute upper targets, station mm aft of front axle, height above ground.
 // Last rear target is forward of the existing tail extremity: retain untouched lower-body envelope,
 // and continue the upper curve to the existing tail closure without moving the wheels.
-const OWNER_UPPER_TARGETS = [[-653,373],[-583,439],[-473,536],[-283,651],[-76,720],[164,739],[377,728],[446,723],[486,723],[526,742],[534,744],[572,746],[717,815],[890,901],[1024,938],[1459,955],[1554,979],[1601,953],[1753,952],[1921,940],[2113,914],[2237,882],[2347,845],[2451,794],[2554,746],[2639,693]];
+const OWNER_UPPER_TARGETS = [[-866,281],[-730,333],[-626,394],[-551,470],[-431,561],[-302,639],[-135,707],[-1,729],[244,736],[592,751],[649,777],[738,820],[820,860],[910,900],[976,924],[1047,942],[1138,942],[1817,945],[1895,941],[1999,930],[2083,918],[2178,899],[2271,870],[2369,832],[2474,782],[2530,756]];
 const noseStationZ = mm=>ZF-mm/1000;
-const ownerEditedTop = curve([[NOSE,ownerTop(NOSE)],...OWNER_UPPER_TARGETS.map(([mm,y])=>[noseStationZ(mm),y/1000]),[TAIL,ownerTop(TAIL)]]);
+const ownerEditedTop = curve([...OWNER_UPPER_TARGETS.map(([mm,y])=>[noseStationZ(mm),y/1000]),[TAIL,ownerTop(TAIL)]]);
 const desiredTop = z => ownerEditedTop(z);
 const profileCache = new Map();
 function profileAt(z,raw) {
