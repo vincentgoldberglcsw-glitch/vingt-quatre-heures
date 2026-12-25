@@ -1,7 +1,6 @@
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
 import {resolution, sizeInstrument} from './resolution.js';
 import * as THREE from 'three';
-import {concreteTex as standConcreteTex, timberTex as standTimberTex} from './world/trackside-common.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -530,7 +529,9 @@ if(!DRIVE){const mk=(s0,d)=>std({map:crowdTex(s0,d),alphaTest:.3,side:THREE.Doub
  const cl=(sd,i0,i1)=>{i0=Math.max(0,i0|0);i1=Math.min(NS,i1|0);if(i1-i0>4){for(let a=i0;a<i1;){const b=Math.min(i1,a+7+(cr()*23|0)),q=cr();if(q>.36)LMCR.push({m:ribbon(sd*11.6,sd*11.6,0,2.3,q<.45?thin:e,14.6,a,b),o:sd*11.6,i0:a,i1:b});a=b;}LMCL.push([sd,i0,i1]);}};
  cl(-1,20,PIT0);cl(-1,PIT1,232);cl(1,20,GS0-2);cl(-1,232,LMS1);cl(1,196,LMS1);
  let lc=-999;for(let i=0;i<NS;i++){const k=Math.abs(kS[i]),pv=Math.abs(kS[(i-1+NS)%NS]);if(k>=.0035&&pv<.0035&&i-lc>120){lc=i;if(i>GS0-20&&i<GS1+20||i>LMBR-20&&i<LMS1)continue;cl(-Math.sign(kS[i]),i-25,i+55);}}
- /* All six grandstand tiers now use seated/standing 3D figures below; no painted rear-tier crowd. */}
+ // Owner-locked original dense rear-tier crowd; retain 3D foreground only.
+ const shadeRear=m=>{if(LM_MOBILE_BOOT)m.color.multiplyScalar(.65);return m;};shadeRear(c);shadeRear(d);
+ [16,13.3,17.1,14.2,15.3,12.4].forEach((vs,k)=>k>2&&ribbon(15.5+k*1.5,15.5+k*1.5,.7+k*.6,2.75+k*.6,k%2?c:d,vs,GS0,GS1));}
 
 const LMPLAN={pine:[],young:[],broad:[],hedge:[],berm:[]};   // Le Mans foliage kit (js/world/lemans-foliage.js): filled here and below, planted after the pits
 if(!DRIVE){ // the S-bends down the hill, dressed as in the owner's photos: white edge lines and yellow centre dashes, white kerbs inside the bends, long runs of boards over the Armco, a higher row of crowd on the banks, tall thin pines behind
@@ -557,11 +558,13 @@ const lampMat=std({color:0x222222,emissive:0xffe2a8,emissiveIntensity:0});
 const POOLM=new THREE.MeshBasicMaterial({map:canvas(128,128,(g)=>{const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);}),
   color:0xffc98a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4});
 if(!DRIVE){ // grandstand
-  const concreteGrain=standConcreteTex(); concreteGrain.anisotropy=4;
-  const benchGrain=standTimberTex('#665849'); benchGrain.anisotropy=4;
-  const standConcrete=std({color:0xb9b3a2,bumpMap:concreteGrain,bumpScale:.045,roughness:.97}),standWood=std({map:benchGrain,roughness:.97}),standSteel=std({color:0x54564f,bumpMap:armTex,bumpScale:.022,roughness:.78,metalness:.45});
-  const n=GS1-GS0,tiers=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,1,2.06),standConcrete,n*6),roof=new THREE.InstancedMesh(new THREE.BoxGeometry(11.5,.18,2.06),std({color:0x8a2f24,bumpMap:armTex,bumpScale:.025,roughness:.82}),n),
-   back=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,8.6,2.06),std({color:0xd9d2bd,bumpMap:concreteGrain,bumpScale:.035,roughness:.96}),n),rail=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.06,2.06),standSteel,n*6),
+  // Restore original materials; local static shade compensates for mobile's disabled shadow pass.
+  const shadeStand=(m,k)=>{const copy=m.clone();if(LM_MOBILE_BOOT)copy.color.multiplyScalar(k);return copy;};
+  const standConcrete=shadeStand(concrete,.55),standWood=shadeStand(wood,.65),standSteel=shadeStand(steel,.7);
+  const standBack=shadeStand(std({color:0xd9d2bd,roughness:.9}),.34);
+  const standRoof=std({color:0x8a2f24,roughness:.7}),standRoofUnder=shadeStand(standRoof,.55);
+  const n=GS1-GS0,tiers=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,1,2.06),standConcrete,n*6),roof=new THREE.InstancedMesh(new THREE.BoxGeometry(11.5,.18,2.06),[standRoof,standRoof,standRoof,standRoofUnder,standRoof,standRoof],n),
+   back=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,8.6,2.06),standBack,n),rail=new THREE.InstancedMesh(new THREE.BoxGeometry(.06,.06,2.06),standSteel,n*6),
    lamps=new THREE.InstancedMesh(new THREE.BoxGeometry(.3,.1,1.2),lampMat,n);let k=0,pc=0;
   const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,9,.18),standSteel,Math.ceil(n/5)*2);
   for(let i=GS0;i<GS1;i++){Q.setFromAxisAngle(YAX,yaw(i));
@@ -1193,16 +1196,16 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
   const man=(i,lat,y,kind,face,o={})=>{const j=wrapI(Math.floor(i)),p=off(j,lat,y,v3(0,0,0)).addScaledVector(T[j],(i-Math.floor(i))*SEG),n=Nn[j];
     figs[kind].push({p,h:Math.atan2(n.x*face,n.z*face)+(o.turn!=null?o.turn:qr(-.4,.4)),s:qr(.89,1.09),c:[o.shirt??pick(SHIRT),o.legs??pick(TROU),pick(SKIN),o.hair??pick(HAIR)]});
     if(o.umb||q()<(o.up??.16))umb.push({p:p.clone().setY(p.y+(kind==='sit'?1.35:2.12)),c:pick([0xe8681c,0xe8681c,0x2f4f9a,0xc42a22,0x1d1d1f,0xe3c94a,0x2f6b45,0xe8e4d8])});};
-  // ---- grandstand: every tier has real seated/standing spectators; fences retain their existing 3D foreground figures
+  // ---- grandstand: original rear crowd strips, improved 3D front three rows and fence spectators
   for(let r=0;r<3;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.43,.65))if(q()<.83){const up=q()<.14;const lat=(up?14.92:15.12)+r*1.5+qr(-.05,.05);const turn=qr(-.55,.55);if((i-GS0)%12>=.65)man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn});else{const save=figs[up?'stand':'sit'].length,us=umb.length;man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn});figs[up?'stand':'sit'].length=save;umb.length=us;}}
   for(const[sd,i0,i1]of LMCL)for(let i=i0+qr(0,2);i<i1;i+=qr(.95,2.9)){if(q()<.78)man(i,sd*qr(10.8,12.1),0,q()<.15?'lean':'stand',-sd,{up:.06});}
-  // Keep the original pit/crowd random sequence intact: extra grandstand rows use a local seed
-  // and restore the pre-existing sequence before the pit builders run.
-  {const saved=sq;sq=197023;
+  // Preserve the later foreground fence positions and pit random sequence without drawing duplicate rear figures.
+  {const saved=sq;sq=197023;const rearCounts={stand:figs.stand.length,sit:figs.sit.length,lean:figs.lean.length},rearUmb=umb.length;
     for(let r=3;r<6;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.48,.72)){
       if((i-GS0)%12<.65||q()>.88)continue;
       const up=q()<.13;man(i,(up?14.92:15.12)+r*1.5+qr(-.05,.05),.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.06,turn:qr(-.48,.48)});
     }
+    for(const kind of ['stand','sit','lean'])figs[kind].length=rearCounts[kind];umb.length=rearUmb;
     for(let i=GS0+.5;i<GS1-.5;i+=qr(.65,1.15))if(q()<.77)man(i,12.15+qr(-.12,.32),0,q()<.15?'lean':'stand',-1,{up:.03,turn:qr(-.36,.36)});
     sq=saved;
   }
