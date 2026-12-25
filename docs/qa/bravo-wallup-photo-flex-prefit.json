@@ -1,0 +1,1151 @@
+{
+  "schema": "flex-independent-photo-target-v1",
+  "status": "visually traced from displayed exact source photo at 1000×750; estimated point clicks, not pixel-mask extraction or owner-approved 3D correction",
+  "photo": {
+    "width": 1000,
+    "height": 750,
+    "url": "https://wallup.net/wp-content/uploads/2019/09/516118-1974-lamborghini-bravo-concept-supercar.jpg",
+    "frontHub": [
+      766,
+      658
+    ],
+    "rearHub": [
+      197,
+      654
+    ],
+    "wheelbaseMm": 2250
+  },
+  "registration": {
+    "pixelsPerMetre": 252.89513759122363,
+    "axisUnit": [
+      -0.9999752913306509,
+      -0.007029703278247107
+    ],
+    "heightDatum": "front hub center; add appropriate model datum only after validation",
+    "ownerArchive": "docs/qa/bravo-owner-flex-v3-3.json",
+    "note": "Original photo faces right, positive station rearward (left); no mirror needed for coordinate conversion. Do not replace existing signed owner target data. Apparent hub tilt corrected, remaining perspective unverified."
+  },
+  "groups": {
+    "upperNose": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            976,
+            616
+          ],
+          "station_mm": -829,
+          "height_above_front_hub_mm": 172
+        },
+        {
+          "pixel": [
+            958,
+            609
+          ],
+          "station_mm": -758,
+          "height_above_front_hub_mm": 199
+        },
+        {
+          "pixel": [
+            934,
+            600
+          ],
+          "station_mm": -663,
+          "height_above_front_hub_mm": 234
+        },
+        {
+          "pixel": [
+            908,
+            591
+          ],
+          "station_mm": -560,
+          "height_above_front_hub_mm": 269
+        },
+        {
+          "pixel": [
+            879,
+            582
+          ],
+          "station_mm": -445,
+          "height_above_front_hub_mm": 304
+        },
+        {
+          "pixel": [
+            849,
+            574
+          ],
+          "station_mm": -326,
+          "height_above_front_hub_mm": 334
+        },
+        {
+          "pixel": [
+            819,
+            566
+          ],
+          "station_mm": -207,
+          "height_above_front_hub_mm": 365
+        },
+        {
+          "pixel": [
+            790,
+            555
+          ],
+          "station_mm": -92,
+          "height_above_front_hub_mm": 408
+        }
+      ]
+    },
+    "upperCabin": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            790,
+            555
+          ],
+          "station_mm": -92,
+          "height_above_front_hub_mm": 408
+        },
+        {
+          "pixel": [
+            760,
+            543
+          ],
+          "station_mm": 27,
+          "height_above_front_hub_mm": 455
+        },
+        {
+          "pixel": [
+            729,
+            533
+          ],
+          "station_mm": 150,
+          "height_above_front_hub_mm": 493
+        },
+        {
+          "pixel": [
+            696,
+            523
+          ],
+          "station_mm": 281,
+          "height_above_front_hub_mm": 532
+        },
+        {
+          "pixel": [
+            662,
+            512
+          ],
+          "station_mm": 415,
+          "height_above_front_hub_mm": 574
+        },
+        {
+          "pixel": [
+            629,
+            501
+          ],
+          "station_mm": 546,
+          "height_above_front_hub_mm": 617
+        },
+        {
+          "pixel": [
+            594,
+            489
+          ],
+          "station_mm": 685,
+          "height_above_front_hub_mm": 663
+        },
+        {
+          "pixel": [
+            561,
+            479
+          ],
+          "station_mm": 816,
+          "height_above_front_hub_mm": 702
+        },
+        {
+          "pixel": [
+            550,
+            475
+          ],
+          "station_mm": 859,
+          "height_above_front_hub_mm": 718
+        }
+      ]
+    },
+    "roof": {
+      "mode": "curve",
+      "points": [
+        {
+          "pixel": [
+            550,
+            475
+          ],
+          "station_mm": 859,
+          "height_above_front_hub_mm": 718
+        },
+        {
+          "pixel": [
+            530,
+            473
+          ],
+          "station_mm": 938,
+          "height_above_front_hub_mm": 725
+        },
+        {
+          "pixel": [
+            505,
+            472
+          ],
+          "station_mm": 1037,
+          "height_above_front_hub_mm": 728
+        },
+        {
+          "pixel": [
+            479,
+            471
+          ],
+          "station_mm": 1140,
+          "height_above_front_hub_mm": 731
+        },
+        {
+          "pixel": [
+            453,
+            471
+          ],
+          "station_mm": 1243,
+          "height_above_front_hub_mm": 731
+        },
+        {
+          "pixel": [
+            426,
+            472
+          ],
+          "station_mm": 1350,
+          "height_above_front_hub_mm": 726
+        },
+        {
+          "pixel": [
+            400,
+            473
+          ],
+          "station_mm": 1452,
+          "height_above_front_hub_mm": 721
+        },
+        {
+          "pixel": [
+            374,
+            475
+          ],
+          "station_mm": 1555,
+          "height_above_front_hub_mm": 713
+        },
+        {
+          "pixel": [
+            351,
+            477
+          ],
+          "station_mm": 1646,
+          "height_above_front_hub_mm": 704
+        },
+        {
+          "pixel": [
+            329,
+            480
+          ],
+          "station_mm": 1733,
+          "height_above_front_hub_mm": 692
+        }
+      ]
+    },
+    "upperRear": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            329,
+            480
+          ],
+          "station_mm": 1733,
+          "height_above_front_hub_mm": 692
+        },
+        {
+          "pixel": [
+            300,
+            486
+          ],
+          "station_mm": 1847,
+          "height_above_front_hub_mm": 667
+        },
+        {
+          "pixel": [
+            265,
+            494
+          ],
+          "station_mm": 1986,
+          "height_above_front_hub_mm": 635
+        },
+        {
+          "pixel": [
+            230,
+            503
+          ],
+          "station_mm": 2124,
+          "height_above_front_hub_mm": 598
+        },
+        {
+          "pixel": [
+            194,
+            512
+          ],
+          "station_mm": 2266,
+          "height_above_front_hub_mm": 561
+        },
+        {
+          "pixel": [
+            160,
+            521
+          ],
+          "station_mm": 2400,
+          "height_above_front_hub_mm": 525
+        },
+        {
+          "pixel": [
+            125,
+            531
+          ],
+          "station_mm": 2538,
+          "height_above_front_hub_mm": 484
+        },
+        {
+          "pixel": [
+            90,
+            541
+          ],
+          "station_mm": 2676,
+          "height_above_front_hub_mm": 444
+        },
+        {
+          "pixel": [
+            55,
+            549
+          ],
+          "station_mm": 2814,
+          "height_above_front_hub_mm": 411
+        },
+        {
+          "pixel": [
+            28,
+            556
+          ],
+          "station_mm": 2921,
+          "height_above_front_hub_mm": 383
+        }
+      ]
+    },
+    "lowerNose": {
+      "mode": "curve",
+      "points": [
+        {
+          "pixel": [
+            976,
+            616
+          ],
+          "station_mm": -829,
+          "height_above_front_hub_mm": 172
+        },
+        {
+          "pixel": [
+            975,
+            629
+          ],
+          "station_mm": -826,
+          "height_above_front_hub_mm": 120
+        },
+        {
+          "pixel": [
+            971,
+            642
+          ],
+          "station_mm": -810,
+          "height_above_front_hub_mm": 69
+        },
+        {
+          "pixel": [
+            961,
+            654
+          ],
+          "station_mm": -771,
+          "height_above_front_hub_mm": 21
+        },
+        {
+          "pixel": [
+            948,
+            663
+          ],
+          "station_mm": -720,
+          "height_above_front_hub_mm": -15
+        },
+        {
+          "pixel": [
+            931,
+            670
+          ],
+          "station_mm": -653,
+          "height_above_front_hub_mm": -43
+        },
+        {
+          "pixel": [
+            911,
+            677
+          ],
+          "station_mm": -574,
+          "height_above_front_hub_mm": -71
+        },
+        {
+          "pixel": [
+            889,
+            682
+          ],
+          "station_mm": -487,
+          "height_above_front_hub_mm": -91
+        },
+        {
+          "pixel": [
+            870,
+            686
+          ],
+          "station_mm": -412,
+          "height_above_front_hub_mm": -108
+        },
+        {
+          "pixel": [
+            854,
+            688
+          ],
+          "station_mm": -349,
+          "height_above_front_hub_mm": -116
+        },
+        {
+          "pixel": [
+            854,
+            676
+          ],
+          "station_mm": -348,
+          "height_above_front_hub_mm": -69
+        }
+      ]
+    },
+    "frontArch": {
+      "mode": "curve",
+      "points": [
+        {
+          "pixel": [
+            854,
+            676
+          ],
+          "station_mm": -348,
+          "height_above_front_hub_mm": -69
+        },
+        {
+          "pixel": [
+            852,
+            658
+          ],
+          "station_mm": -340,
+          "height_above_front_hub_mm": 2
+        },
+        {
+          "pixel": [
+            846,
+            639
+          ],
+          "station_mm": -316,
+          "height_above_front_hub_mm": 77
+        },
+        {
+          "pixel": [
+            836,
+            621
+          ],
+          "station_mm": -276,
+          "height_above_front_hub_mm": 148
+        },
+        {
+          "pixel": [
+            823,
+            607
+          ],
+          "station_mm": -224,
+          "height_above_front_hub_mm": 203
+        },
+        {
+          "pixel": [
+            808,
+            596
+          ],
+          "station_mm": -164,
+          "height_above_front_hub_mm": 246
+        },
+        {
+          "pixel": [
+            790,
+            589
+          ],
+          "station_mm": -93,
+          "height_above_front_hub_mm": 274
+        },
+        {
+          "pixel": [
+            771,
+            586
+          ],
+          "station_mm": -18,
+          "height_above_front_hub_mm": 285
+        },
+        {
+          "pixel": [
+            753,
+            587
+          ],
+          "station_mm": 53,
+          "height_above_front_hub_mm": 280
+        },
+        {
+          "pixel": [
+            735,
+            591
+          ],
+          "station_mm": 124,
+          "height_above_front_hub_mm": 264
+        },
+        {
+          "pixel": [
+            719,
+            600
+          ],
+          "station_mm": 187,
+          "height_above_front_hub_mm": 228
+        },
+        {
+          "pixel": [
+            705,
+            612
+          ],
+          "station_mm": 242,
+          "height_above_front_hub_mm": 180
+        },
+        {
+          "pixel": [
+            695,
+            628
+          ],
+          "station_mm": 282,
+          "height_above_front_hub_mm": 117
+        },
+        {
+          "pixel": [
+            687,
+            647
+          ],
+          "station_mm": 313,
+          "height_above_front_hub_mm": 41
+        },
+        {
+          "pixel": [
+            683,
+            669
+          ],
+          "station_mm": 328,
+          "height_above_front_hub_mm": -46
+        },
+        {
+          "pixel": [
+            681,
+            689
+          ],
+          "station_mm": 335,
+          "height_above_front_hub_mm": -125
+        }
+      ]
+    },
+    "sill": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            681,
+            689
+          ],
+          "station_mm": 335,
+          "height_above_front_hub_mm": -125
+        },
+        {
+          "pixel": [
+            655,
+            692
+          ],
+          "station_mm": 438,
+          "height_above_front_hub_mm": -138
+        },
+        {
+          "pixel": [
+            610,
+            692
+          ],
+          "station_mm": 616,
+          "height_above_front_hub_mm": -139
+        },
+        {
+          "pixel": [
+            565,
+            693
+          ],
+          "station_mm": 794,
+          "height_above_front_hub_mm": -144
+        },
+        {
+          "pixel": [
+            520,
+            693
+          ],
+          "station_mm": 972,
+          "height_above_front_hub_mm": -145
+        },
+        {
+          "pixel": [
+            475,
+            693
+          ],
+          "station_mm": 1150,
+          "height_above_front_hub_mm": -146
+        },
+        {
+          "pixel": [
+            430,
+            693
+          ],
+          "station_mm": 1328,
+          "height_above_front_hub_mm": -148
+        },
+        {
+          "pixel": [
+            385,
+            692
+          ],
+          "station_mm": 1506,
+          "height_above_front_hub_mm": -145
+        },
+        {
+          "pixel": [
+            340,
+            692
+          ],
+          "station_mm": 1684,
+          "height_above_front_hub_mm": -146
+        },
+        {
+          "pixel": [
+            302,
+            693
+          ],
+          "station_mm": 1834,
+          "height_above_front_hub_mm": -151
+        },
+        {
+          "pixel": [
+            280,
+            692
+          ],
+          "station_mm": 1921,
+          "height_above_front_hub_mm": -148
+        }
+      ]
+    },
+    "rearArch": {
+      "mode": "curve",
+      "points": [
+        {
+          "pixel": [
+            280,
+            692
+          ],
+          "station_mm": 1921,
+          "height_above_front_hub_mm": -148
+        },
+        {
+          "pixel": [
+            280,
+            670
+          ],
+          "station_mm": 1921,
+          "height_above_front_hub_mm": -61
+        },
+        {
+          "pixel": [
+            275,
+            651
+          ],
+          "station_mm": 1942,
+          "height_above_front_hub_mm": 14
+        },
+        {
+          "pixel": [
+            266,
+            634
+          ],
+          "station_mm": 1978,
+          "height_above_front_hub_mm": 81
+        },
+        {
+          "pixel": [
+            254,
+            619
+          ],
+          "station_mm": 2026,
+          "height_above_front_hub_mm": 140
+        },
+        {
+          "pixel": [
+            241,
+            607
+          ],
+          "station_mm": 2077,
+          "height_above_front_hub_mm": 187
+        },
+        {
+          "pixel": [
+            224,
+            595
+          ],
+          "station_mm": 2145,
+          "height_above_front_hub_mm": 234
+        },
+        {
+          "pixel": [
+            205,
+            586
+          ],
+          "station_mm": 2220,
+          "height_above_front_hub_mm": 269
+        },
+        {
+          "pixel": [
+            187,
+            581
+          ],
+          "station_mm": 2292,
+          "height_above_front_hub_mm": 288
+        },
+        {
+          "pixel": [
+            170,
+            580
+          ],
+          "station_mm": 2359,
+          "height_above_front_hub_mm": 292
+        },
+        {
+          "pixel": [
+            153,
+            583
+          ],
+          "station_mm": 2426,
+          "height_above_front_hub_mm": 280
+        },
+        {
+          "pixel": [
+            137,
+            591
+          ],
+          "station_mm": 2489,
+          "height_above_front_hub_mm": 247
+        },
+        {
+          "pixel": [
+            125,
+            605
+          ],
+          "station_mm": 2536,
+          "height_above_front_hub_mm": 192
+        },
+        {
+          "pixel": [
+            114,
+            622
+          ],
+          "station_mm": 2579,
+          "height_above_front_hub_mm": 124
+        },
+        {
+          "pixel": [
+            106,
+            644
+          ],
+          "station_mm": 2610,
+          "height_above_front_hub_mm": 37
+        },
+        {
+          "pixel": [
+            101,
+            667
+          ],
+          "station_mm": 2629,
+          "height_above_front_hub_mm": -54
+        }
+      ]
+    },
+    "lowerRear": {
+      "mode": "curve",
+      "points": [
+        {
+          "pixel": [
+            101,
+            667
+          ],
+          "station_mm": 2629,
+          "height_above_front_hub_mm": -54
+        },
+        {
+          "pixel": [
+            87,
+            665
+          ],
+          "station_mm": 2685,
+          "height_above_front_hub_mm": -47
+        },
+        {
+          "pixel": [
+            69,
+            659
+          ],
+          "station_mm": 2756,
+          "height_above_front_hub_mm": -23
+        },
+        {
+          "pixel": [
+            52,
+            652
+          ],
+          "station_mm": 2823,
+          "height_above_front_hub_mm": 4
+        },
+        {
+          "pixel": [
+            38,
+            644
+          ],
+          "station_mm": 2879,
+          "height_above_front_hub_mm": 35
+        },
+        {
+          "pixel": [
+            27,
+            633
+          ],
+          "station_mm": 2923,
+          "height_above_front_hub_mm": 78
+        },
+        {
+          "pixel": [
+            26,
+            616
+          ],
+          "station_mm": 2927,
+          "height_above_front_hub_mm": 146
+        },
+        {
+          "pixel": [
+            27,
+            598
+          ],
+          "station_mm": 2924,
+          "height_above_front_hub_mm": 217
+        },
+        {
+          "pixel": [
+            27,
+            578
+          ],
+          "station_mm": 2924,
+          "height_above_front_hub_mm": 296
+        },
+        {
+          "pixel": [
+            28,
+            556
+          ],
+          "station_mm": 2921,
+          "height_above_front_hub_mm": 383
+        }
+      ]
+    },
+    "beltline": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            973,
+            630
+          ],
+          "station_mm": -818,
+          "height_above_front_hub_mm": 116
+        },
+        {
+          "pixel": [
+            855,
+            618
+          ],
+          "station_mm": -351,
+          "height_above_front_hub_mm": 161
+        },
+        {
+          "pixel": [
+            665,
+            610
+          ],
+          "station_mm": 401,
+          "height_above_front_hub_mm": 187
+        },
+        {
+          "pixel": [
+            430,
+            601
+          ],
+          "station_mm": 1330,
+          "height_above_front_hub_mm": 216
+        },
+        {
+          "pixel": [
+            270,
+            594
+          ],
+          "station_mm": 1963,
+          "height_above_front_hub_mm": 239
+        },
+        {
+          "pixel": [
+            111,
+            590
+          ],
+          "station_mm": 2592,
+          "height_above_front_hub_mm": 251
+        },
+        {
+          "pixel": [
+            28,
+            586
+          ],
+          "station_mm": 2920,
+          "height_above_front_hub_mm": 264
+        }
+      ]
+    },
+    "doorBottom": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            664,
+            611
+          ],
+          "station_mm": 405,
+          "height_above_front_hub_mm": 183
+        },
+        {
+          "pixel": [
+            663,
+            656
+          ],
+          "station_mm": 407,
+          "height_above_front_hub_mm": 5
+        },
+        {
+          "pixel": [
+            620,
+            657
+          ],
+          "station_mm": 577,
+          "height_above_front_hub_mm": 0
+        },
+        {
+          "pixel": [
+            570,
+            657
+          ],
+          "station_mm": 775,
+          "height_above_front_hub_mm": -1
+        },
+        {
+          "pixel": [
+            520,
+            657
+          ],
+          "station_mm": 973,
+          "height_above_front_hub_mm": -3
+        },
+        {
+          "pixel": [
+            470,
+            657
+          ],
+          "station_mm": 1170,
+          "height_above_front_hub_mm": -4
+        },
+        {
+          "pixel": [
+            430,
+            656
+          ],
+          "station_mm": 1329,
+          "height_above_front_hub_mm": -1
+        },
+        {
+          "pixel": [
+            429,
+            601
+          ],
+          "station_mm": 1334,
+          "height_above_front_hub_mm": 216
+        }
+      ]
+    },
+    "glazingLower": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            790,
+            555
+          ],
+          "station_mm": -92,
+          "height_above_front_hub_mm": 408
+        },
+        {
+          "pixel": [
+            735,
+            554
+          ],
+          "station_mm": 125,
+          "height_above_front_hub_mm": 410
+        },
+        {
+          "pixel": [
+            678,
+            554
+          ],
+          "station_mm": 351,
+          "height_above_front_hub_mm": 409
+        },
+        {
+          "pixel": [
+            616,
+            551
+          ],
+          "station_mm": 596,
+          "height_above_front_hub_mm": 419
+        },
+        {
+          "pixel": [
+            550,
+            548
+          ],
+          "station_mm": 857,
+          "height_above_front_hub_mm": 429
+        },
+        {
+          "pixel": [
+            490,
+            545
+          ],
+          "station_mm": 1094,
+          "height_above_front_hub_mm": 439
+        },
+        {
+          "pixel": [
+            432,
+            542
+          ],
+          "station_mm": 1324,
+          "height_above_front_hub_mm": 449
+        },
+        {
+          "pixel": [
+            375,
+            539
+          ],
+          "station_mm": 1549,
+          "height_above_front_hub_mm": 460
+        }
+      ]
+    },
+    "glazingUpper": {
+      "mode": "line",
+      "points": [
+        {
+          "pixel": [
+            375,
+            478
+          ],
+          "station_mm": 1551,
+          "height_above_front_hub_mm": 701
+        },
+        {
+          "pixel": [
+            431,
+            476
+          ],
+          "station_mm": 1330,
+          "height_above_front_hub_mm": 710
+        },
+        {
+          "pixel": [
+            490,
+            476
+          ],
+          "station_mm": 1096,
+          "height_above_front_hub_mm": 712
+        },
+        {
+          "pixel": [
+            550,
+            479
+          ],
+          "station_mm": 859,
+          "height_above_front_hub_mm": 702
+        },
+        {
+          "pixel": [
+            610,
+            497
+          ],
+          "station_mm": 621,
+          "height_above_front_hub_mm": 632
+        },
+        {
+          "pixel": [
+            665,
+            515
+          ],
+          "station_mm": 403,
+          "height_above_front_hub_mm": 563
+        },
+        {
+          "pixel": [
+            720,
+            534
+          ],
+          "station_mm": 185,
+          "height_above_front_hub_mm": 489
+        },
+        {
+          "pixel": [
+            764,
+            551
+          ],
+          "station_mm": 11,
+          "height_above_front_hub_mm": 423
+        }
+      ]
+    }
+  }
+}
