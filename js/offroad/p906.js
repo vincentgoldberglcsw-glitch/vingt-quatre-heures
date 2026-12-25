@@ -8,7 +8,7 @@ const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 1.99, TAIL = -1.973, TRK = .69;
 const SB = .578, ST = .126, RB = -.404, RW = -.963;   // screen base and top, the back of the roof, the foot of the rear window
 
 const W = curve([[-2.05, .56], [-1.97, .66], [-1.8, .75], [-1.5, .795], [-1.15, .815], [-.8, .81], [-.4, .8], [0, .8], [.4, .8], [.8, .81], [1.15, .82], [1.45, .8], [1.7, .74], [1.88, .64], [1.98, .52], [2.05, .4]]),
-  YB = curve([[-2.05,.22],[-1.90,.17],[-1.65,.15],[-1.55,.14],[-.78,.104],[.75,.104],[1.5,.13],[1.75,.16],[1.99,.19],[2.05,.22]]),
+  YB_BASE = curve([[-2.05,.22],[-1.90,.17],[-1.65,.15],[-1.55,.14],[-.78,.104],[.75,.104],[1.5,.13],[1.75,.16],[1.99,.19],[2.05,.22]]),
   YC = curve([[-2.05, .44], [-1.9, .43], [-1.5, .41], [0, .39], [1.5, .39], [1.9, .37], [2.05, .36]]),
   // the crest: the top of the front wings, the waist along the doors, the top of the rear wings
   YW = curve([[-2.05, .7], [-1.9, .72], [-1.6, .74], [-1.2, .745], [-.8, .7], [-.4, .68], [0, .67], [.4, .67], [.8, .69], [.95, .7], [1.2, .745], [1.5, .7], [1.75, .62], [1.9, .56], [2.0, .5], [2.05, .44]]),
@@ -23,9 +23,15 @@ const W = curve([[-2.05, .56], [-1.97, .66], [-1.8, .75], [-1.5, .795], [-1.15, 
   Y8 = pieces([[SB, .685], [1.1, .68], [1.4, .66], [1.7, .605], [1.9, .535], [2.05, .445]], [[ST, .97], [.55, .83], [SB, .685]], [[RB, .97], [0, .975], [ST, .97]], [[-2.05, .79], [-1.7, .82], [-1.3, .85], [-1.0, .89], [RW, .935], [RB, .97]]),
   Y9 = pieces([[SB, .69], [1.1, .684], [1.4, .664], [1.7, .61], [1.9, .54], [2.05, .45]], [[ST, .975], [.55, .835], [SB, .69]], [[RB, .975], [0, .98], [ST, .975]], [[-2.05, .795], [-1.7, .825], [-1.3, .855], [-1.0, .895], [RW, .94], [RB, .975]]);
 
+// Owner export 4: seven absolute sill stations. No correction to the circular wheel openings.
+const OWNER_SILL_TARGETS = [[397,115],[617,118],[845,120],[1096,122],[1334,122],[1593,125],[1866,128]];
+const sillZ = mm => ZF-mm/1000;
+const ownerSill = curve([[sillZ(360),YB_BASE(sillZ(360))],...OWNER_SILL_TARGETS.map(([mm,y])=>[sillZ(mm),y/1000]),[sillZ(1890),YB_BASE(sillZ(1890))]]);
+const YB = z => z<=sillZ(360)&&z>=sillZ(1890) ? ownerSill(z) : YB_BASE(z);
+
 // Preserve exact tyre-centred crown and carry the opening smoothly down to the sill.
 const opening = (z,c,r,k,hub) => {
-  const d=Math.abs(z-c), edge=.045;
+  const d=Math.abs(z-c), edge=(c===ZF&&z<ZF)?.037:.045;
   if(d>=r+edge)return 0;
   if(d<r)return hub+Math.sqrt(Math.max(0,r*r-d*d))*k;
   const t=(d-r)/edge; return YB(z)+(hub-YB(z))*(1-t*t*(3-2*t));
@@ -74,7 +80,7 @@ const WIN = [[.505, .695], [.144, .945], [-.345, .95], [-.382, .9], [-.382, .695
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW, COVER_Z = -1.62;
 
 function skin() {
-  const zs = [NOSE, TAIL, ...OWNER_UPPER_TARGETS.map(([mm])=>noseStationZ(mm)), ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
+  const zs = [NOSE, TAIL, ...OWNER_SILL_TARGETS.map(([mm])=>sillZ(mm)), sillZ(360), sillZ(1890), ...OWNER_UPPER_TARGETS.map(([mm])=>noseStationZ(mm)), ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW, COVER_Z]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
