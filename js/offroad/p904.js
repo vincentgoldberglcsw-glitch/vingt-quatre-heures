@@ -85,7 +85,7 @@ const COVER = [[2.04, .4], [1.96, .47], [1.86, .54], [1.74, .6], [1.6, .645], [1
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW;
 
 function skin() {
-  const zs = [NOSE, TAIL];
+  const zs = [NOSE, TAIL, ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
