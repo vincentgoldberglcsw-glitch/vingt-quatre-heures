@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, arc2, inPoly, rnd} from './kit.js';
 
-const TR = .32, RF=.3213, RR=.3283, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
+const TR = .32, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
 const SBC = 1.06, SBS = 1.00, ST = .36, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
 
 // Use the same shape-preserving station interpolation as the Superamerica. Preserve knots; only explicit runs define panel breaks.
@@ -453,6 +453,6 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof,rebuildLower);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const w = wheel(M, K, rim), wheels = [];
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const front=z===ZF,r=front?RF:RR,c=w.clone();for(const o of c.children.slice(0,2)){o.scale.set((front?.205:.215)/.248,r/.314,r/.314);o.userData.lp400Tire=true;}c.position.set(sd*(front?.75:.76),r,z);if(sd<0)c.rotation.y=PI;c.rotateX(rnd()*6);K.root.add(c);wheels.push({node:c,of:w,front,r}); }
+  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · owner-aligned Periscopio · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
 }
