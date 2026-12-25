@@ -10,6 +10,9 @@ import {mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometry
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, arc2, inPoly, rnd} from './kit.js';
 
 const TR = .32, ZF = 1.25, ZR = -1.2, NOSE = 2.07, TAIL = -2.07, TRK = .76;
+// Review candidate: original LP400 Michelin XWX 205/70 R14 front, 215/70 R14 rear.
+// Nominal unloaded radii; actual static loaded radii and chassis mounting require photo/mesh QA.
+export const STANCE = Object.freeze({front:Object.freeze({width:.205,radius:.3213,track:1.500}),rear:Object.freeze({width:.215,radius:.3283,track:1.520}),rimRadius:.1778});
 const SBC = 1.06, SBS = 1.00, ST = .36, RB = -.62, RW = -.9, TRO = -.24;   // screen base (centre, and the foot of each pillar), screen top, back of the roof, foot of the rear window, start of the periscope trough
 
 // Use the same shape-preserving station interpolation as the Superamerica. Preserve knots; only explicit runs define panel breaks.
@@ -135,9 +138,11 @@ function dialFace(big) {
 }
 
 // the "telephone dial" alloy: a flat silver face with five big round holes round a raised centre with five studs; on a plain grooved tyre
-function wheel(M, K, rim) {
+function wheel(M, K, rim, spec) {
   const g = new THREE.Group();
-  const T = tyreParts([[-.1, .18], [-.116, .195], [-.124, .24], [-.121, .28], [-.104, .3], [-.06, .308], [0, .31], [.06, .308], [.104, .3], [.121, .28], [.124, .24], [.116, .195], [.1, .18]]);
+  // Preserve the 14-inch bead/rim; scale only the rubber cross-section. Account for 4 mm tread height.
+  const profile = [[-.1, .18], [-.116, .195], [-.124, .24], [-.121, .28], [-.104, .3], [-.06, .308], [0, .31], [.06, .308], [.104, .3], [.121, .28], [.124, .24], [.116, .195], [.1, .18]];
+  const T = tyreParts(profile.map(([x,y])=>[x*spec.width/.248,.18+(y-.18)*(spec.radius-.004-.18)/(.31-.18)]));
   K.add(T.carcass, M.rubber, 0, 0, 0, g);
   const ribs = [], N = 64, d = PI * 2 / N;
   for (let i = 0; i < N; i++) { const a = i * d; for (const [s0, s1] of [[.35, .41], [.43, .49], [.51, .57], [.59, .65]]) ribs.push(T.block([[a, s0], [a + d * .9, s0], [a + d * .9, s1], [a, s1]], .004, {nu: 2, nv: 1, ch: .05})); }
@@ -452,7 +457,12 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   if(referenceFit) fitEndCoachwork(K.root);
   if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof,rebuildLower);}
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
-  const w = wheel(M, K, rim), wheels = [];
-  for (const sd of [-1, 1]) for (const z of [ZF, ZR]) { const c = w.clone(); c.position.set(sd * TRK, TR, z); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z === ZF, r: TR}); }
+  const wheels = [];
+  // Isolated visual review only: preserve wheelbase and gameplay radius metadata.
+  // Use nominal ground-contact placement as the initial unloaded datum, not a measured ride height.
+  for (const [z,front,spec] of [[ZF,true,STANCE.front],[ZR,false,STANCE.rear]]) {
+    const w=wheel(M,K,rim,spec);
+    for (const sd of [-1,1]) { const c=w.clone(); c.position.set(sd*spec.track/2,spec.radius,z); if(sd<0)c.rotation.y=PI; c.rotateX(rnd()*6); K.root.add(c); wheels.push({node:c,of:w,front,r:TR}); }
+  }
   return {root: K.root, wheels, steer: helm, cockpit: {eye: [.33, .87, -.3], look: [.33, .72, 2], fov: 72}, name: 'Lamborghini Countach LP400', sub: '1974 Periscopio · owner-aligned Periscopio · ' + paint, length: 4.14, height: 1.07, centre: .5, road: true};
 }
