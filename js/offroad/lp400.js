@@ -40,7 +40,10 @@ const W = lin([[-2.07, .9], [-1.85, .935], [-1.5, .945], [1.4, .945], [1.85, .91
 // slim trapezoid arches, tight round the tyres: a flat top and straight sloping sides; the rear one leans, longer on its back edge
 const ARCH = [[ZF, .655, .25, .40, .25, .40], [ZR, .672, .27, .46, .17, .40]];   // [centre, top, flat ahead, foot ahead, flat behind, foot behind]
 const ARCH_Z = ARCH.flatMap(([c, , a, b, d, e]) => [c + a, c + b, c - d, c - e]);
-const arch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d = Math.abs(z - c), at = z > c ? af : ar, ab = z > c ? bf : br; if (d < ab) return YB(z) + (top - YB(z)) * Math.sqrt(Math.max(0, 1 - (d / ab) ** (z > c ? 2.6 : 2.1))); } return 0; };
+// Maintain the reference arch character, but prevent the new staggered tires
+// from intersecting the body at nominal static position. The 8 mm margin is
+// an engineering minimum for this preview, NOT a measured suspension gap.
+const arch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d=Math.abs(z-c),ab=z>c?bf:br;if(d<ab){const original=YB(z)+(top-YB(z))*Math.sqrt(Math.max(0,1-(d/ab)**(z>c?2.6:2.1)));const spec=c===ZF?STANCE.front:STANCE.rear, rr=spec.radius+.008;const minimum=d<rr?spec.radius+Math.sqrt(rr*rr-d*d):0;return Math.max(original,minimum);}}return 0; };
 
 // a straight run from a to b in n equal steps
 const seg = (id, n, a, b) => ({id, pts: Array.from({length: n + 1}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])});
