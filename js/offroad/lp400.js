@@ -67,7 +67,14 @@ function ductSegment(id,n,a,b,z,rounding=0){
   for(const y of [lo,lo+wall/2,lo+wall,(lo+hi)/2,hi-wall,hi-wall/2,hi])
     ts.push(sat((y-a[1])/(dy||1)));
   ts.sort((u,v)=>u-v);
-  return {id,pts:ts.map(t=>{const y=a[1]+dy*t;const x=Math.min(Math.max(a[0],b[0]),a[0]+(b[0]-a[0])*t+rounding*Math.sin(Math.PI*t)**2);return [x-ductDepth(z,y),y];})};
+  // Ferrari 400 Superamerica-style section arc, evaluated on the same knot grid.
+  // The old clamp created a flat shelf whenever the convex offset exceeded the
+  // widest endpoint. Use a bounded quadratic control point instead, so the
+  // nose/fender flank turns continuously into the waist without a clipped plateau.
+  const loX=Math.min(a[0],b[0]),hiX=Math.max(a[0],b[0]);
+  const controlX=Math.min(hiX,(a[0]+b[0])*.5+rounding*2);
+  return {id,pts:ts.map(t=>{const y=a[1]+dy*t;const q=1-t;
+    const x=q*q*a[0]+2*q*t*controlX+t*t*b[0];return [x-ductDepth(z,y),y];})};
 }
 function section(z) {
   const thin=smooth((z-1.15)/.22)*(1-smooth((z-1.59)/.10));
@@ -343,8 +350,10 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => {const yy=rebuildRoof?roofMappedY(z,y):y;return [sd * (sideX(z, yy) + o), yy, z];});
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
-  const faceWidth=(z,y)=>{let w=0;const p=section(z).flatMap(r=>r.pts);for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}return w;};
-  const front=(x,y)=>{for(let z=NOSE;z>=NOSE-.4;z-=.004)if(faceWidth(z,y)>=Math.abs(x))return z>NOSE-.002?noseZ(x,y):z;return noseZ(x,y);};
+  const faceWidth=(z,y)=>{let w=-1;const rows=rebuildRoof?roofSection(z):section(z);const p=(rebuildLower?slimLowerSection(z,rows):rows).flatMap(r=>r.pts);for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}return w;};
+  // Same sculpted shell used by the loft, rather than an independent fascia box.
+  const front=(x,y)=>{for(let z=NOSE;z>=NOSE-.4;z-=.004)if(faceWidth(z,y)>=Math.abs(x)){if(z>NOSE-.002)return noseZ(x,y);let lo=z,hi=Math.min(NOSE,z+.004);for(let i=0;i<10;i++){const m=(lo+hi)/2;if(faceWidth(m,y)>=Math.abs(x))lo=m;else hi=m;}return lo;}return NOSE-.4;};
+  const fasciaX=(u,y,limit)=>{let w=0;for(let z=NOSE;z>=NOSE-.4;z-=.008)w=Math.max(w,faceWidth(z,y));return (2*u-1)*Math.min(limit,Math.max(0,w-.006));};
   const back=(x,y)=>{for(let z=TAIL;z<=TAIL+.32;z+=.004)if(faceWidth(z,y)>=Math.abs(x))return z<TAIL+.002?tailZ(x,y):z;return tailZ(x,y);};
   const sheet = (fn, n, m, ro = 3) => { const P = [], U = [], I = []; for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) { const u = i / n[0], v = j / n[1]; P.push(...fn(u, v)); U.push(u, v); }
     for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const a = j * (n[0] + 1) + i, b = a + 1, c = a + n[0] + 2, d = a + n[0] + 1; I.push(a, b, c, a, c, d); }
@@ -356,9 +365,9 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   const gold = phys({color: 0xc9a030, metalness: .9, roughness: .3});
 
   // ---- the nose: a painted leading edge, under it the black panel with the parking lamps and indicators and the grille between them, a black lower lip; the shut headlamp lids and the badge
-  sheet((u, v) => { const x = (2 * u - 1) * .72, y = .24 + .095 * v; return [x, y, front(x, y) + .004]; }, [36, 5], blackC);
+  sheet((u, v) => { const y = .24 + .095 * v, x = fasciaX(u,y,.72); return [x, y, front(x, y) + .004]; }, [36, 5], blackC);
   for (let k = 0; k < 3; k++) { const y = .275 + k * .028; tube(run(-1, 1, 30).map(u => { const x = u * .34; return [x, y, front(x, y) + .008]; }), .004, M.iron, {bend: .01, cap: false}); }
-  sheet((u, v) => { const y=.17+.06*v,x=(2*u-1)*.76;return [x,y,front(x,y)+.006]; }, [36, 2], blackC);
+  sheet((u, v) => { const y=.17+.06*v,x=fasciaX(u,y,.76);return [x,y,front(x,y)+.006]; }, [36, 2], blackC);
   for (const sd of [-1, 1]) {
     // Rectangular parking/indicator units are inset into the sloping upper nose,
     // separately from the low black grille, as on the photographed chassis.
