@@ -72,6 +72,7 @@ renderer.shadowMap.enabled=!LM_MOBILE_BOOT; renderer.shadowMap.type=THREE.PCFSof
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
+if(LM_MOBILE_BOOT){renderer.domElement.classList.add('lm-main-canvas');Object.assign(renderer.domElement.style,{position:'fixed',inset:'0',width:'100%',height:'100%',display:'block'});}
 const ANISO=renderer.capabilities.getMaxAnisotropy();
 
 const scene=new THREE.Scene();
@@ -5776,7 +5777,7 @@ function updateWeather(rdt){let t=WX[G.weather];const k=clamp(rdt*.9,0,1),st=DRI
 await BOOT.step('PREPARING CIRCUIT',.92);
 /* ================= POST ================= */
 const rt=LM_MOBILE_BOOT?null:new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,samples:4});
-const composer=LM_MOBILE_BOOT?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
+const composer=LM_MOBILE_BOOT?{setPixelRatio(){},setSize(){},addPass(){},render(){renderer.setRenderTarget(null);if(!DRIVE){lmSyncViewport();renderer.setScissorTest(false);renderer.setViewport(0,0,lmViewW,lmViewH);}renderer.render(scene,camera);}}:new EffectComposer(renderer,rt);composer.setPixelRatio(renderer.getPixelRatio());
 if(!LM_MOBILE_BOOT){composer.addPass(new RenderPass(scene,camera));composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.7,.92));composer.addPass(new OutputPass());}
 // grade: muted 1970 print — soft contrast, olive greens, cool shadows, cream highlights, grain
 const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},res:{value:new THREE.Vector2(innerWidth,innerHeight)},titleSharp:{value:0}},
@@ -12389,7 +12390,10 @@ if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   /* owner 2026-12-19: the garage (js/garage.js): every car by group, with pictures */
   window.VQH_GARAGE={groups:()=>[['race','PROTOTYPES','the endurance grid',RACERS],['classic','GT CARS','approved grand tourers and sports cars',GT_RACE],['offroad','OFF-ROAD','four-vehicle race',OFFROAD_RACE],['trucks','TRUCKS & ODDITIES','four-vehicle race',TRUCK_RACE],['free','FREE DRIVE','solo drive · all approved road models',FREE_DRIVE],['dev',development,'View only',UNDER_DEV]].map(([id,t,s,l])=>({id,t,s,cars:l.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*3.6)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
   $('cPrev').onclick=()=>{$('cPrev').blur();stepModel(-1);};$('cNext').onclick=()=>{$('cNext').blur();stepModel(1);};}
-addEventListener('resize',()=>{if(!innerWidth||!innerHeight)return;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;grade.uniforms.res.value.set(innerWidth,innerHeight);});
+let lmViewW=0,lmViewH=0;
+function lmSyncViewport(){if(!LM_MOBILE_BOOT||DRIVE)return;const el=renderer.domElement,w=el.clientWidth,h=el.clientHeight;if(w<1||h<1)return;if(w!==lmViewW||h!==lmViewH){lmViewW=w;lmViewH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();grade.uniforms.res.value.set(w,h);}}
+addEventListener('resize',()=>{if(LM_MOBILE_BOOT&&!DRIVE){lmSyncViewport();return;}if(!innerWidth||!innerHeight)return;renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;grade.uniforms.res.value.set(innerWidth,innerHeight);});
+if(LM_MOBILE_BOOT&&!DRIVE){window.visualViewport?.addEventListener('resize',lmSyncViewport);addEventListener('orientationchange',()=>requestAnimationFrame(lmSyncViewport));}
 $('map').width=$('map').height=300;const mapC=$('map').getContext('2d');mapC.setTransform(2,0,0,2,0,0);let mb;{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of P){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z);}const sc=130/Math.max(b-a,d-c);mb=p=>[10+(p.x-a)*sc,10+(p.z-c)*sc];}
 function drawMap(){mapC.clearRect(0,0,150,150);mapC.strokeStyle='rgba(239,233,214,.75)';mapC.lineWidth=3;mapC.beginPath();for(let i=0;i<=NS;i+=6){const[x,y]=mb(P[i%NS]);i?mapC.lineTo(x,y):mapC.moveTo(x,y);}mapC.closePath();mapC.stroke();
   for(const e of ents){if(e.out>0&&!e.car.wreck)continue;const[x,y]=mb(e.car.position);mapC.fillStyle=e.player?'#e9a13a':e.car.wreck?'#ff5a3a':'#efe9d6';mapC.beginPath();mapC.arc(x,y,e.player?4.5:2.6,0,7);mapC.fill();}}
@@ -12798,7 +12802,7 @@ window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.rea
 function frame(manual){
   try{
   if(lmGL.isContextLost()||lmContextLost){lmGraphicsLost();clock.getDelta();if(manual!==true)requestAnimationFrame(frame);return;}
-  if(lmContextRestore){lmContextRestore=false;const oldEnv=REFE;REFE=null;pmr.dispose();const fresh=reflEnv();for(const m of REFL)if(m.envMap===oldEnv){m.envMap=fresh;m.needsUpdate=true;}if(scene.environment===oldEnv)scene.environment=fresh;envT=-99;oldEnv?.dispose();clock.getDelta();if(AC&&!G.paused)AC.resume().catch(()=>{});}
+  if(lmContextRestore){lmContextRestore=false;if(LM_MOBILE_BOOT&&!DRIVE){lmViewW=0;lmViewH=0;lmSyncViewport();}const oldEnv=REFE;REFE=null;pmr.dispose();const fresh=reflEnv();for(const m of REFL)if(m.envMap===oldEnv){m.envMap=fresh;m.needsUpdate=true;}if(scene.environment===oldEnv)scene.environment=fresh;envT=-99;oldEnv?.dispose();clock.getDelta();if(AC&&!G.paused)AC.resume().catch(()=>{});}
 
   const rdt=Math.min(clock.getDelta(),.05);tm+=rdt;
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
