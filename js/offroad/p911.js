@@ -1,40 +1,51 @@
 // Porsche 911 Carrera RS 2.7 (1973), built from the owner's photos (preview stage). One lofted skin: torpedo front wings with the bonnet
 // lying between them, the unbroken fastback roof and the swelling rear haunches; ducktail, side script and tail lettering added on top.
 import * as THREE from 'three';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd, DETAIL} from './kit.js';
 
 const TR = .318, ZF = 1.22, ZR = -1.05, RA = .383, NOSE = 2.05, TAIL = -1.98;
 
-const W = curve([[-1.98, .72], [-1.85, .775], [-1.6, .815], [-1.05, .832], [-.65, .805], [-.2, .785], [.4, .782], [.8, .79], [1.22, .8], [1.6, .778], [1.9, .735], [2.05, .695]]),
-  YB = curve([[-1.98, .37], [-1.75, .29], [-1.45, .25], [1.65, .25], [1.9, .28], [2.05, .33]]),
-  YW = curve([[-1.98, .775], [-1.8, .845], [-1.5, .888], [-1.05, .915], [-.65, .89], [-.2, .868], [.4, .872], [.75, .885], [1.1, .865], [1.4, .852], [1.65, .83], [1.8, .822], [1.9, .79], [1.98, .715], [2.05, .6]]),
-  XW = curve([[-1.98, .57], [-1.5, .665], [-1.05, .705], [-.5, .735], [.4, .725], [.75, .675], [1.2, .6], [1.9, .565], [2.05, .545]]),
-  X6 = curve([[-1.98, .45], [-1.5, .52], [-1.2, .56], [-1.0, .66], [-.6, .695], [.4, .695], [.66, .665], [.9, .45], [1.5, .39], [2.05, .36]]),
-  Y6 = curve([[-1.98, .785], [-1.8, .855], [-1.5, .9], [-1.2, .925], [-.9, .905], [.4, .897], [.66, .893], [.9, .838], [1.2, .79], [1.5, .74], [1.8, .7], [1.98, .635], [2.05, .59]]),
-  X7 = pieces([[-1.98, .36], [-1.5, .44], [-1.22, .47]], [[-1.22, .47], [-.9, .5], [-.62, .54], [-.3, .565], [.13, .56]], [[.13, .56], [.66, .66]], [[.66, .66], [.85, .36], [1.5, .3], [2.05, .27]]),
-  Y7 = pieces([[-1.98, .79], [-1.8, .86], [-1.5, .91], [-1.22, .948]], [[-1.22, .948], [-.9, 1.148], [-.62, 1.248], [-.3, 1.293], [.13, 1.272]], [[.13, 1.272], [.66, .912]], [[.66, .912], [.9, .84], [1.2, .79], [1.5, .74], [1.8, .698], [1.98, .632], [2.05, .588]]),
-  X8 = curve([[-1.98, .2], [-1.22, .34], [-.62, .36], [.13, .38], [.66, .45], [.9, .2], [2.05, .14]]),
-  Y8 = pieces([[-1.98, .8], [-1.8, .87], [-1.5, .924], [-1.22, .972]], [[-1.22, .972], [-.9, 1.188], [-.62, 1.296], [-.3, 1.34], [.13, 1.315]], [[.13, 1.315], [.66, .918]], [[.66, .918], [.9, .862], [1.2, .805], [1.5, .75], [1.8, .7], [1.98, .634], [2.05, .588]]),
-  Y9 = pieces([[-1.98, .805], [-1.8, .875], [-1.5, .93], [-1.22, .982]], [[-1.22, .982], [-.9, 1.202], [-.62, 1.312], [-.3, 1.355], [.13, 1.33]], [[.13, 1.33], [.68, .918]], [[.68, .918], [.9, .872], [1.2, .815], [1.5, .757], [1.8, .703], [1.98, .636], [2.05, .59]]);
-
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < RA) return TR + Math.sqrt(RA * RA - d * d) * .99; } return 0; };
-
-function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yw = Math.max(YW(z), a + .075), yc = Math.max(.56 - Math.max(0, z - 1.7) * .3, a + .028), xw = Math.min(XW(z), w - .055),
-    sill = [w - .055, bo], c = [w, yc], sh = [w - .038, Math.max(yw - .075, yc + .015)], top = [xw, yw],
-    p6 = [Math.min(X6(z), xw - .03), Math.min(Y6(z) + Math.max(0, yw - YW(z)), yw + .025)],
-    p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), a + .075)], p8 = [X8(z), Y8(z)], p9 = [0, Y9(z)],
-    mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
-  return [arc2('low', 9, sill, [w - .002, bo + (yc - bo) * .35], c), arc2('up', 12, c, mid(c, sh, .028), sh), arc2('sh', 10, sh, [w - .055, yw + .008], top),
-    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, mid(p6, p7, .024, .008), p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .006], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .008), p9)];
+// Complete new station cage for the long-bonnet 911: front wings and rear haunches
+// are formed in the continuous seven-panel shell, not attached as torpedo tubes.
+// Initial shape targets are provisional; wheel-centre photo residuals remain pending.
+const keys=new Set(),sc=p=>{p.forEach(k=>keys.add(k[0]));return curve(p);};
+const W=sc([[TAIL,.722],[-1.84,.775],[-1.55,.817],[ZR,.835],[-.72,.820],[-.30,.786],[.27,.781],[.72,.786],[ZF,.803],[1.58,.796],[1.85,.775],[NOSE,.719]]);
+const YB=sc([[TAIL,.384],[-1.72,.304],[-1.45,.243],[-.47,.236],[.53,.236],[1.65,.245],[1.9,.282],[NOSE,.343]]);
+const YW=sc([[TAIL,.731],[-1.85,.791],[-1.58,.858],[ZR,.925],[-.68,.912],[-.26,.873],[.40,.875],[.72,.899],[ZF,.920],[1.55,.904],[1.78,.873],[1.96,.811],[NOSE,.778]]);
+const XW=sc([[TAIL,.56],[-1.5,.666],[ZR,.704],[-.55,.735],[.40,.714],[.78,.663],[ZF,.606],[1.68,.591],[NOSE,.565]]);
+const X6=sc([[TAIL,.43],[-1.45,.52],[-1.2,.60],[-.8,.682],[.35,.686],[.66,.652],[.85,.49],[1.2,.445],[1.65,.414],[NOSE,.391]]);
+const Y6=sc([[TAIL,.737],[-1.78,.812],[-1.5,.869],[-1.20,.912],[-.75,.901],[.35,.895],[.66,.900],[.86,.827],[1.2,.754],[1.55,.716],[1.82,.683],[NOSE,.642]]);
+const X7=sc([[TAIL,.34],[-1.58,.42],[-1.22,.485],[-.87,.523],[-.48,.557],[-.12,.565],[.13,.56],[.66,.620],[.89,.375],[1.55,.278],[NOSE,.25]]);
+const Y7=sc([[TAIL,.745],[-1.8,.82],[-1.5,.914],[-1.22,1.005],[-.91,1.168],[-.62,1.249],[-.29,1.282],[.13,1.267],[.38,1.123],[.66,.912],[.90,.804],[1.22,.744],[1.55,.707],[1.83,.675],[NOSE,.641]]);
+const X8=sc([[TAIL,.18],[-1.22,.30],[-.64,.37],[-.18,.39],[.13,.37],[.62,.38],[.90,.21],[NOSE,.13]]);
+const Y9=sc([[TAIL,.751],[-1.80,.845],[-1.52,.943],[-1.22,1.045],[-.91,1.205],[-.62,1.295],[-.28,1.335],[.03,1.329],[.19,1.303],[.38,1.165],[.66,.928],[.90,.824],[1.22,.755],[1.55,.717],[1.83,.685],[NOSE,.650]]);
+const Y8=z=>Y9(z)-Math.min(.028,Math.max(.004,(Y9(z)-Y6(z))*.075));
+const arch=z=>{for(const c of [ZF,ZR]){const d=Math.abs(z-c);if(d<RA)return TR+Math.sqrt(RA*RA-d*d)*.99;}return 0;};
+function section(z){
+ const w=W(z),a=arch(z),bo=Math.max(YB(z),a),wing=Math.max(YW(z),a+.095),n=DETAIL.low?.58:1;
+ const p0=[w-.048,bo],p1=[w,Math.max(bo+.022,.545)],p2=[w-.025,Math.max(p1[1]+.020,wing-.092)],
+ p3=[Math.min(XW(z),w-.050),wing],p4=[Math.min(X6(z),p3[0]-.025),Y6(z)],
+ p5=[Math.min(X7(z),p4[0]-.020),Y7(z)],p6=[Math.min(X8(z),p5[0]-.020),Y8(z)],p7=[0,Y9(z)];
+ const mid=(p,q,dx=0,dy=0)=>[(p[0]+q[0])/2+dx,(p[1]+q[1])/2+dy];
+ const cabin=Math.max(0,Math.min(1,(Y9(z)-Y6(z))/.32));
+ // Rounded fender crown with a concave inside transition into the lower luggage lid.
+ // In the cabin region the same arcs become the continuous side glass and roof.
+ return [
+ arc2('low',Math.ceil(10*n),p0,[w-.003,bo+(p1[1]-bo)*.31],p1),
+ arc2('up',Math.ceil(13*n),p1,mid(p1,p2,.023),p2),
+ arc2('sh',Math.ceil(13*n),p2,[p3[0]+(p2[0]-p3[0])*.69,wing],p3),
+ arc2('led',Math.ceil(12*n),p3,[p3[0]-(p3[0]-p4[0])*.62,wing-.004],p4),
+ arc2('side',Math.ceil(20*n),p4,mid(p4,p5,.014*cabin,.009*cabin),p5),
+ arc2('roofo',Math.ceil(11*n),p5,[p5[0]-(p5[0]-p6[0])*.38,p6[1]-.005],p6),
+ arc2('roofc',Math.ceil(11*n),p6,[p6[0]*.49,p7[1]],p7)];
 }
 
 const WIN = [[.59, .917], [.17, 1.215], [.07, 1.245], [-.18, 1.255], [-.39, 1.242], [-.405, .915]], QUARTER = [[-.465, .918], [-.468, 1.232], [-.62, 1.212], [-.82, 1.135], [-1.0, 1.0], [-1.02, .955], [-.95, .932]];
 const SCREEN = x => [.665 - .09 * (x / .66) ** 2, .15 - .05 * (x / .55) ** 2], REAR = x => [-.64 - .045 * (x / .5) ** 2, -1.18 + .07 * (x / .5) ** 2];
 
 function skin() {
-  const zs = [NOSE, TAIL, .13, .15, .66, .68, -.62, -1.22, -1.27, -1.6];
-  for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  const zs = [...keys,NOSE, TAIL, .13, .15, .66, .68, -.62, -1.22, -1.27, -1.6];
+  for (let z = TAIL; z < NOSE; z += (DETAIL.low?.027:.014)) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - RA * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .055, rear: .05, pick: (id, z, y, x) => {
     if (id === 'side' && (inPoly(z, y, WIN) || inPoly(z, y, QUARTER))) return 'glass';
@@ -95,7 +106,7 @@ export function build(M, {paint = 'blue'} = {}) {
   // slate and bleu are the film's plain cars (the storyboard's 911): no side band, no ducktail
   const old = paint === 'classic', plain = old || paint === 'slate' || paint === 'bleu', tint = old ? 0x8e1418 : paint === 'slate' ? 0x4d5866 : paint === 'bleu' ? 0x8db6d4 : 0xfbf9f1;
   if (!ACC[paint]) paint = 'blue';
-  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .26, metalness: paint === 'slate' ? .45 : 0, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: old ? .7 : 1.15, emissive: tint, emissiveIntensity: old ? .16 : plain ? 0 : .075}),
+  const [accent, css] = ACC[paint], body = phys({color: tint, roughness: .32, metalness: paint === 'slate' ? .45 : .08, clearcoat: .78, clearcoatRoughness: .13, envMapIntensity: old ? .7 : 1.15, emissive: 0x000000, emissiveIntensity: 0}),
     rubber = phys({color: 0x101112, roughness: .5, clearcoat: .4}), glass = M.glass, chr = M.chrome;
   const S = skin(), {sideX, topY, noseZ, tailZ} = S;
   glass.color.set(0x38505a); glass.opacity = .46;
@@ -133,8 +144,8 @@ export function build(M, {paint = 'blue'} = {}) {
     // door mirror, driver's side
     if (sd > 0) { const z = .52, y = .915, x = sideX(.52, .89); tube([[x - .01, .885, z], [x + .05, .945, z - .012]], .014, chr); const g = new THREE.Group(); g.position.set(x + .085, y + .062, z - .015); g.rotation.y = .12; K.root.add(g); box(.15, .095, .095, chr, 0, 0, 0, .045, g); box(.13, .074, .004, M.alloy, 0, 0, -.049, .002, g); }
     // front wing: the torpedo that carries the headlamp
-    { const x = sd * .555, y = .716, z = 2.035, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = -.13; K.root.add(g);
-      add(new THREE.LatheGeometry([[.035, -.47], [.078, -.37], [.106, -.24], [.12, -.1], [.121, .008], [.112, .016]].map(p => V2(...p)), 56).rotateX(PI / 2), body, 0, 0, 0, g);
+    { const x = sd * .562, y = .769, z = 2.031, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = -.27; K.root.add(g);
+      add(new THREE.LatheGeometry([[.118, -.068], [.122, -.035], [.121, -.007], [.112, .016]].map(p => V2(...p)), 56).rotateX(PI / 2), body, 0, 0, 0, g);
       torus(.106, .0095, chr, 0, 0, .019, 'z', g, 64); K.lamp(.095, 0, 0, .012, {par: g, rings: 2});
       for (let k = -4; k <= 4; k++) box(.0018, .178 * Math.cos(k * .34), .002, M.alloy, k * .0195, 0, .012 + .029 * Math.cos(k * .34), .001, g);
       for (const a of [-PI / 2 - .5, -PI / 2 + .5, PI / 2]) cyl(.005, .005, .006, M.alloy, Math.cos(a) * .115, Math.sin(a) * .115, .018, 'z', 8, g); }
@@ -215,9 +226,20 @@ export function build(M, {paint = 'blue'} = {}) {
   box(.17, .13, .85, M.trim, 0, .45, -.05, .05); cyl(.009, .009, .17, M.black, 0, .57, .05); add(new THREE.SphereGeometry(.026, 18, 12), M.black, 0, .665, .05);
   for (const x of [-.33, .33]) { box(.46, .12, .46, cloth, x, .47, -.16, .06); const b = new THREE.Group(); b.position.set(x, .76, -.44); b.rotation.x = -.22; K.root.add(b); box(.36, .52, .09, cloth, 0, 0, 0, .045, b); for (const s of [-1, 1]) box(.085, .48, .14, M.trim, s * .2, -.01, .025, .042, b); box(.22, .15, .08, M.trim, 0, .33, -.02, .035, b); }
   cyl(.025, .025, 1.2, M.iron, 0, .3, ZF, 'x'); box(.5, .22, .6, M.iron, 0, .38, -1.35, .08);
-  const fit = old ? [.97, 1, .958] : [1, 1, 1];   // 1610 wide, 4163 long: the body is drawn in before the wheels go on
+  const fit = old ? [.97, 1, 2.211 / (ZF - ZR)] : [1, 1, 1]; // 1964 SWB axle registration: 2211 mm; remaining body envelope needs photo QA
   if (old) for (const c of K.root.children) { c.position.x *= fit[0]; c.position.z *= fit[2]; c.scale.x *= fit[0]; c.scale.z *= fit[2]; }
-  const fw = wheel(M, K, accent, .094), rw = wheel(M, K, accent, old ? .094 : .11), wheels = [];
-  for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, .69], [ZR, rw, .708]]) { const c = w.clone(); c.position.set(sd * x * fit[0], TR, z * fit[2]); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
+  // 1964 pre-Fuchs steel wheels: reuse existing tire profile; separate stamped rim, vents and hubcap.
+  function earlyWheel() {
+    const g = new THREE.Group(), half = .083, T = tyreParts([[-.74,.1905],[-.9,.215],[-1,.26],[-.90,.296],[-.60,.310],[0,.318],[.60,.310],[.90,.296],[1,.26],[.9,.215],[.74,.1905]].map(([a,r])=>[a*half,r]));
+    add(T.carcass,M.rubber,0,0,0,g);
+    const steel=phys({color:0xa7a9a7,metalness:.80,roughness:.32}), outer=half-.009;
+    const lathe=(p,m)=>add(new THREE.LatheGeometry(p.map(a=>V2(...a)),64).rotateZ(-PI/2),m,0,0,0,g);
+    lathe([[.1905,-half*.82],[.1905,outer],[.195,outer+.008],[.183,outer+.012],[.164,outer-.015],[.145,outer-.025],[.105,outer-.016],[.001,outer-.016]],steel);
+    for(let i=0;i<10;i++){const a=i*2*PI/10;cyl(.013,.013,.004,M.dark,outer-.012,.142*Math.cos(a),.142*Math.sin(a),'x',20,g);}
+    lathe([[.115,outer-.006],[.109,outer+.014],[.082,outer+.032],[.038,outer+.039],[.001,outer+.041]],chr);
+    return g;
+  }
+  const fw = old ? earlyWheel() : wheel(M, K, accent, .094), rw = old ? fw : wheel(M, K, accent, .11), wheels = [];
+  for (const sd of [-1, 1]) for (const [z, w, x] of [[ZF, fw, old ? .681 : .69], [ZR, rw, old ? .681 : .708]]) { const c = w.clone(); c.position.set(sd * x * fit[0], TR, z * fit[2]); if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: z > 0, r: TR}); }
   return {root: K.root, wheels, cockpit: old ? {eye: [.32, 1.08, -.2]} : null, name: old ? 'Porsche 911' : 'Porsche 911 Carrera RS 2.7', sub: old ? '1964 · 2.0 short wheelbase' : '1973 · from your photos · white with ' + (paint === 'red' ? 'orange-red' : paint), length: old ? 4.16 : 4.35, height: 1.32, centre: .55, road: true};
 }
