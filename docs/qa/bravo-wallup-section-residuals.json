@@ -1,0 +1,1182 @@
+{
+  "schema": "bravo-analytic-section-residual-v1",
+  "status": "Numerical comparison of current owner-preview section functions; NOT rendered mesh residuals. Photo clicks approximate; signed errors do not override owner edits.",
+  "sourceBlob": "6253f452e3e05ac742b993c182e923c7fe8a3f26",
+  "photoTargetBlob": "5b1baf7fa7877c695762f7cc8b4d75a04bf7cc75",
+  "groups": {
+    "upperNose": {
+      "points": [
+        {
+          "pixel": [
+            976,
+            616
+          ],
+          "station_mm": -829,
+          "height_above_front_hub_mm": 172,
+          "referenceY": 455.39444444444445,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            958,
+            609
+          ],
+          "station_mm": -758,
+          "height_above_front_hub_mm": 199,
+          "referenceY": 483,
+          "modelY": 559,
+          "delta": -76
+        },
+        {
+          "pixel": [
+            934,
+            600
+          ],
+          "station_mm": -663,
+          "height_above_front_hub_mm": 234,
+          "referenceY": 518,
+          "modelY": 559,
+          "delta": -41
+        },
+        {
+          "pixel": [
+            908,
+            591
+          ],
+          "station_mm": -560,
+          "height_above_front_hub_mm": 269,
+          "referenceY": 554,
+          "modelY": 555,
+          "delta": -1
+        },
+        {
+          "pixel": [
+            879,
+            582
+          ],
+          "station_mm": -445,
+          "height_above_front_hub_mm": 304,
+          "referenceY": 590,
+          "modelY": 671,
+          "delta": -81
+        },
+        {
+          "pixel": [
+            849,
+            574
+          ],
+          "station_mm": -326,
+          "height_above_front_hub_mm": 334,
+          "referenceY": 620,
+          "modelY": 704,
+          "delta": -84
+        },
+        {
+          "pixel": [
+            819,
+            566
+          ],
+          "station_mm": -207,
+          "height_above_front_hub_mm": 365,
+          "referenceY": 652,
+          "modelY": 740,
+          "delta": -89
+        },
+        {
+          "pixel": [
+            790,
+            555
+          ],
+          "station_mm": -92,
+          "height_above_front_hub_mm": 408,
+          "referenceY": 695,
+          "modelY": 770,
+          "delta": -74
+        }
+      ],
+      "meanAbsoluteMm": 64,
+      "maxAbsoluteMm": 89,
+      "outsideModelStationRange": 1
+    },
+    "upperCabin": {
+      "points": [
+        {
+          "pixel": [
+            790,
+            555
+          ],
+          "station_mm": -92,
+          "height_above_front_hub_mm": 408,
+          "referenceY": 695,
+          "modelY": 770,
+          "delta": -74
+        },
+        {
+          "pixel": [
+            760,
+            543
+          ],
+          "station_mm": 27,
+          "height_above_front_hub_mm": 455,
+          "referenceY": 743,
+          "modelY": 805,
+          "delta": -62
+        },
+        {
+          "pixel": [
+            729,
+            533
+          ],
+          "station_mm": 150,
+          "height_above_front_hub_mm": 493,
+          "referenceY": 782,
+          "modelY": 844,
+          "delta": -62
+        },
+        {
+          "pixel": [
+            696,
+            523
+          ],
+          "station_mm": 281,
+          "height_above_front_hub_mm": 532,
+          "referenceY": 822,
+          "modelY": 854,
+          "delta": -33
+        },
+        {
+          "pixel": [
+            662,
+            512
+          ],
+          "station_mm": 415,
+          "height_above_front_hub_mm": 574,
+          "referenceY": 864,
+          "modelY": 873,
+          "delta": -9
+        },
+        {
+          "pixel": [
+            629,
+            501
+          ],
+          "station_mm": 546,
+          "height_above_front_hub_mm": 617,
+          "referenceY": 908,
+          "modelY": 921,
+          "delta": -13
+        },
+        {
+          "pixel": [
+            594,
+            489
+          ],
+          "station_mm": 685,
+          "height_above_front_hub_mm": 663,
+          "referenceY": 955,
+          "modelY": 972,
+          "delta": -18
+        },
+        {
+          "pixel": [
+            561,
+            479
+          ],
+          "station_mm": 816,
+          "height_above_front_hub_mm": 702,
+          "referenceY": 995,
+          "modelY": 1021,
+          "delta": -26
+        },
+        {
+          "pixel": [
+            550,
+            475
+          ],
+          "station_mm": 859,
+          "height_above_front_hub_mm": 718,
+          "referenceY": 1011,
+          "modelY": 1035,
+          "delta": -24
+        }
+      ],
+      "meanAbsoluteMm": 36,
+      "maxAbsoluteMm": 74,
+      "outsideModelStationRange": 0
+    },
+    "roof": {
+      "points": [
+        {
+          "pixel": [
+            550,
+            475
+          ],
+          "station_mm": 859,
+          "height_above_front_hub_mm": 718,
+          "referenceY": 1011,
+          "modelY": 1035,
+          "delta": -24
+        },
+        {
+          "pixel": [
+            530,
+            473
+          ],
+          "station_mm": 938,
+          "height_above_front_hub_mm": 725,
+          "referenceY": 1018,
+          "modelY": 1035,
+          "delta": -17
+        },
+        {
+          "pixel": [
+            505,
+            472
+          ],
+          "station_mm": 1037,
+          "height_above_front_hub_mm": 728,
+          "referenceY": 1022,
+          "modelY": 1035,
+          "delta": -13
+        },
+        {
+          "pixel": [
+            479,
+            471
+          ],
+          "station_mm": 1140,
+          "height_above_front_hub_mm": 731,
+          "referenceY": 1025,
+          "modelY": 1035,
+          "delta": -10
+        },
+        {
+          "pixel": [
+            453,
+            471
+          ],
+          "station_mm": 1243,
+          "height_above_front_hub_mm": 731,
+          "referenceY": 1026,
+          "modelY": 1035,
+          "delta": -9
+        },
+        {
+          "pixel": [
+            426,
+            472
+          ],
+          "station_mm": 1350,
+          "height_above_front_hub_mm": 726,
+          "referenceY": 1022,
+          "modelY": 1035,
+          "delta": -13
+        },
+        {
+          "pixel": [
+            400,
+            473
+          ],
+          "station_mm": 1452,
+          "height_above_front_hub_mm": 721,
+          "referenceY": 1017,
+          "modelY": 1033,
+          "delta": -16
+        },
+        {
+          "pixel": [
+            374,
+            475
+          ],
+          "station_mm": 1555,
+          "height_above_front_hub_mm": 713,
+          "referenceY": 1010,
+          "modelY": 1019,
+          "delta": -9
+        },
+        {
+          "pixel": [
+            351,
+            477
+          ],
+          "station_mm": 1646,
+          "height_above_front_hub_mm": 704,
+          "referenceY": 1001,
+          "modelY": 999,
+          "delta": 2
+        },
+        {
+          "pixel": [
+            329,
+            480
+          ],
+          "station_mm": 1733,
+          "height_above_front_hub_mm": 692,
+          "referenceY": 990,
+          "modelY": 977,
+          "delta": 13
+        }
+      ],
+      "meanAbsoluteMm": 13,
+      "maxAbsoluteMm": 24,
+      "outsideModelStationRange": 0
+    },
+    "upperRear": {
+      "points": [
+        {
+          "pixel": [
+            329,
+            480
+          ],
+          "station_mm": 1733,
+          "height_above_front_hub_mm": 692,
+          "referenceY": 990,
+          "modelY": 977,
+          "delta": 13
+        },
+        {
+          "pixel": [
+            300,
+            486
+          ],
+          "station_mm": 1847,
+          "height_above_front_hub_mm": 667,
+          "referenceY": 965,
+          "modelY": 947,
+          "delta": 18
+        },
+        {
+          "pixel": [
+            265,
+            494
+          ],
+          "station_mm": 1986,
+          "height_above_front_hub_mm": 635,
+          "referenceY": 934,
+          "modelY": 911,
+          "delta": 23
+        },
+        {
+          "pixel": [
+            230,
+            503
+          ],
+          "station_mm": 2124,
+          "height_above_front_hub_mm": 598,
+          "referenceY": 898,
+          "modelY": 876,
+          "delta": 22
+        },
+        {
+          "pixel": [
+            194,
+            512
+          ],
+          "station_mm": 2266,
+          "height_above_front_hub_mm": 561,
+          "referenceY": 862,
+          "modelY": 845,
+          "delta": 17
+        },
+        {
+          "pixel": [
+            160,
+            521
+          ],
+          "station_mm": 2400,
+          "height_above_front_hub_mm": 525,
+          "referenceY": 826,
+          "modelY": 816,
+          "delta": 11
+        },
+        {
+          "pixel": [
+            125,
+            531
+          ],
+          "station_mm": 2538,
+          "height_above_front_hub_mm": 484,
+          "referenceY": 786,
+          "modelY": 786,
+          "delta": 0
+        },
+        {
+          "pixel": [
+            90,
+            541
+          ],
+          "station_mm": 2676,
+          "height_above_front_hub_mm": 444,
+          "referenceY": 747,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            55,
+            549
+          ],
+          "station_mm": 2814,
+          "height_above_front_hub_mm": 411,
+          "referenceY": 715,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            28,
+            556
+          ],
+          "station_mm": 2921,
+          "height_above_front_hub_mm": 383,
+          "referenceY": 687,
+          "modelY": null,
+          "delta": null
+        }
+      ],
+      "meanAbsoluteMm": null,
+      "maxAbsoluteMm": null,
+      "outsideModelStationRange": 0
+    },
+    "lowerNose": {
+      "points": [
+        {
+          "pixel": [
+            976,
+            616
+          ],
+          "station_mm": -829,
+          "height_above_front_hub_mm": 172,
+          "referenceY": 455.39444444444445,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            975,
+            629
+          ],
+          "station_mm": -826,
+          "height_above_front_hub_mm": 120,
+          "referenceY": 403.4111111111111,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            971,
+            642
+          ],
+          "station_mm": -810,
+          "height_above_front_hub_mm": 69,
+          "referenceY": 352.5,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            961,
+            654
+          ],
+          "station_mm": -771,
+          "height_above_front_hub_mm": 21,
+          "referenceY": 305,
+          "modelY": 342,
+          "delta": -37
+        },
+        {
+          "pixel": [
+            948,
+            663
+          ],
+          "station_mm": -720,
+          "height_above_front_hub_mm": -15,
+          "referenceY": 269,
+          "modelY": 341,
+          "delta": -72
+        },
+        {
+          "pixel": [
+            931,
+            670
+          ],
+          "station_mm": -653,
+          "height_above_front_hub_mm": -43,
+          "referenceY": 241,
+          "modelY": 325,
+          "delta": -84
+        },
+        {
+          "pixel": [
+            911,
+            677
+          ],
+          "station_mm": -574,
+          "height_above_front_hub_mm": -71,
+          "referenceY": 214,
+          "modelY": 269,
+          "delta": -56
+        },
+        {
+          "pixel": [
+            889,
+            682
+          ],
+          "station_mm": -487,
+          "height_above_front_hub_mm": -91,
+          "referenceY": 194,
+          "modelY": 246,
+          "delta": -52
+        },
+        {
+          "pixel": [
+            870,
+            686
+          ],
+          "station_mm": -412,
+          "height_above_front_hub_mm": -108,
+          "referenceY": 178,
+          "modelY": 229,
+          "delta": -51
+        },
+        {
+          "pixel": [
+            854,
+            688
+          ],
+          "station_mm": -349,
+          "height_above_front_hub_mm": -116,
+          "referenceY": 170,
+          "modelY": 183,
+          "delta": -13
+        },
+        {
+          "pixel": [
+            854,
+            676
+          ],
+          "station_mm": -348,
+          "height_above_front_hub_mm": -69,
+          "referenceY": 217,
+          "modelY": 182,
+          "delta": 35
+        }
+      ],
+      "meanAbsoluteMm": 50,
+      "maxAbsoluteMm": 84,
+      "outsideModelStationRange": 3
+    },
+    "frontArch": {
+      "points": [
+        {
+          "pixel": [
+            854,
+            676
+          ],
+          "station_mm": -348,
+          "height_above_front_hub_mm": -69,
+          "referenceY": 217,
+          "modelY": 182,
+          "delta": 35
+        },
+        {
+          "pixel": [
+            852,
+            658
+          ],
+          "station_mm": -340,
+          "height_above_front_hub_mm": 2,
+          "referenceY": 288,
+          "modelY": 173,
+          "delta": 115
+        },
+        {
+          "pixel": [
+            846,
+            639
+          ],
+          "station_mm": -316,
+          "height_above_front_hub_mm": 77,
+          "referenceY": 363,
+          "modelY": 336,
+          "delta": 27
+        },
+        {
+          "pixel": [
+            836,
+            621
+          ],
+          "station_mm": -276,
+          "height_above_front_hub_mm": 148,
+          "referenceY": 434,
+          "modelY": 441,
+          "delta": -7
+        },
+        {
+          "pixel": [
+            823,
+            607
+          ],
+          "station_mm": -224,
+          "height_above_front_hub_mm": 203,
+          "referenceY": 490,
+          "modelY": 515,
+          "delta": -26
+        },
+        {
+          "pixel": [
+            808,
+            596
+          ],
+          "station_mm": -164,
+          "height_above_front_hub_mm": 246,
+          "referenceY": 533,
+          "modelY": 563,
+          "delta": -30
+        },
+        {
+          "pixel": [
+            790,
+            589
+          ],
+          "station_mm": -93,
+          "height_above_front_hub_mm": 274,
+          "referenceY": 561,
+          "modelY": 594,
+          "delta": -33
+        },
+        {
+          "pixel": [
+            771,
+            586
+          ],
+          "station_mm": -18,
+          "height_above_front_hub_mm": 285,
+          "referenceY": 573,
+          "modelY": 607,
+          "delta": -35
+        },
+        {
+          "pixel": [
+            753,
+            587
+          ],
+          "station_mm": 53,
+          "height_above_front_hub_mm": 280,
+          "referenceY": 568,
+          "modelY": 604,
+          "delta": -35
+        },
+        {
+          "pixel": [
+            735,
+            591
+          ],
+          "station_mm": 124,
+          "height_above_front_hub_mm": 264,
+          "referenceY": 553,
+          "modelY": 583,
+          "delta": -30
+        },
+        {
+          "pixel": [
+            719,
+            600
+          ],
+          "station_mm": 187,
+          "height_above_front_hub_mm": 228,
+          "referenceY": 517,
+          "modelY": 548,
+          "delta": -31
+        },
+        {
+          "pixel": [
+            705,
+            612
+          ],
+          "station_mm": 242,
+          "height_above_front_hub_mm": 180,
+          "referenceY": 469,
+          "modelY": 497,
+          "delta": -28
+        },
+        {
+          "pixel": [
+            695,
+            628
+          ],
+          "station_mm": 282,
+          "height_above_front_hub_mm": 117,
+          "referenceY": 407,
+          "modelY": 439,
+          "delta": -33
+        },
+        {
+          "pixel": [
+            687,
+            647
+          ],
+          "station_mm": 313,
+          "height_above_front_hub_mm": 41,
+          "referenceY": 331,
+          "modelY": 355,
+          "delta": -24
+        },
+        {
+          "pixel": [
+            683,
+            669
+          ],
+          "station_mm": 328,
+          "height_above_front_hub_mm": -46,
+          "referenceY": 244,
+          "modelY": 125,
+          "delta": 119
+        },
+        {
+          "pixel": [
+            681,
+            689
+          ],
+          "station_mm": 335,
+          "height_above_front_hub_mm": -125,
+          "referenceY": 165,
+          "modelY": 125,
+          "delta": 40
+        }
+      ],
+      "meanAbsoluteMm": 41,
+      "maxAbsoluteMm": 119,
+      "outsideModelStationRange": 0
+    },
+    "sill": {
+      "points": [
+        {
+          "pixel": [
+            681,
+            689
+          ],
+          "station_mm": 335,
+          "height_above_front_hub_mm": -125,
+          "referenceY": 165,
+          "modelY": 125,
+          "delta": 40
+        },
+        {
+          "pixel": [
+            655,
+            692
+          ],
+          "station_mm": 438,
+          "height_above_front_hub_mm": -138,
+          "referenceY": 152,
+          "modelY": 125,
+          "delta": 27
+        },
+        {
+          "pixel": [
+            610,
+            692
+          ],
+          "station_mm": 616,
+          "height_above_front_hub_mm": -139,
+          "referenceY": 152,
+          "modelY": 125,
+          "delta": 27
+        },
+        {
+          "pixel": [
+            565,
+            693
+          ],
+          "station_mm": 794,
+          "height_above_front_hub_mm": -144,
+          "referenceY": 148,
+          "modelY": 125,
+          "delta": 23
+        },
+        {
+          "pixel": [
+            520,
+            693
+          ],
+          "station_mm": 972,
+          "height_above_front_hub_mm": -145,
+          "referenceY": 148,
+          "modelY": 125,
+          "delta": 23
+        },
+        {
+          "pixel": [
+            475,
+            693
+          ],
+          "station_mm": 1150,
+          "height_above_front_hub_mm": -146,
+          "referenceY": 148,
+          "modelY": 125,
+          "delta": 23
+        },
+        {
+          "pixel": [
+            430,
+            693
+          ],
+          "station_mm": 1328,
+          "height_above_front_hub_mm": -148,
+          "referenceY": 147,
+          "modelY": 125,
+          "delta": 22
+        },
+        {
+          "pixel": [
+            385,
+            692
+          ],
+          "station_mm": 1506,
+          "height_above_front_hub_mm": -145,
+          "referenceY": 151,
+          "modelY": 125,
+          "delta": 26
+        },
+        {
+          "pixel": [
+            340,
+            692
+          ],
+          "station_mm": 1684,
+          "height_above_front_hub_mm": -146,
+          "referenceY": 151,
+          "modelY": 125,
+          "delta": 26
+        },
+        {
+          "pixel": [
+            302,
+            693
+          ],
+          "station_mm": 1834,
+          "height_above_front_hub_mm": -151,
+          "referenceY": 147,
+          "modelY": 125,
+          "delta": 22
+        },
+        {
+          "pixel": [
+            280,
+            692
+          ],
+          "station_mm": 1921,
+          "height_above_front_hub_mm": -148,
+          "referenceY": 151,
+          "modelY": 286,
+          "delta": -135
+        }
+      ],
+      "meanAbsoluteMm": 36,
+      "maxAbsoluteMm": 135,
+      "outsideModelStationRange": 0
+    },
+    "rearArch": {
+      "points": [
+        {
+          "pixel": [
+            280,
+            692
+          ],
+          "station_mm": 1921,
+          "height_above_front_hub_mm": -148,
+          "referenceY": 151,
+          "modelY": 286,
+          "delta": -135
+        },
+        {
+          "pixel": [
+            280,
+            670
+          ],
+          "station_mm": 1921,
+          "height_above_front_hub_mm": -61,
+          "referenceY": 238,
+          "modelY": 286,
+          "delta": -48
+        },
+        {
+          "pixel": [
+            275,
+            651
+          ],
+          "station_mm": 1942,
+          "height_above_front_hub_mm": 14,
+          "referenceY": 313,
+          "modelY": 365,
+          "delta": -53
+        },
+        {
+          "pixel": [
+            266,
+            634
+          ],
+          "station_mm": 1978,
+          "height_above_front_hub_mm": 81,
+          "referenceY": 380,
+          "modelY": 466,
+          "delta": -86
+        },
+        {
+          "pixel": [
+            254,
+            619
+          ],
+          "station_mm": 2026,
+          "height_above_front_hub_mm": 140,
+          "referenceY": 439,
+          "modelY": 530,
+          "delta": -91
+        },
+        {
+          "pixel": [
+            241,
+            607
+          ],
+          "station_mm": 2077,
+          "height_above_front_hub_mm": 187,
+          "referenceY": 487,
+          "modelY": 573,
+          "delta": -86
+        },
+        {
+          "pixel": [
+            224,
+            595
+          ],
+          "station_mm": 2145,
+          "height_above_front_hub_mm": 234,
+          "referenceY": 534,
+          "modelY": 607,
+          "delta": -73
+        },
+        {
+          "pixel": [
+            205,
+            586
+          ],
+          "station_mm": 2220,
+          "height_above_front_hub_mm": 269,
+          "referenceY": 569,
+          "modelY": 624,
+          "delta": -54
+        },
+        {
+          "pixel": [
+            187,
+            581
+          ],
+          "station_mm": 2292,
+          "height_above_front_hub_mm": 288,
+          "referenceY": 589,
+          "modelY": 634,
+          "delta": -45
+        },
+        {
+          "pixel": [
+            170,
+            580
+          ],
+          "station_mm": 2359,
+          "height_above_front_hub_mm": 292,
+          "referenceY": 593,
+          "modelY": 624,
+          "delta": -31
+        },
+        {
+          "pixel": [
+            153,
+            583
+          ],
+          "station_mm": 2426,
+          "height_above_front_hub_mm": 280,
+          "referenceY": 581,
+          "modelY": 607,
+          "delta": -26
+        },
+        {
+          "pixel": [
+            137,
+            591
+          ],
+          "station_mm": 2489,
+          "height_above_front_hub_mm": 247,
+          "referenceY": 549,
+          "modelY": 548,
+          "delta": 1
+        },
+        {
+          "pixel": [
+            125,
+            605
+          ],
+          "station_mm": 2536,
+          "height_above_front_hub_mm": 192,
+          "referenceY": 494,
+          "modelY": 484,
+          "delta": 10
+        },
+        {
+          "pixel": [
+            114,
+            622
+          ],
+          "station_mm": 2579,
+          "height_above_front_hub_mm": 124,
+          "referenceY": 426,
+          "modelY": 382,
+          "delta": 45
+        },
+        {
+          "pixel": [
+            106,
+            644
+          ],
+          "station_mm": 2610,
+          "height_above_front_hub_mm": 37,
+          "referenceY": 340,
+          "modelY": 306,
+          "delta": 33
+        },
+        {
+          "pixel": [
+            101,
+            667
+          ],
+          "station_mm": 2629,
+          "height_above_front_hub_mm": -54,
+          "referenceY": 249,
+          "modelY": 255,
+          "delta": -6
+        }
+      ],
+      "meanAbsoluteMm": 51,
+      "maxAbsoluteMm": 135,
+      "outsideModelStationRange": 0
+    },
+    "lowerRear": {
+      "points": [
+        {
+          "pixel": [
+            101,
+            667
+          ],
+          "station_mm": 2629,
+          "height_above_front_hub_mm": -54,
+          "referenceY": 249,
+          "modelY": 255,
+          "delta": -6
+        },
+        {
+          "pixel": [
+            87,
+            665
+          ],
+          "station_mm": 2685,
+          "height_above_front_hub_mm": -47,
+          "referenceY": 256,
+          "modelY": 160,
+          "delta": 96
+        },
+        {
+          "pixel": [
+            69,
+            659
+          ],
+          "station_mm": 2756,
+          "height_above_front_hub_mm": -23,
+          "referenceY": 280,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            52,
+            652
+          ],
+          "station_mm": 2823,
+          "height_above_front_hub_mm": 4,
+          "referenceY": 308,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            38,
+            644
+          ],
+          "station_mm": 2879,
+          "height_above_front_hub_mm": 35,
+          "referenceY": 339,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            27,
+            633
+          ],
+          "station_mm": 2923,
+          "height_above_front_hub_mm": 78,
+          "referenceY": 382,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            26,
+            616
+          ],
+          "station_mm": 2927,
+          "height_above_front_hub_mm": 146,
+          "referenceY": 450,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            27,
+            598
+          ],
+          "station_mm": 2924,
+          "height_above_front_hub_mm": 217,
+          "referenceY": 521,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            27,
+            578
+          ],
+          "station_mm": 2924,
+          "height_above_front_hub_mm": 296,
+          "referenceY": 600,
+          "modelY": null,
+          "delta": null
+        },
+        {
+          "pixel": [
+            28,
+            556
+          ],
+          "station_mm": 2921,
+          "height_above_front_hub_mm": 383,
+          "referenceY": 687,
+          "modelY": null,
+          "delta": null
+        }
+      ],
+      "meanAbsoluteMm": null,
+      "maxAbsoluteMm": null,
+      "outsideModelStationRange": 0
+    }
+  }
+}
