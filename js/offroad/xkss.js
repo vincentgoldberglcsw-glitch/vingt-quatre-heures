@@ -23,11 +23,12 @@ const W = curve([[-1.89, .52], [-1.72, .72], [-1.45, .81], [-1.15, .83], [-.75, 
 const arch = z => { const f = Math.abs(z - ZF), r = Math.abs(z - ZR); if (f < AF) return RT + Math.sqrt(AF * AF - f * f) * .97; if (r < AR) return RT + Math.sqrt(AR * AR - r * r) * .97; return 0; };
 
 function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), bo + .015), yw = Math.max(YW(z), yc + .03), deck = Math.min(YD(z), yw - .005), h = Math.max(H(z), deck), rise = h - deck, k = Math.min(1, rise / .06),
-    sill = [w - .03, bo], c = [w, yc], sh = [w - .02, yw - .05], top = [w - .1, yw],
+  // Keep the wing shoulder above the side belt even at the arch crown. The previous fixed 50 mm shoulder drop folded the side panel back down over the front wheel.
+  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), bo + .015), yw = Math.max(YW(z), yc + .045), deck = Math.min(YD(z), yw - .005), h = Math.max(H(z), deck), rise = h - deck, k = Math.min(1, rise / .06),
+    sill = [w - .03, bo], c = [w, yc], sh = [w - .02, Math.max(yc + .012, yw - .05)], top = [w - .1, yw],
     p6 = [Math.min(CW(z) + .08, w - .2), deck], p7 = [Math.min(CW(z), w - .26), deck + rise * .55], p8 = [p7[0] * .55, deck + rise * .95], p9 = [0, h],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
-  return [arc2('low', 9, sill, [w + .004, bo + (yc - bo) * .45], c), arc2('up', 9, c, mid(c, sh, .012), sh), arc2('sh', 9, sh, [w - .03, yw + .004], top),
+  return [arc2('low', 9, sill, [w + .004, bo + (yc - bo) * .45], c), arc2('up', 9, c, mid(c, sh, .012), sh), arc2('sh', 9, sh, [w - .035, yw], top),
     arc2('led', 12, top, [(top[0] + p6[0]) / 2, Math.min(top[1], p6[1]) - .008], p6), arc2('side', 8, p6, mid(p6, p7, -.004 * k, .002), p7),
     arc2('roofo', 9, p7, mid(p7, p8, .01 * k, .012 * k), p8), arc2('roofc', 10, p8, mid(p8, p9, 0, .006 * k), p9)];
 }
