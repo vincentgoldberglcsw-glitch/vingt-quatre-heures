@@ -52,6 +52,7 @@ function skin(L) {
     if ((id === 'roofo' || id === 'roofc') && (inScreen(z, x) || x < deckHalf(z))) return 'glass';
     // white front wings running back down the flanks
     if (L.sideF && (id === 'low' || id === 'up' || id === 'sh' || id === 'led') && z > lerp(along(430), along(300), clamp01((y - .15) / .55))) return 'sideF';
+    if (L.factoryGreen && z > 1.52 + .20 * clamp01(Math.abs(x)/.62) && Math.abs(x) < .56) return 'factoryGreen';
     if (L.stripe && z > NOSE - .3 - .34 * clamp01(1 - x / .9)) return 'stripe';   // the nose cap
     return 'paint';
   }});
@@ -83,7 +84,7 @@ function wheel(M, K, rim, spoke, r, wide) {
   return g;
 }
 
-const PRESET = {gulf: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: '20', logos: 'gulf', rim: 'black', helmet: '#1d3a6a'},
+const PRESET = {factory1969: {base:'#f6f5ee', factoryGreen:'#389b50',num:'917',rim:'black',helmet:'#e6e1d0',logos:'factory1969'}, gulf: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: '20', logos: 'gulf', rim: 'black', helmet: '#1d3a6a'},
   salzburg: {base: '#f03a26', swoop: '#f3efe2', num: '23', logos: 'shell', rim: 'black', helmet: '#e6e1d0'},
   salz25: {base: '#f03a26', swoop: '#f3efe2', num: '25', logos: 'shell', rim: 'black', helmet: '#e6e1d0'},
   gulf22open: {base: '#94c6e4', stripe: '#e0612a', pin: '#1c2f55', num: '22', logos: 'gulf', rim: 'black', helmet: '#1d3a6a', open: 1},
@@ -99,6 +100,8 @@ export function build(M, {paint = 'gulf'} = {}) {
   add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
   if (S.geo.sideF) add(S.geo.sideF, gloss(L.sideF));
   if (S.geo.stripe) add(S.geo.stripe, gloss(L.stripe));
+  const factoryGreen=L.factoryGreen ? gloss(L.factoryGreen) : null;
+  if(S.geo.factoryGreen && factoryGreen) add(S.geo.factoryGreen,factoryGreen);
   for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
   const coverGlass = glass.clone(); coverGlass.color.set(0x8a7a48); coverGlass.opacity = .3;   // the flush covers have yellowed a little with age
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
@@ -175,7 +178,7 @@ export function build(M, {paint = 'gulf'} = {}) {
     // ---- the fin that rises along each side of the tail, and the adjustable flap behind the deck
     { const s = new THREE.Shape(), P = [[-1.28, .76], [-1.62, .86], [-1.92, .985], [-2.09, 1.02], [-2.13, .9], [-2.1, .72]];
       s.moveTo(P[0][0], P[0][1]); for (const [z, y] of P.slice(1)) s.lineTo(z, y); s.closePath();
-      add(new THREE.ExtrudeGeometry(s, {depth: .022, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 2}).rotateY(-PI / 2), body, sd * .915 + .011, 0, 0); }
+      add(new THREE.ExtrudeGeometry(s, {depth: .022, bevelEnabled: true, bevelThickness: .008, bevelSize: .008, bevelSegments: 2}).rotateY(-PI / 2), factoryGreen || body, sd * .915 + .011, 0, 0); }
     box(.52, .016, .18, body, sd * .63, .848, -2.04, .006).rotation.x = -.2;
     box(.035, .09, .02, alu, sd * .36, .8, TAIL - .02, .005);
     // under the tail: the lamp units on the frame, the braces, the exhausts
@@ -218,10 +221,12 @@ export function build(M, {paint = 'gulf'} = {}) {
   for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) { const x = sd * (.235 - k * .008), z = -.56 - k * .11; cyl(.036, .026, .085, alu, x, .73, z, 'y', 16); torus(.036, .006, chr, x, .772, z, 'y', K.root, 16); }
 
   // ---- numbers, and the lettering each scheme already carried
-  const disc = decal(roundel(L.num || '20'));
-  if (!L.bare) onDeck(disc, 0, 1.33, .42, .36);
+  const factoryNumber=()=>canvasTex(384,256,g=>text(g,L.num,192,130,205,'#171b1b',368));
+  const disc = decal(L.factoryGreen ? factoryNumber() : roundel(L.num || '20'));
+  if (!L.bare) onDeck(disc, 0, L.factoryGreen ? 1.66 : 1.33, L.factoryGreen ? .68 : .42, L.factoryGreen ? .42 : .36);
   if (!L.bare) for (const sd of [-1, 1]) {
-    onFlank(disc, sd, .2, .5, .42, .37);
+    onFlank(disc, sd, .2, .5, L.factoryGreen ? .62 : .42, .37);
+    if(L.factoryGreen) onFlank(decal(tag('PORSCHE',null,'#191b1b',800)),sd,-.06,.20,.95,.06);
     if (L.martini) onFlank(decal(tag('MARTINI RACING TEAM', null, '#14244f', 640)), sd, -.02, .25, .7, .085);
     if (L.logos === 'gulf') onFlank(decal(gulfDisc()), sd, -.5, .47, .17, .17);
     if (L.logos === 'shell') { onFlank(decal(tag('Shell', '#f3efe2', '#c4231a')), sd, 1.58, .3, .28, .09); onFlank(decal(tag('PORSCHE', null, '#f3efe2', 800)), sd, -.06, .285, .95, .095); }
@@ -240,7 +245,7 @@ export function build(M, {paint = 'gulf'} = {}) {
   }
   if (L.logos === 'gulf') onDeck(decal(gulfDisc()), 0, 1.72, .14, .13);
   if (L.logos === 'shell') { onDeck(decal(tag('Shell', '#f3efe2', '#c4231a')), 0, 1.71, .28, .09); onDeck(decal(tag('PORSCHE', null, '#f3efe2', 480)), 0, 1.8, .36, .06); }
-  if (L.logos) onDeck(disc, 0, -1.75, .26, .24);
+  if (L.logos && !L.factoryGreen) onDeck(disc, 0, -1.75, .26, .24);
   if (!L.bare) for (const [x, z, t, bg, fg] of [[.74, 1.38, 'HUILES', '#f2ead2', '#a3301f'], [-.74, 1.38, 'PNEUS', '#e3b63a', '#111'], [.76, 1.14, 'BOUGIES', '#1f4f8a', '#f2ead2'], [-.76, 1.14, 'FREINS', '#f2ead2', '#111']]) onDeck(decal(tag(t, bg, fg)), x, z, .17, .055);
 
   // ---- cockpit, right-hand drive: bare tub, two thin seats, a black switch panel, a small drilled wheel, the wooden gear knob by the door
