@@ -1,3 +1,5 @@
+// R1: factory road-car tyre section widths and tracks; owner longitudinal registration unchanged.
+// Correct outward winding, reduce convex flank bulge, register arch lips to loft edge.
 // BMW M1 (1978), rebuilt from the owner's photos (preview stage). The body is one lofted skin: key curves along the car drive a fine cross-section,
 // creases stay sharp where the real car has them, and the glass is cut from the same surface so it sits flush.
 import * as THREE from 'three';
@@ -17,7 +19,7 @@ function curve(keys) {
 // the same, in pieces, so that a corner at a break stays a corner
 const pieces = (...runs) => { const f = runs.map(curve), lo = runs.map(r => Math.min(...r.map(p => p[0]))), order = f.map((_, i) => i).sort((a, b) => lo[b] - lo[a]); return z => f[order.find(i => z >= lo[i] - 1e-9) ?? order[order.length - 1]](z); };
 
-const W = curve([[-2.17, .845], [-2.05, .89], [-1.55, .915], [-.8, .895], [0, .893], [.95, .905], [1.5, .89], [1.9, .855], [2.08, .815], [2.17, .775]]),
+const W = curve([[-2.17, .845], [-2.05, .89], [-1.55, .901], [-.8, .895], [0, .893], [.95, .901], [1.5, .89], [1.9, .855], [2.08, .815], [2.17, .775]]),
   YB = curve([[-2.17, .39], [-2.0, .29], [-1.7, .235], [1.4, .235], [1.8, .27], [2.17, .365]]),
   YS = curve([[-2.17, .75], [-2.0, .81], [-1.55, .835], [-1.0, .815], [-.4, .795], [.37, .805], [.95, .795], [1.45, .735], [1.8, .675], [2.05, .615], [2.17, .575]]),
   // window base / wing shoulder
@@ -26,12 +28,12 @@ const W = curve([[-2.17, .845], [-2.05, .89], [-1.55, .915], [-.8, .895], [0, .8
   X7 = pieces([[-2.17, .66], [-1.8, .665], [-1.3, .65], [-.8, .612], [-.01, .6]], [[-.01, .6], [.37, .71]], [[.37, .71], [.7, .6], [1.5, .55], [2.17, .5]]),
   Y7 = pieces([[-2.17, .775], [-2.05, .815], [-1.83, .885], [-1.34, 1.0], [-.8, 1.098], [-.4, 1.115], [-.01, 1.092]], [[-.01, 1.092], [.18, .965], [.37, .825]], [[.37, .825], [.83, .815], [1.13, .79], [1.7, .70], [2.05, .62], [2.17, .575]]),
   X8 = curve([[-2.17, .43], [-1.0, .44], [-.4, .47], [.37, .5], [1.0, .38], [2.17, .3]]),
-  Y8 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .835], [-1.3, .905], [-1.0, .96]], [[-1.0, .96], [-.78, 1.112]], [[-.78, 1.112], [-.4, 1.138], [-.01, 1.115]], [[-.01, 1.115], [.18, .99], [.37, .845]], [[.37, .845], [.83, .815], [1.13, .79], [1.7, .70], [2.05, .62], [2.17, .575]]),
-  Y9 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .84], [-1.3, .915], [-1.0, .965]], [[-1.0, .965], [-.78, 1.117]], [[-.78, 1.117], [-.4, 1.148], [-.01, 1.126]], [[-.01, 1.126], [.18, 1.0], [.37, .855]], [[.37, .855], [.83, .82], [1.13, .793], [1.7, .702], [2.05, .622], [2.17, .577]]);
+  Y8 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .835], [-1.3, .905], [-1.0, .96]], [[-1.0, .96], [-.78, 1.112]], [[-.78, 1.112], [-.4, 1.129], [-.01, 1.115]], [[-.01, 1.115], [.18, .99], [.37, .845]], [[.37, .845], [.83, .815], [1.13, .79], [1.7, .70], [2.05, .62], [2.17, .575]]),
+  Y9 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .84], [-1.3, .915], [-1.0, .965]], [[-1.0, .965], [-.78, 1.117]], [[-.78, 1.117], [-.4, 1.134], [-.01, 1.126]], [[-.01, 1.126], [.18, 1.0], [.37, .855]], [[.37, .855], [.83, .82], [1.13, .793], [1.7, .702], [2.05, .622], [2.17, .577]]);
 
 const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < RA) return TR + Math.sqrt(RA * RA - d * d); } return 0; };
 const STRIP = z => .545 - Math.max(0, z - 1.6) * .16;
-const flare = z => { let f = 0; for (const c of [ZF, ZR]) f += .016 * Math.exp(-(((z - c) / .34) ** 2)); return f; };
+const flare = z => { let f = 0; for (const c of [ZF, ZR]) f += .009 * Math.exp(-(((z - c) / .34) ** 2)); return f; };
 
 // the half section at z: runs of points from the sill up and over to the centre line; each run is tagged so glass can be picked out of it
 function section(z) {
@@ -40,8 +42,8 @@ function section(z) {
   const run = (id, n, a0, c, a1) => ({id, pts: Array.from({length: n + 1}, (_, i) => { const t = i / n, u = 1 - t; return [u * u * a0[0] + 2 * u * t * c[0] + t * t * a1[0], u * u * a0[1] + 2 * u * t * c[1] + t * t * a1[1]]; })});
   const mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
   const sill = [w - .045 + f * .5, bo], c = [w + f, yc], sh = [w - .018 + f, ys - .03], top = [w - .07 + f * .4, ys + .004];
-  return [run('low', 7, sill, [w + .006 + f, bo + (yc - bo) * .35], c), run('up', 7, c, mid(c, sh, .022), sh), run('sh', 5, sh, [w - .016 + f, ys + .008], top),
-    run('led', 3, top, mid(top, p6, 0, .006), p6), run('side', 18, p6, mid(p6, p7, .018, .012), p7), run('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .3, p8[1] + .002], p8), run('roofc', 8, p8, mid(p8, p9, 0, .006), p9)];
+  return [run('low', 7, sill, [w + .006 + f, bo + (yc - bo) * .35], c), run('up', 7, c, mid(c, sh, .009), sh), run('sh', 5, sh, [w - .016 + f, ys + .008], top),
+    run('led', 3, top, mid(top, p6, 0, .006), p6), run('side', 18, p6, mid(p6, p7, .003, .003), p7), run('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .3, p8[1] + .002], p8), run('roofc', 8, p8, mid(p8, p9, 0, .006), p9)];
 }
 const half = z => section(z).flatMap(r => r.pts);
 export const sideX = (z, y) => { const p = half(z); let best = null; for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]]; if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1]) { const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); if (best === null || x > best) best = x; } } return best ?? W(z) - .1; };
@@ -66,15 +68,15 @@ function skin() {
         if ((r.id === 'roofo' || r.id === 'roofc') && mz < .352 && mz > .018) list = glass;
         if (r.id === 'roofc' && mz < -.785 && mz > -.998) list = glass;
         if (r.id === 'roofc' && mz <= -1.0 && mz > -1.86) list = vent;
-        if (sd > 0) { tri(list, a, b, c); tri(list, a, c, d); } else { tri(list, a, c, b); tri(list, a, d, c); }
+        if (sd > 0) { tri(list, a, c, b); tri(list, a, d, c); } else { tri(list, a, b, c); tri(list, a, c, d); }
       } });
     // wheel wells and the belly
     const u = (k) => { const s = S[k][0].pts[0], yb = YB(Z[k]); return [[sd * s[0], s[1], Z[k]], [sd * .56, Math.max(s[1], yb), Z[k]], [sd * .56, yb, Z[k]], [0, yb, Z[k]]]; };
-    const p = u(j), q = u(j + 1); for (let i = 0; i < 3; i++) { tri(under, p[i], q[i], q[i + 1]); tri(under, p[i], q[i + 1], p[i + 1]); }
+    const p = u(j), q = u(j + 1); for (let i = 0; i < 3; i++) { if (sd > 0) { tri(under, p[i], q[i + 1], q[i]); tri(under, p[i], p[i + 1], q[i + 1]); } else { tri(under, p[i], q[i], q[i + 1]); tri(under, p[i], q[i + 1], p[i + 1]); } }
   }
   for (const [z, list] of [[NOSE, paint], [TAIL, paint]]) {   // close the two ends
     const p = half(z), o = [0, (YB(z) + p[p.length - 1][1]) / 2, z];
-    for (const sd of [1, -1]) { const ring = [[0, YB(z)], [.56, YB(z)], ...p]; for (let i = 0; i < ring.length - 1; i++) tri(list, o, [sd * ring[i][0], ring[i][1], z], [sd * ring[i + 1][0], ring[i + 1][1], z]); }
+    for (const sd of [1, -1]) { const ring = [[0, YB(z)], [.56, YB(z)], ...p]; for (let i = 0; i < ring.length - 1; i++) { const a = [sd * ring[i][0], ring[i][1], z], b = [sd * ring[i + 1][0], ring[i + 1][1], z]; if ((z === NOSE) === (sd > 0)) tri(list, o, a, b); else tri(list, o, b, a); } }
   }
   const geo = P => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return toCreasedNormals(g, PI * .21); };
   return {paint: geo(paint), glass: geo(glass), black: geo(black), under: geo(under), vent: geo(vent)};
@@ -126,8 +128,8 @@ export function build(M, {paint = 'orange'} = {}) {
       tube(zs.map(z => [sd * (sideX(z, STRIP(z)) - .001), STRIP(z), z]), .017, blk, {bend: .01});
       line(zs.map(z => [sd * (sideX(z, STRIP(z)) + .0165), STRIP(z), z]), .0035, M.alloy); }
     // arch lips, sill
-    for (const c of [ZF, ZR]) tube(run(0, PI, 40).map(t => { const z = c - RA * Math.cos(t), y = TR + RA * Math.sin(t); return [sd * (W(z) + flare(z) - .036 + .02 * Math.sin(t)), Math.max(YB(z), y + .004), z]; }), .012, body, {bend: .008});
-    tube(run(ZF - .41, ZR + .41, 30).map(z => [sd * (W(z) - .052), .205, z]), .045, blk, {bend: .02});
+    for (const c of [ZF, ZR]) tube(run(0, PI, 40).map(t => { const z = c - RA * Math.cos(t), y = TR + RA * Math.sin(t); return [sd * (W(z) - .045 + flare(z) * .5 + .004), Math.max(YB(z), y), z]; }), .008, body, {bend: .008});
+    tube(run(ZF - .41, ZR + .41, 30).map(z => [sd * (W(z) - .052), .224, z]), .026, blk, {bend: .02});
     // door: shut lines, handle, lock; filler cap; side repeaters
     line(onSide(sd, run(.255, .805, 1) && [[.265, .81], [.33, .74], [.335, .6]])); line(onSide(sd, [[.335, .6], [.34, .45], [.31, .33], [.25, .285], [.0, .278], [-.35, .278], [-.62, .28], [-.665, .33], [-.675, .45], [-.675, .56], [-.67, .7], [-.665, .815]]));
     const hy = .715; box(.012, .03, .145, M.dark, sd * (sideX(-.53, hy) + .001), hy, -.53); box(.018, .014, .12, blk, sd * (sideX(-.53, hy) + .008), hy + .006, -.53);
@@ -229,10 +231,10 @@ export function build(M, {paint = 'orange'} = {}) {
 
   const fw = wheel(M, K, false), rw = wheel(M, K, true);
   const wheels = [];
-  for (const sd of [-1, 1]) for (const [z, w, x, s] of [[fz(ZF), fw, .775, 1], [fz(ZR), rw, .788, 1.1]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: w === fw, r: TR}); }
+  for (const sd of [-1, 1]) for (const [z, w, x, s] of [[fz(ZF), fw, .775, .205 / .252], [fz(ZR), rw, .788, .225 / .252]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: w === fw, r: TR}); }
   // the silver pinstripe along each side of the black car
   if (paint === 'noir') for (const sd of [-1, 1]) for (const [a, b] of [[2.1, -2.1]]) line(onSide(sd, run(a, b, 90).map(z => [z, STRIP(z) + .052]), .002), .0045, M.alloy);
-  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · fitted to your blueprint · ' + paint, length: 4.36, height: 1.14, centre: .55, road: true,
+  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · stance / coachwork R1 · ' + paint, length: 4.36, height: 1.14, centre: .55, road: true,
     cockpit: {eye: [.38, 1.02, fz(-.3)], look:[.38,.92,10], fov: 72}};
 }
 // old z (the photo build) to blueprint z: matched points, straight between them
