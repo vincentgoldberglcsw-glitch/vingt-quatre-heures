@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="24 Heures">
 <script>if(new URLSearchParams(location.search).get("mode")==="drive")location.replace("alameda.html"+location.search+location.hash);</script>
-<script src="js/touch.js"></script>
+<script src="js/touch.js?v=20261225-ios-p0-1"></script>
 
 <style>#teaserBtn{display:none;margin-top:10px;font:700 11px "Helvetica Neue",Arial,sans-serif;letter-spacing:.18em;color:#efe9d6;background:rgba(8,10,12,.55);border:1px solid rgba(239,233,214,.45);padding:8px 12px;cursor:pointer;pointer-events:auto}#teaserBtn:hover{border-color:#e9a13a;color:#e9a13a}#title.lm:not(.home) #teaserBtn{display:inline-block}</style>
 <title>Vingt-Quatre Heures — Le Mans 1970</title>
@@ -307,7 +307,7 @@ body.touch #raceStart10{position:sticky;bottom:0;min-height:48px;touch-action:ma
 
 
 <script type="module">
-  import('./js/lemans-game.js?v=20261225-touchviewport3').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
+  import('./js/lemans-game.js?v=20261225-ios-p0-1').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
 </script>
 <script src="js/garage.js"></script><script src="js/swing-ui.js"></script>
 <script src="js/startbtn.js"></script><style>
@@ -429,6 +429,23 @@ html.lm-phone body:not(.lm-driving) #tc *{pointer-events:none!important}
  #title.lm:not(.home) #card .classPick {min-height:32px}
  #title.lm:not(.home) #card .cn h3 {font-size:12px}
  #title.lm:not(.home)>h1 {font-size:16px}
+}
+</style>
+<style id="lmMobileP0">
+@media(pointer:coarse){
+  html #title.lm:not(.home) #card,html.lm-phone #title.lm:not(.home) #card {
+    box-sizing:border-box;position:fixed;left:50%;right:auto;transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom) + 6px);width:min(560px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 20px));
+    max-height:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px 8px;padding:6px 8px;overflow:visible;
+  }
+  html #title.lm:not(.home) #card .pickClasses,html.lm-phone #title.lm:not(.home) #card .pickClasses{display:none!important}
+  html #title.lm:not(.home) #card #mobileRaceClass,html.lm-phone #title.lm:not(.home) #card #mobileRaceClass{display:block!important;grid-column:1;grid-row:1;width:100%;min-height:44px;font-size:16px}
+  html #title.lm:not(.home) #card .cn,html.lm-phone #title.lm:not(.home) #card .cn{grid-column:1;grid-row:2;min-width:0}
+  html #title.lm:not(.home) #card #raceThumb{display:none!important}
+  html #title.lm:not(.home) #card #raceStart10,html.lm-phone #title.lm:not(.home) #card #raceStart10{grid-column:2!important;grid-row:2!important;min-height:44px;width:auto!important;padding:5px 10px;font-size:14px!important}
+  html #title.lm:not(.home) #card #pickDetails,html.lm-phone #title.lm:not(.home) #card #pickDetails{grid-column:2!important;grid-row:1!important;min-height:44px;max-height:none}
+  html #title.lm:not(.home) #card #pickDetails[open],html.lm-phone #title.lm:not(.home) #card #pickDetails[open]{position:absolute;bottom:100%;right:0;width:min(300px,85vw);max-height:48dvh;overflow:auto;z-index:3}
+  #title.lm:not(.home)>.keys{display:none!important}
 }
 </style>
 </body>
