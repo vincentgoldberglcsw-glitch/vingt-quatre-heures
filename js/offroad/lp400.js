@@ -127,6 +127,13 @@ function skin(rebuildRoof=false,rebuildLower=false) {
   const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .012) zs.push(z);
+  // Insert the exact wheel-registered owner nose stations in the pre-end-map loft grid.
+  for(const [station] of [...OWNER_NOSE_UPPER,...OWNER_NOSE_LOWER]){
+    if(station>101)continue;const target=ZF-station/1000;let lo=ZF-.102,hi=NOSE;
+    if(target<lo||target>endMap(hi).z)continue;
+    for(let i=0;i<32;i++){const m=(lo+hi)/2;if(endMap(m).z<target)lo=m;else hi=m;}
+    zs.push((lo+hi)/2);
+  }
   if(rebuildRoof)for(const [station] of OWNER_ROOF_TARGETS)zs.push(ZF-station/1000);
   return lp400Loft({section:sec, yb: rebuildLower?lowerFloor:YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
     if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
@@ -211,11 +218,16 @@ const OWNER_CABIN_UPPER=[[298,-7],[326,0],[349,1],[373,0],[401,-2],[424,-2],[452
 const OWNER_NOSE_LOWER=[[-920,-5],[-895,-5],[-860,-5],[-810,-6],[-750,-5],[-680,-6],[-600,-6],[-520,-5],[-440,-6]];
 const ownerUpper=[...OWNER_NOSE_UPPER.slice(0,-1),...OWNER_CABIN_UPPER];
 const ownerLower=[...OWNER_NOSE_LOWER,[-405,0]];
+// Match signed owner knots with shape-preserving cubic interpolation, not straight segments.
+// Keep the existing front-end fade, cabin boundary choice and wheel registration intact.
+const noseUpperCurve=curve(ownerUpper.map(([x,y])=>[x,y/1000]));
+const noseLowerCurve=curve(ownerLower.map(([x,y])=>[x,y/1000]));
+function noseUpperCorrection(x){const w=1-smooth((x-101)/99);return w*noseUpperCurve(x)+(1-w)*ownerInterpolate(ownerUpper,x);}
 function ownerInterpolate(a,x){if(x<=a[0][0])return a[0][1]/1000;if(x>=a.at(-1)[0])return a.at(-1)[1]/1000;let i=1;while(a[i][0]<x)i++;const [l,v]=a[i-1],[h,w]=a[i];return (v+(w-v)*(x-l)/(h-l))/1000;}
 function ownerOutlineFit(root,exterior,referenceFit,rebuildRoof=false){
   root.updateMatrixWorld(true);
   const point=new THREE.Vector3(),normal=new THREE.Vector3(),inverse=new THREE.Matrix4(),nw=new THREE.Matrix3(),nl=new THREE.Matrix3(),cache=new Map();
-  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548||(rebuildRoof&&x>=195&&x<=1900)?0:ownerInterpolate(ownerUpper,x)*(x< -860?smooth((x+940)/80):1),down=x> -405?0:ownerInterpolate(ownerLower,x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
+  function at(z){const key=Math.round(z*100000);if(cache.has(key))return cache.get(key);const zz=key/100000;let q=zz;if(referenceFit&&(zz>1.66||zz< -1.69)){let l=zz-.14,h=zz+.14;for(let i=0;i<25;i++){const m=(l+h)/2;if(endMap(m).z<zz)l=m;else h=m;}q=(l+h)/2;}q=Math.max(TAIL,Math.min(NOSE,q));const sectionPts=section(q).flatMap(a=>a.pts);const top=Math.max(...sectionPts.map(p=>p[1])),lo=YB(q),anchor=Math.min(top-.008,Math.max(lo+.025,arch(q)+.007,YK(q)));const x=(ZF-zz)*1000,up=x>1548||(rebuildRoof&&x>=195&&x<=1900)?0:noseUpperCorrection(x)*(x< -860?smooth((x+940)/80):1),down=x> -405?0:noseLowerCurve(x);const v={top,lo,anchor,up,down};cache.set(key,v);return v;}
   function delta(y,z){const a=at(z);if(y>=a.anchor)return a.up*sat((y-a.anchor)/Math.max(.008,a.top-a.anchor));return a.down*sat((a.anchor-y)/Math.max(.008,a.anchor-a.lo));}
   for(const o of exterior){if(!o.isMesh||!o.geometry?.attributes.position)continue;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox.clone().applyMatrix4(o.matrixWorld);if(b.max.z<ZF-1.548)continue;const copy=g.clone(),p=copy.attributes.position,n=copy.attributes.normal;inverse.copy(o.matrixWorld).invert();nw.getNormalMatrix(o.matrixWorld);nl.getNormalMatrix(inverse);for(let i=0;i<p.count;i++){point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);const y=point.y,z=point.z,d=delta(y,z);if(n){const h=.0005,sy=1+(delta(y+h,z)-delta(y-h,z))/(2*h),sz=(delta(y,z+h)-delta(y,z-h))/(2*h);normal.fromBufferAttribute(n,i).applyMatrix3(nw);normal.y/=Math.max(.05,sy);normal.z-=sz*normal.y;normal.applyMatrix3(nl).normalize();n.setXYZ(i,normal.x,normal.y,normal.z);}point.y+=d;point.applyMatrix4(inverse);p.setXYZ(i,point.x,point.y,point.z);}p.needsUpdate=true;if(n)n.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
