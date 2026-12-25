@@ -4,6 +4,8 @@
 // a NACA duct in the black just ahead of each rear wheel, and two round lamps a side in the tail. Five-spoke alloys with a centre nut;
 // inside, red leather everywhere and a black three-spoke wheel.
 import * as THREE from 'three';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+// Isolated A/B: F400 section handles + owner targets before loft; production unchanged.
 import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
 
 // Factory 1976 fitment: 215/70 VR15 front, 225/70 VR15 rear; 1500/1563 mm tracks.
@@ -36,7 +38,7 @@ const PAINT_SEAM=curve([[-2.2,.49],[-2.0,.533],[-1.55,.532],[-.8,.525],[0,.518],
 const archR = r=>r+.021;
 const arch = z => { for (const [c,r] of WHEELS) {const R=archR(r),d=Math.abs(z-c),base=YB(z);if(d<R){const y=r+Math.sqrt(R*R-d*d);return Math.max(base,y);} const reach=Math.sqrt(Math.max(0,R*R-(r-base)**2));if(d>R&&d<R+.025){const t=1-(d-R)/.025;return base+(r-base)*t*t;}}return 0; };
 
-function section(z) {
+function legacySection(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), oldC = Math.max(YK(z), a + .02), yw = Math.max(YW(z), oldC + .06), yc = Math.max(a+.02,Math.min(PAINT_SEAM(z),yw-.055)), xw = Math.min(XW(z), w - .04),
     sill = [w - .07, bo], c = [w, yc], sh = [w - .012, yw - .05], top = [xw, yw],
     p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw + .012)],
@@ -45,6 +47,26 @@ function section(z) {
   return [arc2('low', 8, sill, [w - .01, bo + (yc - bo) * .5], c), arc2('up', 10, c, mid(c, sh, .006), sh), arc2('sh', 7, sh, [w - .018, yw + .002], top),
     arc2('led', 5, top, mid(top, p6, 0, .008), p6), arc2('side', 16, p6, mid(p6, p7, cab ? .05 : .025, .006), p7),
     arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .2, Math.max(p7[1], p8[1]) + (cab ? .035 : .004)], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .006), p9)];
+}
+
+ 
+// Transplant the Superamerica seven-panel cross-section handles and sampling.
+// Keep the 512's own beltline, greenhouse, flying buttresses, axle/track and tyre dimensions.
+function section(z) {
+  const w=W(z),a=arch(z),bo=Math.max(YB(z),a),oldC=Math.max(YK(z),a+.02);
+  const yw=Math.max(YW(z),oldC+.06),yc=Math.max(a+.02,Math.min(PAINT_SEAM(z),yw-.055));
+  const xw=Math.min(XW(z),w-.055),sill=[w-.07,bo],c=[w,yc],sh=[w-.042,Math.max(yw-.065,yc+.016)],top=[xw,yw];
+  const p6=[Math.min(X6(z),xw-.03),Math.max(Y6(z),yw+.012)];
+  const p7=[Math.min(X7(z),p6[0]-.015),Math.max(Y7(z),p6[1]+.004)];
+  const p8=[Math.min(X8(z),p7[0]-.012),Y8(z)],p9=[0,Y9(z)];
+  const mid=(p,q,dx=0,dy=0)=>[(p[0]+q[0])/2+dx,(p[1]+q[1])/2+dy];
+  return [arc2('low',9,sill,[w-.006,bo+(yc-bo)*.38],c),
+    arc2('up',12,c,mid(c,sh,.03),sh),
+    arc2('sh',12,sh,[w-.055,yw+.008],top),
+    arc2('led',5,top,mid(top,p6,0,.012),p6),
+    arc2('side',25,p6,[Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]],p7),
+    arc2('roofo',10,p7,[p7[0]-(p7[0]-p8[0])*.28,p8[1]+.005],p8),
+    arc2('roofc',11,p8,mid(p8,p9,0,.008),p9)];
 }
 
 
@@ -88,7 +110,9 @@ function ownerFineDeltaMm(x){
  return (2*t3-3*t2+1)*a[l][1]+(t3-2*t2+t)*h*fineM[l]+(-2*t3+3*t2)*a[r][1]+(t3-t2)*h*fineM[r];
 }
 const ownerFineDelta=z=>ownerFineDeltaMm((ZF-z)*1000)/1000;
-const profileTop = z => Math.max(...section(Math.max(TAIL,Math.min(NOSE,z))).flatMap(r=>r.pts.map(p=>p[1])));
+const topOf=(fn,z)=>Math.max(...fn(Math.max(TAIL,Math.min(NOSE,z))).flatMap(r=>r.pts.map(p=>p[1])));
+const profileTop=z=>topOf(section,z);
+const legacyTop=z=>topOf(legacySection,z);
 // The lower anchor follows the unmodified wheel opening; leave the sill and
 // opening fixed. Use the same continuous field for coachwork and attached trim.
 function profileAnchor(z, top) {
@@ -135,10 +159,41 @@ function endReturn(z,y,x){
   const tuck=.055*frontBlend*frontLow+.025*rearBlend*rearLow;
   return [zShift,Math.sign(x)*tuck*Math.min(1,Math.abs(x)/.70)];
 }
-function applyProfile(root) {
+// Solve the owner profile in station space before generating the shell.
+const stationCache=new Map();
+function station(z) {
+  const key=Math.round(z*10000);
+  if(!stationCache.has(key)){
+    const zz=key/10000,top=profileTop(zz);
+    stationCache.set(key,[top,profileAnchor(zz,top),legacyTop(zz)-top+profileDelta(zz)+prelimFrontDelta(zz)+ownerFineDelta(zz)]);
+  }
+  return stationCache.get(key);
+}
+function targetY(z,y,x){
+  const [top,anchor,delta]=station(z);
+  const w=unit((y-anchor)/Math.max(.012,top-anchor));
+  return y+delta*w*w*(3-2*w)+lowerDisplacement(z,y,x);
+}
+function correctedSection(z){return section(z).map(r=>({id:r.id,pts:r.pts.map(([x,y])=>[x,targetY(z,y,x)])}));}
+function inverseY(z,y,x){
+  let a=-.15,b=1.65;
+  for(let i=0;i<19;i++){const m=(a+b)/2;if(targetY(z,m,x)<y)a=m;else b=m;}
+  return (a+b)/2;
+}
+export function inspectStations(){
+  const stations=OWNER_FINE_EDITS.map(([x])=>ZF-x/1000).filter(z=>z>=TAIL&&z<=NOSE);
+  let worst=0;
+  for(const z of stations){
+    const target=legacyTop(z)+profileDelta(z)+prelimFrontDelta(z)+ownerFineDelta(z);
+    const actual=Math.max(...correctedSection(z).flatMap(r=>r.pts.map(p=>p[1])));
+    worst=Math.max(worst,Math.abs(target-actual)*1000);
+  }
+  return {stations:stations.length,maxSectionResidualMm:worst,wheelbase:ZF-ZR};
+}
+function applyProfile(root,shellMeshes) {
   root.updateMatrixWorld(true);
   const invRoot=root.matrixWorld.clone().invert(), p=new THREE.Vector3(), q=new THREE.Vector3();
-  const cache=new Map();
+  
   root.traverse(o=>{
     if(!o.isMesh||!o.geometry?.attributes.position)return;
     const toRoot=invRoot.clone().multiply(o.matrixWorld), fromRoot=toRoot.clone().invert();
@@ -146,18 +201,21 @@ function applyProfile(root) {
     const g=o.geometry.clone(), a=g.attributes.position;
     for(let i=0;i<a.count;i++){
       p.fromBufferAttribute(a,i).applyMatrix4(toRoot);
-      const z=p.z, key=Math.round(z*10000);
-      let v=cache.get(key);
-      if(!v){const zz=key/10000,top=profileTop(zz);v=[top,profileAnchor(zz,top),profileDelta(zz)+prelimFrontDelta(zz)+ownerFineDelta(zz)];cache.set(key,v);}
-      const [top,anchor,delta]=v;
-      const w=Math.max(0,Math.min(1,(p.y-anchor)/Math.max(.012,top-anchor)));
-      const low=lowerDisplacement(z,p.y,p.x);
-      const [zShift,xShift]=endReturn(z,p.y,p.x);
-      if(w===0&&low===0&&zShift===0&&xShift===0)continue;
-      p.y+=delta*w*w*(3-2*w)+low;p.z+=zShift;p.x-=xShift;
+      const z=p.z, shell=shellMeshes.has(o);
+      // The body already has owner Y targets in its loft. Only the existing
+      // front/rear horizontal return remains; trim is mapped once to the same sections.
+      const rawY=shell?inverseY(z,p.y,p.x):p.y;
+      const [zShift,xShift]=endReturn(z,rawY,p.x);
+      const y=shell?p.y:targetY(z,p.y,p.x);
+      if(y===p.y&&zShift===0&&xShift===0)continue;
+      p.y=y;p.z+=zShift;p.x-=xShift;
       q.copy(p).applyMatrix4(fromRoot);a.setXYZ(i,q.x,q.y,q.z);
     }
-    a.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
+    a.needsUpdate=true;
+    let out=g;
+    if(shellMeshes.has(o)&&!g.index){out=toCreasedNormals(g,PI*.21);if(out!==g)g.dispose();}
+    else g.computeVertexNormals();
+    out.computeBoundingBox();out.computeBoundingSphere();o.geometry=out;
   });
 }
 
@@ -166,12 +224,15 @@ const WIN = [[.42,.765],[.25,.841],[.04,.930],[-.13,1.017],[-.28,1.041],[-.49,1.
 const NACA = [[-.62, .33], [-.7, .345], [-.86, .37], [-.98, .385], [-1.0, .37], [-1.0, .29], [-.98, .275], [-.86, .29], [-.7, .315]];
 const inScreen = (z, x) => z > ST && z < SBC - .42 * (x / .62) ** 2, inRear = z => z < RB && z > RW;
 
-function skin() {
+function skin(corrected=false) {
   const zs = [NOSE, TAIL];
   for (const b of [SBC, SBS, ST, RB, RW]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .016) zs.push(z);
+  // Owner knots must be actual rings, not merely interpolated afterwards.
+  if(corrected) for(const z of [...OWNER_FINE_EDITS.map(([x])=>ZF-x/1000),...LOWER_EDITS.map(([x])=>ZF-x/1000),...PRELIM_FRONT_EDITS.map(([x])=>ZF-x/1000),...PROFILE_EDITS.map(([x])=>ZF-(x-18)*2.5/421)])if(z>TAIL&&z<NOSE)zs.push(z);
   for (const [c,r] of WHEELS) for (let i=0;i<=64;i++) zs.push(c-(archR(r)+.025)*Math.cos(i/64*PI));
-  return loft({section, yb: YB, zs, front: .035, rear: .05, wellX: .52, pick: (id, z, y, x) => {
+  return loft({section:corrected?correctedSection:section, yb: corrected?z=>lowerTarget(z):YB, zs, front: .035, rear: .05, wellX: .52, pick: (id, z, y, x) => {
+    if(corrected)y=inverseY(z,y,x);
     if (id === 'low' || id === 'up') return y<PAINT_SEAM(z)+.002?'lower':'paint';
     if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z, x)) return 'glass';
@@ -230,9 +291,13 @@ export function build(M, {paint = 'rosso'} = {}) {
   const [hex, metal, rough] = COL[paint], body = phys({color: hex, metalness: metal, roughness: rough * 0.94, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.45});
   const lower = phys({color:0x202124,metalness:.12,roughness:.36,clearcoat:.7,clearcoatRoughness:.18,envMapIntensity:1.05});
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
+  const shell=skin(true),shellMeshes=new Set();
+  const shellAdd=(id,mat)=>{if(!shell.geo[id])return null;const o=add(shell.geo[id],mat);shellMeshes.add(o);return o;};
+  // Raw loft is used only to evaluate the original trim attachment coordinates.
+  for(const g of Object.values(S.geo))g.dispose();
   glass.color.set(0x34464b);glass.opacity=.61;glass.roughness=.13;
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.lower, lower); add(S.geo.deck, M.trim); add(S.geo.under, M.dark);
-  for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
+  shellAdd('paint',body);shellAdd('cap',body);shellAdd('lower',lower);shellAdd('deck',M.trim);shellAdd('under',M.dark);
+  for(const id of ['glass','pane']){const o=shellAdd(id,glass);if(o)o.castShadow=false;}
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
@@ -300,7 +365,7 @@ export function build(M, {paint = 'rosso'} = {}) {
   for(let k=0;k<13;k++){const z=-1.14-k*.067;sheet((u,v)=>{const x=-.43+.86*u,zz=z-.034*v;return [x,topY(zz,x)+.003+.006*v,zz];},[24,3],M.black);}
 
   // Apply the owner's registered profile to body and all existing exterior details before building untouched cockpit and wheels.
-  applyProfile(K.root);
+  applyProfile(K.root,shellMeshes);
   // ---- cockpit: red leather everywhere, a black hooded binnacle, the open gear gate, the black three-spoke wheel
   const leather = phys({color: 0xa01c16, roughness: .55, sheen: .4, sheenColor: 0xff8070, map: grain('#e6d8d4', ['rgba(255,255,255,.1)', 'rgba(60,0,0,.15)'], 4000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x7e1612, roughness: .97}), crinkle = phys({color: 0x141416, roughness: .75});

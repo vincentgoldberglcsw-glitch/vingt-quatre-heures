@@ -20,8 +20,31 @@ const W = curve([[-2.17, .6], [-2.07, .69], [-1.85, .765], [-1.5, .81], [-1.12, 
   Y8 = pieces([[-2.17, .667], [-2.0, .758], [-1.75, .828], [-1.35, .89], [-1.2, .915]], [[-1.2, .915], [-.86, 1.222]], [[-.86, 1.222], [-.5, 1.256], [-.19, 1.226]], [[-.19, 1.226], [.19, .93]], [[.19, .93], [.6, .915], [1.36, .88], [1.8, .815], [2.17, .716]]),
   Y9 = pieces([[-2.17, .668], [-2.0, .76], [-1.75, .83], [-1.35, .895], [-1.22, .92]], [[-1.22, .92], [-.84, 1.242]], [[-.84, 1.242], [-.5, 1.272], [-.18, 1.248]], [[-.18, 1.248], [.23, .934]], [[.23, .934], [.6, .925], [1.36, .89], [1.8, .822], [2.17, .72]]);
 
-const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < RA) return TR + Math.sqrt(RA * RA - d * d) * .99; } return 0; };
+// Continue the arch into the sill in station space, with a tangent-continuous
+// rounded return. Preserve the existing upper wheel opening, wheel datum and
+// exterior dimensions. The last 12 mm and extra 40 mm are trial toe blending,
+// not independently measured owner landmarks.
+const ARCH_BLEND=RA-.012,ARCH_END=RA+.040;
+function arch(z){
+ for(const c of [ZF,ZR]){
+  const d=Math.abs(z-c);
+  if(d<=ARCH_BLEND)return TR+Math.sqrt(RA*RA-d*d)*.99;
+  if(d<ARCH_END){
+   const side=z>=c?1:-1,edge=c+side*ARCH_END;
+   const y0=TR+Math.sqrt(RA*RA-ARCH_BLEND*ARCH_BLEND)*.99,y1=YB(edge),h=ARCH_END-ARCH_BLEND,t=(d-ARCH_BLEND)/h;
+   const m0=-.99*ARCH_BLEND/Math.sqrt(RA*RA-ARCH_BLEND*ARCH_BLEND);
+   const m1=(YB(edge+side*.0001)-YB(edge-side*.0001))/.0002;
+   const y=(2*t*t*t-3*t*t+1)*y0+(t*t*t-2*t*t+t)*h*m0+(-2*t*t*t+3*t*t)*y1+(t*t*t-t*t)*h*m1;
+   return Math.max(YB(z),y);
+  }
+ }
+ return 0;
+}
 
+// Provisional wheel-registered MotorTrend roadster trace, points 8–17 and 28–34.
+// These are photographic estimates, not signed owner edits. No hardtop or screen fitting.
+const roadsterFrontFit=curve([[0.235,0],[0.289333,-0.063777],[0.391513,-0.039572],[0.522782,-0.036459],[0.675913,-0.046468],[0.865541,-0.040283],[1.062544,-0.025177],[1.281305,-0.021104],[1.47092,-0.027322],[1.624008,-0.033709],[1.791604,-0.054941],[2.03,0]]),roadsterRearFit=curve([[-2.02,0],[-1.738685,-0.058897],[-1.563479,-0.048414],[-1.373764,-0.039572],[-1.169447,-0.009973],[-0.965195,-0.002063],[-0.790139,-0.009707],[-0.622449,-0.019904],[-0.58,0]]);
+const roadsterFit=z=>roadsterFrontFit(z)+roadsterRearFit(z);
 // open = the roadster: between the scuttle and the rear deck the top is dropped to the sills, and left out of the skin
 function section(z, open) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yw = Math.max(YW(z), a + .075), yc = Math.max(.55 - Math.max(0, -z - 1.5) * .1, a + .028), xw = Math.min(XW(z), w - .055),
@@ -30,6 +53,7 @@ function section(z, open) {
     flat = open && z < .19 && z > -1.2,
     p7 = flat ? [p6[0] - .035, p6[1] - .006] : [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), a + .08)], p8 = flat ? [p6[0] * .6, p6[1] + .004] : [X8(z), Y8(z)], p9 = [0, flat ? p6[1] + .008 : Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];
+  if(open){const dy=roadsterFit(z);for(const p of [sh,top,p6,p7,p8,p9])p[1]+=dy;sh[1]=Math.max(sh[1],yc+.008);top[1]=Math.max(top[1],sh[1]+.008);p6[1]=Math.max(p6[1],yc+.012);}
   return [arc2('low', 9, sill, [w - .004, bo + (yc - bo) * .38], c), arc2('up', 12, c, mid(c, sh, .03), sh), arc2('sh', 9, sh, [w - .052, yw + .006], top),
     arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 20, p6, mid(p6, p7, .022, .006), p7), arc2('roofo', 8, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .004], p8), arc2('roofc', 9, p8, mid(p8, p9, 0, .008), p9)];
 }
@@ -43,7 +67,10 @@ const SCREEN = x => [.2 - .1 * (x / .62) ** 2, -.15 - .035 * (x / .55) ** 2], RE
 function skin(open) {
   const zs = [NOSE, TAIL, .16, -.19, -.88, -1.18, -1.2, .019, .021, -.899, -.901, .23, -.18, -.84, -1.22];
   for (let z = TAIL; z < NOSE; z += .017) zs.push(z);
-  for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - RA * Math.cos(i / 48 * PI));
+  for(const c of [ZF,ZR]){
+    for(let i=0;i<=48;i++)zs.push(c-RA*Math.cos(i/48*PI));
+    for(const side of [-1,1])for(let j=0;j<=8;j++)zs.push(c+side*(ARCH_BLEND+(ARCH_END-ARCH_BLEND)*j/8));
+  }
   return loft({section: z => section(z, open), yb: YB, zs, front: .085, rear: .07, pick: (id, z, y, x) => {
     if (open && (id === 'side' || id === 'roofo' || id === 'roofc') && z < .02 && z > -.9) return 'skip';
     if (!open && id === 'side' && (inPoly(z, y, WIN) || inPoly(z, y, WIN2))) return 'pane';
@@ -115,7 +142,10 @@ export function build(M, {paint = 'navy'} = {}) {
       box(.025, .47, .72, hide, sd * .64, .615, -.32, .012);
     }
     // arch lips: the body edge rolled over
-    for (const c of [ZF, ZR]) tube(run(.02, PI - .02, 48).map(t => { const z = c - RA * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .004), s[1] + .004, z]; }), .0085, body, {bend: .006});
+    for(const c of [ZF,ZR]){
+      const zs=[...run(-ARCH_END,-ARCH_BLEND,10),...run(.02,PI-.02,48).map(t=>-ARCH_BLEND*Math.cos(t)),...run(ARCH_BLEND,ARCH_END,10)].sort((a,b)=>a-b);
+      tube(zs.map(d=>{const z=c+d,s=section(z,open)[0].pts[0];return [sd*(s[0]+.004),s[1]+.004,z];}),.0085,body,{bend:.006});
+    }
     tube(run(ZF - .44, ZR + .44, 20).map(z => [sd * (W(z) - .09), .222, z]), .026, M.black, {bend: .02});
     // the long side vent: bright surround, raked fins, a bar, and the roundel at its rear end
     tube(onSide(sd, round(VENT, 8), .004), .01, chr, {closed: true, bend: .012});
