@@ -16,37 +16,50 @@ const KEYS=new Set();const linear=pts=>{const k=[...pts].sort((a,b)=>a[0]-b[0]);
 // Superamerica-style shape-preserving longitudinal guide curves. Keep the roof/screen design breaks explicit.
 const sculpt=pts=>{pts.forEach(p=>KEYS.add(p[0]));return curve(pts);};
 const W=sculpt([[TAIL,.86],[-1.6,.925],[-1.125,.94],[-.5,.928],[.3,.918],[1.125,.922],[1.6,.885],[NOSE,.80]]);
-const YB=sculpt([[TAIL,.24],[-1.62,.17],[-1.35,.125],[.95,.125],[1.40,.145],[1.70,.185],[NOSE,.225]]);
-const WAIST=sculpt([[TAIL,.68],[-1.42,.72],[-.82,.74],[-.42,.735],[.30,.72],[.92,.70],[1.125,.68],[1.40,.64],[1.67,.54],[NOSE,.445]]); // fender tops stand over the front wheels
-const DECK=sculpt([[TAIL,.68],[-1.42,.735],[-.82,.75],[-.42,.735],[.30,.72],[.92,.705],[1.125,.685],[1.40,.635],[1.67,.535],[NOSE,.45]]);
-const CANOPY=linear([[TAIL,.685],[-1.60,.745],[-.98,.88],[-.46,1.015],[-.31,1.035],[.27,1.035],[1.17,.704],[1.40,.635],[1.67,.535],[NOSE,.455]]);
+const YB0=sculpt([[TAIL,.24],[-1.62,.17],[-1.35,.125],[.95,.125],[1.40,.145],[1.70,.185],[NOSE,.225]]);
+const WAIST0=sculpt([[TAIL,.68],[-1.42,.72],[-.82,.74],[-.42,.735],[.30,.72],[.92,.70],[1.125,.68],[1.40,.64],[1.67,.54],[NOSE,.445]]); // fender tops stand over the front wheels
+const DECK0=sculpt([[TAIL,.68],[-1.42,.735],[-.82,.75],[-.42,.735],[.30,.72],[.92,.705],[1.125,.685],[1.40,.635],[1.67,.535],[NOSE,.45]]);
+const CANOPY0=linear([[TAIL,.685],[-1.60,.745],[-.98,.88],[-.46,1.015],[-.31,1.035],[.27,1.035],[1.17,.704],[1.40,.635],[1.67,.535],[NOSE,.455]]);
 const EDGE=sculpt([[TAIL,.80],[-1.25,.75],[-.70,.65],[-.46,.60],[.27,.59],[1.17,.71],[1.45,.70],[1.70,.74],[NOSE,.80]]); // bonnet recessed between the raised front fenders
 const SCREEN0=.27,SCREEN1=1.17,SIDE0=-.44,SIDE1=1.10,PILLAR0=-.93;
-const REAR_ARCH=sculpt([[-1.54,YB(-1.54)],[-1.48,.32],[-1.40,.51],[-1.31,.605],[-1.18,.638],[-1.02,.59],[-.88,.49],[-.73,YB(-.73)]]);
+const REAR_ARCH=sculpt([[-1.54,YB0(-1.54)],[-1.48,.32],[-1.40,.51],[-1.31,.605],[-1.18,.638],[-1.02,.59],[-.88,.49],[-.73,YB0(-.73)]]);
 const seg=n=>Math.max(3,Math.ceil(n*(DETAIL.low?.64:.9)));
 const mid=(a,b,dx=0,dy=0)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy];
 const sat=t=>Math.max(0,Math.min(1,t)),ease=t=>{t=sat(t);return t*t*(3-2*t);};
-function arch(z){
- const d=Math.abs(z-ZF),dr=Math.abs(z-ZR),floor=YB(z);
- function clearance(d,r,margin,reach){const rr=r+margin;if(d<rr)return r+Math.sqrt(rr*rr-d*d);return d<reach?floor+(r-floor)*(1-ease((d-rr)/(reach-rr))):0;}
- let y=clearance(d,RF,.012,AF+.045);
- if(z>=-1.54&&z<=-.73)y=Math.max(y,REAR_ARCH(z));
- return Math.max(y,clearance(dr,RR,.012,AR+.05));
-}
+// Superamerica architecture transplant. Owner absolute station targets precede lofting.
+// Unresolved rear controls appear to cross a recess; preserved in full, not used as the outer envelope pending review.
+export const OWNER_UPPER_RAW=Object.freeze([[-724,480],[-681,497],[-638,513],[-597,528],[-556,542],[-513,559],[-470,576],[-427,591],[-384,606],[-341,621],[-298,636],[-257,646],[-216,656],[-173,668],[-130,679],[-87,692],[-44,705],[-1,719],[42,733],[83,747],[124,761],[167,779],[210,797],[230,803],[249,809],[249,809],[281,822],[313,834],[346,845],[378,856],[413,869],[447,882],[479,893],[511,903],[544,916],[576,929],[609,942],[641,955],[673,966],[705,977],[738,990],[770,1002],[802,1015],[834,1028],[867,1033],[899,1037],[931,1037],[963,1037],[996,1037],[1028,1037],[1063,1037],[1097,1037],[1130,1037],[1162,1037],[1194,1037],[1226,1037],[1259,1037],[1291,1037],[1323,1037],[1355,1037],[1388,1037],[1420,1037],[1452,1033],[1484,1028],[1517,1024],[1549,1020],[1582,1013],[1614,1007],[1646,876],[1678,744],[1689,744],[1700,744],[1700,744],[1732,744],[1764,744],[1797,746],[1829,748],[1861,841],[1893,933],[1926,924],[1958,916],[1993,907],[2027,899],[2060,890],[2092,882],[2124,876],[2156,869],[2189,860],[2221,852],[2253,846],[2285,839],[2318,832],[2350,826],[2382,820],[2414,813],[2447,804],[2479,796],[2512,789],[2544,783],[2576,777],[2608,770],[2643,761],[2677,753],[2710,746],[2742,740],[2774,734],[2806,727],[2839,718],[2871,710],[2903,704],[2935,697]]);
+export const OWNER_LOWER_RAW=Object.freeze([[-724,274],[-681,253],[-638,231],[-597,221],[-556,210],[-513,196],[-470,181],[-398,288],[-326,394],[-312,418],[-299,441],[-285,459],[-272,476],[-240,502],[-209,528],[-172,548],[-137,562],[-96,574],[-57,579],[-15,581],[24,578],[69,570],[110,555],[161,529],[207,491],[249,490],[273,410],[305,340],[312,316],[382,221],[447,128],[479,128],[511,128],[544,128],[576,128],[609,128],[641,128],[673,128],[705,128],[738,128],[770,128],[802,128],[834,128],[867,128],[899,128],[931,128],[963,128],[996,128],[1028,128],[1063,128],[1097,128],[1130,128],[1162,128],[1194,128],[1226,128],[1259,128],[1291,128],[1323,128],[1355,128],[1388,128],[1420,128],[1452,128],[1484,128],[1517,128],[1549,128],[1582,128],[1614,128],[1646,128],[1678,128],[1689,128],[1700,128],[1700,128],[1732,128],[1764,128],[1797,128],[1829,128],[1861,178],[1893,227],[1926,332],[1958,434],[1993,486],[2027,537],[2060,563],[2092,589],[2124,602],[2156,615],[2189,622],[2221,628],[2253,632],[2285,636],[2318,634],[2350,632],[2382,624],[2414,615],[2447,587],[2479,559],[2512,511],[2544,464],[2576,387],[2608,309],[2643,235],[2677,163],[2710,170],[2742,176],[2774,185],[2806,193],[2839,204],[2871,214],[2903,223],[2935,232]]);
+export const UNRESOLVED_REAR_UPPER=Object.freeze([[1646,876],[1678,744],[1689,744],[1700,744],[1732,744],[1764,744],[1797,746],[1829,748],[1861,841]]);
+const toZ=points=>points.map(([s,y])=>[ZF-s/1000,y/1000]);
+const CANOPY=sculpt([[TAIL,.685],...toZ([[-724,480],[-681,497],[-638,513],[-597,528],[-556,542],[-513,559],[-470,576],[-427,591],[-384,606],[-341,621],[-298,636],[-257,646],[-216,656],[-173,668],[-130,679],[-87,692],[-44,705],[-1,719],[42,733],[83,747],[124,761],[167,779],[210,797],[230,803],[249,809],[281,822],[313,834],[346,845],[378,856],[413,869],[447,882],[479,893],[511,903],[544,916],[576,929],[609,942],[641,955],[673,966],[705,977],[738,990],[770,1002],[802,1015],[834,1028],[867,1033],[899,1037],[931,1037],[963,1037],[996,1037],[1028,1037],[1063,1037],[1097,1037],[1130,1037],[1162,1037],[1194,1037],[1226,1037],[1259,1037],[1291,1037],[1323,1037],[1355,1037],[1388,1037],[1420,1037],[1452,1033],[1484,1028],[1517,1024],[1549,1020],[1582,1013],[1614,1007],[1893,933],[1926,924],[1958,916],[1993,907],[2027,899],[2060,890],[2092,882],[2124,876],[2156,869],[2189,860],[2221,852],[2253,846],[2285,839],[2318,832],[2350,826],[2382,820],[2414,813],[2447,804],[2479,796],[2512,789],[2544,783],[2576,777],[2608,770],[2643,761],[2677,753],[2710,746],[2742,740],[2774,734],[2806,727],[2839,718],[2871,710],[2903,704],[2935,697]]),[NOSE,.455]]);
+const YB=sculpt([[TAIL,.24],...toZ([[-724,274],[-681,253],[-638,231],[-597,221],[-556,210],[-513,196],[-470,181],[447,128],[1829,128],[2677,163],[2710,170],[2742,176],[2774,185],[2806,193],[2839,204],[2871,214],[2903,223],[2935,232]]),[NOSE,.225]]);
+const deckDelta=z=>Math.max(-.10,Math.min(.06,CANOPY(z)-CANOPY0(z)));
+const DECK=z=>Math.min(CANOPY(z)-.014,DECK0(z)+deckDelta(z)*(z>1.17?1:z<-.93?.35:.15));
+const WAIST=z=>Math.min(CANOPY(z)-.012,WAIST0(z)+deckDelta(z)*(z>1.17?1:z<-.93?.30:.12));
+const ownerFrontArch=sculpt([[1.54,YB(1.54)],...toZ([[-398,288],[-326,394],[-312,418],[-299,441],[-285,459],[-272,476],[-240,502],[-209,528],[-172,548],[-137,562],[-96,574],[-57,579],[-15,581],[24,578],[69,570],[110,555],[161,529],[207,491],[249,490],[273,410],[305,340],[312,316],[382,221]]),[.70,YB(.70)]]);
+const ownerRearArch=sculpt([[-1.56,YB(-1.56)],...toZ([[1861,178],[1893,227],[1926,332],[1958,434],[1993,486],[2027,537],[2060,563],[2092,589],[2124,602],[2156,615],[2189,622],[2221,628],[2253,632],[2285,636],[2318,634],[2350,632],[2382,624],[2414,615],[2447,587],[2479,559],[2512,511],[2544,464],[2576,387],[2608,309],[2643,235]]),[-.70,YB(-.70)]]);
+function arch(z){const d=Math.abs(z-ZF),dr=Math.abs(z-ZR);
+ const safe=(d,r)=>d<r+.008?r+Math.sqrt((r+.008)**2-d*d):0;
+ return Math.max(z>=.70&&z<=1.54?ownerFrontArch(z):0,z>=-1.56&&z<=-.70?ownerRearArch(z):0,safe(d,RF),safe(dr,RR));}
+// Actual seven-arc panel construction copied from f400.js with Bravo-specific section landmarks.
 function section(z){
- const w=W(z),bo=Math.max(YB(z),arch(z)),shoulder=Math.max(WAIST(z),bo+.022),xedge=Math.min(EDGE(z),w-.07);
- const sill=[w-.065,bo],lower=[w-.017,bo+.014],flank=[w,Math.max(bo+.018,shoulder-.016)],crest=[w-.014,shoulder],ledge=[w-.05,shoulder+.006],
-  foot=[Math.min(w-.065,Math.max(xedge+.02,w-.10)),DECK(z)],roof=[xedge,CANOPY(z)-.004],crown=[Math.max(.12,xedge-.2),CANOPY(z)-.001],centre=[0,CANOPY(z)];
- return [arc2('lip',seg(4),sill,mid(sill,lower,.004,-.002),lower),arc2('flank',seg(12),lower,[Math.min(w,(lower[0]+flank[0])*.5+.012),lower[1]+(flank[1]-lower[1])*.40],flank),arc2('crease',seg(5),flank,[w+.001,shoulder-.005],crest),
-  arc2('ledge',seg(7),crest,mid(crest,ledge,0,.002),ledge),arc2('deck',seg(8),ledge,mid(ledge,foot,0,.002),foot),arc2('side',seg(14),foot,mid(foot,roof,.004),roof),
-  arc2('roof',seg(10),roof,mid(roof,crown,0,.002),crown),arc2('centre',seg(8),crown,mid(crown,centre),centre)];}
+ const w=W(z),a=arch(z),bo=Math.max(YB(z),a),h=CANOPY(z);
+ const yw=Math.min(h-.003,Math.max(WAIST(z),a+.020)),yc=Math.max(bo+.006,Math.min(yw-.008,bo+(yw-bo)*.48));
+ const xw=Math.min(w-.028,Math.max(EDGE(z)+.065,w-.065));
+ const sill=[w-.070,bo],c=[w,yc],sh=[w-.042,Math.max(yc+.003,yw-.023)],top=[xw,yw];
+ const p6=[Math.min(xw-.018,Math.max(EDGE(z)+.024,w-.105)),Math.min(h-.004,Math.max(DECK(z),bo+.018))];
+ const p7=[Math.min(EDGE(z),p6[0]-.015),Math.max(p6[1],h-.004)],p8=[Math.max(.08,p7[0]*.48),h-.001],p9=[0,h];
+  return [arc2('low', DETAIL.low?3:9, sill, [w - .006, bo + (yc - bo) * .38], c), arc2('up', DETAIL.low?5:12, c, mid(c, sh, .03), sh), arc2('sh', DETAIL.low?5:12, sh, [w - .055, yw + .008], top),
+    arc2('led', DETAIL.low?3:5, top, mid(top, p6, 0, .012), p6), arc2('side', DETAIL.low?11:25, p6, [Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]], p7), arc2('roofo', DETAIL.low?4:10, p7, [p7[0] - (p7[0] - p8[0]) * .28, Math.min(h,p8[1] + .005)], p8), arc2('roofc', DETAIL.low?4:11, p8, mid(p8, p9, 0, Math.min(.008,(h-p8[1])*.5)), p9)];
+}
 const screenEnd=x=>SCREEN1-.08*Math.min(1,(x/.72)**2);
 function pick(id,z,y,x){
- if(id==='lip'||(id==='flank'&&y<.17))return 'sill';
- if(z>SCREEN0+.01&&z<screenEnd(x)-.01&&['roof','centre'].includes(id))return 'glass';
+ if((id==='low'||id==='up')&&y<.17)return 'sill';
+ if(z>SCREEN0+.01&&z<screenEnd(x)-.01&&['roofo','roofc'].includes(id))return 'glass';
  if(id==='side'&&z>SIDE0&&z<SIDE1){const t=(y-DECK(z))/Math.max(.001,CANOPY(z)-.004-DECK(z));if(CANOPY(z)-DECK(z)>.05&&t>.08&&t<.94&&z<screenEnd(x)-.03)return 'glass';}
  if(id==='side'&&z>PILLAR0&&z<SIDE0-.02&&CANOPY(z)-DECK(z)>.05)return 'recess';
- if(z<-.50&&z>-1.62&&x<.60&&['roof','centre'].includes(id))return 'recess';
+ if(z<-.50&&z>-1.62&&x<.60&&['roofo','roofc'].includes(id))return 'recess';
  return 'paint';}
 // thin out the stations: rings closer than gap to a kept one leave sliver faces that streak in reflections. keep[] always stay (material edges).
 function evenZ(zs,keep,gap){const K=keep.map(k=>+k.toFixed(4)),out=[...K];for(const z of [...new Set(zs.map(v=>+v.toFixed(4)))].sort((a,b)=>a-b))if(out.every(k=>Math.abs(k-z)>=gap))out.push(z);return out;}
@@ -72,8 +85,8 @@ export function build(M,{paint}={}){
  const sill=phys({color:'#18191a',metalness:.1,roughness:.7}),satin=phys({color:0x96978f,metalness:.8,roughness:.3});
  M.glass.color.set('#3a4a4a');M.glass.metalness=0;M.glass.roughness=.045;M.glass.clearcoatRoughness=.035;M.glass.opacity=.44;M.glass.side=THREE.DoubleSide;
  const S=skin(),mats={paint:body,cap:body,under:sill,glass:M.glass,recess:M.dark,sill};
- // paint is reshaded with a wider crease angle: the loft's default left a comb of facets along the shoulders
- for(const [id,g0] of Object.entries(S.geo)){const g=id==='paint'?toCreasedNormals(g0,PI*.27):g0;const o=add(g,mats[id]||body);if(id==='glass')o.castShadow=false;}
+ // Retain the Superamerica's shared loft shading; no additional crease pass.
+ for(const [id,g0] of Object.entries(S.geo)){const g=g0;const o=add(g,mats[id]||body);if(id==='glass')o.castShadow=false;}
  const top=(x,z,o=.003)=>[x,S.topY(z,x)+o,z],flankP=(s,z,y,o=.003)=>[s*(S.sideX(z,y)+o),y,z],run=(a,b,n,f)=>Array.from({length:n+1},(_,i)=>f(a+(b-a)*i/n));
  const panel=(p,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p.flat(),3));g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();add(g,m);};
  const faceStrip=(x0,x1,y0,y1,m,front=true,off=.003)=>{const f=front?S.noseZ:S.tailZ,sg=front?1:-1,P=[],I=[];for(let i=0;i<=40;i++){const x=x0+(x1-x0)*i/40;for(const y of [y0,y1])P.push(x,y,f(x,y)+sg*off);}for(let i=0;i<40;i++){const a=2*i;I.push(...(front?[a,a+2,a+1,a+1,a+2,a+3]:[a,a+1,a+2,a+1,a+3,a+2]));}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();add(g,m);};
@@ -122,5 +135,5 @@ export function build(M,{paint}={}){
  const steer=new THREE.Group();steer.position.set(.33,.56,.18);steer.rotation.x=.35;K.root.add(steer);torus(.17,.014,leather,0,0,0,'z',steer,64);cyl(.04,.04,.03,M.chrome,0,0,0,'z',32,steer);for(const a of [0,PI,-PI/2])box(.13,.022,.012,M.alloy,.09*Math.cos(a),.09*Math.sin(a),0,.003,steer).rotation.z=a;
  cyl(.009,.012,.15,M.chrome,0,.44,0,'y',20);add(new THREE.SphereGeometry(.026,20,14),leather,0,.52,0);
  const wheels=[];for(const [z,r,width,track] of [[ZF,RF,.195,1.472],[ZR,RR,.275,1.539]]){const w=wheel(M,K,r,width);for(const s of [-1,1]){const n=w.clone();n.position.set(s*track/2,r,z);if(s<0)n.rotation.y=PI;K.root.add(n);wheels.push({node:n,of:w,front:z>0,r});}}
- return {root:K.root,wheels,steer,cockpit:{eye:[.33,.86,-.22],look:[.33,.62,2],fov:74},name:'Lamborghini Bravo',sub:'1974 Bertone · axle-registered geometry candidate · provisional contours',length:NOSE-TAIL,height:1.035,centre:.52,road:true};
+ return {root:K.root,wheels,steer,cockpit:{eye:[.33,.86,-.22],look:[.33,.62,2],fov:74},name:'Lamborghini Bravo',sub:'1974 Bertone · Superamerica coachwork',length:NOSE-TAIL,height:1.035,centre:.52,road:true};
 }
