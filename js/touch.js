@@ -122,7 +122,7 @@
       const t = o.textContent, pair = t.includes('CAR CLASS') ? ['KeyV', 'KeyV'] : t.includes('COLOURS') ? ['KeyA', 'KeyD'] : t.includes('WEATHER') ? ['ArrowUp', 'ArrowDown'] : t.includes('STEERING') ? ['BracketLeft', 'BracketRight'] : ['ArrowLeft', 'ArrowRight'];
       o.addEventListener('click', e => { const r = o.getBoundingClientRect(); tap(e.clientX < r.left + r.width / 2 ? pair[0] : pair[1]); });
     }
-    const k = document.querySelector('#title .keys'); if (k) k.addEventListener('click', () => tap('Escape'));
+    const k = document.querySelector('#title .keys'); if (k && !document.getElementById('raceStart10')) k.addEventListener('click', () => tap('Escape'));
   }
 
   function tick() {
