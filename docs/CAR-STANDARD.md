@@ -3,7 +3,7 @@
 Applies to Vingt-Quatre Heures (Le Mans and Alameda) and to the Realms game.
 A car that misses any **must** item stays in the preview or the reserve list: it does not go into a selectable class, the garage, or a live push.
 
-The benchmark cars are the Porsche 917K (`k917.js`), the Sauber C9 (`c9.js`) and the GMA T.50 (`t50.js`).
+The benchmark cars are the Porsche 917K (`k917.js`), the Sauber C9 (`c9.js`), the GMA T.50 (`t50.js`) and Ferrari 400 Superamerica (`f400.js`, integrated coachwork sections).
 
 ## 0. Geometry-first execution gate (2026-12-24)
 
@@ -11,11 +11,19 @@ Required for every vehicle modification, including imports and existing cars. Op
 
 1. Retrieve existing reference archive first. Record exact variant, sources, verified dimensions, axle landmarks and uncertainty; reuse this packet across revisions.
 2. Baseline actual model in neutral gray using fixed side/front/rear orthographic cameras, three-quarter and cockpit. Register side reference at both axle centers with a uniform similarity transform; register front/rear by wheel track and landmarks. Reject unsuitable perspective or mismatched variants. Design renders are not calibrated photographs.
-3. Measure signed contour errors by nose, screen, roof, rear quarters, arches and tail, with coverage and dimensions. Correct major deviations together by rebuilding loft stations and cross-sections; update dependent glass, seams and panel boundaries in the same pass. Preserve approved styling, axle positions, verified dimensions and physics.
+3. Measure signed contour errors by nose, screen, roof, rear quarters, arches and tail, with coverage and dimensions. Correct major deviations together by rebuilding loft stations and cross-sections; update dependent glass, seams and panel boundaries in the same pass. Preserve approved styling, verified dimensions and physics; correct inherited visual hub placement only from verified stance evidence.
 4. Rerender and measure against identical references. Record before/after residuals, reject regressions, repeat substantial shape passes. A single outline or dimensional match is not an overall fidelity score.
-5. Only once shape passes, refine lamps, glass, trim, wheels, cockpit and materials. Reuse 917K/C9/T.50 geometry techniques and approved materials. Recheck shape after detailing.
+5. Only once shape passes, refine lamps, glass, trim, wheel cosmetic details, cockpit and materials. Reuse 917K/C9/T.50 geometry techniques and approved materials. Recheck shape after detailing.
 6. Verify precise mesh dimensions, clearance, full-detail triangle limit, real multi-angle render, mobile/desktop load and short drive. Keep actual JPEGs and source revision, measured evidence, and limitations.
 7. Release only with evidence supporting >=85% overall fidelity (Bravo >=90%, higher owner-specific targets take precedence). Standing owner approval authorizes incremental deployment once all gates are met; no routine reapproval. Missing evidence means unverified; do not invent grades or tests. Do not skip geometry gate for cosmetic updates.
+
+## 0A. Mechanical foundation and integrated sculpture (mandatory, 2026-12-25)
+
+Before body changes: distinguish nominal unloaded tire diameter, measured loaded radius, hub center, wheel track, axle spacing, ground plane, chassis mounting, sill/ride height and rake. Use exact variant front/rear rim and tire specs; measure actual mesh rather than trusting names or metadata. Do not treat identical wheel clones as acceptable for staggered variants. Record unknown static loads or dimensions explicitly; no invented suspension measurements. Keep gameplay suspension/handling unchanged unless explicitly approved; isolate visual changes and test wheel travel, steering and clearances.
+
+Use f400.js as a construction donor: longitudinal stations and transverse arcs form a coherent shell; derive glass, trim, lamps and arches from the same surface. Fit nose upper and lower volumes, cap, fender crown, chin and fascia together, using side, head-on, top and three-quarter reference views. Preserve true design creases, not artificial facets. Incorporate exact owner coordinates in the appropriate semantic surface; retain original exports and expose conflicting targets. Avoid stacking post-loft deformations as a substitute for topology reconstruction.
+
+Acceptance: persist before/after actual neutral-gray five-angle images, signed regional residuals, actual tire bounds and hub/ground/arch checks, body mounting and clearance evidence, steering/drive/mobile QA. Do not certify a candidate from nominal tire arithmetic, source checks, successful deploy or silhouette alone. Apply this gate to all subsequent vehicles.
 
 ## 1. References (before any building)
 - **Must:** a spec sheet with length, width, height, wheelbase, front and rear track, and tyre sizes.
