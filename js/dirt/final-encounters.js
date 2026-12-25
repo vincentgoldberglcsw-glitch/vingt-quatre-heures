@@ -81,7 +81,14 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const road=T.S[T.nearest(grave.x,grave.z)],dx=grave.x-road.x,dz=grave.z-road.z,dd=Math.max(1,Math.hypot(dx,dz));
  const approach={x:road.x,z:road.z},signX=road.x+dx/dd*(HALF+2),signZ=road.z+dz/dd*(HALF+2);
  const cemeterySign=new THREE.Group();cemeterySign.position.set(signX,ground(signX,signZ),signZ);cemeterySign.rotation.y=Math.atan2(road.tx,road.tz);
- const board=new THREE.Mesh(new THREE.PlaneGeometry(8.4,3.0),signTexture(['CAR GRAVEYARD','WRECKS · OFF ROAD']));board.position.y=3.65;cemeterySign.add(board);
+ // Use two independently readable faces so the arrow never mirrors on the reverse approach.
+ const graveTurn=(dx*road.tz-dz*road.tx)>=0?'→':'←';
+ const reverseTurn=graveTurn==='→'?'←':'→';
+ const boardGeo=new THREE.PlaneGeometry(8.4,3.0);
+ for(const [arrow,back] of [[graveTurn,false],[reverseTurn,true]]){
+   const mat=signTexture(['CAR GRAVEYARD',arrow==='→'?'ENTRANCE →':'← ENTRANCE']);mat.side=THREE.FrontSide;
+   const board=new THREE.Mesh(boardGeo,mat);board.position.set(0,3.65,back?-.055:.055);if(back)board.rotation.y=Math.PI;cemeterySign.add(board);
+ }
  for(const x of [-3.3,3.3]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.10,.14,4.1,8),aged);post.position.set(x,2.05,0);cemeterySign.add(post);}root.add(cemeterySign);
  const perches=[];
  // Automobile graveyard: rows of abandoned cars around a clear central driving aisle.
