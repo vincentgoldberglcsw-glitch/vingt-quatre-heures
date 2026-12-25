@@ -132,10 +132,10 @@ export function build(M, {paint = 'white34'} = {}) {
   glass.color.set(0x4a5a60); glass.opacity = .38;
   // the amber perspex engine cover, yellowed with age, the flat-six showing under it
   const cover = phys({color: 0xd9b866, metalness: .05, roughness: .08, clearcoat: 1, transparent: true, opacity: .62, depthWrite: false, envMapIntensity: 1.5});
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.under, M.dark);
-  for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
-  { const e = add(S.geo.cover, cover); e.castShadow = false; e.renderOrder = 2; }
-  { const e = add(S.geo.lens, phys({color: 0x9a9a80, transparent: true, opacity: .2, roughness: .03, clearcoat: 1, depthWrite: false, envMapIntensity: 1.6})); e.castShadow = false; e.renderOrder = 3; }
+  add(S.geo.paint, body).userData.p906Shell=true; add(S.geo.cap, body).userData.p906Shell=true; add(S.geo.under, M.dark);
+  for (const g of [S.geo.glass, S.geo.pane]) {const m=add(g, glass);m.castShadow=false;m.userData.p906Shell=true;}
+  { const e = add(S.geo.cover, cover); e.userData.p906Shell=true; e.castShadow = false; e.renderOrder = 2; }
+  { const e = add(S.geo.lens, phys({color: 0x9a9a80, transparent: true, opacity: .2, roughness: .03, clearcoat: 1, depthWrite: false, envMapIntensity: 1.6})); e.userData.p906Shell=true; e.castShadow = false; e.renderOrder = 3; }
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z,y])=>{const yy=profileY(z,y);return [sd*(sideX(z,yy)+o),yy,z];});
