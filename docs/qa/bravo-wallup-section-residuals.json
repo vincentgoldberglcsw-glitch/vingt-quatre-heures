@@ -1,6 +1,6 @@
 {
   "schema": "bravo-analytic-section-residual-v1",
-  "status": "Numerical comparison of current owner-preview section functions; NOT rendered mesh residuals. Photo clicks approximate; signed errors do not override owner edits.",
+  "status": "Numerical comparison of current owner-preview section functions; NOT rendered mesh residuals. Photo clicks approximate; signed errors do not override owner edits. Near-vertical front/rear boundaries and arch endpoints are not homologous station height matches; do not fit blindly.",
   "sourceBlob": "6253f452e3e05ac742b993c182e923c7fe8a3f26",
   "photoTargetBlob": "5b1baf7fa7877c695762f7cc8b4d75a04bf7cc75",
   "groups": {
@@ -25,8 +25,8 @@
           "station_mm": -758,
           "height_above_front_hub_mm": 199,
           "referenceY": 483,
-          "modelY": 559,
-          "delta": -76
+          "modelY": 572,
+          "delta": -89
         },
         {
           "pixel": [
@@ -36,8 +36,8 @@
           "station_mm": -663,
           "height_above_front_hub_mm": 234,
           "referenceY": 518,
-          "modelY": 559,
-          "delta": -41
+          "modelY": 606,
+          "delta": -88
         },
         {
           "pixel": [
@@ -47,8 +47,8 @@
           "station_mm": -560,
           "height_above_front_hub_mm": 269,
           "referenceY": 554,
-          "modelY": 555,
-          "delta": -1
+          "modelY": 641,
+          "delta": -87
         },
         {
           "pixel": [
@@ -95,7 +95,7 @@
           "delta": -74
         }
       ],
-      "meanAbsoluteMm": 64,
+      "meanAbsoluteMm": 85,
       "maxAbsoluteMm": 89,
       "outsideModelStationRange": 1
     },
@@ -409,8 +409,8 @@
           "station_mm": 2676,
           "height_above_front_hub_mm": 444,
           "referenceY": 747,
-          "modelY": null,
-          "delta": null
+          "modelY": 756,
+          "delta": -9
         },
         {
           "pixel": [
@@ -420,8 +420,8 @@
           "station_mm": 2814,
           "height_above_front_hub_mm": 411,
           "referenceY": 715,
-          "modelY": null,
-          "delta": null
+          "modelY": 724,
+          "delta": -9
         },
         {
           "pixel": [
@@ -431,12 +431,12 @@
           "station_mm": 2921,
           "height_above_front_hub_mm": 383,
           "referenceY": 687,
-          "modelY": null,
-          "delta": null
+          "modelY": 699,
+          "delta": -12
         }
       ],
-      "meanAbsoluteMm": null,
-      "maxAbsoluteMm": null,
+      "meanAbsoluteMm": 13,
+      "maxAbsoluteMm": 23,
       "outsideModelStationRange": 0
     },
     "lowerNose": {
@@ -482,8 +482,8 @@
           "station_mm": -771,
           "height_above_front_hub_mm": 21,
           "referenceY": 305,
-          "modelY": 342,
-          "delta": -37
+          "modelY": 337,
+          "delta": -32
         },
         {
           "pixel": [
@@ -493,8 +493,8 @@
           "station_mm": -720,
           "height_above_front_hub_mm": -15,
           "referenceY": 269,
-          "modelY": 341,
-          "delta": -72
+          "modelY": 327,
+          "delta": -58
         },
         {
           "pixel": [
@@ -504,8 +504,8 @@
           "station_mm": -653,
           "height_above_front_hub_mm": -43,
           "referenceY": 241,
-          "modelY": 325,
-          "delta": -84
+          "modelY": 299,
+          "delta": -58
         },
         {
           "pixel": [
@@ -563,8 +563,8 @@
           "delta": 35
         }
       ],
-      "meanAbsoluteMm": 50,
-      "maxAbsoluteMm": 84,
+      "meanAbsoluteMm": 44,
+      "maxAbsoluteMm": 58,
       "outsideModelStationRange": 3
     },
     "frontArch": {
@@ -1093,8 +1093,8 @@
           "station_mm": 2756,
           "height_above_front_hub_mm": -23,
           "referenceY": 280,
-          "modelY": null,
-          "delta": null
+          "modelY": 173,
+          "delta": 107
         },
         {
           "pixel": [
@@ -1104,8 +1104,8 @@
           "station_mm": 2823,
           "height_above_front_hub_mm": 4,
           "referenceY": 308,
-          "modelY": null,
-          "delta": null
+          "modelY": 193,
+          "delta": 114
         },
         {
           "pixel": [
@@ -1115,8 +1115,8 @@
           "station_mm": 2879,
           "height_above_front_hub_mm": 35,
           "referenceY": 339,
-          "modelY": null,
-          "delta": null
+          "modelY": 210,
+          "delta": 129
         },
         {
           "pixel": [
@@ -1126,8 +1126,8 @@
           "station_mm": 2923,
           "height_above_front_hub_mm": 78,
           "referenceY": 382,
-          "modelY": null,
-          "delta": null
+          "modelY": 223,
+          "delta": 159
         },
         {
           "pixel": [
@@ -1137,8 +1137,8 @@
           "station_mm": 2927,
           "height_above_front_hub_mm": 146,
           "referenceY": 450,
-          "modelY": null,
-          "delta": null
+          "modelY": 224,
+          "delta": 226
         },
         {
           "pixel": [
@@ -1148,8 +1148,8 @@
           "station_mm": 2924,
           "height_above_front_hub_mm": 217,
           "referenceY": 521,
-          "modelY": null,
-          "delta": null
+          "modelY": 223,
+          "delta": 298
         },
         {
           "pixel": [
@@ -1159,8 +1159,8 @@
           "station_mm": 2924,
           "height_above_front_hub_mm": 296,
           "referenceY": 600,
-          "modelY": null,
-          "delta": null
+          "modelY": 223,
+          "delta": 377
         },
         {
           "pixel": [
@@ -1170,12 +1170,12 @@
           "station_mm": 2921,
           "height_above_front_hub_mm": 383,
           "referenceY": 687,
-          "modelY": null,
-          "delta": null
+          "modelY": 222,
+          "delta": 465
         }
       ],
-      "meanAbsoluteMm": null,
-      "maxAbsoluteMm": null,
+      "meanAbsoluteMm": 198,
+      "maxAbsoluteMm": 465,
       "outsideModelStationRange": 0
     }
   }
