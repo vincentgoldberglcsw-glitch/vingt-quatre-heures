@@ -551,7 +551,7 @@ if(!DRIVE){ // grandstand
     E.set(0,yaw(i),-.07);Q.setFromEuler(E);M4.compose(off(i,19.4,9.2,V),Q,S.set(1,1,1));roof.setMatrixAt(i-GS0,M4);
     Q.setFromAxisAngle(YAX,yaw(i));M4.compose(off(i,24.5,4.3,V),Q,S.set(1,1,1));back.setMatrixAt(i-GS0,M4);
     if((i-GS0)%5===0){M4.compose(off(i,14.4,4.5,V),Q,S.set(1,1,1));posts.setMatrixAt(pc++,M4);M4.compose(off(i,24.3,4.5,V),Q,S.set(1,1,1));posts.setMatrixAt(pc++,M4);}}
-  posts.count=pc;for(const m of[tiers,roof,back,posts]){m.castShadow=m.receiveShadow=true;}scene.add(tiers,roof,back,rail,posts,lamps);
+  posts.count=pc;for(const m of[tiers,roof,back,posts]){m.castShadow=m.receiveShadow=true;}scene.add(tiers,roof,rail,posts,lamps); // Owner: open rear of grandstand to the natural background; retain all structure and spectators.
   // Raised bench boards and shadowed supports give the seating real depth.
   const seats=new THREE.InstancedMesh(new THREE.BoxGeometry(.52,.085,2.00),standWood,n*6),
     seatLegs=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.38,.10),standSteel,n*6*2),
