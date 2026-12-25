@@ -1,0 +1,2 @@
+# Manx actual engine render
+Three.js r165, production 071d9b3 versus owner candidate f26aa6a, 3 matched angles. Full detail triangles 178762 / 202970, all positions finite, wheel centers unchanged. Candidate replaces detached skirt and nose with a continuous molded shell and owner arch source curves. Actual shell silhouette and driving QA outstanding; no release certification. Screenshot is 900x720 resized from actual WebGL contact sheet.
