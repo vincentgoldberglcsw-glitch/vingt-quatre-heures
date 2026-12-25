@@ -33,7 +33,7 @@ const opening = (z,c,r,k,hub) => {
 };
 const arch = z => Math.max(opening(z,ZF,.36,1,TR),opening(z,ZR,.37,.95,TR));
 
-function section(z) {
+function rawSection(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), a + .03), yw = Math.max(YW(z), a + .06), xw = Math.min(XW(z), w - .05),
     sill = [w - .06, bo], c = [w, yc], sh = [w - .035, Math.max(yw - .075, yc + .02)], top = [xw, yw],
     p6 = [Math.min(X6(z), xw - .03), z > SB ? Math.min(Y6(z),yw-.022) : Math.max(Y6(z),yw-.04)],
@@ -42,6 +42,40 @@ function section(z) {
   return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .025), sh), arc2('sh', 11, sh, [w - .04, yw + .004], top),
     arc2('led', 5, top, mid(top, p6, 0, .01), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
     arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .15, Math.max(p7[1], p8[1]) + (cab ? .04 : .006)], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .006), p9)];
+}
+
+// Owner's Porsche Newsroom #33 side photo, Dec 25, 2026. Hand-digitized upper silhouette.
+// Uniform scale: photographed hubs x=296,915, model wheelbase 2.300 m.
+// Ground datum y=927 px; approximate manual picks, not a calibrated orthographic survey.
+const OWNER_PROFILE_PX = [[55,812],[100,785],[150,765],[200,747],[250,733],[300,728],[350,730],[380,720],[420,700],[460,681],[500,660],[530,650],[570,648],[620,647],[670,650],[710,655],[750,666],[800,682],[850,700],[900,714],[950,720],[1000,726],[1050,732],[1100,737],[1120,740]];
+const ownerZ = x => ZF - (x - 296) * (ZF-ZR)/619;
+const ownerY = y => (927-y)*(ZF-ZR)/619;
+const ownerTop = curve(OWNER_PROFILE_PX.map(([x,y])=>[ownerZ(x),ownerY(y)]));
+const profileCache = new Map();
+function profileAt(z, raw) {
+  if (profileCache.has(z)) return profileCache.get(z);
+  const top = Math.max(...(raw || rawSection(z)).flatMap(r=>r.pts.map(p=>p[1])));
+  // Keep wheel openings, lower body, and cockpit waist fixed. Distribute the
+  // signed crown correction through the upper panel sections before lofting.
+  const waist = .40 + .30*Math.max(0,1-Math.max(0,Math.abs(z+.05)-.4)/.5);
+  const anchor = Math.min(top-.018, Math.max(waist,arch(z)+.012));
+  const target = Math.max(anchor+.012,ownerTop(z));
+  const f = {anchor,scale:(target-anchor)/(top-anchor)};
+  if(profileCache.size>=4096)profileCache.clear();
+  profileCache.set(z,f);
+  return f;
+}
+function profileY(z,y) {
+  const {anchor,scale}=profileAt(z);
+  return y<=anchor?y:anchor+(y-anchor)*scale;
+}
+function unprofileY(z,y) {
+  const {anchor,scale}=profileAt(z);
+  return y<=anchor?y:anchor+(y-anchor)/scale;
+}
+function section(z) {
+  const raw=rawSection(z), {anchor,scale}=profileAt(z,raw);
+  return raw.map(r=>({...r,pts:r.pts.map(([x,y])=>[x,y<=anchor?y:anchor+(y-anchor)*scale])}));
 }
 
 // the door glass, the slot behind the door, and the teardrop lamp covers seen from the side
@@ -56,11 +90,11 @@ function skin() {
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .07, rear: .09, wellX: .5, pick: (id, z, y, x) => {
-    if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
+    if (id === 'side' && inPoly(z, unprofileY(z,y), WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z)) return 'glass';
     if (id === 'roofc' && inRear(z)) return 'glass';
-    if (inPoly(z, y, VENT)) return 'vent';
-    if (z > 1.5 && ((x - .6) / .15) ** 2 + ((y - .5) / .13) ** 2 < 1) return 'cover';
+    if (inPoly(z, unprofileY(z,y), VENT)) return 'vent';
+    if (z > 1.5 && ((x - .6) / .15) ** 2 + ((unprofileY(z,y) - .5) / .13) ** 2 < 1) return 'cover';
     return 'paint';
   }});
 }
@@ -115,7 +149,7 @@ export function build(M, {paint = 'olive63'} = {}) {
   { const e = add(S.geo.cover, cover); e.castShadow = false; e.renderOrder = 2; }
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
-  const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
+  const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => {const yy=profileY(z,y);return [sd * (sideX(z, yy) + o), yy, z];});
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
   // the first point of the skin met from the front (or from the back) at (x, y)
@@ -155,7 +189,7 @@ export function build(M, {paint = 'olive63'} = {}) {
 
   for (const sd of [-1, 1]) {
     // screen pillars and the black frame round the door glass, with its sliding pane's rail
-    tube(run(SB, ST, 16).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .011, chr, {bend: .01});
+    tube(run(SB, ST, 16).map(z => [sd * (X7(z) + .004), profileY(z,Y7(z)) + .004, z]), .011, chr, {bend: .01});
     tube(onSide(sd, round(WIN, 8), .003), .0085, M.black, {closed: true, bend: .01});
     line(onSide(sd, run(.25, -.32, 12).map(z => [z, .725 + .0]), .006), .004, M.alloy);
     line(onSide(sd, [[.0, .73], [.0, .965]], .006), .006, M.black);
