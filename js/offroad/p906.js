@@ -49,12 +49,19 @@ const OWNER_PROFILE_PX = [[22,338],[40,329],[65,321],[90,303],[120,273],[150,248
 const ownerZ = x => ZF - (x-275)*(ZF-ZR)/643;
 const ownerY = y => TR+(319-y)*(ZF-ZR)/643;
 const ownerTop = curve(OWNER_PROFILE_PX.map(([x,y])=>[ownerZ(x),ownerY(y)]));
+// Owner's exported nine nose targets, station mm measured aft of front axle, height mm above ground.
+// Absolute X/Y targets, not attenuated. Last moved target overlaps original cabin station 481;
+// station 649 is the first untouched cabin anchor beyond the moved nose.
+const OWNER_NOSE_TARGETS = [[-653,373],[-583,439],[-473,536],[-283,651],[-76,720],[164,739],[377,728],[446,723],[534,744]];
+const noseStationZ = mm=>ZF-mm/1000;
+const ownerNoseTop = curve([[NOSE,ownerTop(NOSE)],...OWNER_NOSE_TARGETS.map(([mm,y])=>[noseStationZ(mm),y/1000]),[noseStationZ(649),ownerTop(noseStationZ(649))]]);
+const desiredTop = z => z>=noseStationZ(649) ? ownerNoseTop(z) : ownerTop(z);
 const profileCache = new Map();
 function profileAt(z,raw) {
   if(profileCache.has(z))return profileCache.get(z);
   const top=Math.max(...(raw||rawSection(z)).flatMap(r=>r.pts.map(p=>p[1])));
   const anchor=Math.min(top-.008,Math.max(YB(z),arch(z), (z<SB && z>RB) ? .63 : 0));
-  const target=Math.max(anchor+.008,ownerTop(z));
+  const target=Math.max(anchor+.008,desiredTop(z));
   const f={anchor,scale:(target-anchor)/(top-anchor)};
   if(profileCache.size>=4096)profileCache.clear();profileCache.set(z,f);return f;
 }
@@ -67,7 +74,7 @@ const WIN = [[.76, .695], [.26, .945], [-.4, .95], [-.47, .9], [-.47, .695]];
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW, COVER_Z = -1.62;
 
 function skin() {
-  const zs = [NOSE, TAIL, ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
+  const zs = [NOSE, TAIL, ...OWNER_NOSE_TARGETS.map(([mm])=>noseStationZ(mm)), noseStationZ(649), ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW, COVER_Z]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
