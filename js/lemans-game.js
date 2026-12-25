@@ -4302,7 +4302,7 @@ function disposeCar(c){scene.remove(c);c.traverse(m=>{if(m.material&&m.material.
 // and the next one along is built ahead of time while you look at this one.
 const HEROC=new Map();
 function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=10)break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
-function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
+function heroAhead(d){clearTimeout(heroAhead.t);if(LM_MOBILE_BOOT)return;heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
     const was=[hero,interior,spot];heroMake(m,LIVS[m][0]);heroKeep(key);scene.remove(hero);[hero,interior,spot]=was;},450);}
 function buildHero(model){
   if(hero)scene.remove(hero);
@@ -5803,8 +5803,8 @@ function walkCam(rdt){const k=1-Math.exp(-rdt*1.7),c=hero;const util=utilityView
     puff(V,-fx*sp+R(-.3,.3),R(.25,.8),-fz*sp+R(-.3,.3),.3,big?1.9:1.2,R(1,1.8),big?.42:.26,u<.3?0x6f6d6b:0xb9bcc4);}}}
 function startRace(){clearCrack();initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';for(const id of['tl','tr','br','lf','map','bl'])$(id).classList.remove('hide');
   seed=7+Math.random()*1000|0;setupGrid();resetStarter();hero.visible=true;if(soloMode()){const pe=ents.find(e=>e.player);at(pe.s,pe.lat,0,hero.position);PL.cy=PL.gy=hero.position.y;PL.slope=0;PL.air=0;PL.vy=0;G.smkA=null;runners.forEach(r=>r.visible=false);}G.state='count';G.t=0;G.count=4;PL.lapStart=0;first=true;
-  // P0: touch devices go straight from the selected car to the live grid. Never gate driving on the countdown renderer or its audio cues.
-  if(!DRIVE&&LM_MOBILE_BOOT){G.state='race';G.count=0;G.smkA=null;G.waveT=tm+5;G.paused=false;runners.forEach(r=>{r.visible=false;});say('PARTEZ !','',1.2);}
+  // Preserve the normal countdown. Explicit skipcount=1 is a diagnostic fallback only.
+  if(!DRIVE&&LM_MOBILE_BOOT&&QS.get('skipcount')==='1'){G.state='race';G.count=0;G.smkA=null;G.waveT=tm+5;G.paused=false;runners.forEach(r=>{r.visible=false;});say('PARTEZ !','',1.2);}
 }
 // ---- free drive: start, zone-by-zone atmosphere, and the bridge's horns and gulls
 const ZLABEL={town:'ALAMEDA',tunnel:'THE TUBE',freeway:'FREEWAY',bridge:'BAY BRIDGE',city:'THE CITY',return:'SHORE ROAD',forest:'MARIN',hills:'RICHMOND',race:''},DA={horn:4,gull:2,zn:''};
@@ -12349,7 +12349,7 @@ addEventListener('pointerdown',()=>{window.focus();initAudio();if(AC&&AC.state==
 if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown',e=>{if(G.state!=='title'||HOME)return;PTR.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);RAYC.setFromCamera(PTR,camera);const h=RAYC.intersectObjects([hero,...MKEYS.map(m=>SHOWC[m]).filter(c=>c&&c.visible)],true)[0];if(!h)return;
     let o=h.object;while(o&&!o.showM&&o!==hero)o=o.parent;if(o&&o.showM)pickModel(o.showM);else if(o===hero)G.blipAt=tm+.05;});
-  document.querySelectorAll('[data-carclass]').forEach(b=>b.onclick=()=>{if(G.state!=='title')return;const pool=categoryPools[b.dataset.carclass];if(!pool?.length)return;MKEYS=pool;b.blur();pickModel(pool.includes(G.model)?G.model:pool[0]);});
+  document.querySelectorAll('[data-carclass]').forEach(b=>b.onclick=()=>{if(G.state!=='title')return;const pool=categoryPools[b.dataset.carclass];if(!pool?.length)return;b.blur();if(MKEYS===pool&&pool.includes(G.model)){refreshTitle();return;}MKEYS=pool;pickModel(pool.includes(G.model)?G.model:pool[0]);});
   const gd=$('garageDialog'),gl=$('garageList'),gs=$('garageStatus');
   if(gd){$('garageOpen').onclick=()=>{gl.replaceChildren();for(const id of CLASSIC_POOL){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=favourites.includes(id);label.append(input,document.createTextNode(' '+MODELS[id].name));gl.append(label);}const heading=document.createElement('h3');heading.textContent='IN DEVELOPMENT';gl.append(heading);for(const id of RESERVE_CLASSICS){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.disabled=true;label.append(input,document.createTextNode(' '+MODELS[id].name));label.style.opacity='.65';gl.append(label);}gs.textContent='Checked classics appear first. Workshop cars are view only.';gd.showModal();};
   gl.addEventListener('change',e=>{const n=gl.querySelectorAll(':checked').length;gs.textContent=n+' / '+CLASSIC_POOL.length+' available selected';});
@@ -12508,7 +12508,7 @@ function drawPlate(hour,lap){let P_=drawPlate.p;if(!P_){const el=document.create
 function hud(pe,hour){const st=standings();$('pos').textContent=DRIVE?placeOf(PL.idx)[1]:'P'+(st.indexOf(pe)+1);if(DRIVE)$('tr').textContent=(clamp(pe.dist,0,LEN)/1000).toFixed(1)+' / '+Math.round(LEN/1000)+' KM';   /* the free drive is one lap: distance round the bay instead of laps */
   else{$('lap').textContent=Math.min(LAPS,Math.max(1,Math.floor(Math.max(pe.dist,0)/LEN)+1))+' / '+LAPS;$('last').textContent=PL.last?fmt(PL.last):'–';$('best').textContent=PL.best?fmt(PL.best):'–';}
   const hh=Math.floor(hour),mm=Math.floor((hour-hh)*60);{const ct=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;$('clk').textContent=ct;}$('hr').textContent=DRIVE?'':'HOUR '+Math.min(24,Math.floor(clamp(pe.dist/(LAPS*LEN),0,1)*24)+1)+' OF 24';
-  $('spd').textContent=Math.round(Math.abs(pe.v)*3.6);flipNum(Math.round(Math.abs(pe.v)*2.23694));$('gear').textContent=PL.gear<0?'R':PL.gear;$('rpmN').textContent=Math.round(PL.rpm/50)*50;$('rev').firstChild.style.width=clamp((PL.rpm-1000)/7400*100,0,100)+'%';drawGau(Math.abs(pe.v)*2.23694,PL.rpm,PL.gear);
+  $('spd').textContent=Math.round(Math.abs(pe.v)*3.6);flipNum(Math.round(Math.abs(pe.v)*2.23694));$('gear').textContent=PL.gear<0?'R':PL.gear;$('rpmN').textContent=Math.round(PL.rpm/50)*50;$('rev').firstChild.style.width=clamp((PL.rpm-1000)/7400*100,0,100)+'%';if(!document.body.classList.contains('hud917')&&!hud.legacyGauFailed){try{drawGau(Math.abs(pe.v)*2.23694,PL.rpm,PL.gear);}catch(e){hud.legacyGauFailed=true;console.warn('Legacy gauge rendering failed',e);}}
   $('steer').firstChild.style.left=clamp(50-PL.steer*50,0,100)+'%';$('pedT').style.height=PL.thr*100+'%';$('pedB').style.height=PL.brk*100+'%';
   $('warn').textContent=PL.warn&&!PL.crash?'FREINEZ · BRAKE':'';drawMap();}
 
@@ -12771,7 +12771,7 @@ function frame(manual){
   let dt=rdt*G.slow;if(G.paused||G.state==='title')dt=0;
   if(FILM&&FILM.on){starterVisibility(null);FILM.tick(rdt,tm);if(manual!==true)requestAnimationFrame(frame);return;}
   const pe=ents.find(e=>e.player);swingTick(rdt,pe);railTick(dt);
-  if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);sfxBeep(false);}else{say('PARTEZ !','',1.2);sfxBeep(true);sfxRoar();G.waveT=tm+5;G.state='race';first=true;announce("Et c'est parti pour les vingt-quatre heures !");}}placeAll(0);
+  if(G.state==='count'){G.t+=rdt;const n=3-Math.floor(G.t);if(n!==G.count){G.count=n;if(n>0){say(''+n,'',1);try{sfxBeep(false);}catch(e){console.warn('Countdown audio',e);}}else{G.waveT=tm+5;G.state='race';first=true;say('PARTEZ !','',1.2);try{sfxBeep(true);sfxRoar();announce("Et c'est parti pour les vingt-quatre heures !");}catch(e){console.warn('Race start audio',e);}}}placeAll(0);
     // drivers sprint across the road to their cars; engines fire and smoke as they arrive
     if(!LM_MOBILE_BOOT&&MKEYS!==MISC)runStart(clamp(G.t/2.7,0,1),rdt);else if(LM_MOBILE_BOOT)runners.forEach(r=>{r.visible=false;});}
   else if(G.state!=='intro'&&runners[0].visible)runners.forEach(r=>{r.visible=false;});
@@ -12881,7 +12881,7 @@ function frame(manual){
   sky.position.copy(camera.position);hills.position.copy(camera.position).setY(DRIVE?camera.position.y+93:95);
   if(DRIVE){Terrain.updatePanorama(camera.position.x,camera.position.z,Math.max(camera.position.y,1));Terrain.pump(camera.position.x,camera.position.z,3.5);}   // the horizon follows the car; the hills are raised a few tiles a frame, nearest first
   if(G.state!=='title')hud(pe,hour);
-  updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
+  if(!frame.audioFailed&&[PL.rpm,PL.thr,f,PL.slip].every(Number.isFinite)){try{updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);}catch(e){frame.audioFailed=true;console.warn('Audio update isolated from driving',e);}}
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
   grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(lmResolution(),G.state==='intro'?1.5:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
   if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(G.state==='intro'&&INTRO&&!INTRO.hold&&INTRO.crtTime<8.5){try{if(!openingTV)openingTV=makeOpeningTV(renderer);openingTV.render(INTRO.crtTime);}catch(e){console.warn('CRT opening fallback',e);openingTV?.dispose();openingTV=null;INTRO.crtTime=8.5;}}else if(openingTV){openingTV.dispose();openingTV=null;}if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(frame);
