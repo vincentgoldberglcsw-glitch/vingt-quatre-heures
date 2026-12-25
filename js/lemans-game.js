@@ -45,7 +45,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
 const LM_MOBILE_BOOT=QS.has('safe')||matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const lmResolution=()=>LM_MOBILE_BOOT?Math.min(.85,resolution(2),Math.sqrt(550000/Math.max(1,innerWidth*innerHeight))):resolution(2);
+const lmResolution=()=>LM_MOBILE_BOOT?Math.min(QS.has('safe')?.45:.65,resolution(2),Math.sqrt((QS.has('safe')?160000:300000)/Math.max(1,innerWidth*innerHeight))):resolution(2);
 const renderer = new THREE.WebGLRenderer({antialias:!LM_MOBILE_BOOT,powerPreference:LM_MOBILE_BOOT?'default':'high-performance'});
 renderer.setPixelRatio(lmResolution());
 renderer.setSize(innerWidth,innerHeight);
@@ -54,7 +54,8 @@ renderer.shadowMap.enabled=!LM_MOBILE_BOOT; renderer.shadowMap.type=THREE.PCFSof
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
-const ANISO=renderer.capabilities.getMaxAnisotropy();
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const u=new URL(location.href);u.searchParams.set('safe','1');u.searchParams.set('go','1');u.searchParams.delete('auto');u.searchParams.delete('cinematic');const p=document.createElement('div');p.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#121719;color:#fff;display:grid;place-content:center;text-align:center;padding:24px;font:18px Arial;gap:18px';const t=document.createElement('div');t.textContent='Graphics engine stopped. Restart in reduced graphics mode.';const b=document.createElement('button');b.textContent='RESTART LE MANS';b.style.cssText='min-height:48px;font:700 18px Arial';b.onclick=()=>location.replace(u.href);p.append(t,b);document.body.append(p);});
+const ANISO=LM_MOBILE_BOOT?Math.min(2,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
 
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xd8cfb4,80,1100);
@@ -3754,7 +3755,7 @@ const categoryOrder=Object.keys(categoryPools);
 const categoryOf=()=>Object.keys(categoryPools).find(k=>categoryPools[k]===MKEYS)||(MKEYS===CLASSICS?'classic':MKEYS===MISC||MKEYS===FICTION?'free':'race');
 const utilityRace=()=>MKEYS===OFFROAD_RACE||MKEYS===TRUCK_RACE;
 const classRivals=()=>MKEYS===CLASSICS||MKEYS===GT_RACE||utilityRace();
-const soloMode=()=>MKEYS===MISC||MKEYS===TEST_SPORTS||MKEYS===FREE_DRIVE;
+const soloMode=()=>QS.has('safe')||MKEYS===MISC||MKEYS===TEST_SPORTS||MKEYS===FREE_DRIVE;
 const utilityView=()=>utilityRace()||MKEYS===MISC||MKEYS===TEST_SPORTS||(MKEYS===FREE_DRIVE&&MISC.includes(G.model));
 const RESERVE_CLASSICS=['bmwe9','fleetwood','osceola','p911','p911s','cad66','b507','bb','e24'];
 const UNDER_DEV=Object.keys(MODELS).filter(id=>!road.includes(id));
@@ -4301,8 +4302,8 @@ function disposeCar(c){scene.remove(c);c.traverse(m=>{if(m.material&&m.material.
 // owner 2026-12-12: choosing a car was laggy, because every step along the grid threw the car away and built it again. Built cars are kept (HEROC, the newest 10),
 // and the next one along is built ahead of time while you look at this one.
 const HEROC=new Map();
-function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=10)break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
-function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
+function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=(LM_MOBILE_BOOT?2:10))break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
+function heroAhead(d){clearTimeout(heroAhead.t);if(LM_MOBILE_BOOT)return;heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
     const was=[hero,interior,spot];heroMake(m,LIVS[m][0]);heroKeep(key);scene.remove(hero);[hero,interior,spot]=was;},450);}
 function buildHero(model){
   if(hero)scene.remove(hero);
@@ -4735,7 +4736,7 @@ scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd3e2,0x6a6a44,1.1);scene.add(hemi);
 const boom=new THREE.PointLight(0xff8a30,0,140,1.6);scene.add(boom);
 const pmr=new THREE.PMREMGenerator(renderer);
-let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);   // one studio reflection map made on first use, its strength follows the daylight
+let REFE=null;const REFL=new Set(),REFK=.4,reflEnv=()=>LM_MOBILE_BOOT?null:REFE||(REFE=pmr.fromScene(new RoomEnvironment(),.04).texture);   // one studio reflection map made on first use, its strength follows the daylight
 const es=new THREE.Scene();es.add(new THREE.Mesh(sky.geometry,skyMat));
 let envT=-99;
 
@@ -5778,7 +5779,7 @@ const ENG={lpi800:['6.5-litre V12 hybrid · 814 PS · 7-speed',6],lp400:['4.0-li
 ENG.d130=['2.5-litre Tdi diesel · 111 bhp',4];
 ENG.t50=['3.9-litre V12 · 670 PS · 6-speed manual',6];ENG.genesis=['3.5-litre twin-turbo V6 hybrid · 1,071 hp · 7-speed sequential',7];ENG.xkss=['3.4-litre XK straight-six · 250 bhp · 4-speed',3];ENG.m6gt=['5.7-litre Chevrolet V8 · 370 bhp · 5-speed',4];ENG.p911=['2.7-litre flat-six · Carrera',3];ENG.f512m=['V12 · provisional 512 S tune',6];ENG.ac=['Concept · fictional entry',6];ENG.fleetwood=['429 cu in V8 · 340 hp gross · 3-speed automatic',4];ENG.osceola=['1.6-litre single-cylinder · 9 hp',.5];ENG.bmwe9=['3.0-litre inline-six · 180 hp · 4-speed manual',3];ENG.swing=['BMC A-series · 4-cylinder · provisional',2];ENG.cane=['460 hp game-tuned diesel · tandem rear axles',3];ENG.greentruck=['Commercial diesel · provisional',3];ENG.firetruck=['Series I utility · provisional',2];ENG.manx=['Air-cooled flat-four · provisional',2];ENG.fury=['383 V8 · 300 hp · provisional',4];ENG.sherp=['Diesel · skid steer',2];
 function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))return;for(const k in SHOWC)SHOWC[k].visible=false;for(const e of ents)if(!e.player)e.car.visible=false;const pe=ents.find(e=>e.player);
-  if(soloMode()||utilityRace()){at(pe.s,pe.lat,0,hero.position);hero.rotation.set(0,PL.h,0);return;} // one utility vehicle at a time
+  if(LM_MOBILE_BOOT||soloMode()||utilityRace()){at(pe.s,pe.lat,0,hero.position);hero.rotation.set(0,PL.h,0);return;} // one utility vehicle at a time
   MKEYS.forEach((m,k)=>{const s=S0-6-k*7.5,lat=RW-2.2,i=wrapI(Math.floor(s/SEG));
     if(m===G.model){pe.s=s;pe.dist=s-S0;at(s,lat,0,V);PL.x=V.x;PL.z=V.z;PL.idx=wrapI(Math.round(s/SEG));PL.h=yaw(PL.idx)-GRID_A;G.camH=yaw(PL.idx);hero.position.set(V.x,V.y,V.z);hero.rotation.set(0,PL.h,0);return;}
     let c=SHOWC[m];if(!c){c=SHOWC[m]=mk({...LIVS[m][0],model:m});c.showM=m;if(MODELS[m].hs)c.scale.setScalar(MODELS[m].hs);}c.visible=true;at(s,lat,0,c.position);c.rotation.set(0,yaw(i)-GRID_A,0);});}
