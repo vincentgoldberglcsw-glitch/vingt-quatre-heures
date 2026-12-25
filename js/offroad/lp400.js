@@ -335,6 +335,57 @@ function ownerFinalFit(root,exterior,rebuildRoof=false,rebuildLower=false){
  a.needsUpdate=true;if(nn)nn.needsUpdate=true;copy.computeBoundingBox();copy.computeBoundingSphere();o.geometry=copy;}
 }
 
+// Front trim conforms to the actual tessellated body, not an approximate section
+// or an arbitrary Z fallback. All owner transforms are applied subsequently to
+// both shell and trim together. Scope: front grille, lower lip, auxiliary lamps.
+function frontMeshSurface(geo){
+ const tris=[],cache=new Map();
+ for(const key of ['paint','cap','lower','deck','under']){
+  const g=geo[key];if(!g)continue;
+  const p=g.attributes.position,ix=g.index;const n=ix?ix.count:p.count;
+  for(let i=0;i<n;i+=3){
+   const a=[];for(let j=0;j<3;j++){const q=ix?ix.getX(i+j):i+j;a.push([p.getX(q),p.getY(q),p.getZ(q)]);}
+   if(Math.max(...a.map(v=>v[2]))<NOSE-.40||Math.min(...a.map(v=>v[1]))>.36||Math.max(...a.map(v=>v[1]))<.16)continue;
+   tris.push(a);
+  }
+ }
+ function slice(y){
+  const key=Math.round(y*1e6);if(cache.has(key))return cache.get(key);
+  const segments=[];
+  for(const a of tris){
+   const hits=[];
+   for(let j=0;j<3;j++){
+    const p=a[j],q=a[(j+1)%3],dy=q[1]-p[1];
+    if(Math.abs(dy)<1e-10){if(Math.abs(y-p[1])<1e-8)hits.push([p[0],p[2]],[q[0],q[2]]);continue;}
+    const t=(y-p[1])/dy;if(t>=-1e-8&&t<=1+1e-8)hits.push([p[0]+(q[0]-p[0])*t,p[2]+(q[2]-p[2])*t]);
+   }
+   for(let j=1;j<hits.length;j++){
+    let a=hits[0],b=hits[j],min=NOSE-.40;
+    if(a[1]<min&&b[1]<min)continue;
+    if(a[1]<min){const t=(min-a[1])/(b[1]-a[1]);a=[a[0]+(b[0]-a[0])*t,min];}
+    if(b[1]<min){const t=(min-b[1])/(a[1]-b[1]);b=[b[0]+(a[0]-b[0])*t,min];}
+    segments.push([a,b]);
+   }
+  }
+  const width=Math.max(0,...segments.flatMap(s=>s.map(p=>Math.abs(p[0]))));
+  const value={segments,width};cache.set(key,value);return value;
+ }
+ function point(x,y,offset=0){
+  const {segments,width}=slice(y);
+  if(!segments.length)throw Error('LP400: no front body surface at y='+y);
+  x=Math.max(-Math.max(0,width-.006),Math.min(Math.max(0,width-.006),x));
+  let best=-Infinity,nearest=null,dist=Infinity;
+  for(const [a,b] of segments){
+   const lo=Math.min(a[0],b[0]),hi=Math.max(a[0],b[0]),xx=Math.max(lo,Math.min(hi,x)),dx=Math.abs(xx-x);
+   const z=Math.abs(b[0]-a[0])<1e-10?Math.max(a[1],b[1]):a[1]+(b[1]-a[1])*(xx-a[0])/(b[0]-a[0]);
+   if(dx<1e-7)best=Math.max(best,z);
+   if(dx<dist-1e-8||(Math.abs(dx-dist)<1e-8&&z>(nearest?.[1]??-Infinity))){dist=dx;nearest=[xx,z];}
+  }
+  return Number.isFinite(best)?[x,y,best+offset]:[nearest[0],y,nearest[1]+offset];
+ }
+ return {point,width:y=>slice(y).width,triangles:tris.length};
+}
+
 export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuild = true, ownerLowerRebuild = true} = {}) {
   const rebuildRoof=referenceFit&&ownerRoofRebuild,rebuildLower=referenceFit&&ownerLowerRebuild;
   const K = makeKit(M), {add, box, cyl, torus, tube} = K;
@@ -355,8 +406,8 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
   const faceWidth=(z,y)=>{let w=-1;const rows=rebuildRoof?roofSection(z):section(z);const p=(rebuildLower?slimLowerSection(z,rows):rows).flatMap(r=>r.pts);for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}return w;};
   // Same sculpted shell used by the loft, rather than an independent fascia box.
-  const front=(x,y)=>{for(let z=NOSE;z>=NOSE-.4;z-=.004)if(faceWidth(z,y)>=Math.abs(x)){if(z>NOSE-.002)return noseZ(x,y);let lo=z,hi=Math.min(NOSE,z+.004);for(let i=0;i<10;i++){const m=(lo+hi)/2;if(faceWidth(m,y)>=Math.abs(x))lo=m;else hi=m;}return lo;}return NOSE-.4;};
-  const fasciaX=(u,y,limit)=>{let w=0;for(let z=NOSE;z>=NOSE-.4;z-=.008)w=Math.max(w,faceWidth(z,y));return (2*u-1)*Math.min(limit,Math.max(0,w-.006));};
+  const frontSurface=frontMeshSurface(S.geo);
+  const fasciaX=(u,y,limit)=>(2*u-1)*Math.min(limit,Math.max(0,frontSurface.width(y)-.006));
   const back=(x,y)=>{for(let z=TAIL;z<=TAIL+.32;z+=.004)if(faceWidth(z,y)>=Math.abs(x))return z<TAIL+.002?tailZ(x,y):z;return tailZ(x,y);};
   const sheet = (fn, n, m, ro = 3) => { const P = [], U = [], I = []; for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) { const u = i / n[0], v = j / n[1]; P.push(...fn(u, v)); U.push(u, v); }
     for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const a = j * (n[0] + 1) + i, b = a + 1, c = a + n[0] + 2, d = a + n[0] + 1; I.push(a, b, c, a, c, d); }
@@ -368,9 +419,9 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   const gold = phys({color: 0xc9a030, metalness: .9, roughness: .3});
 
   // ---- the nose: a painted leading edge, under it the black panel with the parking lamps and indicators and the grille between them, a black lower lip; the shut headlamp lids and the badge
-  sheet((u, v) => { const y = .24 + .095 * v, x = fasciaX(u,y,.72); return [x, y, front(x, y) + .004]; }, [36, 5], blackC);
-  for (let k = 0; k < 3; k++) { const y = .275 + k * .028; tube(run(-1, 1, 30).map(u => { const x = u * .34; return [x, y, front(x, y) + .008]; }), .004, M.iron, {bend: .01, cap: false}); }
-  sheet((u, v) => { const y=.17+.06*v,x=fasciaX(u,y,.76);return [x,y,front(x,y)+.006]; }, [36, 2], blackC);
+  sheet((u, v) => { const y = .24 + .095 * v, x = fasciaX(u,y,.72); return frontSurface.point(x,y,.004); }, [36, 5], blackC);
+  for (let k = 0; k < 3; k++) { const y = .275 + k * .028; tube(run(-1, 1, 30).map(u => { const x = u * .34; return frontSurface.point(x,y,.008); }), .004, M.iron, {bend: .01, cap: false}); }
+  sheet((u, v) => { const y=.17+.06*v,x=fasciaX(u,y,.76);return frontSurface.point(x,y,.006); }, [36, 2], blackC);
   for (const sd of [-1, 1]) {
     // Rectangular parking/indicator units are inset into the sloping upper nose,
     // separately from the low black grille, as on the photographed chassis.
@@ -379,7 +430,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
     sheet((u,v)=>{const [x,y,z]=lamp(.055+.89*u,.075+.85*v);return [x,y+.009,z];},[10,4],lensC,5);
     sheet((u,v)=>{const [x,y,z]=lamp(.38+.37*u,.14+.72*v);return [x,y+.012,z];},[5,3],amberC,6);
     // Lower auxiliary lamps sit in the grille panel, inboard of the upper pairs.
-    sheet((u,v)=>{const x=sd*(.25+.135*u),y=.265+.058*v;return [x,y,front(x,y)+.012];},[6,3],lensC,4);
+    sheet((u,v)=>{const x=sd*(.25+.135*u),y=.265+.058*v;return frontSurface.point(x,y,.012);},[6,3],lensC,4);
     // the pop-up headlamp lid, shut flush with the bonnet: its outline
     line(onTop(round([[sd * .36, 1.46], [sd * .76, 1.46], [sd * .7, 1.9], [sd * .36, 1.9]], 10), .002), .0018);
     // the front lid along the inside of each wing
