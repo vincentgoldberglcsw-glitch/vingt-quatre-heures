@@ -8,7 +8,14 @@ export const PIT = {x: 14, z: 6, R: 22, mouth: 5.2, floor: -26};   // the sand p
 export const PIT_JUMP={x:14,z:-30,half:8};
 export const TENT_K = -12;                    // the entry tent stands beside the start straight at this point along the track
 export const CLIFF={x:68,z:146,radius:30,lipZ:146,landingZ:163};
-export const JUMPS=[{f:.085,h:30,run:58,drop:7},{f:.24,h:10.8,run:34,drop:5},{f:.39,h:5.8,run:30,drop:5},{f:.515,h:12.6,run:40,drop:6},{f:.69,h:5.6,run:18,drop:5},{f:.93,h:12.8,run:34,drop:6}];
+export const JUMPS=[
+  {f:.085,h:14,run:65,drop:34,p:1.5,label:'LONG ASCENT'},
+  {f:.24,h:7,run:30,flat:9,drop:23,p:1.45,label:'TABLETOP'},
+  {f:.39,h:4.2,run:29,drop:20,p:1.2,label:'LOW SWEEP'},
+  {f:.515,h:9,run:28,drop:24,p:1.65,label:'STUNT KICKER'},
+  {f:.69,h:4.8,run:24,drop:19,p:1.4,label:'ROLLING HILL'},
+  {f:.93,h:7.5,run:38,drop:26,p:1.5,label:'LONG JUMP'}
+];
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
 export const EDGE_X=400, EDGE_Z=310;
 const X0 = -412.5, Z0 = -325, CELL = 1.25, NX = 661, NZ = 521;
@@ -47,7 +54,7 @@ export function makeTrack() {
   // jumps: a ramp that ends sharply; whoops: a run of humps
   const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
   S.forEach((s, i) => {
-    for(const {f,h,run,drop} of JUMPS){const d=along(i,f);if(d>-run&&d<=0)s.y+=h*Math.pow(1+d/run,2.1);else if(d>0&&d<drop)s.y+=h*(1-smooth(0,drop,d));}
+    for(const {f,h,run,drop,p,flat=0} of JUMPS){const d=along(i,f);if(d>-run&&d<=0)s.y+=h*Math.pow(1+d/run,p);else if(d>0&&d<=flat)s.y+=h;else if(d>flat&&d<flat+drop)s.y+=h*(1-smooth(0,drop,d-flat));}
     const w = along(i, .8); if (w > -28 && w < 28) s.y += .8 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
   });
 
@@ -76,7 +83,7 @@ export function makeTrack() {
       // Taper away from launch lips, the start grid and the monster ramp.
       const k=I[n],arc=k*ds;
       let rough=1-smooth(0,1,Math.max(0,1-Math.abs(along(k,0))/38));
-      for(const j of JUMPS){const q=along(k,j.f);rough*=smooth(j.drop+4,j.drop+19,Math.abs(q));}
+      for(const j of JUMPS){const q=along(k,j.f);rough*=smooth(j.drop+(j.flat||0)+4,j.drop+(j.flat||0)+19,Math.abs(q));}
       rough*=smooth(14,30,Math.hypot(x-PIT_JUMP.x,z-PIT_JUMP.z));
       const washboard=.16*Math.sin(arc*.83+lat*.18+2*noise(x/15,z/15))+.09*Math.sin(arc*1.37+lat*.36);
       const channels=-.115*Math.exp(-Math.pow((Math.abs(lat)-1.25)/.64,2))-.10*Math.exp(-Math.pow((Math.abs(lat)-5.1)/.9,2));
