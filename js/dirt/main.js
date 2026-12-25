@@ -567,6 +567,7 @@ document.addEventListener('visibilitychange', () => { if (AC) (document.hidden |
 addEventListener('keydown', e => {
   if (e.target?.tagName === 'SELECT') return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  if(mapBig&&['Escape','KeyP','KeyM'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)closeMap();return;} if(mapBig)return;
   startSound(); if(cemeteryFilm){if(e.code==='Escape'||e.code==='Space'){e.preventDefault();endCemeteryFilm();}return;} keys[e.code] = true; if (e.repeat) return;
   if (mode === 'desk') {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') move(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') move(1);
@@ -759,7 +760,7 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
 const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
 // A location-triggered cutaway; the existing paddock intro and driving state are preserved.
-let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.get('go')&&q.get('intro')==='1'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
+let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')==='1',openingPending=!q.get('go')&&q.get('intro')!=='0'&&!gravePreviewPending,openingWait=0,openingTitleShown=false;
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
 const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
 const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>{const opening=cemeteryFilm?.opening;endCemeteryFilm();if(opening)finishIntro();};graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
@@ -865,7 +866,7 @@ function stuntTick(dt){
  if(s.land&&s.t-s.land>(s.kind==='cliff'?5.8:2.6)){const k=s.k,old=s.prev;stunt=null;buildCar(true);place(k);cam=old;car.root.visible=true;say('BACK ON TRACK');}
 }
 if(!directDirtDemo){buildLineup(safeDirt?CHOICES.indexOf(vi):null);buildCar();car.root.visible=false;}menu.style.visibility='hidden'; place(T.N - 30); document.body.classList.add('atdesk'); pick(CHOICES.indexOf(vi));
-if(q.get('intro')!=='1'&&!gravePreviewPending)finishIntro();
+if(!openingPending&&!gravePreviewPending)finishIntro();
 if (q.get('go')) {finishIntro();const selected=q.has('veh')?CHOICES.indexOf(requested):+q.get('go') - 1;start(allowed(selected)?selected:sel);
  if(mode==='drive'&&q.get('demo')==='snake'){const site=encounters.sites.find(p=>p.label==='SNAKE');if(site){const k=T.nearest(site.x,site.z),p=T.S[k],dx=site.x-p.x,dz=site.z-p.z,d=Math.hypot(dx,dz)||1;place(k);P.x=site.x-dx/d*12;P.z=site.z-dz/d*12;P.y=ground(P.x,P.z);P.h=Math.atan2(dx,dz);say('SNAKE · VEGETATION TEST');}}
  if(mode==='drive'&&q.get('demo')==='tour'){auto.on=true;auto.v=16;say('DEMO · DESERT TOUR');}
@@ -905,15 +906,18 @@ function advance(dt, t) {
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
 pitMap.style.cssText='position:fixed;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';document.body.append(pitMap);
-function layoutCourseMap(big){const touch=document.body.classList.contains('touch');Object.assign(pitMap.style,{width:big?'min(91vw,78vh,650px)':'min(195px,36vw,48vh)',top:big?'50%':'auto',right:'auto',left:big?'50%':'max(12px,env(safe-area-inset-left))',bottom:big?'auto':touch?'max(12px,env(safe-area-inset-bottom))':'max(44px,env(safe-area-inset-bottom))',transform:big?'translate(-50%,-50%)':'none'});}
+function layoutCourseMap(big){const touch=document.body.classList.contains('touch');Object.assign(pitMap.style,{width:big?'min(91vw,70vh,650px)':'min(195px,36vw,48vh)',top:big?'50%':'auto',right:'auto',left:big?'50%':'max(12px,env(safe-area-inset-left))',bottom:big?'auto':touch?'max(12px,env(safe-area-inset-bottom))':'max(44px,env(safe-area-inset-bottom))',transform:big?'translate(-50%,-50%)':'none'});}
 layoutCourseMap(false);
-let mapBig=false,mapWasPaused=false;function toggleMap(){if(mode!=='drive')return;mapBig=!mapBig;if(mapBig){mapWasPaused=paused;paused=true;}else paused=mapWasPaused;layoutCourseMap(mapBig);pitMap.setAttribute('aria-label',mapBig?'Close course map':'Expand course map');}
-pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'){e.preventDefault();toggleMap();}});
+const mapResume=document.createElement('button');mapResume.type='button';mapResume.textContent='RESUME DRIVING';mapResume.style.cssText='display:none;position:fixed;z-index:60;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;min-width:190px;padding:10px 18px;border:2px solid #ffe1a9;border-radius:8px;background:#9d4820;color:#fff8e8;font:800 15px Arial;touch-action:manipulation;cursor:pointer';document.body.append(mapResume);
+let mapBig=false;function closeMap(){if(!mapBig)return;mapBig=false;layoutCourseMap(false);mapResume.style.display='none';pitMap.setAttribute('aria-label','Expand course map');for(const k in keys)keys[k]=false;setPause(false);}
+function toggleMap(){if(mode!=='drive'||cemeteryFilm)return;if(mapBig){closeMap();return;}mapBig=true;for(const k in keys)keys[k]=false;setPause(true);pauseEl.style.display='none';layoutCourseMap(true);mapResume.style.display='block';pitMap.setAttribute('aria-label','Close course map');}
+mapResume.onclick=closeMap;
+pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'&&!e.repeat){e.preventDefault();toggleMap();}});
 const mc=pitMap.getContext('2d'),ms=Math.min(200/EDGE_X,135/EDGE_Z),mx=x=>220+x*ms,mz=z=>164+z*ms;
 const mapPalette={mystery:'#bfa4e8',cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
- if(cemeteryFilm){pitMap.style.display='none';return;}
- if(mode!=='drive'){if(mapBig){mapBig=false;paused=mapWasPaused;layoutCourseMap(false);}pitMap.style.display='none';return;}
+ if(cemeteryFilm){pitMap.style.display='none';mapResume.style.display='none';return;}
+ if(mode!=='drive'){if(mapBig)closeMap();pitMap.style.display='none';return;}
  pitMap.style.display='block';mc.clearRect(0,0,440,420);mc.textAlign='left';mc.fillStyle='#ffdfac';mc.font='bold 17px sans-serif';mc.fillText('DYLAN’S COURSE MAP',16,24);
  mc.strokeStyle='#74674c';mc.lineWidth=1.5;mc.setLineDash([5,4]);mc.beginPath();mc.ellipse(mx(0),mz(0),EDGE_X*ms,EDGE_Z*ms,0,0,Math.PI*2);mc.stroke();mc.setLineDash([]);
  mc.strokeStyle='#a99575';mc.lineWidth=10;mc.lineJoin='round';mc.beginPath();T.S.forEach((p,i)=>i?mc.lineTo(mx(p.x),mz(p.z)):mc.moveTo(mx(p.x),mz(p.z)));mc.closePath();mc.stroke();mc.strokeStyle='#c5b28f';mc.lineWidth=2;mc.stroke();
@@ -927,7 +931,7 @@ function drawPitMap(){
  mc.save();mc.translate(mx(P.x),mz(P.z));mc.rotate(-P.h);mc.fillStyle='#fff';mc.strokeStyle='#16120b';mc.lineWidth=2;mc.beginPath();mc.moveTo(0,9);mc.lineTo(-6,-6);mc.lineTo(6,-6);mc.closePath();mc.stroke();mc.fill();mc.restore();
  mc.fillStyle='#fff0ce';mc.font='bold 13px sans-serif';mc.fillText('YOU ▲',16,320);const near=list.filter(p=>p.type!=='minor'&&p.type!=='power'&&p.type!=='creature'&&p.type!=='wind').map(p=>({p,d:Math.hypot(P.x-p.x,P.z-p.z)})).sort((a,b)=>a.d-b.d).slice(0,2);mc.fillText(near.map(a=>a.p.label+' '+Math.round(a.d)+'m').join('  ·  '),76,320);
  const legend=[['#ff6c47','Danger'],['#f1c86c','Jump'],['#70d9ef','Transformer'],['#d9c59c','Dust devil'],['#8fce78','Wildlife'],['#f4efdf','Landmark']];mc.font='12px sans-serif';legend.forEach(([c,label],i)=>{const x=18+i%3*141,y=344+Math.floor(i/3)*21;mc.fillStyle=c;mc.beginPath();mc.arc(x,y-4,4,0,Math.PI*2);mc.fill();mc.fillStyle='#ece4d5';mc.fillText(label,x+10,y);});
- mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText(mapBig?'TAP TO CLOSE · DRIVING PAUSED':'TAP MAP · EXPAND',220,407);
+ mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText(mapBig?'RESUME DRIVING BELOW · TAP MAP TO CLOSE':'TAP MAP · EXPAND',220,407);
 }
 function frame(now) {drawPitMap();
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
