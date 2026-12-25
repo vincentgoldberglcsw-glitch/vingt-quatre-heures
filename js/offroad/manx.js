@@ -66,13 +66,29 @@ export function build(M, {paint = 'tangerine'} = {}) {
   const shoulderT=t=>{if(t<=.65)return t;const q=(t-.65)/.35;return .65+.35*(q+q*q-q*q*q);};
   const shoulder=(z,t,sd)=>[sd*(half(z)-.065+.065*Math.sin(t*Math.PI)),lower(z)+(crown(z)-lower(z))*shoulderT(t),z];
   const deck=(z,t)=>{const x=(t*2-1)*(half(z)-.065),edge=Math.abs(t*2-1);return [x,crown(z)+domeAt(z)*Math.pow(1-edge*edge,2),z];};
-  const fs=shellStations(cowl,nose,96),rs=shellStations(tail,rearDeck,80),ss=shellStations(tail,nose,176),cs=shellStations(rearDeck,cowl,80);
-  skin(fs.length-1,28,(u,v)=>deck(cowl+(nose-cowl)*u,v),body,false,fs);
-  skin(rs.length-1,28,(u,v)=>deck(tail+(rearDeck-tail)*u,v),body,false,rs);
+  // Common longitudinal rings for every adjoining shell panel. This removes
+  // T-junctions without moving the signed owner landmarks or changing the axles.
+  const fs=shellStations(cowl,nose,96),rs=shellStations(tail,rearDeck,80),cs=shellStations(rearDeck,cowl,80);
+  const absolute=(a,b,us)=>us.map(u=>a+(b-a)*u);
+  const sideZ=[...absolute(tail,rearDeck,rs),...absolute(rearDeck,cowl,cs).slice(1),...absolute(cowl,nose,fs).slice(1)];
+  const ss=sideZ.map(z=>(z-tail)/(nose-tail));
+  // At the shared horizontal shoulder tangent, all three skins have the
+  // same analytic surface normal. Keep the separate UV layouts and materials.
+  function seamNormals(mesh,stations,a,b,m,columns){
+    const normal=mesh.geometry.getAttribute('normal');
+    for(let i=0;i<stations.length;i++){
+      const z=a+(b-a)*stations[i],lo=Math.max(tail,z-.00005),hi=Math.min(nose,z+.00005);
+      const slope=(crown(hi)-crown(lo))/(hi-lo),length=Math.hypot(1,slope);
+      for(const j of columns)normal.setXYZ(i*(m+1)+j,0,1/length,-slope/length);
+    }
+    normal.needsUpdate=true;
+  }
+  seamNormals(skin(fs.length-1,28,(u,v)=>deck(cowl+(nose-cowl)*u,v),body,false,fs),fs,cowl,nose,28,[0,28]);
+  seamNormals(skin(rs.length-1,28,(u,v)=>deck(tail+(rearDeck-tail)*u,v),body,false,rs),rs,tail,rearDeck,28,[0,28]);
   for(const sd of [-1,1]){
-    skin(ss.length-1,22,(u,v)=>shoulder(tail+(nose-tail)*u,v,sd),body,sd>0,ss);
+    seamNormals(skin(ss.length-1,22,(u,v)=>shoulder(tail+(nose-tail)*u,v,sd),body,sd>0,ss),ss,tail,nose,22,[22]);
     // Rolled lip around the open cockpit, joining the molded fenders.
-    skin(cs.length-1,12,(u,v)=>{const z=rearDeck+u*(cowl-rearDeck);return [sd*(half(z)-.065-.10*v),crown(z)+domeAt(z)*Math.pow(Math.sin(Math.PI*v),2),z];},body,sd>0,cs);
+    seamNormals(skin(cs.length-1,12,(u,v)=>{const z=rearDeck+u*(cowl-rearDeck);return [sd*(half(z)-.065-.10*v),crown(z)+domeAt(z)*Math.pow(Math.sin(Math.PI*v),2),z];},body,sd>0,cs),cs,rearDeck,cowl,12,[0]);
   }
   // End caps share their perimeter exactly with the shoulder and deck; the rear
   // remains open below the original engine aperture at y=.76.
