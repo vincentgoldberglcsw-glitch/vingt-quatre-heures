@@ -23,17 +23,60 @@ const W = curve([[-2.03, .53], [-1.95, .64], [-1.8, .72], [-1.5, .77], [-1.2, .7
   Y8 = pieces([[SB, .715], [1.1, .68], [1.4, .665], [1.7, .605], [1.9, .505], [2.03, .425]], [[ST, 1.045], [.55, .875], [SB, .715]], [[RB, 1.045], [0, 1.055], [ST, 1.045]], [[-2.03, .705], [-1.9, .71], [-1.5, .725], [-1.0, .775], [RW, .83], [RB, 1.045]]),
   Y9 = pieces([[SB, .72], [1.1, .68], [1.4, .665], [1.7, .61], [1.9, .51], [2.03, .425]], [[ST, 1.06], [.55, .885], [SB, .72]], [[RB, 1.06], [0, 1.07], [ST, 1.06]], [[-2.03, .71], [-1.9, .715], [-1.5, .73], [-1.0, .78], [RW, .835], [RB, 1.06]]);
 
-const arch = z => { for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .82]]) { const d = Math.abs(z - c); if (d < R) return TR + Math.sqrt(R * R - d * d) * k; } return 0; };
+// Preserve tyre-centred crown and carry the opening smoothly down to the sill.
+// Rear opening crown clears the actual .3155 m tyre envelope; keep lip and skin matched.
+const opening = (z,c,r,k,hub) => {
+  const d=Math.abs(z-c), edge=.045;
+  if(d>=r+edge)return 0;
+  if(d<r)return hub+Math.sqrt(Math.max(0,r*r-d*d))*k;
+  const t=(d-r)/edge; return YB(z)+(hub-YB(z))*(1-t*t*(3-2*t));
+};
+const arch = z => Math.max(opening(z,ZF,.36,1,TR),opening(z,ZR,.37,.95,TR));
 
-function section(z) {
+function rawSection(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), a + .03), yw = Math.max(YW(z), a + .06), xw = Math.min(XW(z), w - .05),
     sill = [w - .06, bo], c = [w, yc], sh = [w - .035, Math.max(yw - .075, yc + .02)], top = [xw, yw],
-    p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw - .04) + Math.max(0, yw - YW(z))],
-    p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
+    p6 = [Math.min(X6(z), xw - .03), z > SB ? Math.min(Y6(z),yw-.022) : Math.max(Y6(z),yw-.04)],
+    p7 = [Math.min(X7(z), p6[0] - .015), z > SB ? Y7(z) : Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SB && z > RB;
   return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .025), sh), arc2('sh', 11, sh, [w - .04, yw + .004], top),
     arc2('led', 5, top, mid(top, p6, 0, .01), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
     arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .15, Math.max(p7[1], p8[1]) + (cab ? .04 : .006)], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .006), p9)];
+}
+
+// Owner's Porsche Newsroom #33 side photo, Dec 25, 2026. Hand-digitized upper silhouette.
+// Uniform scale: photographed hubs x=296,915, model wheelbase 2.300 m.
+// Ground datum y=927 px; approximate manual picks, not a calibrated orthographic survey.
+const OWNER_PROFILE_PX = [[55,812],[100,785],[150,765],[200,747],[250,733],[300,728],[350,730],[380,720],[420,700],[460,681],[500,660],[530,650],[570,648],[620,647],[670,650],[710,655],[750,666],[800,682],[850,700],[900,714],[950,720],[1000,726],[1050,732],[1100,737],[1120,740]];
+const ownerZ = x => ZF - (x - 296) * (ZF-ZR)/619;
+const ownerY = y => (927-y)*(ZF-ZR)/619;
+const OWNER_FINAL = [[-880,441],[-846,465],[-739,524],[-576,590],[-412,651],[-257,697],[-108,730],[6,739],[130,735],[458,842],[595,912],[703,968],[776,1001],[844,1020],[917,1032],[1046,1035],[1294,1040],[1700,967],[1849,919],[2051,846],[2239,793],[2359,778],[2584,752],[2850,723],[2905,716],[2977,706]];
+const ownerTop = curve(OWNER_FINAL.map(([s,y])=>[ZF-s/1000,y/1000]));
+const profileCache = new Map();
+function profileAt(z, raw) {
+  if (profileCache.has(z)) return profileCache.get(z);
+  const top = Math.max(...(raw || rawSection(z)).flatMap(r=>r.pts.map(p=>p[1])));
+  // Keep wheel openings, lower body, and cockpit waist fixed. Distribute the
+  // signed crown correction through the upper panel sections before lofting.
+  const waist = .40 + .30*Math.max(0,1-Math.max(0,Math.abs(z+.05)-.4)/.5);
+  const anchor = Math.min(top-.018, Math.max(waist,arch(z)+.012));
+  const target = Math.max(anchor+.012,ownerTop(z));
+  const f = {anchor,scale:(target-anchor)/(top-anchor)};
+  if(profileCache.size>=4096)profileCache.clear();
+  profileCache.set(z,f);
+  return f;
+}
+function profileY(z,y) {
+  const {anchor,scale}=profileAt(z);
+  return y<=anchor?y:anchor+(y-anchor)*scale;
+}
+function unprofileY(z,y) {
+  const {anchor,scale}=profileAt(z);
+  return y<=anchor?y:anchor+(y-anchor)/scale;
+}
+function section(z) {
+  const raw=rawSection(z), {anchor,scale}=profileAt(z,raw);
+  return raw.map(r=>({...r,pts:r.pts.map(([x,y])=>[x,y<=anchor?y:anchor+(y-anchor)*scale])}));
 }
 
 // the door glass, the slot behind the door, and the teardrop lamp covers seen from the side
@@ -43,16 +86,16 @@ const COVER = [[2.04, .4], [1.96, .47], [1.86, .54], [1.74, .6], [1.6, .645], [1
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW;
 
 function skin() {
-  const zs = [NOSE, TAIL];
+  const zs = [NOSE, TAIL, ...OWNER_FINAL.map(([s])=>ZF-s/1000).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
   return loft({section, yb: YB, zs, front: .07, rear: .09, wellX: .5, pick: (id, z, y, x) => {
-    if (id === 'side' && inPoly(z, y, WIN)) return 'pane';
+    if (id === 'side' && inPoly(z, unprofileY(z,y), WIN)) return 'pane';
     if ((id === 'roofo' || id === 'roofc') && inScreen(z)) return 'glass';
     if (id === 'roofc' && inRear(z)) return 'glass';
-    if (inPoly(z, y, VENT)) return 'vent';
-    if (z > 1.5 && ((x - .6) / .15) ** 2 + ((y - .5) / .13) ** 2 < 1) return 'cover';
+    if (inPoly(z, unprofileY(z,y), VENT)) return 'vent';
+    if (z > 1.5 && ((x - .6) / .15) ** 2 + ((unprofileY(z,y) - .5) / .13) ** 2 < 1) return 'cover';
     return 'paint';
   }});
 }
@@ -102,12 +145,12 @@ export function build(M, {paint = 'olive63'} = {}) {
   const S = skin(), {sideX, topY, noseZ, tailZ} = S, chr = M.chrome, glass = M.glass;
   glass.color.set(0x5d6d72); glass.opacity = .32;
   const cover = phys({color: 0x2a3438, metalness: .3, roughness: .04, clearcoat: 1, transparent: true, opacity: .45, depthWrite: false, envMapIntensity: 1.6});
-  add(S.geo.paint, body); add(S.geo.cap, body); add(S.geo.vent, M.dark); add(S.geo.under, M.dark);
-  for (const g of [S.geo.glass, S.geo.pane]) add(g, glass).castShadow = false;
-  { const e = add(S.geo.cover, cover); e.castShadow = false; e.renderOrder = 2; }
+  add(S.geo.paint, body).userData.p904Shell=true; add(S.geo.cap, body).userData.p904Shell=true; add(S.geo.vent, M.dark).userData.p904Shell=true; add(S.geo.under, M.dark);
+  for (const g of [S.geo.glass, S.geo.pane]) {const m=add(g,glass);m.userData.p904Shell=true;m.castShadow=false;}
+  { const e = add(S.geo.cover, cover); e.userData.p904Shell=true; e.castShadow = false; e.renderOrder = 2; }
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
-  const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => [sd * (sideX(z, y) + o), y, z]);
+  const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => {const yy=profileY(z,y);return [sd * (sideX(z, yy) + o), yy, z];});
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
   // the first point of the skin met from the front (or from the back) at (x, y)
@@ -147,7 +190,7 @@ export function build(M, {paint = 'olive63'} = {}) {
 
   for (const sd of [-1, 1]) {
     // screen pillars and the black frame round the door glass, with its sliding pane's rail
-    tube(run(SB, ST, 16).map(z => [sd * (X7(z) + .004), Y7(z) + .004, z]), .011, chr, {bend: .01});
+    tube(run(SB, ST, 16).map(z => [sd * (X7(z) + .004), profileY(z,Y7(z)) + .004, z]), .011, chr, {bend: .01});
     tube(onSide(sd, round(WIN, 8), .003), .0085, M.black, {closed: true, bend: .01});
     line(onSide(sd, run(.25, -.32, 12).map(z => [z, .725 + .0]), .006), .004, M.alloy);
     line(onSide(sd, [[.0, .73], [.0, .965]], .006), .006, M.black);
@@ -157,7 +200,7 @@ export function build(M, {paint = 'olive63'} = {}) {
     line(onTop(run(SB + .02, 1.98, 30).map(z => [sd * Math.min(.46, X6(z) - .02), z])));
     line(onSide(sd, run(-.44, -1.2, 10).map(z => [z, .17])));
     // the wheel arch lips, rolled over
-    for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .82]]) tube(run(.03, PI - .03, 40).map(t => { const z = c - R * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .003), s[1] + .003, z]; }), .008, body, {bend: .006});
+    for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .95]]) tube(run(.03, PI - .03, 40).map(t => { const z = c - R * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .003), s[1] + .003, z]; }), .008, body, {bend: .006});
     // door pull and lock, near the back of the door
     { const z = -.33, y = .6, x = sideX(z, y); box(.012, .018, .075, chr, sd * (x + .006), y, z, .005); cyl(.011, .011, .01, chr, sd * (x + .004), y - .05, z + .01, 'x', 14); }
     // headlamp behind its cover, in a black bowl
