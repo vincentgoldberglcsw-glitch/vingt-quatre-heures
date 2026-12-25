@@ -38,7 +38,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
 
  const spot=(f,side,offset=HALF+3)=>{for(let n=0;n<30;n++){const a=T.S[(Math.floor(f*T.N)+n*3)%T.N],x=a.x+a.tz*offset*side,z=a.z-a.tx*offset*side;if(Math.hypot(x-PIT.x,z-PIT.z)>PIT.R+9&&scenery.free(x,z,2)&&Math.hypot(x/228,z/178)<.91)return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}const a=T.S[Math.floor(f*T.N)],x=a.x+a.tz*side*8,z=a.z-a.tx*side*8;return{x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};};
- for(const [i,j] of JUMPS.entries()){const p=T.S[Math.floor(j.f*T.N)%T.N];sites.push({x:p.x,z:p.z,label:i===0?'BIG ASCENT':'JUMP '+i,type:'jump',height:j.h});}
+ for(const [i,j] of JUMPS.entries()){const p=T.S[Math.floor(j.f*T.N)%T.N];sites.push({x:p.x,z:p.z,label:j.label||(i===0?'BIG ASCENT':'JUMP '+i),type:'jump',height:j.h});}
  sites.push({x:PIT_JUMP.x,z:PIT_JUMP.z,label:'PIT RAMP',type:'jump'});
  const ivory=new THREE.MeshStandardMaterial({color:0xcdbb96,roughness:.94}),dark=new THREE.MeshStandardMaterial({color:0x493b2b,roughness:1}),orb=new THREE.SphereGeometry(1,12,9);
  function bone(g,a,b,r){const d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r*.82,r,d.length(),8),ivory);m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(m);for(const q of [a,b])ell(g,q,r*1.35,r*1.15,r*1.25);}
@@ -148,10 +148,10 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
  let cloudView=null;
  function bombTick(dt,P,enabled,car){
-   for(const b of bombProps){b.cloud.tick(dt);if(!enabled||b.done)continue;
+   for(const b of bombProps){b.cloud?.tick(dt);if(!enabled||b.done)continue;
      const dx=P.x-b.p.x,dz=P.z-b.p.z,d=Math.hypot(dx,dz),sp=Math.hypot(P.vx,P.vz);
      if(d>b.r+(car?.collisionHalf||2.5)||Math.abs(P.y-b.p.y)>4||sp<1.4)continue;
-     b.done=true;b.g.visible=false;const origin=V(b.p.x,b.p.y+.1,b.p.z);b.cloud.start(origin.x,origin.y,origin.z,2.35);alertWildlife(origin.x,origin.z,42);blast(origin);impact(1.2);cloudView={x:origin.x,y:origin.y,z:origin.z,t:6.0};
+     b.done=true;b.g.visible=false;const origin=V(b.p.x,b.p.y+.1,b.p.z);(b.cloud??=desertCloud(scene)).start(origin.x,origin.y,origin.z,2.35);alertWildlife(origin.x,origin.z,42);blast(origin);impact(1.2);cloudView={x:origin.x,y:origin.y,z:origin.z,t:6.0};
    }
    if(cloudView){cloudView.t-=dt;if(cloudView.t<=0)cloudView=null;}
  }
@@ -236,11 +236,12 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
   let seed=style+128;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);ctx.globalCompositeOperation='source-atop';for(let i=0;i<1800;i++){ctx.fillStyle=i%3?'rgba(94,50,29,.19)':'rgba(240,218,179,.20)';ctx.fillRect(rand()*768,rand()*512,1+rand()*8,1+rand()*4);}ctx.globalCompositeOperation='source-over';
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return new THREE.MeshStandardMaterial({map:tex,roughness:.86,side:THREE.DoubleSide,alphaTest:.45});
  }
+ const motelDonors=[];
  for(const [i,f] of [.18,.56,.88].entries()){for(let j=0;j<18;j++){const p=spot((f+j*.008)%1,i%2?1:-1,HALF+7+j*.3);if(T.dist(p.x,p.z)<=HALF+2||!scenery.free(p.x,p.z,3))continue;
   const g=new THREE.Group();g.position.set(p.x,ground(p.x,p.z),p.z);g.rotation.y=p.ry;root.add(g);
   const mat=motelFace(i%2),panel=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.6),mat);panel.position.y=4.35;g.add(panel);const back=new THREE.Mesh(new THREE.PlaneGeometry(5.4,3.6),mat);back.rotation.y=Math.PI;back.position.set(0,4.35,-.09);g.add(back);
   for(const x of [-1.55,1.55]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.095,.15,5.8,8),aged);m.position.set(x,2.9,0);g.add(m);const o=scenery.parkedSolid(p.x+x*Math.cos(p.ry),p.z-x*Math.sin(p.ry),.15,5.8);o.onImpact=(P,sp)=>{if(sp<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}o.hit=1;return true;};}
-  break;
+  motelDonors.push(g);break;
  }}
  // Reuse the Rafe drum's cylindrical body, rolled hoops and poison label layout;
  // the blue / red-white / black-orange skins are weathered versions of that prop.
@@ -318,6 +319,51 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
     if(dist<6.0&&Math.abs(P.y-y)<3.5){P.vx+=dx*dt*.8+Math.sin(t*11)*dt*3;P.vz+=dz*dt*.8+Math.cos(t*11)*dt*3;P.vr+=Math.sin(t*18)*dt*2;if(d.i%2===0&&!dustCooldown&&!P.air&&Math.random()<dt*1.3){dustCooldown=28;updraft=.85;P.air=.2;P.vy=20;P.dustBounce=true;impact(.75);}}
   }
   if(updraft>0){updraft-=dt;P.air=Math.max(P.air,.2);P.vy=Math.min(22,P.vy+33*dt);P.vr+=Math.sin(t*15)*dt*3;}
+ }
+ // Reuse existing props in optional, sparse outer-basin pockets. Never use the road fallback.
+ const extraSites=[];
+ function extraSpot(cx,cz,r){
+   for(let i=0;i<24;i++){
+     const a=i*2.39996323,d=i?4+Math.floor(i/4)*3:0,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+     if(Math.hypot(x/390,z/300)>.88||T.dist(x,z)<HALF+12||Math.hypot(x-PIT.x,z-PIT.z)<PIT.R+20||Math.hypot(x-CLIFF.x,z-CLIFF.z)<50||Math.hypot(x-MYSTERY.x,z-MYSTERY.z)<60||Math.hypot(x-grave.x,z-grave.z)<65||!scenery.free(x,z,r)||[...sites,...extraSites].some(p=>Math.hypot(x-p.x,z-p.z)<r+5))continue;
+     const y=ground(x,z);
+     if(!Number.isFinite(y)||Math.max(Math.abs(ground(x+2,z)-y),Math.abs(ground(x,z+2)-y),Math.abs(ground(x-2,z)-y),Math.abs(ground(x,z-2)-y))>1.25)continue;
+     const p={x,z,y,ry:a};extraSites.push(p);return p;
+   }
+   return null;
+ }
+ for(const [i,c] of [[-240,-112],[235,-104],[-90,-199]].entries()){
+   const p=extraSpot(...c,5),donor=bombProps[i%2];if(!p||!donor)continue;
+   const g=donor.g.clone(true);g.position.set(p.x,p.y-.12,p.z);g.rotation.y=p.ry;root.add(g);
+   bombProps.push({p,g,name:donor.name,r:donor.r,cloud:null,done:false});sites.push({...p,label:donor.name});
+ }
+ for(const [i,c] of [[-235,105],[228,91],[104,-190],[-109,195]].entries()){
+   const p=extraSpot(...c,3),donor=crates[i%2];if(!p||!donor)continue;
+   const g=donor.g.clone(true);g.position.set(p.x,p.y,p.z);g.rotation.y=p.ry;root.add(g);crates.push({p,g});sites.push({...p,label:'TNT'});
+ }
+ for(const [i,c] of [[-256,-72],[245,-46],[56,-205]].entries()){
+   const p=extraSpot(...c,4);if(!p)continue;
+   for(let k=0;k<3;k++){const x=p.x+(k-1)*2.1,z=p.z;if(scenery.free(x,z,1.1))addDrum({x,z,y:ground(x,z),ry:p.ry+k*.3},i+k);}
+   sites.push({...p,label:'OIL DRUMS',type:'minor'});
+ }
+ for(const c of [[-235,62],[230,57]]){
+   const p=extraSpot(...c,6);if(!p)continue;const g=shack.clone(true);g.position.set(p.x,p.y,p.z);g.rotation.y=p.ry;root.add(g);solidRuins(g,p);sites.push({...p,label:'OLD SHACK'});
+ }
+ for(const [i,c] of [[-220,-167],[216,151]].entries()){
+   const p=extraSpot(...c,4),donor=motelDonors[i%motelDonors.length];if(!p||!donor)continue;
+   const g=donor.clone(true);g.position.set(p.x,p.y,p.z);g.rotation.y=p.ry;root.add(g);
+   const solids=[-1.55,1.55].map(a=>scenery.parkedSolid(p.x+a*Math.cos(p.ry),p.z-a*Math.sin(p.ry),.15,5.8));
+   for(const o of solids)o.onImpact=(P,sp)=>{if(sp<2)return false;if(g.visible){debris(g,P.vx,P.vz,5);g.visible=false;impact(.2);}for(const q of solids)q.hit=1;return true;};
+   sites.push({...p,label:'MOTEL SIGN',type:'minor'});
+ }
+ for(const c of [[-214,172],[211,-151]]){
+   const p=extraSpot(...c,5),donor=wrecks[0]?.rig?.root;if(!p||!donor)continue;
+   const g=donor.clone(true);g.position.set(p.x,p.y-.12,p.z);g.rotation.set(.02,p.ry,.08);root.add(g);solidRuins(g,p,.9);sites.push({...p,label:'RUSTED WRECK',type:'minor'});
+ }
+ // Existing sign assembly, placed off the road toward the actual wreck-yard center.
+ for(const d of [HALF+6,HALF+13]){
+   const x=road.x+dx/dd*d,z=road.z+dz/dd*d;
+   if(scenery.free(x,z,2)&&T.dist(x,z)>HALF+2)marker(x,z,['GRAVEYARD','THIS WAY'],Math.atan2(road.tx,road.tz));
  }
  return {sites,cemeteryScene,prepare:spawnNext,creatureSites:()=>[...millis,...lizards].map(a=>({x:a.x,z:a.z,label:a.giant?'MILLIPEDE':'IGUANA',type:'creature'})),get cliffPull(){return cliffPull;},get cliffDone(){return cliffDone;},windSites:()=>funnels.filter(d=>d.active).map(d=>({x:d.x,z:d.z,label:'DUST DEVIL',type:'wind'})),cloudView:()=>cloudView,tick(dt,P,enabled,t,car){bombTick(dt,P,enabled,car);windTick(dt,P,t,enabled);if(!enabled)return;if(wildlifeAlarm){wildlifeAlarm.t-=dt;if(wildlifeAlarm.t<=0)wildlifeAlarm=null;}spawnNext(2);const speed=Math.hypot(P.vx,P.vz);mysteryTick(P,t);drumTick(P,car,speed);
    if(!shackBroken&&speed>2&&Math.hypot(P.x-shackSite.x,P.z-shackSite.z)<8&&Math.abs(P.y-shackSite.y)<3){const dx=P.x-shackSite.x,dz=P.z-shackSite.z,c=Math.cos(shack.rotation.y),sn=Math.sin(shack.rotation.y),x=dx*c-dz*sn,z=dx*sn+dz*c;if(Math.abs(x)<2.9+(car?.collisionWidth||1.3)&&Math.abs(z)<2.1+(car?.collisionHalf||2)){shackBroken=true;debris(shack,P.vx,P.vz,96);shack.visible=false;impact(1.05);P.vx*=.88;P.vz*=.88;}}
