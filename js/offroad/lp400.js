@@ -43,8 +43,22 @@ const ARCH_Z = ARCH.flatMap(([c, , a, b, d, e]) => [c + a, c + b, c - d, c - e])
 // Maintain the reference arch character, but prevent the new staggered tires
 // from intersecting the body at nominal static position. The 8 mm margin is
 // an engineering minimum for this preview, NOT a measured suspension gap.
-const arch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d=Math.abs(z-c),ab=z>c?bf:br;if(d<ab){const original=YB(z)+(top-YB(z))*Math.sqrt(Math.max(0,1-(d/ab)**(z>c?2.6:2.1)));const spec=c===ZF?STANCE.front:STANCE.rear, rr=spec.radius+.008;const minimum=d<rr?spec.radius+Math.sqrt(rr*rr-d*d):0;return Math.max(original,minimum);}}return 0; };
+const archivedArch = z => { for (const [c, top, af, bf, ar, br] of ARCH) { const d=Math.abs(z-c),ab=z>c?bf:br;if(d<ab){const original=YB(z)+(top-YB(z))*Math.sqrt(Math.max(0,1-(d/ab)**(z>c?2.6:2.1)));const spec=c===ZF?STANCE.front:STANCE.rear, rr=spec.radius+.008;const minimum=d<rr?spec.radius+Math.sqrt(rr*rr-d*d):0;return Math.max(original,minimum);}}return 0; };
 
+// Review-only structural shell: continuous wheel openings, no jump at their feet.
+// Preserve fixed axle centers and tire clearance. Floor and skin share one datum.
+const arch = z => { for (const [center,top,af,bf,ar,br] of ARCH) {
+  const d=Math.abs(z-center), reach=z>center?bf:br;
+  if(d>=reach)continue;
+  const spec=center===ZF?STANCE.front:STANCE.rear, r=spec.radius+.008;
+  const t=d/reach, u=1-t*t, floor=lowerFloor(z);
+  const lip=floor+(top-floor)*u*u*(1+2*t*t);
+  const clearance=d<r?spec.radius+Math.sqrt(Math.max(0,r*r-d*d)):0;
+  // Extend the clearance envelope continuously beyond the tire's projected edge.
+  const edge=spec.radius, blend=Math.max(.001,reach-r);
+  const extension=d>=r?floor+(edge-floor)*(1-smooth((d-r)/blend)):0;
+  return Math.max(lip,clearance,extension);
+ }return 0; };
 // a straight run from a to b in n equal steps
 const seg = (id, n, a, b) => ({id, pts: Array.from({length: n + 1}, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])});
 const along = (a, b, x) => { const t = (a[0] - x) / (a[0] - b[0]); return [x, a[1] + (b[1] - a[1]) * t]; };
@@ -66,10 +80,7 @@ function ductDepth(z,y){
 }
 function ductSegment(id,n,a,b,z,rounding=0){
   const {hi,lo,wall}=ductBand(z),dy=b[1]-a[1];
-  const ts=Array.from({length:n+1},(_,i)=>i/n);
-  for(const y of [lo,lo+wall/2,lo+wall,(lo+hi)/2,hi-wall,hi-wall/2,hi])
-    ts.push(sat((y-a[1])/(dy||1)));
-  ts.sort((u,v)=>u-v);
+  const ts=Array.from({length:n*4+1},(_,i)=>i/(n*4)); // stable corresponding vertices at every longitudinal station
   // Ferrari 400 Superamerica-style section arc, evaluated on the same knot grid.
   // The old clamp created a flat shelf whenever the convex offset exceeded the
   // widest endpoint. Use a bounded quadratic control point instead, so the
@@ -81,7 +92,7 @@ function ductSegment(id,n,a,b,z,rounding=0){
 }
 function section(z) {
   const thin=smooth((z-1.15)/.22)*(1-smooth((z-1.59)/.10));
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YK(z), a + .015-.006*thin), yw = Math.max(YW(z), yc + .04-.028*thin), xw = Math.min(XW(z), w - .02),
+  const w = W(z), a = arch(z), bo = Math.max(lowerFloor(z), a), yc = Math.max(YK(z), a + .015-.006*thin), yw = Math.max(YW(z), yc + .04-.028*thin), xw = Math.min(XW(z), w - .02),
     sill = [w - .075, bo], c = [w, yc], sh = [xw, yw], top = [xw - .014, yw + .01], p6 = [xw - .04, yw + .014],
     p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     tro = z < TRO && z > RW;
@@ -107,7 +118,7 @@ const inScreen = (z, x) => z > ST && z < SBC - (SBC - SBS) * (x / .72) ** 2, inR
 const OWNER_REAR_LOWER_TARGET=[[-876.3,501],[-823.4,363],[-791.1999999999999,333.1],[-685.4,294],[-588.8,264.1],[-519.8,248],[-443.9,236.5],[-363.4,227.3],[-310.5,229.60000000000002],[-197.79999999999998,227.3],[-82.8,225],[4.6,229.60000000000002],[62.099999999999994,229.60000000000002],[103.49999999999999,229.60000000000002],[197.79999999999998,229.60000000000002],[225.39999999999998,229.60000000000002],[363.4,227.3],[462.29999999999995,229.60000000000002],[508.29999999999995,243.40000000000003],[581.9,257.20000000000005],[644,268.70000000000005],[713,289.40000000000003],[825.6999999999999,340],[853.3,264.1]];
 function lowerFloor(z){
  const rear=smooth((-z-1.54)/.23),center=smooth((z+.80)/.20)*(1-smooth((z-.65)/.20));
- return YB(z)+.05405*center+rear*Math.max(0,.24705-YB(z));
+ return YB(z)+.090*center+rear*Math.max(0,.24705-YB(z)); // +36 mm trial over previous central sill; owner has not specified exact amount
 }
 function slimLowerSection(z,rows){
  const rear=smooth((-z-1.54)/.23),center=smooth((z+.80)/.20)*(1-smooth((z-.65)/.20));
@@ -123,11 +134,11 @@ function slimLowerSection(z,rows){
 }
 
 function skin(rebuildRoof=false,rebuildLower=false) {
-  const sec=z=>{const rows=rebuildRoof?roofSection(z):section(z);return rebuildLower?slimLowerSection(z,rows):rows;};
+  const sec=z=>{const rows=rebuildRoof?roofSection(z):section(z);return rows; // sill now originates in the structural section, not a second displacement};
   const zs = [NOSE, TAIL, DUCT_IN, DUCT_OUT, DUCT_OUT-DUCT_LIP/2, DUCT_OUT-DUCT_LIP];
   for (const b of [...KEYS, ...ARCH_Z]) if (b > TAIL + .002 && b < NOSE - .002) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .012) zs.push(z);
-  if(rebuildRoof)for(const [station] of OWNER_ROOF_TARGETS)zs.push(ZF-station/1000);
+  if(rebuildRoof)for(const [station] of STRUCTURAL_ROOF)zs.push(ZF-station/1000);
   return lp400Loft({section:sec, yb: rebuildLower?lowerFloor:YB, zs, front: .006, rear: .01, wellX: .58, outward: true, pick: (id, z, y, x) => {
     if ((id==='low'||id==='up') && ductDepth(z,y)>.012) return 'intake';
     if (id === 'side' && inPoly(z, rebuildRoof?roofOriginalY(z,y):y, WIN)) return 'pane';
@@ -278,8 +289,13 @@ const ROOF_MAP=[[100,0,0],[200,0,0],[312,-23,-18],[450,-80,-14],[640,-110,-15],[
 const OWNER_ROOF_TARGETS=[[216,802],[261,811],[289,875],[295,879],[326,880],[330,874],[333,847],[407,873],[559,932],[702,990],[764,1015],[796,1023],[835,1039],[886,1081],[903,1080],[905,1068],[1196,1070],[1246,1070],[1303,1068],[1356,1068],[1412,1068],[1464,1069],[1469,1068],[1472,1072],[1493,1072],[1495,1066],[1639,1062],[1773,1063],[1870,1063]];
 export const ownerRoofTargets=Object.freeze([{"originalStation":200,"originalY":792,"targetStation":216,"targetY":802},{"originalStation":256,"originalY":815,"targetStation":261,"targetY":811},{"originalStation":312,"originalY":881,"targetStation":289,"targetY":825},{"originalStation":363,"originalY":857,"targetStation":289,"targetY":875},{"originalStation":420,"originalY":876,"targetStation":295,"targetY":879},{"originalStation":476,"originalY":899,"targetStation":326,"targetY":880},{"originalStation":532,"originalY":923,"targetStation":330,"targetY":874},{"originalStation":583,"originalY":946,"targetStation":333,"targetY":847},{"originalStation":640,"originalY":970,"targetStation":407,"targetY":873},{"originalStation":696,"originalY":988,"targetStation":559,"targetY":932},{"originalStation":752,"originalY":1016,"targetStation":702,"targetY":990},{"originalStation":803,"originalY":1031,"targetStation":764,"targetY":1015},{"originalStation":860,"originalY":1059,"targetStation":796,"targetY":1023},{"originalStation":916,"originalY":1068,"targetStation":835,"targetY":1039},{"originalStation":972,"originalY":1068,"targetStation":886,"targetY":1059},{"originalStation":1023,"originalY":1068,"targetStation":886,"targetY":1081},{"originalStation":1080,"originalY":1068,"targetStation":903,"targetY":1080},{"originalStation":1136,"originalY":1068,"targetStation":905,"targetY":1068},{"originalStation":1192,"originalY":1068,"targetStation":1196,"targetY":1070},{"originalStation":1243,"originalY":1068,"targetStation":1246,"targetY":1070},{"originalStation":1300,"originalY":1068,"targetStation":1303,"targetY":1068},{"originalStation":1356,"originalY":1068,"targetStation":1356,"targetY":1068},{"originalStation":1412,"originalY":1068,"targetStation":1412,"targetY":1068},{"originalStation":1463,"originalY":1073,"targetStation":1464,"targetY":1069},{"originalStation":1520,"originalY":1063,"targetStation":1469,"targetY":1068},{"originalStation":1576,"originalY":1063,"targetStation":1472,"targetY":1072},{"originalStation":1632,"originalY":1063,"targetStation":1493,"targetY":1072},{"originalStation":1683,"originalY":1063,"targetStation":1495,"targetY":1066},{"originalStation":1740,"originalY":1063,"targetStation":1639,"targetY":1062},{"originalStation":1796,"originalY":1063,"targetStation":1773,"targetY":1063},{"originalStation":1852,"originalY":1063,"targetStation":1870,"targetY":1063}]);
 export const ownerRoofConflicts=Object.freeze([{"originalStation":312,"targetStation":289,"targetHeight":825,"upperHeight":875},{"originalStation":972,"targetStation":886,"targetHeight":1059,"upperHeight":1081}]);
+// All original signed owner targets remain archived above. This separate trial
+// regularizes conflicting near-coincident projected points into structural spans;
+// it deliberately does NOT claim to reproduce every original target.
+const STRUCTURAL_ROOF=[[216,802],[261,811],[407,873],[559,932],[702,990],[835,1039],[905,1068],[1196,1070],[1412,1068],[1495,1066],[1639,1062],[1870,1063]];
+const structuralRoof=curve(STRUCTURAL_ROOF);
 function roofTargetY(z,originalTop){
-  const x=(ZF-z)*1000,A=OWNER_ROOF_TARGETS,a=A[0],b=A.at(-1);
+  const x=(ZF-z)*1000,A=STRUCTURAL_ROOF,a=A[0],b=A.at(-1);
   if(x<195||x>1900)return originalTop;
   if(x<a[0])return originalTop+(a[1]/1000-originalTop)*smooth((x-195)/(a[0]-195));
   if(x>b[0])return originalTop+(b[1]/1000-originalTop)*smooth((1900-x)/(1900-b[0]));
@@ -353,7 +369,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   const onSide = (sd, zy, o = .002) => zy.map(([z, y]) => {const yy=rebuildRoof?roofMappedY(z,y):y;return [sd * (sideX(z, yy) + o), yy, z];});
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
-  const faceWidth=(z,y)=>{let w=-1;const rows=rebuildRoof?roofSection(z):section(z);const p=(rebuildLower?slimLowerSection(z,rows):rows).flatMap(r=>r.pts);for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}return w;};
+  const faceWidth=(z,y)=>{let w=-1;const rows=rebuildRoof?roofSection(z):section(z);const p=rows.flatMap(r=>r.pts);for(let i=1;i<p.length;i++){const [a,b]=[p[i-1],p[i]];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])w=Math.max(w,a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}return w;};
   // Same sculpted shell used by the loft, rather than an independent fascia box.
   const front=(x,y)=>{for(let z=NOSE;z>=NOSE-.4;z-=.004)if(faceWidth(z,y)>=Math.abs(x)){if(z>NOSE-.002)return noseZ(x,y);let lo=z,hi=Math.min(NOSE,z+.004);for(let i=0;i<10;i++){const m=(lo+hi)/2;if(faceWidth(m,y)>=Math.abs(x))lo=m;else hi=m;}return lo;}return NOSE-.4;};
   const fasciaX=(u,y,limit)=>{let w=0;for(let z=NOSE;z>=NOSE-.4;z-=.008)w=Math.max(w,faceWidth(z,y));return (2*u-1)*Math.min(limit,Math.max(0,w-.006));};
@@ -394,7 +410,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
     line(onSide(sd, [[.69, .875], [-.63, .875]], .005), .005, M.black);
     tube(run(SBS, ST, 16).map(z => [sd * (X7(z) + .004), (rebuildRoof?roofMappedY(z,Y7(z)):Y7(z)) + .004, z]), .01, M.black, {bend: .01});
     // the scissor door: its shut lines, the front edge behind the front wheel and the back edge behind the glass
-    const doorPath=[[1.0,.76],[.85,.55],[.74,.20],[.04,.20],[-.17,.53],[-.25,.80]];
+    const doorPath=[[1.0,.76],[.85,.55],[.74,lowerFloor(.74)+.018],[.04,lowerFloor(.04)+.018],[-.17,.53],[-.25,.80]];
     // Sample the whole shut line on the sculpted skin; a chord between endpoints
     // crosses inside convex surfaces and leaves misleading broken door seams.
     line(onSide(sd,doorPath.flatMap((a,i)=>i===doorPath.length-1?[a]:run(0,1,Math.max(6,Math.ceil(Math.hypot(doorPath[i+1][0]-a[0],doorPath[i+1][1]-a[1])/.018))).slice(0,-1).map(t=>[a[0]+(doorPath[i+1][0]-a[0])*t,a[1]+(doorPath[i+1][1]-a[1])*t])),.0035));
@@ -444,7 +460,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
   const leather = phys({color: 0x161616, roughness: .55, clearcoat: .2, map: grain('#d8d8d8', ['rgba(255,255,255,.08)', 'rgba(0,0,0,.15)'], 3000, 2, {repeat: [3, 3]})});
   const carpet = phys({color: 0x1a1a1c, roughness: .97}), crinkle = phys({color: 0x121214, roughness: .75});
   box(1.3, .02, 1.3, carpet, 0, .15, .12, .005); box(.3, .24, 1.1, leather, 0, .27, .1, .05);
-  box(.8, .012, .76, crinkle, 0, 1.04, -.09, .005); box(1.36, .5, .05, crinkle, 0, .45, RB + .02, .02);
+  box(.8, .012, .76, crinkle, 0, .99, -.09, .005); // keep interior roof liner below exterior box(1.36, .5, .05, crinkle, 0, .45, RB + .02, .02);
   for (const sd of [-1, 1]) { box(.04, .56, 1.36, leather, sd * .8, .47, .1, .02); box(.1, .04, .9, crinkle, sd * .76, .73, .05, .015); }
   for (const x of [-.33, .33]) {
     box(.42, .08, .46, leather, x, .22, -.2, .035);
@@ -467,7 +483,7 @@ export function build(M, {paint = 'giallo', referenceFit = true, ownerRoofRebuil
     tube([[0, 0, .03], [0, 0, .33]], .018, M.black, {par: w}); }
 
   if(referenceFit) fitEndCoachwork(K.root);
-  if(referenceFit) {ownerOutlineFit(K.root,ownerExterior,referenceFit,rebuildRoof);ownerFinalFit(K.root,ownerExterior,rebuildRoof,rebuildLower);}
+  if(referenceFit) { /* structural review: no stacked historical mesh warps; raw owner data retained */ }
   const rim = phys({color: 0xc6c9ca, metalness: .55, roughness: .3, clearcoat: .6});
   const wheels = [];
   // Isolated visual review only: preserve wheelbase and gameplay radius metadata.
