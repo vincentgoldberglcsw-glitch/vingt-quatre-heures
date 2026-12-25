@@ -20,10 +20,17 @@ const W = curve([[-1.84, .80], [-1.6, .855], [-1.19, .8635], [-.7, .85], [-.2, .
   H = curve([[-1.84, .76], [-1.6, .79], [-1.3, .83], [-.9, .90], [-.55, .985], [-.2, 1.035], [.05, 1.03], [.35, .92], [.6, .76], [.8, .615], [1.0, .565], [2.07, .32]]),
   CW = curve([[-1.84, .36], [-1.4, .42], [-.9, .47], [-.5, .58], [0, .63], [.45, .62], [.75, .56], [.9, .48], [1.2, .45], [1.7, .45], [2.07, .38]]);
 
-const arch = z => { const f = Math.abs(z - ZF), r = Math.abs(z - ZR); if (f < AF) return RF + Math.sqrt(AF * AF - f * f) * .97; if (r < AR) return RR + Math.sqrt(AR * AR - r * r) * .97; return 0; };
+// Preserve exact tyre-centred crown and carry the opening smoothly down to the sill.
+const opening = (z,c,r,k,hub) => {
+  const d=Math.abs(z-c), edge=.045;
+  if(d>=r+edge)return 0;
+  if(d<r)return hub+Math.sqrt(Math.max(0,r*r-d*d))*k;
+  const t=(d-r)/edge; return YB(z)+(hub-YB(z))*(1-t*t*(3-2*t));
+};
+const arch = z => Math.max(opening(z,ZF,AF,.97,RF),opening(z,ZR,AR,.97,RR));
 
 function section(z) {
-  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), bo + .015), yw = Math.max(YW(z), yc + .03), deck = Math.min(YD(z), yw - .005), h = Math.max(H(z), deck), rise = h - deck, k = Math.min(1, rise / .12),
+  const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), bo + .015), yw = Math.max(YW(z), yc + .03), deck = Math.min(YD(z), yw - .025), h = Math.max(H(z), deck), rise = h - deck, k = Math.min(1, rise / .12),
     sill = [w - .025, bo], c = [w, yc], sh = [w - .014, yw - .04], top = [w - .09, yw],
     p6 = [Math.min(CW(z), w - .2), deck], p7 = [p6[0] * .9, deck + rise * .6], p8 = [p6[0] * .56, deck + rise * .94], p9 = [0, h + .003],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy];

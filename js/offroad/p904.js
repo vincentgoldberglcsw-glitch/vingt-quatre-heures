@@ -23,13 +23,20 @@ const W = curve([[-2.03, .53], [-1.95, .64], [-1.8, .72], [-1.5, .77], [-1.2, .7
   Y8 = pieces([[SB, .715], [1.1, .68], [1.4, .665], [1.7, .605], [1.9, .505], [2.03, .425]], [[ST, 1.045], [.55, .875], [SB, .715]], [[RB, 1.045], [0, 1.055], [ST, 1.045]], [[-2.03, .705], [-1.9, .71], [-1.5, .725], [-1.0, .775], [RW, .83], [RB, 1.045]]),
   Y9 = pieces([[SB, .72], [1.1, .68], [1.4, .665], [1.7, .61], [1.9, .51], [2.03, .425]], [[ST, 1.06], [.55, .885], [SB, .72]], [[RB, 1.06], [0, 1.07], [ST, 1.06]], [[-2.03, .71], [-1.9, .715], [-1.5, .73], [-1.0, .78], [RW, .835], [RB, 1.06]]);
 
-const arch = z => { for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .82]]) { const d = Math.abs(z - c); if (d < R) return TR + Math.sqrt(R * R - d * d) * k; } return 0; };
+// Preserve exact tyre-centred crown and carry the opening smoothly down to the sill.
+const opening = (z,c,r,k,hub) => {
+  const d=Math.abs(z-c), edge=.045;
+  if(d>=r+edge)return 0;
+  if(d<r)return hub+Math.sqrt(Math.max(0,r*r-d*d))*k;
+  const t=(d-r)/edge; return YB(z)+(hub-YB(z))*(1-t*t*(3-2*t));
+};
+const arch = z => Math.max(opening(z,ZF,.36,1,TR),opening(z,ZR,.37,.82,TR));
 
 function section(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), a + .03), yw = Math.max(YW(z), a + .06), xw = Math.min(XW(z), w - .05),
     sill = [w - .06, bo], c = [w, yc], sh = [w - .035, Math.max(yw - .075, yc + .02)], top = [xw, yw],
-    p6 = [Math.min(X6(z), xw - .03), Math.max(Y6(z), yw - .04) + Math.max(0, yw - YW(z))],
-    p7 = [Math.min(X7(z), p6[0] - .015), Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
+    p6 = [Math.min(X6(z), xw - .03), z > SB ? Math.min(Y6(z),yw-.022) : Math.max(Y6(z),yw-.04)],
+    p7 = [Math.min(X7(z), p6[0] - .015), z > SB ? Y7(z) : Math.max(Y7(z), p6[1] + .004)], p8 = [Math.min(X8(z), p7[0] - .012), Y8(z)], p9 = [0, Y9(z)],
     mid = (p, q, dx = 0, dy = 0) => [(p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + dy], cab = z < SB && z > RB;
   return [arc2('low', 9, sill, [w - .003, bo + (yc - bo) * .4], c), arc2('up', 12, c, mid(c, sh, .025), sh), arc2('sh', 11, sh, [w - .04, yw + .004], top),
     arc2('led', 5, top, mid(top, p6, 0, .01), p6), arc2('side', 22, p6, mid(p6, p7, cab ? .05 : .03, .006), p7),
