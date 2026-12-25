@@ -904,15 +904,17 @@ function advance(dt, t) {
   entranceDamage?.tick(dt); looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
+// Temporarily disabled by owner; retain map implementation for later review.
+const COURSE_MAP_ENABLED=false;
 const pitMap=document.createElement('canvas');pitMap.width=440;pitMap.height=420;pitMap.tabIndex=0;pitMap.setAttribute('role','button');pitMap.setAttribute('aria-label','Expand course map');
-pitMap.style.cssText='position:fixed;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';document.body.append(pitMap);
+pitMap.style.cssText='position:fixed;height:auto;background:#16120bf2;border:1px solid #d8ad70;border-radius:8px;z-index:20;cursor:pointer;touch-action:manipulation';if(COURSE_MAP_ENABLED)document.body.append(pitMap);
 function layoutCourseMap(big){const touch=document.body.classList.contains('touch');Object.assign(pitMap.style,{width:big?'min(91vw,70vh,650px)':'min(195px,36vw,48vh)',top:big?'50%':'auto',right:'auto',left:big?'50%':'max(12px,env(safe-area-inset-left))',bottom:big?'auto':touch?'max(12px,env(safe-area-inset-bottom))':'max(44px,env(safe-area-inset-bottom))',transform:big?'translate(-50%,-50%)':'none'});}
 layoutCourseMap(false);
-const mapResume=document.createElement('button');mapResume.type='button';mapResume.textContent='RESUME DRIVING';mapResume.style.cssText='display:none;position:fixed;z-index:60;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;min-width:190px;padding:10px 18px;border:2px solid #ffe1a9;border-radius:8px;background:#9d4820;color:#fff8e8;font:800 15px Arial;touch-action:manipulation;cursor:pointer';document.body.append(mapResume);
+const mapResume=document.createElement('button');mapResume.type='button';mapResume.textContent='RESUME DRIVING';mapResume.style.cssText='display:none;position:fixed;z-index:60;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;min-width:190px;padding:10px 18px;border:2px solid #ffe1a9;border-radius:8px;background:#9d4820;color:#fff8e8;font:800 15px Arial;touch-action:manipulation;cursor:pointer';if(COURSE_MAP_ENABLED)document.body.append(mapResume);
 let mapBig=false;function closeMap(){if(!mapBig)return;mapBig=false;layoutCourseMap(false);mapResume.style.display='none';pitMap.setAttribute('aria-label','Expand course map');for(const k in keys)keys[k]=false;setPause(false);}
-function toggleMap(){if(mode!=='drive'||cemeteryFilm)return;if(mapBig){closeMap();return;}mapBig=true;for(const k in keys)keys[k]=false;setPause(true);pauseEl.style.display='none';layoutCourseMap(true);mapResume.style.display='block';pitMap.setAttribute('aria-label','Close course map');}
+function toggleMap(){if(!COURSE_MAP_ENABLED||mode!=='drive'||cemeteryFilm)return;if(mapBig){closeMap();return;}mapBig=true;for(const k in keys)keys[k]=false;setPause(true);pauseEl.style.display='none';layoutCourseMap(true);mapResume.style.display='block';pitMap.setAttribute('aria-label','Close course map');}
 mapResume.onclick=closeMap;
-pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(e.code==='KeyM'&&mode==='drive'&&!e.repeat){e.preventDefault();toggleMap();}});
+pitMap.onclick=toggleMap;pitMap.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();toggleMap();}});addEventListener('keydown',e=>{if(COURSE_MAP_ENABLED&&e.code==='KeyM'&&mode==='drive'&&!e.repeat){e.preventDefault();toggleMap();}});
 const mc=pitMap.getContext('2d'),ms=Math.min(200/EDGE_X,135/EDGE_Z),mx=x=>220+x*ms,mz=z=>164+z*ms;
 const mapPalette={mystery:'#bfa4e8',cemetery:'#ffd37a',jump:'#f1c86c',cliff:'#ff6c47',power:'#70d9ef',wind:'#d9c59c',creature:'#8fce78',minor:'#a6a29b'};
 function drawPitMap(){
@@ -933,7 +935,7 @@ function drawPitMap(){
  const legend=[['#ff6c47','Danger'],['#f1c86c','Jump'],['#70d9ef','Transformer'],['#d9c59c','Dust devil'],['#8fce78','Wildlife'],['#f4efdf','Landmark']];mc.font='12px sans-serif';legend.forEach(([c,label],i)=>{const x=18+i%3*141,y=344+Math.floor(i/3)*21;mc.fillStyle=c;mc.beginPath();mc.arc(x,y-4,4,0,Math.PI*2);mc.fill();mc.fillStyle='#ece4d5';mc.fillText(label,x+10,y);});
  mc.fillStyle='#ffdfac';mc.font='bold 15px sans-serif';mc.textAlign='center';mc.fillText(mapBig?'RESUME DRIVING BELOW · TAP MAP TO CLOSE':'TAP MAP · EXPAND',220,407);
 }
-function frame(now) {drawPitMap();
+function frame(now) {if(COURSE_MAP_ENABLED)drawPitMap();
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
   advance(dt, now / 1000); if (!paused) sound(input().gas);
   sky.position.copy(camera.position);
