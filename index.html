@@ -307,7 +307,7 @@ body.touch #raceStart10{position:sticky;bottom:0;min-height:48px;touch-action:ma
 
 
 <script type="module">
-  import('./js/lemans-game.js?v=20261225-recovery1').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
+  import('./js/lemans-game.js?v=20261225-touchviewport2').catch(e=>{console.error('Le Mans startup',e);window.__lmStartupFailed?.(e);const s=document.getElementById('ldStage');if(s){s.textContent='COULD NOT START: '+(e?.message||e);s.style.color='#ff5a3a';}});
 </script>
 <script src="js/garage.js"></script><script src="js/swing-ui.js"></script>
 <script src="js/startbtn.js"></script><style>
@@ -403,5 +403,33 @@ html.lm-phone body:not(.lm-driving) #tc *{pointer-events:none!important}
 })();
 </script>
 <div id="lmRotatePhone" role="status" aria-live="polite"><span class="phoneOutline" aria-hidden="true"></span><strong>TURN YOUR PHONE SIDEWAYS</strong><small>Rotate to landscape to choose your car and drive. If the screen does not rotate, turn off Portrait Orientation Lock in Control Center.</small></div>
+<style id="lmTouchPaddockRepair">
+/* Touch-only repair: preserve desktop programme and race HUD. */
+@media (pointer:coarse) {
+ #title.lm:not(.home)>h1 {left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 9px)}
+ #title.lm:not(.home)>#resolution {right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 9px)}
+ #title.lm:not(.home) #card,html.lm-phone #title.lm:not(.home) #card {
+  left:calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right))/2);right:auto;
+  width:min(650px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px));
+  bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:none;overflow:visible;
+  grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;gap:4px 6px;padding:5px 7px;
+ }
+ #title.lm:not(.home) #card .pickClasses {grid-column:1/-1;grid-row:1;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #title.lm:not(.home) #card .classPick {font-size:clamp(9px,1.55vw,12px);min-height:36px;padding:3px 4px;touch-action:manipulation}
+ #title.lm:not(.home) #card .cn {grid-column:1;grid-row:2;min-width:0}
+ #title.lm:not(.home) #card .cn button {width:44px;height:44px;min-width:44px}
+ #title.lm:not(.home) #card .cn h3 {font-size:clamp(12px,2vw,17px)}
+ #title.lm:not(.home) #card #raceStart10 {grid-column:2;grid-row:2;min-height:44px;font-size:12px!important;padding:6px 9px;white-space:normal;width:auto}
+ #title.lm:not(.home) #card #pickDetails {grid-column:3;grid-row:2;max-height:none}
+ #title.lm:not(.home) #card #pickDetails summary {min-height:44px!important;display:flex;align-items:center;justify-content:center;font-size:10px;padding:4px;max-width:64px}
+ #title.lm:not(.home) #card #pickDetails[open] {position:absolute;right:0;bottom:100%;width:min(320px,85vw);max-height:48dvh;overflow:auto;padding:8px;box-sizing:border-box;box-shadow:0 3px 12px #0008;z-index:3}
+ #title.lm:not(.home) #card #pickDetails[open] summary {max-width:none}
+}
+@media(pointer:coarse) and (max-height:330px) {
+ #title.lm:not(.home) #card .classPick {min-height:32px}
+ #title.lm:not(.home) #card .cn h3 {font-size:12px}
+ #title.lm:not(.home)>h1 {font-size:16px}
+}
+</style>
 </body>
 </html>
