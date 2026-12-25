@@ -46,12 +46,24 @@ const gl=(g,par)=>{if(!g||!g.attributes.position.count)return;const a=add(g,glas
 for(const [key,g] of Object.entries(S.geo)){if(key==='doorPaint'||key==='doorGlass'||key==='ductDoor'||key==='ductWallDoor'){for(const d of doors){const h=half(g,d.sd);if(key==='doorGlass')gl(h,d.content);else add(h,key==='ductDoor'||key==='ductWallDoor'?black:body,0,0,0,d.content);}}else if(key==='screen'||key==='quarter'||key==='engine')gl(g);else if(key==='ductFixed'||key==='ductWallFixed'){add(g,black);}else add(g,key==='under'?carbon:body);}
 const line=(p,r=.003,m=black,par)=>tube(p,r,m,{par,cap:false,bend:.008});const side=(sd,z,y,o=0)=>[sd*(S.sideX(z,y)+o),y,z];const top=(x,z,o=0)=>[x,S.topY(z,x)+o,z];
 const surface=(fn,m,par,n=16,k=6)=>add(patch(fn,n,k),m,0,0,0,par);
-// front fascia: continuous shallow black grille and three lower inlets, shaped splitter.
-const fascia=(u,v)=>{const x=lerp(-.85,.85,u),y=lerp(.235,.302,v);return [x,y,S.noseZ(x,y)+.003];};surface(fascia,black,undefined,52,5);
-for(const sd of [-1,1]){const p=[[.58,.17],[.89,.17],[.86,.245],[.64,.25]].map(([x,y])=>[sd*x,y,S.noseZ(sd*x,y)+.008]);add(poly(p),black);line(p.concat([p[0]]),.006,carbon);}
-surface((u,v)=>{const x=lerp(-.89,.89,u),z=N-.21+.235*v;return [x,.118+.012*Math.abs(x),z-.08*Math.pow(Math.abs(x)/.89,3)];},carbon,undefined,36,6);
-surface((u,v)=>{const x=lerp(-.52,.52,u),y=lerp(.158,.229,v);return [x,y,S.noseZ(x,y)+.008];},black,undefined,28,5);
-for(let j=0;j<3;j++){const y=.17+j*.019;line(run(-.47,.47,16).map(x=>[x,y,S.noseZ(x,y)+.013]),.003,M.iron);}
+// Front fascia derived from the actual loft's terminal cross-section, rather than
+// unconstrained planar pieces. Use the same ring that loft() closes at N.
+// This fixes unsupported fascia vertices; exact styling still needs photo QA.
+const endRing=[[0,YB(N)],[.60,YB(N)],...section(N).flatMap(row=>row.pts)];
+const endMin=YB(N),endMax=Math.max(...endRing.map(p=>p[1]));
+const frontWidth=y=>{let w=0;for(let i=1;i<endRing.length;i++){const a=endRing[i-1],b=endRing[i];if(a[1]===b[1]){if(Math.abs(y-a[1])<1e-8)w=Math.max(w,a[0],b[0]);continue;}if((a[1]-y)*(b[1]-y)<=0)w=Math.max(w,lerp(a[0],b[0],(y-a[1])/(b[1]-a[1])));}return w;};
+const noseSurface=(x,y,o=.003)=>{const yy=Math.max(endMin+.004,Math.min(endMax-.004,y)),w=Math.max(0,frontWidth(yy)-.005),xx=Math.max(-w,Math.min(w,x));return [xx,yy,S.noseZ(xx,yy)+o];};
+const fascia=(u,v)=>noseSurface(lerp(-.85,.85,u),lerp(.235,.302,v),.003);surface(fascia,black,undefined,52,5);
+for(const sd of [-1,1]){
+ const vent=(u,v,o=.006)=>noseSurface(sd*lerp(lerp(.58,.64,v),lerp(.89,.86,v),u),lerp(.17,.25,v),o);
+ surface((u,v)=>vent(u,v),black,undefined,20,8);
+ const p=[...run(0,1,12).map(u=>vent(u,0,.008)),...run(0,1,8).map(v=>vent(1,v,.008)),...run(1,0,12).map(u=>vent(u,1,.008)),...run(1,0,8).map(v=>vent(0,v,.008))];line(p.concat([p[0]]),.004,carbon);
+}
+// Splitter remains a separate mechanical surface but its planform tapers
+// to the actual end-ring width instead of projecting beyond the nose corners.
+surface((u,v)=>{const x=lerp(-1,1,u)*Math.min(.89,frontWidth(endMin+.012)),z=N-.21+.235*v;return [x,.118+.012*Math.abs(x),z-.08*Math.pow(Math.abs(x)/.89,3)];},carbon,undefined,36,6);
+surface((u,v)=>noseSurface(lerp(-.52,.52,u),lerp(.158,.229,v),.005),black,undefined,28,5);
+for(let j=0;j<3;j++){const y=.17+j*.019;line(run(-.47,.47,16).map(x=>noseSurface(x,y,.008)),.003,M.iron);}
 // angular lens pockets, LED bar and internal projector arrays on front deck.
 for(const sd of [-1,1]){const lamp=(u,v,o=.006)=>{const x=sd*lerp(.55,.88,u),z=lerp(1.91,2.03,v)-.08*u;return top(x,z,o);};surface((u,v)=>lamp(u,v),black,undefined,22,8);surface((u,v)=>lamp(.055+.89*u,.71+.18*v,.011),led,undefined,22,3);for(let j=0;j<5;j++){surface((u,v)=>lamp(.09+j*.16+.10*u,.15+.39*v,.012),phys({color:0x9ba7ae,metalness:.65,roughness:.13}),undefined,4,3);}line(run(0,1,20).map(u=>lamp(u,0,.009)),.003,carbon);
 line(run(1.18,2.03,30).map(z=>top(sd*(.49+.03*(z-1.13)),z,.002)),.0017,black);
