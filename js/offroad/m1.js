@@ -19,18 +19,22 @@ function curve(keys) {
 // the same, in pieces, so that a corner at a break stays a corner
 const pieces = (...runs) => { const f = runs.map(curve), lo = runs.map(r => Math.min(...r.map(p => p[0]))), order = f.map((_, i) => i).sort((a, b) => lo[b] - lo[a]); return z => f[order.find(i => z >= lo[i] - 1e-9) ?? order[order.length - 1]](z); };
 
-const W = curve([[-2.17, .845], [-2.05, .89], [-1.55, .901], [-.8, .895], [0, .893], [.95, .901], [1.5, .89], [1.9, .855], [2.08, .815], [2.17, .775]]),
+const W = curve([[-2.17, .845], [-2.05, .89], [-1.55, .901], [-.8, .895], [0, .893], [.95, .901], [1.5, .89], [1.9, .868], [2.08, .842], [2.17, .810]]),
   YB = curve([[-2.17, .39], [-2.0, .29], [-1.7, .235], [1.4, .235], [1.8, .27], [2.17, .365]]),
-  YS = curve([[-2.17, .75], [-2.0, .81], [-1.55, .835], [-1.0, .815], [-.4, .795], [.37, .805], [.95, .795], [1.45, .735], [1.8, .675], [2.05, .615], [2.17, .575]]),
+  YS = curve([[-2.17, .75], [-2.0, .81], [-1.55, .835], [-1.0, .815], [-.4, .795], [.37, .805], [.95, .790], [1.45, .725], [1.8, .670], [2.05, .625], [2.17, .600]]),
   // window base / wing shoulder
   X6 = curve([[-2.17, .72], [-1.8, .75], [-1.0, .775], [.37, .775], [1.0, .76], [1.8, .72], [2.17, .66]]),
   // roof edge and buttress top
-  X7 = pieces([[-2.17, .66], [-1.8, .665], [-1.3, .65], [-.8, .612], [-.01, .6]], [[-.01, .6], [.37, .71]], [[.37, .71], [.7, .6], [1.5, .55], [2.17, .5]]),
-  Y7 = pieces([[-2.17, .775], [-2.05, .815], [-1.83, .885], [-1.34, 1.0], [-.8, 1.098], [-.4, 1.115], [-.01, 1.092]], [[-.01, 1.092], [.18, .965], [.37, .825]], [[.37, .825], [.83, .815], [1.13, .79], [1.7, .70], [2.05, .62], [2.17, .575]]),
+  X7raw = pieces([[-2.17, .66], [-1.8, .665], [-1.3, .65], [-.8, .612], [-.01, .6]], [[-.01, .6], [.37, .71]], [[.37, .71], [.7, .6], [1.5, .55], [2.17, .5]]),
+  Y7raw = pieces([[-2.17, .775], [-2.05, .815], [-1.83, .858], [-1.34, .968], [-.8, 1.098], [-.4, 1.115], [-.01, 1.092]], [[-.01, 1.092], [.18, .965], [.37, .825]], [[.37, .825], [.83, .793], [1.13, .755], [1.7, .675], [2.05, .622], [2.17, .600]]),
   X8 = curve([[-2.17, .43], [-1.0, .44], [-.4, .47], [.37, .5], [1.0, .38], [2.17, .3]]),
-  Y8 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .835], [-1.3, .905], [-1.0, .96]], [[-1.0, .96], [-.78, 1.112]], [[-.78, 1.112], [-.4, 1.129], [-.01, 1.115]], [[-.01, 1.115], [.18, .99], [.37, .845]], [[.37, .845], [.83, .815], [1.13, .79], [1.7, .70], [2.05, .62], [2.17, .575]]),
-  Y9 = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .84], [-1.3, .915], [-1.0, .965]], [[-1.0, .965], [-.78, 1.117]], [[-.78, 1.117], [-.4, 1.134], [-.01, 1.126]], [[-.01, 1.126], [.18, 1.0], [.37, .855]], [[.37, .855], [.83, .82], [1.13, .793], [1.7, .702], [2.05, .622], [2.17, .577]]);
+  Y8raw = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .835], [-1.3, .905], [-1.0, .96]], [[-1.0, .96], [-.78, 1.112]], [[-.78, 1.112], [-.4, 1.129], [-.01, 1.115]], [[-.01, 1.115], [.18, .99], [.37, .845]], [[.37, .845], [.83, .800], [1.13, .760], [1.7, .679], [2.05, .625], [2.17, .602]]),
+  Y9raw = pieces([[-2.17, .775], [-1.97, .815], [-1.8, .84], [-1.3, .915], [-1.0, .965]], [[-1.0, .965], [-.78, 1.117]], [[-.78, 1.117], [-.4, 1.134], [-.01, 1.126]], [[-.01, 1.126], [.18, 1.0], [.37, .855]], [[.37, .855], [.83, .804], [1.13, .763], [1.7, .681], [2.05, .627], [2.17, .604]]);
 
+// Keep the owner-registered screen endpoints, but interpolate the glass rails in FINAL longitudinal coordinates.
+// This removes the kink introduced when the photo-built mesh was stretched to the blueprint.
+const screenRail = raw => z => { if (z <= -.01 || z >= .37) return raw(z); const t = (fz(z)-fz(-.01))/(fz(.37)-fz(-.01)); return raw(-.01)*(1-t)+raw(.37)*t; };
+const X7=screenRail(X7raw), Y7=screenRail(Y7raw), Y8=screenRail(Y8raw), Y9=screenRail(Y9raw);
 const arch = z => { for (const c of [ZF, ZR]) { const d = Math.abs(z - c); if (d < RA) return TR + Math.sqrt(RA * RA - d * d); } return 0; };
 const STRIP = z => .545 - Math.max(0, z - 1.6) * .16;
 const flare = z => { let f = 0; for (const c of [ZF, ZR]) f += .009 * Math.exp(-(((z - c) / .34) ** 2)); return f; };
@@ -64,7 +68,7 @@ function skin() {
       for (let i = 0; i < r.pts.length - 1; i++) {
         const P = (q, z) => [sd * q[0], q[1], z], a = P(r.pts[i], Z[j]), b = P(r.pts[i + 1], Z[j]), c = P(r2.pts[i + 1], Z[j + 1]), d = P(r2.pts[i], Z[j + 1]),
           mz = (Z[j] + Z[j + 1]) / 2, my = (a[1] + b[1] + c[1] + d[1]) / 4; let list = paint;
-        if (r.id === 'side') { if (inPoly(mz, my, WIN1) || inPoly(mz, my, WIN2)) list = glass; else if (mz < .37 && mz > -.74 && my < 1.09) list = black; }
+        if (r.id === 'side') { if (inPoly(mz, my, WIN1) || inPoly(mz, my, WIN2)) list = glass; else if ([WIN1,WIN2].some(P => [-.007,.007].some(d => inPoly(mz+d,my,P)||inPoly(mz,my+d,P)))) list = black; }
         if ((r.id === 'roofo' || r.id === 'roofc') && mz < .352 && mz > .018) list = glass;
         if (r.id === 'roofc' && mz < -.785 && mz > -.998) list = glass;
         if (r.id === 'roofc' && mz <= -1.0 && mz > -1.86) list = vent;
@@ -119,9 +123,9 @@ export function build(M, {paint = 'orange'} = {}) {
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   for (const sd of [-1, 1]) {
     // window surrounds, belt seal, B pillar
-    for (const w of [WIN1, WIN2]) { const pts = []; w.forEach((p, i) => { const q = w[(i + 1) % w.length]; for (let k = 0; k < 10; k++) pts.push([p[0] + (q[0] - p[0]) * k / 10, p[1] + (q[1] - p[1]) * k / 10]); }); tube(onSide(sd, pts, .002), .0095, blk, {closed: true, bend: .006}); }
+    for (const w of [WIN1, WIN2]) { const pts = []; w.forEach((p, i) => { const q = w[(i + 1) % w.length]; for (let k = 0; k < 10; k++) pts.push([p[0] + (q[0] - p[0]) * k / 10, p[1] + (q[1] - p[1]) * k / 10]); }); tube(onSide(sd, pts, .002), .0065, blk, {closed: true, bend: .006}); }
     line(onSide(sd, run(.2, -.65, 18).map(z => [z, .945 + (.2 - z) * .0]).slice(7, 8).concat([[-.24, .83]]), .004), .0001);
-    tube(run(.37, -.01, 14).map(z => [sd * (X7(z) + .006), Y7(z) + .004, z]), .014, blk, {bend: .01});
+    tube(run(.37, -.01, 14).map(z => [sd * (X7(z) + .006), Y7(z) + .004, z]), .008, blk, {bend: .01});
     tube(run(-.01, -.78, 22).map(z => [sd * (X7(z) + .004), Y7(z) + .002, z]), .006, blk, {bend: .01});
     // the black rubbing strip with its bright insert, broken at the arches
     for (const [a, b] of [[2.168, ZF + .43], [ZF - .43, ZR + .43], [ZR - .43, TAIL + .002]]) { const zs = run(a, b, Math.ceil((a - b) * 24));
@@ -148,9 +152,9 @@ export function build(M, {paint = 'orange'} = {}) {
     line(onTop(run(1.95, .5, 26).map(z => [sd * (.17 + (1.95 - z) * .07), z]), .001), .0022, body);
     for (let k = 0; k < 3; k++) line(onTop([[sd * (.55 + k * .028), .64], [sd * (.6 + k * .028), .47]], .003), .007, blk);
     // nose: amber and clear lamp units, the long slatted intakes
-    box(.255, .09, .025, blk, sd * .6, .46, NOSE + .004, .012);
-    box(.13, .066, .018, M.lens, sd * .555, .46, NOSE + .014, .01); box(.085, .066, .018, M.amber, sd * .672, .46, NOSE + .014, .01);
-    for (let k = -3; k <= 3; k++) box(.0025, .062, .004, M.alloy, sd * (.555 + k * .017), .46, NOSE + .0235, .001);
+    box(.255, .09, .014, blk, sd * .6, .46, NOSE + .001, .006);
+    box(.13, .066, .008, M.lens, sd * .555, .46, NOSE + .008, .003); box(.085, .066, .008, M.amber, sd * .672, .46, NOSE + .008, .003);
+    for (let k = -3; k <= 3; k++) box(.0025, .062, .004, M.alloy, sd * (.555 + k * .017), .46, NOSE + .0125, .001);
     box(.3, .09, .012, M.dark, sd * .31, .46, NOSE + .002, .006); for (let k = -2; k <= 2; k++) box(.29, .0075, .014, blk, sd * .31, .46 + k * .019, NOSE + .01, .003);
     // the kidneys
     slab([[sd * .016, .405], [sd * .13, .405], [sd * .13, .53], [sd * .105, .55], [sd * .016, .55]], NOSE - .005, NOSE + .022, blk, {holes: [[[sd * .029, .418], [sd * .117, .418], [sd * .117, .524], [sd * .099, .537], [sd * .029, .537]]], r: .02, hr: .016, bev: .006});
@@ -167,7 +171,7 @@ export function build(M, {paint = 'orange'} = {}) {
   }
   // front chin: the black lip under the nose, and the bumper strips wrapping the corners
   const plan = (z0, y, o) => { const p = []; for (const sd of [-1, 1]) { const part = [[sd * (W(1.72) - .02), 1.72], [sd * (W(1.95) - .012), 1.95], [sd * (W(2.1) - .02), 2.12 + o], [sd * (W(NOSE) - .12), NOSE + o], [sd * .35, NOSE + o + .012]]; p.push(...(sd < 0 ? part : part.reverse()).map(([x, z]) => [x, y, z])); } return p; };
-  tube(plan(0, .345, -.012), .016, blk, {bend: .08});
+  tube(plan(0, .345, -.012), .010, blk, {bend: .08});
   { const hi = plan(0, .335, -.015), lo = plan(0, .205, -.05).map(([x, y, z]) => [x * .965, y, z]), P = []; for (let i = 0; i < hi.length - 1; i++) for (const p of [hi[i], lo[i], lo[i + 1], hi[i], lo[i + 1], hi[i + 1]]) P.push(...p); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); add(g, blk); tube(lo, .014, blk, {bend: .08}); }
   box(1.34, .075, .05, M.dark, 0, .3, NOSE - .085, .012);
   tube([[-.85, .5, -1.98], [-.83, .5, -2.15], [-.72, .5, -2.205], [.72, .5, -2.205], [.83, .5, -2.15], [.85, .5, -1.98]], .042, blk, {bend: .09});
@@ -234,7 +238,7 @@ export function build(M, {paint = 'orange'} = {}) {
   for (const sd of [-1, 1]) for (const [z, w, x, s] of [[fz(ZF), fw, .775, .205 / .252], [fz(ZR), rw, .788, .225 / .252]]) { const c = w.clone(); c.position.set(sd * x, TR, z); c.scale.x = s; if (sd < 0) c.rotation.y = PI; c.rotateX(rnd() * 6); K.root.add(c); wheels.push({node: c, of: w, front: w === fw, r: TR}); }
   // the silver pinstripe along each side of the black car
   if (paint === 'noir') for (const sd of [-1, 1]) for (const [a, b] of [[2.1, -2.1]]) line(onSide(sd, run(a, b, 90).map(z => [z, STRIP(z) + .052]), .002), .0045, M.alloy);
-  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · stance / coachwork R1 · ' + paint, length: 4.36, height: 1.14, centre: .55, road: true,
+  return {root: K.root, wheels, steer: helm, name: 'BMW M1', sub: '1978 · nose / glazing R2 · ' + paint, length: 4.36, height: 1.14, centre: .55, road: true,
     cockpit: {eye: [.38, 1.02, fz(-.3)], look:[.38,.92,10], fov: 72}};
 }
 // old z (the photo build) to blueprint z: matched points, straight between them
