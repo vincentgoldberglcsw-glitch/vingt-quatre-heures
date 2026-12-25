@@ -50,7 +50,8 @@ function rawSection(z) {
 const OWNER_PROFILE_PX = [[55,812],[100,785],[150,765],[200,747],[250,733],[300,728],[350,730],[380,720],[420,700],[460,681],[500,660],[530,650],[570,648],[620,647],[670,650],[710,655],[750,666],[800,682],[850,700],[900,714],[950,720],[1000,726],[1050,732],[1100,737],[1120,740]];
 const ownerZ = x => ZF - (x - 296) * (ZF-ZR)/619;
 const ownerY = y => (927-y)*(ZF-ZR)/619;
-const ownerTop = curve(OWNER_PROFILE_PX.map(([x,y])=>[ownerZ(x),ownerY(y)]));
+const OWNER_FINAL = [[-880,441],[-846,465],[-739,524],[-576,590],[-412,651],[-257,697],[-108,730],[6,739],[130,735],[458,842],[595,912],[703,968],[776,1001],[844,1020],[917,1032],[1046,1035],[1294,1040],[1700,967],[1849,919],[2051,846],[2239,793],[2359,778],[2584,752],[2850,723],[2905,716],[2977,706]];
+const ownerTop = curve(OWNER_FINAL.map(([s,y])=>[ZF-s/1000,y/1000]));
 const profileCache = new Map();
 function profileAt(z, raw) {
   if (profileCache.has(z)) return profileCache.get(z);
@@ -85,7 +86,7 @@ const COVER = [[2.04, .4], [1.96, .47], [1.86, .54], [1.74, .6], [1.6, .645], [1
 const inScreen = z => z < SB && z > ST, inRear = z => z < RB && z > RW;
 
 function skin() {
-  const zs = [NOSE, TAIL, ...OWNER_PROFILE_PX.map(([x])=>ownerZ(x)).filter(z=>z>TAIL && z<NOSE)];
+  const zs = [NOSE, TAIL, ...OWNER_FINAL.map(([s])=>ZF-s/1000).filter(z=>z>TAIL && z<NOSE)];
   for (const b of [SB, ST, RB, RW]) zs.push(b - .001, b + .001);
   for (let z = TAIL; z < NOSE; z += .013) zs.push(z);
   for (const c of [ZF, ZR]) for (let i = 0; i <= 48; i++) zs.push(c - .37 * Math.cos(i / 48 * PI));
