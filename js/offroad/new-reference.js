@@ -279,17 +279,67 @@ K.detach(_c1,'exhaust stack');
 
 // 1972 BMW E9: exact supplied principal dimensions, open greenhouse with thin pillars.
 export function bmwe9(M){const K=makeKit(M),blue=paint(0x142e54,.15,.22),tan=paint(0xc58a4d,.68,0),walnut=wood(0x82552b),R=.3143,ZF=1.312,ZR=-1.312;M.glass.opacity=.20;M.glass.color.set(0xc5d0d3);
- const S=shell(K,M,{z0:-2.29,z1:2.235,W:[[-2.29,.770],[-2.16,.810],[-1.75,.826],[-1.31,.835],[-.80,.820],[-.22,.810],[.45,.815],[.90,.827],[1.31,.835],[1.70,.829],[2.05,.815],[2.29,.792]],B:[[-2.29,.40],[-1.85,.31],[-.5,.25],[.7,.25],[1.8,.31],[2.29,.42]],H:[[-2.29,.738],[-2.09,.766],[-1.72,.789],[-1.31,.810],[-.65,.837],[.65,.842],[.91,.839],[1.28,.820],[1.71,.798],[2.05,.775],[2.29,.755]],axles:[ZF,ZR],R,arch:.365,body:blue,open:[-1.59,.83,.68],well:.50,n:260,profile:(z,x,y,t,d)=>{const f=Math.exp(-Math.pow((z-1.312)/.46,2)),rear=Math.exp(-Math.pow((z+1.312)/.50,2)),hood=Math.max(0,Math.min(1,(z-.72)/1.57)),crown=.018+.025*hood,wing=.020*(f+rear);return [[x*.895,y,.003],[x*.958,y+d*.15,.003],[x*.985,y+d*.49,.004],[x,y+d*.79,-.001],[x*.977,t-.018+wing,-.002],[x*.906,t+.001+wing,-.001,.002],[x*.72,t+crown*.42,0,.001],[0,t+crown]];} });
- // Body-specific wheel opening lip follows the real aperture; no separate bolt-on fender.
- for(const side of [-1,1])for(const ax of [ZF,ZR]){const pts=[];for(let i=0;i<=40;i++){const angle=Math.PI*i/40,z=ax+.365*Math.cos(angle),y=.3143+.365*Math.sin(angle)+.003;if(y>=.31)pts.push([side*(S.sideX(z,y)+.002),y,z]);}K.tube(pts,.0035,M.chrome,{bend:.006,cap:false});}
- const f=.82,ft=.38,b=-1.60,bt=-1.00;roof(K,M,bt-.035,ft+.035,.622,.651,1.32,1.37,blue);curvedPane(K,M,[[-.73,.86,f],[-.615,1.315,ft],[.615,1.315,ft],[.73,.86,f]],{bow:.050,r:.009,frame:M.chrome});curvedPane(K,M,[[-.70,.84,b],[-.615,1.315,bt],[.615,1.315,bt],[.70,.84,b]],{bow:.046,r:.008,frame:M.chrome,outward:[0,0,-1]});
- for(const s of [-1,1]){const pts=[[s*.73,.86,f],[s*.615,1.315,ft],[s*.623,1.315,bt+.13],[s*.73,.847,b+.24]];curvedPane(K,M,pts,{bow:.016,frame:M.chrome,r:.008,outward:[s,0,0]});K.plate([[s*.623,1.315,bt+.13],[s*.73,.847,b+.24],[s*.735,.84,b-.075],[s*.616,1.315,bt-.04]],.037,blue,{inside:[0,1.0,-.4],r:.025});K.tube([[s*.73,.847,b+.24],[s*.623,1.315,bt+.13]],.006,M.chrome,{cap:false});K.tube([[s*.733,.86,f],[s*.615,1.315,ft]],.015,blue,{cap:false});K.tube([[s*.69,.85,-.78],[s*.635,1.315,-.64]],.006,M.chrome,{cap:false}); // frameless glass seam, no B pillar
- const p=(z,y)=>[s*(S.sideX(z,y)+.008),y,z];K.tube(seq(60,-2.18,2.16).map(z=>p(z,.73)),.008,M.chrome,{cap:false});for(const [a,b] of [[-2.18,ZR-.39],[ZR+.39,ZF-.39],[ZF+.39,2.16]])K.tube(seq(16,a,b).map(z=>p(z,.34)),.006,M.chrome,{cap:false});K.tube([[...p(.77,.79)],[...p(.70,.42)],[...p(-.87,.42)],[...p(-1.02,.80)]],.0028,M.dark,{bend:.03,cap:false});K.box(.022,.025,.125,M.chrome,...p(-.71,.765),.008);for(let j=0;j<4;j++)K.box(.013,.050,.019,M.dark,...p(1.02+j*.053,.69),.003);K.box(.013,.066,.145,M.chrome,...p(1.82,.55),.008);K.box(.018,.045,.115,M.amber,...p(1.82,.55),.006);
+
+ // One continuous, seven-panel shell, adapted from the F400/Bravo section loft.
+ // Preserve the 2624 mm axle baseline. Station targets below are provisional model
+ // proportions, not a measured photographic trace. All cabin trim follows the loft.
+ const T=-2.29,N=2.235,A=.356,keys=new Set();
+ const sc=k=>{k.forEach(p=>keys.add(p[0]));return curve(k);};
+ const W=sc([[T,.765],[-2.17,.801],[-1.76,.826],[ZR,.837],[-.76,.819],[-.10,.808],[.56,.817],[ZF,.836],[1.76,.828],[2.05,.814],[N,.787]]);
+ const B=sc([[T,.385],[-2.02,.321],[-1.66,.255],[-.64,.239],[.70,.239],[1.64,.255],[2.02,.335],[N,.416]]);
+ const waist=sc([[T,.735],[-2.08,.762],[-1.65,.798],[ZR,.821],[-.65,.830],[.2,.844],[.83,.856],[ZF,.846],[1.72,.819],[2.02,.794],[N,.773]]);
+ const crown=sc([[T,.744],[-1.86,.800],[-1.62,.846],[-1.52,.938],[-1.23,1.195],[-1.04,1.323],[-.81,1.359],[-.30,1.370],[.12,1.364],[.34,1.342],[.44,1.283],[.70,1.020],[.83,.873],[1.05,.865],[ZF,.857],[1.70,.837],[2.05,.799],[N,.778]]);
+ const beltX=sc([[T,.666],[-1.75,.703],[-1.38,.713],[-.55,.727],[.25,.726],[.82,.716],[ZF,.697],[1.75,.694],[N,.680]]);
+ const edgeX=sc([[T,.40],[-1.62,.61],[-1.04,.615],[-.7,.605],[.20,.605],[.42,.615],[.82,.66],[1.14,.46],[N,.41]]);
+ const cabin=z=>Math.max(0,Math.min(1,(crown(z)-waist(z))/.35));
+ const arch=z=>{let y=B(z);for(const ax of [ZF,ZR]){const d=Math.abs(z-ax);if(d<A)y=Math.max(y,R+Math.sqrt(A*A-d*d));}return y;};
+ const section=z=>{
+   const w=W(z),lo=arch(z),t=Math.max(waist(z),lo+.075),cab=cabin(z),roofY=crown(z),q=DETAIL.low?.54:1;
+   const p0=[w-.055,lo],p1=[w,Math.max(lo+.019,.515+.035*Math.cos(z*.65))],
+   p2=[w-.005,Math.max(p1[1]+.018,t-.077)],p3=[w-.037,t],
+   p4=[Math.min(beltX(z),p3[0]-.018),t-.005+cab*.009],
+   p5=[Math.min(edgeX(z),p4[0]-.018),Math.max(t-.013,roofY-(.010+.035*cab))],
+   p6=[p5[0]*.58,roofY-.008*cab],p7=[0,roofY];
+   const mid=(a,b,dx=0,dy=0)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy];
+   return [
+    arc2('rocker',Math.ceil(9*q),p0,[w-.006,lo+(p1[1]-lo)*.35],p1),
+    arc2('flank',Math.ceil(12*q),p1,mid(p1,p2,.013),p2),
+    arc2('shoulder',Math.ceil(9*q),p2,[w-.009,t-.020],p3),
+    arc2('belt',Math.ceil(6*q),p3,mid(p3,p4,0,.004),p4),
+    arc2('side',Math.ceil(20*q),p4,mid(p4,p5,.010*cab,.006*cab),p5),
+    arc2('roofside',Math.ceil(10*q),p5,[p5[0]-.035,Math.max(p5[1],p6[1]-.008)],p6),
+    arc2('roofcentre',Math.ceil(10*q),p6,[p6[0]*.48,p7[1]],p7)
+   ];
+ };
+ const window=[[.755,.873],[.363,1.302],[.075,1.321],[-.615,1.320],[-.885,1.294],[-1.282,.903],[-1.350,.866],[-1.234,.851]];
+ const inWindow=(z,y)=>{let hit=false;for(let i=0,j=window.length-1;i<window.length;j=i++){const a=window[i],b=window[j];if((a[1]>y)!==(b[1]>y)&&z<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;};
+ const screen=x=>[.825-.052*(x/.70)**2,.385-.035*(x/.60)**2];
+ const rear=x=>[-1.565+.070*(x/.70)**2,-1.045+.035*(x/.60)**2];
+ const zs=[...keys,...seq(DETAIL.low?130:265,T,N),...window.map(p=>p[0]),.385,.825,-1.565,-1.045];
+ for(const ax of [ZF,ZR])for(let i=0;i<=48;i++)zs.push(ax-A*Math.cos(i*PI/48));
+ const S=loft({section,yb:B,zs,wellX:.50,front:.035,rear:.025,pick:(id,z,y,x)=>{
+   if(id==='side'&&inWindow(z,y))return 'glass';
+   if(id==='roofside'||id==='roofcentre'){const f=screen(x),r=rear(x);if(z>f[1]&&z<f[0]&&x<.70||z>r[0]&&z<r[1]&&x<.68)return 'glass';}
+   return 'paint';
+ }});
+ blue.roughness=.32;blue.clearcoat=.75;blue.clearcoatRoughness=.15;M.glass.opacity=.35;M.glass.roughness=.06;
+ for(const [id,g] of Object.entries(S.geo)){const o=K.add(g,id==='glass'?M.glass:id==='under'?M.iron:blue);if(id==='glass')o.castShadow=false;}
+ const contour=(s,z,y,o=.003)=>[s*(S.sideX(z,y)+o),y,z];
+ const traced=points=>points.flatMap((p,i)=>{const q=points[(i+1)%points.length];return seq(8,0,1).slice(0,-1).map(t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);});
+ for(const s of [-1,1])for(const ax of [ZF,ZR]){
+   K.tube(seq(48,.02,PI-.02).map(t=>{const z=ax-A*Math.cos(t),p=section(z)[0].pts[0];return [s*(p[0]+.003),p[1]+.003,z];}),.005,blue,{bend:.005,cap:false});
+ }
+ for(const [fn,width,k] of [[screen,.68,0],[screen,.59,1],[rear,.65,0],[rear,.59,1]])K.tube(seq(40,-width,width).map(x=>{const z=fn(x)[k];return [x,S.topY(z,x)+.004,z];}),.007,M.chrome,{bend:.007,cap:false});
+ for(const s of [-1,1]){
+   K.tube(traced(window).map(([z,y])=>contour(s,z,y)),.0065,M.chrome,{closed:true,bend:.008,cap:false});
+   K.tube(seq(25,.36,-.98).map(z=>{const p=section(z).find(v=>v.id==='side').pts.at(-1);return [s*(p[0]+.004),p[1]+.003,z];}),.0045,M.chrome,{bend:.008,cap:false});
+   K.tube(seq(12,.86,1.30).map(y=>contour(s,-.74+(y-.86)*.27,y)),.0038,M.chrome,{bend:.005,cap:false});
+ const p=(z,y)=>[s*(S.sideX(z,y)+.004),y,z];K.tube(seq(60,-2.18,2.16).map(z=>p(z,waist(z)-.102)),.0055,M.chrome,{cap:false});for(const [a,b] of [[-2.18,ZR-.39],[ZR+.39,ZF-.39],[ZF+.39,2.16]])K.tube(seq(16,a,b).map(z=>p(z,.34)),.006,M.chrome,{cap:false});K.tube([[...p(.77,.79)],[...p(.70,.42)],[...p(-.87,.42)],[...p(-1.02,.80)]],.0028,M.dark,{bend:.03,cap:false});K.box(.022,.025,.125,M.chrome,...p(-.71,.765),.008);for(let j=0;j<4;j++)K.box(.013,.050,.019,M.dark,...p(1.02+j*.053,.69),.003);K.box(.013,.066,.145,M.chrome,...p(1.82,.55),.008);K.box(.018,.045,.115,M.amber,...p(1.82,.55),.006);
  // Shark nose quad lamps; headlight surrounds sit on a forward-canted grille.
  for(const x of [s*.445,s*.654]){const z=2.271-.012*Math.abs(x);K.cyl(.104,.104,.022,M.dark,x,.642,z,'z',48);K.lamp(.081,x,.642,z+.016,{bezel:M.chrome,rings:3});}K.box(.285,.13,.035,M.chrome,s*.61,.625,-2.31,.015);K.box(.175,.10,.018,M.red,s*.655,.625,-2.333,.010);K.box(.081,.10,.019,M.amber,s*.517,.625,-2.334,.009);K.cyl(.030,.030,.008,M.chrome,s*.689,1.08,-1.17,'x',30);K.cyl(.022,.022,.010,blue,s*.696,1.08,-1.17,'x',24);}
  // The shark-nose fascia is forward-raked in side elevation, with a painted surround,
  // twin dark grille panels and individually placed horizontal alloy vanes.
- const nose=(x,y)=>2.258+.108*(y-.50)-.018*Math.pow(Math.abs(x)/.79,2);
+ const nose=(x,y)=>2.252+.108*(y-.50)-.018*Math.pow(Math.abs(x)/.79,2);
  const fascia=(xy,mat,off=0,r=.012)=>K.plate(xy.map(([x,y])=>[x,y,nose(x,y)+off]),.018,mat,{inside:[0,.65,0],r,bev:.003});
  fascia([[-.794,.49],[-.779,.776],[.779,.776],[.794,.49]],blue,.006,.032);
  for(const sd of [-1,1]){const outline=[[.169,.526],[.169,.732],[.737,.732],[.764,.551]].map(([x,y])=>[sd*x,y]);fascia(outline,M.dark,.015,.018);K.tube(outline.map(([x,y])=>[x,y,nose(x,y)+.025]),.005,M.chrome,{closed:true,bend:.016,cap:false});for(let j=0;j<9;j++){const y=.54+j*.0215,cut=Math.sqrt(Math.max(0,.101**2-(y-.642)**2));let spans=[[.174,.744]];for(const c of [.445,.654]){if(!cut)continue;spans=spans.flatMap(([a,b])=>{if(c+cut<=a||c-cut>=b)return [[a,b]];return [[a,Math.min(b,c-cut)],[Math.max(a,c+cut),b]].filter(([a,b])=>b-a>.009);});}for(const [a,b] of spans)K.tube(seq(10,a,b).map(x=>[sd*x,y,nose(x,y)+.024]),.0032,M.alloy,{cap:false,bend:.008});}}
