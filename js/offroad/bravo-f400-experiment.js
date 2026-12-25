@@ -51,7 +51,7 @@ function section(z){
  const p6=[Math.min(xw-.018,Math.max(EDGE(z)+.024,w-.105)),Math.min(h-.004,Math.max(DECK(z),bo+.018))];
  const p7=[Math.min(EDGE(z),p6[0]-.015),Math.max(p6[1],h-.004)],p8=[Math.max(.08,p7[0]*.48),h-.001],p9=[0,h];
   return [arc2('low', 9, sill, [w - .006, bo + (yc - bo) * .38], c), arc2('up', 12, c, mid(c, sh, .03), sh), arc2('sh', 12, sh, [w - .055, yw + .008], top),
-    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 25, p6, [Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]], p7), arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .28, p8[1] + .005], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, .008), p9)];
+    arc2('led', 5, top, mid(top, p6, 0, .012), p6), arc2('side', 25, p6, [Math.min(p6[0],Math.max(p7[0],mid(p6,p7,.022,.006)[0])),mid(p6,p7,.022,.006)[1]], p7), arc2('roofo', 10, p7, [p7[0] - (p7[0] - p8[0]) * .28, Math.min(h,p8[1] + .005)], p8), arc2('roofc', 11, p8, mid(p8, p9, 0, Math.min(.008,(h-p8[1])*.5)), p9)];
 }
 const screenEnd=x=>SCREEN1-.08*Math.min(1,(x/.72)**2);
 function pick(id,z,y,x){
@@ -85,7 +85,7 @@ export function build(M,{paint}={}){
  const sill=phys({color:'#18191a',metalness:.1,roughness:.7}),satin=phys({color:0x96978f,metalness:.8,roughness:.3});
  M.glass.color.set('#3a4a4a');M.glass.metalness=0;M.glass.roughness=.045;M.glass.clearcoatRoughness=.035;M.glass.opacity=.44;M.glass.side=THREE.DoubleSide;
  const S=skin(),mats={paint:body,cap:body,under:sill,glass:M.glass,recess:M.dark,sill};
- // paint is reshaded with a wider crease angle: the loft's default left a comb of facets along the shoulders
+ // Retain the Superamerica's shared loft shading; no additional crease pass.
  for(const [id,g0] of Object.entries(S.geo)){const g=g0;const o=add(g,mats[id]||body);if(id==='glass')o.castShadow=false;}
  const top=(x,z,o=.003)=>[x,S.topY(z,x)+o,z],flankP=(s,z,y,o=.003)=>[s*(S.sideX(z,y)+o),y,z],run=(a,b,n,f)=>Array.from({length:n+1},(_,i)=>f(a+(b-a)*i/n));
  const panel=(p,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p.flat(),3));g.setIndex([0,2,1,0,3,2]);g.computeVertexNormals();add(g,m);};
