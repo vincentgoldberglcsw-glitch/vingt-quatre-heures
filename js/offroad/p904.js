@@ -23,14 +23,15 @@ const W = curve([[-2.03, .53], [-1.95, .64], [-1.8, .72], [-1.5, .77], [-1.2, .7
   Y8 = pieces([[SB, .715], [1.1, .68], [1.4, .665], [1.7, .605], [1.9, .505], [2.03, .425]], [[ST, 1.045], [.55, .875], [SB, .715]], [[RB, 1.045], [0, 1.055], [ST, 1.045]], [[-2.03, .705], [-1.9, .71], [-1.5, .725], [-1.0, .775], [RW, .83], [RB, 1.045]]),
   Y9 = pieces([[SB, .72], [1.1, .68], [1.4, .665], [1.7, .61], [1.9, .51], [2.03, .425]], [[ST, 1.06], [.55, .885], [SB, .72]], [[RB, 1.06], [0, 1.07], [ST, 1.06]], [[-2.03, .71], [-1.9, .715], [-1.5, .73], [-1.0, .78], [RW, .835], [RB, 1.06]]);
 
-// Preserve exact tyre-centred crown and carry the opening smoothly down to the sill.
+// Preserve tyre-centred crown and carry the opening smoothly down to the sill.
+// Rear opening crown clears the actual .3155 m tyre envelope; keep lip and skin matched.
 const opening = (z,c,r,k,hub) => {
   const d=Math.abs(z-c), edge=.045;
   if(d>=r+edge)return 0;
   if(d<r)return hub+Math.sqrt(Math.max(0,r*r-d*d))*k;
   const t=(d-r)/edge; return YB(z)+(hub-YB(z))*(1-t*t*(3-2*t));
 };
-const arch = z => Math.max(opening(z,ZF,.36,1,TR),opening(z,ZR,.37,.82,TR));
+const arch = z => Math.max(opening(z,ZF,.36,1,TR),opening(z,ZR,.37,.95,TR));
 
 function section(z) {
   const w = W(z), a = arch(z), bo = Math.max(YB(z), a), yc = Math.max(YC(z), a + .03), yw = Math.max(YW(z), a + .06), xw = Math.min(XW(z), w - .05),
@@ -164,7 +165,7 @@ export function build(M, {paint = 'olive63'} = {}) {
     line(onTop(run(SB + .02, 1.98, 30).map(z => [sd * Math.min(.46, X6(z) - .02), z])));
     line(onSide(sd, run(-.44, -1.2, 10).map(z => [z, .17])));
     // the wheel arch lips, rolled over
-    for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .82]]) tube(run(.03, PI - .03, 40).map(t => { const z = c - R * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .003), s[1] + .003, z]; }), .008, body, {bend: .006});
+    for (const [c, R, k] of [[ZF, .36, 1], [ZR, .37, .95]]) tube(run(.03, PI - .03, 40).map(t => { const z = c - R * Math.cos(t), s = section(z)[0].pts[0]; return [sd * (s[0] + .003), s[1] + .003, z]; }), .008, body, {bend: .006});
     // door pull and lock, near the back of the door
     { const z = -.33, y = .6, x = sideX(z, y); box(.012, .018, .075, chr, sd * (x + .006), y, z, .005); cyl(.011, .011, .01, chr, sd * (x + .004), y - .05, z + .01, 'x', 14); }
     // headlamp behind its cover, in a black bowl
