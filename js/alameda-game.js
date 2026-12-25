@@ -70,14 +70,22 @@ renderer.shadowMap.enabled=!ALAMEDA_MOBILE; renderer.shadowMap.type=THREE.PCFSof
 {const um=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(this.visible!==false)um.call(this,force);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
-let alamedaContextLost=false;
-renderer.domElement.addEventListener('webglcontextlost',e=>{
- e.preventDefault();if(alamedaContextLost)return;alamedaContextLost=true;
+// Stop audio and drawing on loss; allow Three.js to restore its context before retrying.
+let alamedaContextLost=false,alamedaContextNotice=null,alamedaRestored=false,alamedaBootComplete=false,alamedaAudioWasRunning=false;
+if(ALAMEDA_MOBILE){const gl=renderer.getContext();for(const n of ['getShaderInfoLog','getProgramInfoLog']){const original=gl[n].bind(gl);gl[n]=(...args)=>original(...args)??'';}}
+function alamedaGraphicsNotice(){
+ if(alamedaContextNotice)return;
  const p=document.createElement('div');p.setAttribute('role','alert');p.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#121719;color:#fff;display:grid;place-content:center;text-align:center;padding:24px;font:16px Arial;gap:16px;pointer-events:auto';
- if(!QS.has('safe')){const u=new URL(location.href);u.searchParams.set('safe','1');for(const k of ['auto','montage','intro'])u.searchParams.delete(k);location.replace(u.href);return;}
- const label=document.createElement('div');label.textContent='The graphics engine stopped. Close other game tabs, then restart Alameda.';
- const b=document.createElement('button');b.textContent='RESTART ALAMEDA';b.style.cssText='min-height:48px;padding:12px 20px;font:700 16px Arial;background:#e9a13a;color:#17130b;border:0;border-radius:5px;touch-action:manipulation';b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('safe','1');u.searchParams.delete('auto');u.searchParams.delete('montage');u.searchParams.delete('intro');location.replace(u.href);};p.append(label,b);document.body.append(p);
+ const label=document.createElement('div');label.textContent='Graphics interrupted — attempting recovery.';
+ const b=document.createElement('button');b.textContent='REOPEN SELECTED CAR';b.style.cssText='min-height:48px;padding:12px 20px;font:700 16px Arial;background:#e9a13a;color:#17130b;border:0;border-radius:5px;touch-action:manipulation';
+ b.onclick=()=>{const u=new URL(location.href);u.searchParams.set('safe','1');for(const k of ['auto','montage','intro'])u.searchParams.delete(k);try{u.searchParams.set('model',G.model);u.searchParams.set('liv',String(G.liv));if(DRIVE&&JUMP)u.searchParams.set('from',JUMP);}catch{}location.replace(u.href);};
+ p.append(label,b);document.body.append(p);alamedaContextNotice=p;
+}
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();if(alamedaContextLost)return;alamedaContextLost=true;alamedaRestored=false;alamedaGraphicsNotice();
+ try{if(AC){alamedaAudioWasRunning=AC.state==='running';if(master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setValueAtTime(0,AC.currentTime);}AC.suspend().catch(()=>{});}}catch{}
 });
+renderer.domElement.addEventListener('webglcontextrestored',()=>{if(alamedaBootComplete&&ALAMEDA_MOBILE){alamedaContextLost=false;alamedaRestored=true;}else if(alamedaContextNotice){alamedaContextNotice.firstChild.textContent='Graphics restored. Reopen the selected car to rebuild the scene safely.';}});
 const ANISO=ALAMEDA_MOBILE?Math.min(2,renderer.capabilities.getMaxAnisotropy()):renderer.capabilities.getMaxAnisotropy();
 
 const scene=new THREE.Scene();
@@ -4348,8 +4356,14 @@ function disposeCar(c){scene.remove(c);c.traverse(m=>{if(m.material&&m.material.
 // owner 2026-12-12: choosing a car was laggy, because every step along the grid threw the car away and built it again. Built cars are kept (HEROC, the newest 10),
 // and the next one along is built ahead of time while you look at this one.
 const HEROC=new Map();
-function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=10)break;if(c.hero===hero)continue;disposeCar(c.hero);HEROC.delete(k);}}
-function heroAhead(d){clearTimeout(heroAhead.t);heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
+function releaseAlamedaHero(root){
+ scene.remove(root);const keep=new Set(),drop=new Set();
+ function collect(o,set){if(o.geometry)set.add(o.geometry);for(const m of [].concat(o.material||[])){if(!m)continue;set.add(m);for(const t of Object.values(m))if(t?.isTexture&&!t.isRenderTargetTexture)set.add(t);}}
+ scene.traverse(o=>collect(o,keep));for(const c of HEROC.values())c.hero.traverse(o=>collect(o,keep));root.traverse(o=>collect(o,drop));
+ for(const x of drop)if(!keep.has(x)&&x!==REFE&&x!==glowTex&&!DEC.includes(x)){if(x.isMaterial)REFL.delete(x);x.dispose?.();}
+}
+function heroKeep(key){HEROC.set(key,{hero,interior,spot});for(const[k,c]of HEROC){if(HEROC.size<=(ALAMEDA_MOBILE?1:10))break;if(c.hero===hero)continue;HEROC.delete(k);if(ALAMEDA_MOBILE)releaseAlamedaHero(c.hero);else disposeCar(c.hero);}}
+function heroAhead(d){clearTimeout(heroAhead.t);if(ALAMEDA_MOBILE)return;heroAhead.t=setTimeout(()=>{if(G.state!=='title')return;const m=MKEYS[(MKEYS.indexOf(G.model)+d+MKEYS.length)%MKEYS.length],key=m+'|0';if(HEROC.has(key))return;
     const was=[hero,interior,spot];heroMake(m,LIVS[m][0]);heroKeep(key);scene.remove(hero);[hero,interior,spot]=was;},450);}
 function buildHero(model){
   if(hero)scene.remove(hero);
@@ -5189,7 +5203,7 @@ function hit(t,dur,vol,f,type='highpass',dest){const s=AC.createBufferSource();s
 const CH=[{r:40,c:[55,59,62,66]},{r:40,c:[55,59,62,66]},{r:45,c:[55,61,64,66]},{r:45,c:[55,61,64,67]},{r:36,c:[55,59,60,64]},{r:36,c:[52,55,59,64]},{r:35,c:[54,57,63,66]},{r:35,c:[51,57,59,66]}];
 const _=null,BASS=[[0,_,_,0,_,7,_,10,12,_,10,7,_,5,7,_],[0,_,_,0,_,7,10,_,12,_,15,14,12,10,7,3],[0,_,_,0,_,4,_,7,9,_,7,4,_,2,4,_],[0,_,_,0,_,4,7,_,10,_,9,7,_,4,2,-1],[0,_,_,0,_,7,_,9,12,_,11,7,_,4,7,_],[0,_,_,0,_,7,_,4,7,_,9,11,12,_,11,9],[0,_,_,0,_,4,_,7,10,_,7,4,_,3,2,1],[0,_,0,_,4,_,7,_,10,_,12,_,10,7,4,3]];
 const MEL=[[71,_],[74,71],[76,73],[_,69],[79,76],[83,79],[78,75],[71,_]];
-function schedule(){if(!AC||AC.state!=='running')return;const sp=60/94/4;
+function schedule(){if(!AC||AC.state!=='running'||alamedaContextLost)return;const sp=60/94/4;if(nextStep<AC.currentTime-.25){stepN+=Math.floor((AC.currentTime-nextStep)/sp);nextStep=AC.currentTime+.03;}
   while(nextStep<AC.currentTime+.18){const t=nextStep,st=stepN%16,bar=(stepN>>4)%8,sec=(stepN>>7)%4,ch=CH[bar],sw=st%2?sp*.14:0,tt=t+sw;
     if(musicOn&&G.state!=='title'||musicOn&&G.state==='title'){
       const b=BASS[bar][st];if(b!==null){const f=mtof(ch.r+b);tone('sawtooth',f,tt,sp*1.9,.42,musicG,{lp:900,lpTo:180,q:3,h:.3});tone('triangle',f,tt,sp*1.7,.34,musicG,{h:.4});}
@@ -13138,7 +13152,8 @@ window.VQH_SWING={start({auto=false,radio=true}={}){if(G.state!=='title'||!G.rea
   radio:()=>swingRadio(),state:()=>SWR.radio?SWR.radio.state:'off'};
 function startUnderwater(){if(underwaterRoute)return;underwaterRoute=createUnderwaterRoute({hero,renderer,presets:wildlifeReady,readInput,keys,paused:()=>G.paused,cameraMode:()=>G.cam,audio:updateAudio,onExit:complete=>{underwaterRoute=null;G.paused=false;jumpTo(complete?Z.rb1+Math.round(30/SEG):Z.detour-Math.round(180/SEG));say(complete?'RICHMOND':'I-880','BACK ON THE SURFACE',2.5);}});}
 function frame(manual){
-  if(alamedaContextLost)return;
+  if(alamedaContextLost){clock.getDelta();if(manual!==true)requestAnimationFrame(frame);return;}
+  if(alamedaRestored){alamedaRestored=false;clock.getDelta();try{if(AC&&alamedaAudioWasRunning&&!G.paused){master.gain.setValueAtTime(.85,AC.currentTime);AC.resume().catch(()=>{});}}catch{}}
   const rawDt=clock.getDelta(),rdt=Math.min(rawDt,.05);tm+=rdt;
   if(underwaterRoute){underwaterRoute.tick(rdt);if(manual!==true)requestAnimationFrame(frame);return;}
   if(G.slowT>0){G.slowT-=rdt;if(G.slowT<=0)G.slow=1;}
@@ -13249,10 +13264,10 @@ function frame(manual){
   sky.position.copy(camera.position);hills.position.copy(camera.position).setY(DRIVE?camera.position.y+93:95);
   if(DRIVE){Terrain.updatePanorama(camera.position.x,camera.position.z,Math.max(camera.position.y,1));Terrain.pump(camera.position.x,camera.position.z,ALAMEDA_MOBILE?1:3.5);}   // the horizon follows the car; the hills are raised a few tiles a frame, nearest first
   if(G.state!=='title')hud(pe,hour);
-  updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);
+  if([PL.rpm,PL.thr,f,PL.slip].every(Number.isFinite)){try{updateAudio(PL.rpm,PL.thr,Math.abs(f),PL.slip);}catch(e){if(!frame.audioWarned){frame.audioWarned=true;console.warn('Alameda audio update isolated',e);}}}
   if(ferris)ferris.rotation.z+=rdt*.1;if(ferris)for(const g of gondolas)g.rotation.z=-ferris.rotation.z;
   grade.uniforms.time.value=tm;grade.uniforms.titleSharp.value=G.state==='title'&&document.getElementById('show')?.classList.contains('live10b')?1:0;if(innerWidth>0&&innerHeight>0){if(CINE.on&&!(PL.crash&&PL.crash.cine))cineOff();if(G.state!=='film'){const pr=Math.min(alamedaResolution(),G.state==='intro'?1.5:2,grade.uniforms.titleSharp.value?2:SMO.pr);if(renderer.getPixelRatio()!==pr){renderer.setPixelRatio(pr);composer.setPixelRatio(pr);}}   /* the countdown is drawn at plain resolution: a quarter of the work on a sharp screen, so it runs smoothly */
-  if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(frame);
+  if(PL.crash?.cine?.face&&FILM?.studio?.crashEyes){try{const M=FILM.studioGrade,g=M.uniforms;g.old.value=1;g.time.value=tm;g.fade.value=1;g.flash.value=0;FILM.studio.crashEyes(M,clamp(PL.crash.cine.t/1.85,0,1),PL.crash.cine.t);if(CINE.cv)CINE.cv.style.display='none';cineBlack(false);}catch(e){cineBlack(true);cineEyes(sst(PL.crash.cine.t,.35,.86),PL.crash.cine.t);}}else if(shot&&G.state==='intro'&&MACRO[shot.type]&&FILM)introMacro(shot);else if(G.state==='intro'&&FILM)FILM.worn(tm);else composer.render();if(alamedaContextNotice&&!alamedaContextLost){alamedaContextNotice.remove();alamedaContextNotice=null;}if(G.captureTitle){G.captureTitle=false;try{const src=renderer.domElement,c=document.createElement('canvas'),k=Math.min(1,1920/src.width,1080/src.height);c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);const old=JSON.parse(localStorage.getItem('vqh-title-captures')||'[]');old.unshift(c.toDataURL('image/jpeg',.88));localStorage.setItem('vqh-title-captures',JSON.stringify(old.slice(0,3)));say('TITLE SHOT SAVED','F8 · GAMEPLAY FRAME',1.4);}catch(e){say('COULD NOT SAVE SHOT','',1.4);}}}if(manual!==true)requestAnimationFrame(frame);
 }
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,ALAMEDA_MOBILE?8:400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
@@ -13272,4 +13287,4 @@ function oilTick(rdt){if(!DRIVE||G.state!=='race'||PL.crash)return;OILB.t-=rdt;
     for(let q=0;q<22;q++){const a=R(0,6.283),sp=R(1,7)*s;puff(V.set(p.x,p.y+6,p.z),Math.cos(a)*sp,R(10,26)*s,Math.sin(a)*sp,R(6,10)*s,R(24,44)*s,R(3,6),.75,0x151311);}   // and the black cloud over it
     BURN.push({x:p.x,y:p.y+1,z:p.z,s:3.2*s});
     const k2=clamp(1-d/1600,.15,1);G.shake=Math.max(G.shake,.55*k2);sfxThump(2.2*k2);sfxCrunch(k2);if(b.big&&d<900&&oilSeen(p))say('A TANKER BLOWS UP !','',2);}}
-if(!alamedaContextLost){frame();G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));if(window.__houseTextureQA)import('./world/house-texture-qa.js').then(m=>m.showHouseSheet(window.__houseTextureQA)).catch(e=>console.error('House QA',e));}   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
+if(!alamedaContextLost){alamedaBootComplete=true;frame();G.ready=true;window.dispatchEvent(new Event('vqh-live-ready'));if(window.__houseTextureQA)import('./world/house-texture-qa.js').then(m=>m.showHouseSheet(window.__houseTextureQA)).catch(e=>console.error('House QA',e));}   // Enter does nothing until everything above has been built (a press during loading used to stop the load)
