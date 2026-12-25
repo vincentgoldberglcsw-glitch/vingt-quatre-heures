@@ -45,7 +45,7 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,sst=(x,a,
 const QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 
 const LM_MOBILE_BOOT=QS.has('safe')||matchMedia('(pointer: coarse)').matches||/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const lmResolution=()=>LM_MOBILE_BOOT?Math.min(QS.has('safe')?.45:.65,resolution(2),Math.sqrt((QS.has('safe')?160000:300000)/Math.max(1,innerWidth*innerHeight))):resolution(2);
+const lmResolution=()=>LM_MOBILE_BOOT?Math.min(.85,resolution(2),Math.sqrt(550000/Math.max(1,innerWidth*innerHeight))):resolution(2);
 const renderer = new THREE.WebGLRenderer({antialias:!LM_MOBILE_BOOT,powerPreference:LM_MOBILE_BOOT?'default':'high-performance'});
 renderer.setPixelRatio(lmResolution());
 renderer.setSize(innerWidth,innerHeight);
