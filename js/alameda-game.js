@@ -1,4 +1,4 @@
-import {cattle,cow as fieldCow,iguana,mosquitoParts,bristles} from './world/creatures.js';import {terrace,palms,Breaker,foamTexture,sprayTexture,grassTexture,seaLion,dolphin,fishGeo,fishMat,octoGeo,octoMat,squidGeo,tentacle} from './world/marina.js';import {horn as fleshHorn,skinMat} from './world/flesh.js';import {boulder, rockSurface} from './dirt/rocks.js';
+import {cattle,cow as fieldCow,iguana,mosquitoParts,bristles} from './world/creatures.js';import {terrace,palms,Breaker,foamTexture,sprayTexture,grassTexture,seaLion,dolphin,fishGeo,fishMat,octoGeo,octoMat,squidGeo,tentacle,ferryBuilding,pier,gateway} from './world/marina.js';import {horn as fleshHorn,skinMat} from './world/flesh.js';import {boulder, rockSurface} from './dirt/rocks.js';
 import {steelwork} from './world/steel.js';
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
 import {resolution, sizeInstrument} from './resolution.js';
@@ -9133,6 +9133,15 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),lr=(()=>{let s=4471;return()=>(s=(s*1680
    g.scale.setScalar(sc);MAR.whs.push({g,bd,os,sc,st:0,t:0,armed:1,cd:0});}MAR.wh=MAR.whs[0];
   G1.visible=false;}
 /* owner 2026-12-14: coconut crabs, two thirds the size of the car, wash over the sea wall on Marina Blvd and scurry off toward the bridge. Drive into one and it goes boinging away into the distance (never a crash). */
+/* 2026-12-26: coming off the Bay Bridge: the waterfront. The Ferry Building and its clock tower on the right, pier sheds with ships on both sides along the shore, palms down the kerbs, a lit gateway over the road */
+if(DRIVE&&Z.b1){const m_=x=>Math.round(x/SEG),b=Z.b1,V=new THREE.Vector3(),WFG=new THREE.Group();scene.add(WFG);MAR.wf=WFG;let sd=4711;const r=()=>(sd=sd*16807%2147483647)/2147483647;
+  // the shoreline: walking back from the city until the land gives out
+  const shore=lat=>{for(let i=b+m_(90);i>b-m_(420);i--){off(i,lat,0,V);if(Terrain.landAt(V.x,V.z)<.2)return i;}return b-m_(60);},put=(o,i,lat,ry=0)=>{off(i,lat,0,o.position);o.position.y=0;o.rotation.y=yaw(i)+Math.PI+ry;WFG.add(o);return o;};
+  put(ferryBuilding(),shore(-95)+m_(27),-95);
+  [[-188,28,1],[-262,30,0],[62,24,0],[128,22,2],[202,18,1],[278,14,0]].forEach(([lat,n,s])=>put(pier(n,45,s),shore(lat)+m_(3),lat,Math.PI));
+  {const g=gateway((RW+XW[b-m_(24)])*2+5);off(b-m_(24),0,0,g.position);g.position.y=H[b-m_(24)];g.rotation.y=yaw(b-m_(24));WFG.add(g);}
+  const pl=[];for(const s of[-1,1])for(let i=b-m_(16);i<b+m_(46);i+=m_(9+r()*4)){off(i,s*(edgeAt[i]+1.6+r()),0,V);pl.push({x:V.x,y:V.y,z:V.z,h:7+r()*3.5,s:.8+r()*.25,r:r()});OBST.push({x:V.x,z:V.z,r:.5});}
+  for(let k=0;k<20;k++){const lat=(k<10?-1:1)*(38+(k%10)*24+r()*8),i=shore(lat)+m_(36+r()*5);off(i,lat,0,V);pl.push({x:V.x,y:0,z:V.z,h:7+r()*4,s:.9+r()*.3,r:r()});}palms(WFG,pl);}
 const CCR={l:[],mk:null,cd:1};window.__CCR=CCR;
 function ccrabPool(){if(CCR.l.length>=10)return;if(!CCR.mk)CCR.mk=crabMaker(THREE,mergeGeometries,std);const c=CCR.mk(CCR.l.length%2);c.g.visible=false;scene.add(c.g);CCR.l.push(Object.assign(c,{st:0,s:0,lat:0,t:0,y:0}));}
 function ccrabWash(s0,onRoad){const c=CCR.l.find(q=>!q.st);if(!c)return;const s=s0+R(-12,12),i=wrapI(Math.floor(s/SEG));if(i<MAR.a-Math.round(120/SEG)||i>Z.gg0+Math.round(240/SEG))return;
