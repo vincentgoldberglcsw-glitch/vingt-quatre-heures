@@ -26,7 +26,7 @@ export function sandstone(scene,track,mobile=false,sharedSurface=null){
         const crack=1-.19*Math.pow(.5+.5*Math.cos(7*a+phase+f*.65),8)-.085*Math.pow(.5+.5*Math.cos(13*a-phase+f*.9),12);
         const radius=profile*band*(1+.035*Math.sin(a*23+f*8)+.025*Math.sin(f*96+a*4))*(.83+.34*noise(phase+u*2+f,v*2))*crack*Math.sqrt(Math.max(0,1-Math.pow(f,shape==='mesa'?42:14)));
         const X=x+rx*(u*radius+lean*f),Z=z+rz*v*radius;
-        const base=track.ground(x,z)-3.5+(track.ground(X,Z)-track.ground(x,z))*(1-f);const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
+        const base=track.ground(x,z)-Math.min(3.5,h*.1)+(track.ground(X,Z)-track.ground(x,z))*(1-f);const y=base+h*f+Math.sin(X*.093+phase)*1.1*f+Math.cos(Z*.085)*1.2*f;
         const shade=.65+noise(X*.55,Z*.55+y*.8)*.48+.09*Math.sin(y*3.8+Math.sin(X*.21)*2)+.06*Math.sin(a*41+f*12);
         const bed=(y+Math.sin(X*.032)*1.5+Z*.075+180)*.16,k=Math.floor(bed),t=bed-k;const c=strata[((k%strata.length)+strata.length)%strata.length].clone().lerp(strata[((k+1)%strata.length+strata.length)%strata.length],T.MathUtils.smoothstep(t,.72,1));
         c.multiplyScalar(shade*band**5*(.62+.38*Math.min(1,f*4)));
@@ -50,6 +50,7 @@ export function sandstone(scene,track,mobile=false,sharedSurface=null){
     const m=new T.Mesh(mergeGeometries(parts),rock);m.name='Sandstone rim '+i;scene.add(m);
     parts.forEach(g=>g.dispose());
   }
+  return {outcrop,rock,strata};   // the same rock, for the hoodoos beside the course (redrock.js)
 }
 
 // Fine wind ripples, grit and scattered angular fragments at tyre scale.

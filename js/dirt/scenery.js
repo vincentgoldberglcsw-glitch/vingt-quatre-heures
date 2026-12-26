@@ -3,6 +3,7 @@ import {createDesertGrass} from './desert-grass.js';
 // boulders and rock walls, red-brown ranges, the start/finish truss, sponsor boards, tyre walls, the scorpion on its rocks and a
 // crowd by the finish. Everything repeated is instanced, in tiles so that what is behind the camera is not drawn.
 import * as THREE from 'three';
+import {createGantryDamage} from './gantry-damage.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {limbGeo, trunkGeo, join} from '../people.js';
 import {groundTilt} from '../wildlife/contact.js';
@@ -325,9 +326,23 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       }
       return out;
     };
-    scatter(bush(9, .075), leafy, spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2), {cell: 90, reactive:true});
+    // Extra pockets in the sparse outer basin; reuse the existing instanced meshes.
+    // Separate deterministic sequence: original scattering, obstacles and cinematic layout stay intact.
+    const stuntPockets=(count,smin,smax,colours,seed0)=>{
+      let state=seed0;const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+      const centers=[[-242,-130],[-256,112],[-90,-198],[104,-205],[251,-116],[258,115],[116,195],[-90,204]];
+      const out=[];
+      for(let k=0;k<count*6&&out.length<count;k++){
+        const c=centers[k%centers.length],a=rand()*Math.PI*2,r=8+Math.sqrt(rand())*27,x=c[0]+Math.cos(a)*r,z=c[1]+Math.sin(a)*r;
+        if(!clear(x,z,9)||Math.hypot(x/EDGE_X,z/EDGE_Z)>.92||Math.hypot(x-68,z-146)<45)continue;
+        const y=yAt(x,z);if(!Number.isFinite(y)||Math.max(Math.abs(yAt(x+1,z)-y),Math.abs(yAt(x,z+1)-y))>.85)continue;
+        out.push({x,z,y:y-.08,ry:rand()*Math.PI*2,s:smin+(smax-smin)*rand(),c:colours[Math.floor(rand()*colours.length)]});
+      }
+      return out;
+    };
+    scatter(bush(9, .075), leafy, [...spots(2300, 2.6, .7, 1.7, [0x7e8445, 0x8f9461, 0x6d7a3c, 0xa39a66, 0x9a7f4c], .2),...stuntPockets(160,.85,1.7,[0x7e8445,0x8f9461,0x6d7a3c,0xa39a66],24017)], {cell: 90, reactive:true});
     scatter(bush(6, .065), leafy, spots(300, 3.5, 1.4, 2.4, [0x8b7a58, 0xa08a62, 0x75684a], .3), {cell: 120, reactive:true});
-    scatter(grass(), leafy, spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08), {cell: 90, reactive:true});
+    scatter(grass(), leafy, [...spots(3800, 1.6, .7, 1.4, [0xffffff, 0xe8dcc0, 0xfff0d0], .08),...stuntPockets(280,.65,1.4,[0xffffff,0xe8dcc0,0xfff0d0],24019)], {cell: 90, reactive:true});
   }
 
   // Low prickly pear colonies and spiky agave rosettes, separately instanced.
@@ -707,30 +722,71 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const bar = (list, a, b, r) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 6); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.clone().normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); list.push(g); };
 
   // ---------- the start and finish arch ----------
+  let gantry=null;
   {
-    const s = at(0), ry = Math.atan2(s.tx, s.tz), g = new THREE.Group(), parts = [], X = HALF + 2, W = .45, base = Math.min(ground(side(0, X).x, side(0, X).z), ground(side(0, -X).x, side(0, -X).z)) - s.y - .2;
+    const s = at(0), ry = Math.atan2(s.tx, s.tz), g = new THREE.Group(), parts = [], X = HALF + 2, W = .45, foot=o=>ground(side(0,o).x,side(0,o).z)-s.y-.12, bases=[foot(-X),foot(X)], damage=createGantryDamage(X,bases);
     const truss = (from, to, u, v, bays) => {                                         // a square box girder between two points
       const corners = t => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => from.clone().lerp(to, t).addScaledVector(u, a * W).addScaledVector(v, b * W));
       for (let i = 0; i < bays; i++) { const a = corners(i / bays), b = corners((i + 1) / bays); for (let k = 0; k < 4; k++) { bar(parts, a[k], b[k], .08); bar(parts, a[k], a[(k + 1) % 4], .045); bar(parts, i % 2 ? a[k] : a[(k + 1) % 4], i % 2 ? b[(k + 1) % 4] : b[k], .04); } }
       const e = corners(1); for (let k = 0; k < 4; k++) bar(parts, e[k], e[(k + 1) % 4], .045);
     };
     for (const o of [-X, X]) {
-      truss(new V3(o, base, 0), new V3(o, 9.4, 0), new V3(1, 0, 0), new V3(0, 0, 1), 9);
+      const base=foot(o);truss(new V3(o, base, 0), new V3(o, 9.4, 0), new V3(1, 0, 0), new V3(0, 0, 1), 9);
       const plate = new THREE.BoxGeometry(1.5, .2, 1.5); plate.translate(o, base + .25, 0); parts.push(plate);
-      const q = side(0, o); wall(q.x, q.z, .75, 10);
+      // Riveted foot plates and reinforced lower gussets, rather than bare tubes.
+      for(const dx of [-.55,.55])for(const dz of [-.55,.55]){const bolt=new THREE.CylinderGeometry(.105,.105,.15,6);bolt.translate(o+dx,base+.42,dz);parts.push(bolt);}
+      for(const sd of [-1,1]){bar(parts,new V3(o+sd*.66,base+.3,0),new V3(o,base+1.6,0),.11);}
     }
     truss(new V3(-X, 8.9, 0), new V3(X, 8.9, 0), new V3(0, 1, 0), new V3(0, 0, 1), 20);
-    const frame = new THREE.Mesh(mergeGeometries(parts), steel); frame.castShadow = true; g.add(frame);
-    const sign = board(17, 2.2, ['DYLAN’S OFF ROAD TRACK'], '#161210', '#f6e9c4', '#d9481f'); sign.position.set(0, 7.3, 0); g.add(sign);
+    const merged=mergeGeometries(parts);parts.forEach(p=>p.dispose());
+    const pos=merged.attributes.position,original=Float32Array.from(pos.array),colors=new Float32Array(pos.count*3);
+    const clean=new THREE.Color(0x827e72),rust=new THREE.Color(0x79503a),dark=new THREE.Color(0x4e4d46),c=new THREE.Color();
+    for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),noise=.5+.5*Math.sin(x*13.1+y*7.7+z*19.3)*Math.sin(y*4.3-z*9.1);c.copy(clean).lerp(rust,Math.min(.88,noise*.7+(y<1.8?.2:0))).lerp(dark,.10+.13*Math.sin(y*21+x*4));colors.set([c.r,c.g,c.b],3*i);}
+    merged.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    const frame = new THREE.Mesh(merged,std({vertexColors:true,metalness:.58,roughness:.82,envMapIntensity:.45})); frame.castShadow=frame.receiveShadow=true;g.add(frame);
+    const sign = board(19, 2.4, ['DYLAN’S OFF ROAD TRACK'], '#30261b', '#f6e9c4', '#b85432',true); sign.position.set(0,7.3,0);g.add(sign);
+    const trimMat=std({color:0x645043,metalness:.6,roughness:.78});
+    for(const sy of [-1,1]){const edge=new THREE.Mesh(new THREE.BoxGeometry(19.16,.09,.14),trimMat);edge.position.set(0,sy*1.24,0);sign.add(edge);}
+    for(const x of [-9.5,-4.75,0,4.75,9.5])for(const y of [-1.13,1.13]){const rivet=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.10,6).rotateX(Math.PI/2),trimMat);rivet.position.set(x,y,0);sign.add(rivet);}
+    const moving=[];
     // chequered flags on the posts
     const cv = document.createElement('canvas'); cv.width = 96; cv.height = 64; const x = cv.getContext('2d'); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#f2eee0'; x.fillRect(i * 16, j * 16, 16, 16); }
     const flagTex = new THREE.CanvasTexture(cv); flagTex.colorSpace = THREE.SRGBColorSpace;
     for (const o of [-X, X]) {
       const geo = new THREE.PlaneGeometry(2.4, 1.6, 12, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 3.4) * .18 * (p.getX(i) + 1.2) / 2.4); geo.computeVertexNormals();
-      const f = new THREE.Mesh(geo, std({map: flagTex, side: THREE.DoubleSide})); f.position.set(o + 1.25, 10.9, 0); f.castShadow = true; g.add(f);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.6, 6), steel); pole.position.set(o, 10.4, 0); g.add(pole);
+      const f = new THREE.Mesh(geo, std({map: flagTex, side: THREE.DoubleSide})); f.position.set(o + 1.25, 10.9, 0); f.castShadow = true; g.add(f);moving.push({node:f,home:f.position.clone()});
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.6, 6), steel); pole.position.set(o, 10.4, 0); g.add(pole);moving.push({node:pole,home:pole.position.clone()});
     }
-    g.position.set(s.x, s.y, s.z); g.rotation.y = ry; scene.add(g);
+    g.position.set(s.x,s.y,s.z);g.rotation.y=ry;scene.add(g);g.updateMatrixWorld(true);
+    const contacts=[],point=new V3(),a=new V3(),b=new V3(),temp=new V3(),axisX=new V3(),axisY=new V3(),axisZ=new V3(),mat=new THREE.Matrix4();
+    const unregister=o=>{const k=key(o.x,o.z),list=solid.get(k);if(list){const i=list.indexOf(o);if(i>=0)list.splice(i,1);if(!list.length)solid.delete(k);}};
+    // One grid entry per short physical segment, including the lowered crossbeam.
+    // Elevated members do not obstruct a car beneath them.
+    function collider(x,y,z,top,bottom,r,sd){
+      const o={x,z,r,top,minY:bottom,hit:0,gantry:true};
+      o.onImpact=(P,sp,normalSpeed)=>{const localZ=Math.cos(ry)*P.vz+Math.sin(ry)*P.vx;if(damage.impact(sd,normalSpeed??sp,localZ)){o.lastImpact=damage.s.hits;}return false;};
+      contacts.push(addSolid(o));
+    }
+    const worldPoint=(x,y,z,out)=>g.localToWorld(damage.deform(x,y,z,out));
+    function refreshContacts(){
+      for(const o of contacts)unregister(o);contacts.length=0;
+      for(const sd of [-1,1]){const x=sd*X,base=foot(x);for(let j=0;j<6;j++){const lo=base+(8.9-base)*j/6,hi=base+(8.9-base)*(j+1)/6;worldPoint(x,lo,0,a);worldPoint(x,hi,0,b);point.copy(a).lerp(b,.5);collider(point.x,point.y,point.z,Math.max(a.y,b.y)+.55,Math.min(a.y,b.y)-.55,.70+.5*Math.hypot(a.x-b.x,a.z-b.z),sd);}}
+      for(let j=0;j<=20;j++){const x=-X+2*X*j/20;worldPoint(x,8.9,0,point);collider(point.x,point.y,point.z,point.y+.60,point.y-.60,.83,x);}
+      // Face panel is mounted under the moving header, not an invisible original wall.
+      for(let j=0;j<=12;j++){const x=-9.5+19*j/12;point.set(x,0,0).applyQuaternion(sign.quaternion).add(sign.position);g.localToWorld(point);collider(point.x,point.y,point.z,point.y+1.3,point.y-1.3,.82,x);}
+    }
+    function updateGantry(dt){
+      if(!damage.tick(dt))return;
+      for(let i=0;i<pos.count;i++){damage.deform(original[3*i],original[3*i+1],original[3*i+2],temp);pos.setXYZ(i,temp.x,temp.y,temp.z);}
+      pos.needsUpdate=true;merged.computeVertexNormals();merged.computeBoundingSphere();
+      damage.deform(-X,8.9,0,a);damage.deform(X,8.9,0,b);axisX.copy(b).sub(a).normalize();
+      const tilt=(damage.s.angle[0]+damage.s.angle[1])*.5;
+      axisY.set(0,Math.cos(tilt),Math.sin(tilt));axisZ.crossVectors(axisX,axisY).normalize();axisY.crossVectors(axisZ,axisX).normalize();
+      sign.quaternion.setFromRotationMatrix(mat.makeBasis(axisX,axisY,axisZ));sign.position.copy(a).lerp(b,.5).addScaledVector(axisY,-1.6);
+      for(const m of moving){damage.deform(m.home.x,m.home.y,m.home.z,m.node.position);m.node.rotation.x=(m.home.x<0?damage.s.angle[0]:damage.s.angle[1]);}
+      g.updateMatrixWorld(true);refreshContacts();
+    }
+    refreshContacts();gantry={damage,update:updateGantry,root:g};
   }
 
   // Keep upright sign faces at their approved height on level ground, but seat each post
@@ -949,8 +1005,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           // rather than using the centre height for every point of its footprint.
           const localX=Math.max(-bodyWidth,Math.min(bodyWidth,-dx*fz+dz*fx));
           const sectionY=P.y-spitch*end+sideTilt*localX;
-          if(sectionY>o.top)continue;
-          if(o.onImpact&&o.onImpact(P,Math.hypot(P.vx,P.vz)))continue;
+          if(sectionY>o.top||o.minY!==undefined&&sectionY+bodyHeight<o.minY)continue;
+          const normalSpeed=d>1e-4?Math.max(0,-(P.vx*dx+P.vz*dz)/d):Math.hypot(P.vx,P.vz);
+          if(o.onImpact&&o.onImpact(P,Math.hypot(P.vx,P.vz),normalSpeed))continue;
           const sp=Math.hypot(P.vx,P.vz);
           const nx=d>1e-4?dx/d:(sp>1e-4?-P.vx/sp:1),nz=d>1e-4?dz/d:(sp>1e-4?-P.vz/sp:0);
           const impact=Math.max(0,-(P.vx*nx+P.vz*nz));
@@ -969,6 +1026,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
   function update(dt, P, t) {
     powerTick(dt,P);
+    gantry?.update(dt);
     recoverPlants(dt);
     if (scorpion.tick && P) scorpion.tick(Math.min(dt, .05), P, t);
     for (let n = loose.length - 1; n >= 0; n--) {
@@ -1004,9 +1062,9 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
   // free(x, z, r): true when no rock, tyre wall or other solid lies within r metres (used to place the toxic runoff pools on open ground)
   function free(x, z, r) { const n = Math.ceil(r / GRID) + 1, gx = Math.floor(x / GRID), gz = Math.floor(z / GRID);
-    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
+    for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const list = solid.get((gx + i) * 1000 + gz + j); if (list) for (const o of list) if (!o.gravel && !(o.gantry&&o.minY>ground(x,z)+2.5) && Math.hypot(o.x - x, o.z - z) < r + o.r) return false; }
     return true; }
-  return {collide, update, free, ...(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-contact')?{contactSnapshot:()=>({debrisContacts:contactStats.debris,parts:loose.flatMap(o=>o.parts.map(p=>({x:p.x,y:p.y,z:p.z,radius:p.radius||.18,live:!!p.live})))})}:{}), bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  return {collide, update, free, gantryState:()=>gantry?{hits:gantry.damage.s.hits,collapsed:gantry.damage.s.collapsed,angles:[...gantry.damage.s.angle]}:null, ...(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-contact')?{contactSnapshot:()=>({debrisContacts:contactStats.debris,parts:loose.flatMap(o=>o.parts.map(p=>({x:p.x,y:p.y,z:p.z,radius:p.radius||.18,live:!!p.live})))})}:{}), bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
