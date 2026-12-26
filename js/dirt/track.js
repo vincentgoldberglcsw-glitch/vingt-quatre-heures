@@ -51,7 +51,7 @@ export function makeTrack() {
   const along = (i, f) => { let d = i * ds - f * length; if (d > length / 2) d -= length; if (d < -length / 2) d += length; return d; };
   S.forEach((s, i) => {
     for(const {f,h,run,drop,flat=0} of JUMPS){const d=along(i,f);if(d>-run&&d<=0){const u=1+d/run;s.y+=h*(.45*Math.pow(u,2.1)+.55*smooth(0,1,u));}else if(d>0&&d<=flat)s.y+=h;else if(d>flat&&d<flat+drop)s.y+=h*(1-smooth(0,drop,d-flat));}
-    const w = along(i, .8); if (w > -28 && w < 28) s.y += .8 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
+    const w = along(i, .8); if (w > -28 && w < 28) s.y += .45 * Math.sin(w / 8 * Math.PI * 2) * smooth(28, 18, Math.abs(w));
   });
 
   const H = new Float32Array(NX * NZ), D = new Float32Array(NX * NZ), I = new Int16Array(NX * NZ);
@@ -84,7 +84,7 @@ export function makeTrack() {
       const washboard=.16*Math.sin(arc*.83+lat*.18+2*noise(x/15,z/15))+.09*Math.sin(arc*1.37+lat*.36);
       const channels=-.115*Math.exp(-Math.pow((Math.abs(lat)-1.25)/.64,2))-.10*Math.exp(-Math.pow((Math.abs(lat)-5.1)/.9,2));
       const irregular=(noise(x/4.1,z/4.1)-.5)*.48+(noise(x/2.6,z/2.6)-.5)*.18;
-      const road=s.y-lc*tilt+rough*(washboard+channels+irregular);
+      const road=s.y-lc*tilt+rough*(.30*washboard+.6*channels+.30*irregular);   // calmer surface, same course and jumps (owner 2026-12-26: too bumpy)
       h = road + (h - road) * smooth(HALF, HALF + 17, d);
       const outside = lat * s.k < 0 ? smooth(.008, .025, Math.abs(s.k)) : 0;                                     // a berm round the outside of the turns
       h += outside * 1.7 * Math.exp(-(((d - HALF - 1.6) / 1.7) ** 2));

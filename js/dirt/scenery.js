@@ -1,3 +1,5 @@
+import {makeSparks} from './sparks.js';
+import {boulder, rockMaterial} from './rocks.js';
 import {createDesertGrass} from './desert-grass.js';
 // Dylan's Off Road Track, stage 2: the desert round the loop, after the owner's storyboard: saguaros, barrel cacti and scrub,
 // boulders and rock walls, red-brown ranges, the start/finish truss, sponsor boards, tyre walls, the scorpion on its rocks and a
@@ -10,6 +12,7 @@ import {groundTilt} from '../wildlife/contact.js';
 import {sweepContact,reboundContact} from './swept-contact.mjs';
 import {timberTex} from '../world/trackside-common.js';
 import {HALF, PIT, PIT_JUMP, TENT_K, noise, EDGE_X, EDGE_Z, mysteryReserve} from './track.js';
+const smallScreenTouch=typeof matchMedia!=='undefined'&&matchMedia('(pointer: coarse)').matches;
 
 export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const ground = T.ground, V3 = THREE.Vector3, COL = new THREE.Color();
@@ -102,9 +105,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const clear = (x, z, m) => !mysteryReserve(x,z) && !pitApproach(x,z) && !runOff(x, z) && T.dist(x, z) > HALF + m && Math.hypot(x - PIT.x, z - PIT.z) > PIT.R + 6 && !crowdSpot(x, z) && !tentSpot(x, z);
 
   // The perimeter power network is inside the physical limit so the vehicle can strike its poles.
-  const poles=[],sparks=[],sparkPositions=new Float32Array(240*3),sparkGeo=new THREE.BufferGeometry();
-  sparkGeo.setAttribute('position',new THREE.BufferAttribute(sparkPositions,3));
-  const sparkMesh=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd47a,size:.23,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparkMesh.frustumCulled=false;scene.add(sparkMesh);sparkGeo.setDrawRange(0,0);
+  const poles=[],spray=makeSparks(scene,ground,smallScreenTouch?420:1100);
   const poleMat=supportWood,metal=std({color:0x777970,metalness:.4,roughness:.85}),insulator=std({color:0x6e482e}),wireMat=new THREE.LineBasicMaterial({color:0x463b32});
   const Npole=44;
   for(let i=0;i<Npole;i++){
@@ -126,15 +127,27 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     g.rotation.y=heading;const p={x,z,y,g,tr,heading,t:0,fallen:false,wires:[],solids:[]};poles.push(p);
     for(const u of equipped?[-width/2,width/2]:[0]){
       const solid=wall(x+Math.cos(heading)*u,z-Math.sin(heading)*u,.58,8.5);p.solids.push(solid);
-      solid.onImpact=(P,sp)=>{if(p.fallen||sp<2)return false;p.fallen=true;p.t=.001;p.vx=P.vx;p.vz=P.vz;for(const q of p.solids)q.hit=1;P.vx*=.78;P.vz*=.78;onHit({pole:true},.8);return true;};
+      solid.onImpact=(P,sp)=>{if(p.fallen||sp<2)return false;p.first=true;topple(p,P.vx,P.vz,5);P.vx*=.78;P.vz*=.78;onHit({pole:true},.8);return true;};
     }
   }
   for(let i=0;i<Npole;i++){const p=poles[i],q=poles[(i+1)%Npole];for(const u of [-1.3,0,1.3]){const pts=[];for(let j=0;j<=12;j++){const t=j/12;pts.push(new V3(p.x+(q.x-p.x)*t+u*(Math.cos(p.heading)*(1-t)+Math.cos(q.heading)*t),p.y+(q.y-p.y)*t+8.45-.95*Math.sin(Math.PI*t),p.z+(q.z-p.z)*t-u*(Math.sin(p.heading)*(1-t)+Math.sin(q.heading)*t)));}const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireMat);scene.add(line);p.wires.push(line);q.wires.push(line);}}
   const arcLight=new THREE.PointLight(0xffb85b,0,72,2);scene.add(arcLight);let flash=0;
-  function fenceShock(x,z,nx,nz,height){const y=Number.isFinite(height)?height:ground(x,z)+.9;arcLight.position.set(x,y,z);flash=.32;for(let j=0;j<52;j++){const a=R(0,Math.PI*2),v=R(1.5,7);sparks.push({x:x-nx*.6+R(-.6,.6),y:y+R(-.5,.6),z:z-nz*.6+R(-.6,.6),vx:-nx*3+Math.cos(a)*v,vy:R(1,8),vz:-nz*3+Math.sin(a)*v,t:R(.13,.65)});}while(sparks.length>240)sparks.shift();}
-  function powerTick(dt,P){flash=Math.max(0,flash-dt*1.8);arcLight.intensity=flash*520;for(const p of poles){if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;p.g.rotation.set(p.vz/d*angle,p.heading,-p.vx/d*angle,'XYZ');p.wires.forEach(w=>w.visible=false);
-    if(p.tr&&p.t>1.05&&!p.boom){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr.getWorldPosition(new V3());p.tr.visible=false;arcLight.position.copy(c);flash=1;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},1.1);for(let j=0;j<190;j++){const a=R(0,6.28),v=R(3,24);sparks.push({x:c.x,y:c.y,z:c.z,vx:Math.cos(a)*v,vy:R(3,24),vz:Math.sin(a)*v,t:R(.6,2.2)});}while(sparks.length>240)sparks.shift();}
-  }for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.t-=dt;if(p.t<=0){sparks.splice(i,1);continue;}p.vy-=19*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<ground(p.x,p.z)){p.y=ground(p.x,p.z);p.vy=Math.abs(p.vy)*.3;}}sparks.forEach((p,i)=>sparkPositions.set([p.x,p.y,p.z],i*3));sparkGeo.attributes.position.needsUpdate=true;sparkGeo.setDrawRange(0,sparks.length);if(P.sparkThreat)P.sparkThreat.t-=dt;}
+  // The fence arcs where you touch it, then the fault runs along the wires both ways, spitting as it goes.
+  function fenceShock(x,z,nx,nz,height){const fence=!Number.isFinite(height),y=fence?ground(x,z)+1.1:height;arcLight.position.set(x-nx*1.5,y+.8,z-nz*1.5);flash=1;
+    spray.burst(x-nx*.4,y,z-nz*.4,fence?190:110,{dx:-nx*.8,dy:.9,dz:-nz*.8,speed:15,spread:.95,life:1.5});
+    spray.jet(x-nx*.3,y+.2,z-nz*.3,1.1,fence?230:110,{dx:-nx*.6,dy:1,dz:-nz*.6,speed:10,spread:.8,life:1.1});
+    if(fence){const a=Math.atan2(z/EDGE_Z,x/EDGE_X);for(const s of [-1,1])for(let k=1;k<=5;k++)faults.push({t:k*.13,a:a+s*k*.0125});}}
+  const faults=[];
+  function topple(p,vx,vz,links){if(p.fallen)return;p.fallen=true;p.t=.001;p.vx=vx;p.vz=vz;p.links=links;for(const q of p.solids)q.hit=1;p.wires.forEach(w=>w.visible=false);const y=p.y+8;spray.burst(p.x,y,p.z,90,{speed:13,spread:1,dy:.3,life:1.6});spray.jet(p.x,y-.4,p.z,.9,120,{speed:8,dy:-.2,spread:1,life:1.4});arcLight.position.set(p.x,y,p.z);flash=1;}
+  function powerTick(dt,P){flash=Math.max(0,flash-dt*1.9);arcLight.intensity=flash*900*(.6+.4*Math.random());
+    for(let i=faults.length-1;i>=0;i--){const f=faults[i];f.t-=dt;if(f.t>0)continue;faults.splice(i,1);const x=EDGE_X*Math.cos(f.a),z=EDGE_Z*Math.sin(f.a),y=ground(x,z)+1.2;spray.burst(x,y,z,34,{dx:-Math.cos(f.a)*.4,dz:-Math.sin(f.a)*.4,dy:1,speed:9,spread:.8,life:1});arcLight.position.set(x,y+1,z);flash=Math.max(flash,.55);}
+    for(let i=0;i<poles.length;i++){const p=poles[i];if(!p.fallen)continue;p.t+=dt;const a=Math.min(1,p.t/1.1),angle=a*a*1.54,d=Math.hypot(p.vx,p.vz)||1;if(p.t<1.4)p.g.rotation.set(p.vz/d*angle,p.heading,-p.vx/d*angle,'XYZ');
+      // the surge jumps to the poles on either side
+      if(p.links>0&&!p.passed&&p.t>.42){p.passed=true;for(const s of [-1,1]){const q=poles[(i+s+poles.length)%poles.length];if(q.fallen)continue;for(let k=1;k<4;k++){const u=k/4;spray.burst(p.x+(q.x-p.x)*u,p.y+(q.y-p.y)*u+7.6,p.z+(q.z-p.z)*u,22,{speed:7,dy:-.1,spread:1,life:1.2});}
+        topple(q,(q.x-p.x)*.5+q.x*.12*R(-1,1),(q.z-p.z)*.5+q.z*.12*R(-1,1),p.links-1);}}
+      if(p.t>(p.tr?.95:.6)&&!p.boom&&(p.tr||p.links%2===0||p.first)){p.boom=true;p.g.updateMatrixWorld(true);const c=p.tr?p.tr.getWorldPosition(new V3()):p.g.localToWorld(new V3(0,7.4,0));if(p.tr)p.tr.visible=false;arcLight.position.copy(c);flash=1;const near=Math.hypot(c.x-P.x,c.z-P.z)<14;P.sparkThreat={x:c.x,z:c.z,t:5};onHit({transformer:true,blast:c},near?.35:0);spray.burst(c.x,c.y,c.z,p.tr?260:120,{speed:p.tr?24:15,dy:.6,spread:1,life:2.1});}
+    }
+    spray.tick(dt);if(P.sparkThreat)P.sparkThreat.t-=dt;}
   // A weathered ranch-style fence traces the same ellipse as the playable-world boundary.
   {
     const group=new THREE.Group();group.name='DESERT COURSE PERIMETER';scene.add(group);
@@ -385,28 +398,10 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   }
 
   // ---------- boulders and rock walls ----------
-  const rockGeo = v => {
-    const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, C = [], c = new THREE.Color(), q = new V3();
-    for (let i = 0; i < p.count; i++) {
-      q.fromBufferAttribute(p, i);
-      const f = .70 + noise(q.x * 1.35 + v * 9, q.y * 1.4 + q.z * 1.1) * .52 + noise(q.z * 4.8 + v, q.x * 4.6 + q.y * 3) * .16;
-      q.multiplyScalar(f); q.y = Math.round(q.y * 7) / 7 * .23 + q.y * .77;                            // broken in layers
-      const strata=q.y*6+noise(q.x*2+v,q.z*2)*.32,ledge=strata-Math.floor(strata),seam=.035*Math.sin(q.y*36+noise(q.x*6,q.z*6)*2)-.075*Math.pow(1-ledge,5);p.setXYZ(i,q.x*(1+seam),q.y*.8,q.z*(1+seam));
-      c.set(0x74442c).lerp(COL.set(0x9c7250), noise(q.y * 4 + v, q.x + q.z)).multiplyScalar(.80 + noise(q.x*5,q.z*5+q.y*7)*.36+.12*Math.sin(q.y*38+noise(q.x*3,q.z*3)*2)); C.push(c.r, c.g, c.b);
-    }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); 
-    // Continuous sandstone layers over the same collision envelope, with locally coherent normals.
-    const uv=g.attributes.uv; if(uv)for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+p.getZ(i)*.35)*.65,p.getY(i)*.9);
-    g.computeVertexNormals(); return g;
-  };
-  // Fine sediment grain and fissures, in addition to the existing irregular sandstone geometry.
-  const rockCanvas=document.createElement('canvas');rockCanvas.width=rockCanvas.height=256;const rc=rockCanvas.getContext('2d');rc.fillStyle='#888';rc.fillRect(0,0,256,256);
-  let rs=991;const rr=()=>((rs=rs*16807%2147483647)/2147483647);
-  for(let i=0;i<6500;i++){const g=65+Math.floor(rr()*120);rc.fillStyle='rgb('+g+','+g+','+g+')';rc.fillRect(rr()*256,rr()*256,1+rr()*3,1+rr()*2);}
-  for(let j=0;j<24;j++){let y=rr()*256;rc.strokeStyle=j%3?'#686868':'#444';rc.lineWidth=.7+rr()*1.6;rc.beginPath();rc.moveTo(0,y);for(let x=0;x<=256;x+=8){y+=rr()*4-2;rc.lineTo(x,y);}rc.stroke();}
-  const rockBump=new THREE.CanvasTexture(rockCanvas);rockBump.wrapS=rockBump.wrapT=THREE.RepeatWrapping;rockBump.repeat.set(2,2);
-  const rockMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,flatShading:false,envMapIntensity:.22,bumpMap:rockBump,bumpScale:.15});
-  const fractureGeos=[rockGeo(11),rockGeo(17),rockGeo(23)];
+  // Fractured, bedded sandstone blocks (rocks.js), in place of the old faceted lumps.
+  const smallScreen=matchMedia('(pointer: coarse)').matches,rockGeo=v=>boulder(3+v*5,{detail:smallScreen?4:7});
+  const rockMat=rockMaterial();
+  const fractureGeos=[0,1,2,3,4].map(i=>boulder(40+i,{detail:4,planes:5+i%3,sharp:30,beds:2,fresh:.55,squash:.7}));
   const rocks = [[], [], []];
   const rock = (x, z, s, up = .25, hard = true, o = {}) => { const list = rocks[rnd() * 3 | 0], p = {x, z, y: yAt(x, z) + s * up, ry: R(0, 6.3), rx: R(-.2, .2), rz: R(-.2, .2), s, sy: R(.7, 1.15), ...o};
     list.push(p);
@@ -953,12 +948,14 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   function fractureRock(o,sp){
     const p=o.parts[0];if(!p?.mesh||p.s<.65||o.gravel)return;
     o.original=p;p.mesh.setMatrixAt(p.i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;
-    const count=sp>13?8:5;
+    // Splits along its joints: a few large blocks that barely leave the spot, then smaller and smaller shards thrown clear.
+    const big=2+(sp>9?1:0),count=Math.min(sp>13?15:11,big+4+Math.round(p.s*2.4));
     o.parts=Array.from({length:count},(_,i)=>{
-      const a=i*2.39996,s=p.s*R(.20,.46),off=p.s*R(.06,.48),x=p.x+Math.cos(a)*off,z=p.z+Math.sin(a)*off,y=Math.max(ground(x,z)+s*.55,p.y+R(-.2,.6)*p.s);
-      const obj=new THREE.Mesh(fractureGeos[i%3],rockMat);obj.scale.set(s,s*R(.65,1.05),s*R(.8,1.18));obj.castShadow=obj.receiveShadow=true;scene.add(obj);
-      return{obj,x,y,z,radius:s*.57,fragmentSize:s,rx:R(-.5,.5),ry:a,rz:R(-.5,.5)};
+      const main=i<big,s=p.s*(main?R(.40,.56):R(.09,.27)*(1-.3*i/count)),a=i*2.39996+R(-.4,.4),off=p.s*(main?.36:R(.2,.8)),x=p.x+Math.cos(a)*off,z=p.z+Math.sin(a)*off,y=Math.max(ground(x,z)+s*.5,p.y+R(-.1,main?.25:.7)*p.s);
+      const obj=new THREE.Mesh(fractureGeos[i%5],rockMat);obj.scale.set(s*R(.85,1.2),s*R(.6,.95),s*R(.8,1.15));obj.castShadow=obj.receiveShadow=true;scene.add(obj);
+      return{obj,x,y,z,radius:s*.5,fragmentSize:s,main,out:a,rx:R(-.4,.4),ry:R(0,6.3),rz:R(-.4,.4)};
     });
+    onHit?.({rockDust:true,x:p.x,y:p.y,z:p.z,s:p.s},0);
   }
   function hit(o, vx, vz, normalSpeed = Math.hypot(vx,vz)) {
     if (o.hit) return;
@@ -977,12 +974,13 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         p.vx = vx * kick + R(-1.6, 1.6); p.vz = vz * kick + R(-1.6, 1.6);
         if(o.boulder) p.y = Math.max(p.y,yAt(p.x,p.z)+p.radius);
         p.vy = R(3, 5) + Math.min(4, sp * .14);
+        if(o.boulder&&p.fragmentSize){const heavy=p.main,push=heavy?R(.16,.34):R(.35,.85),burst=heavy?R(.5,1.4):R(1.5,4.5);p.vx=vx*push+Math.cos(p.out)*burst;p.vz=vz*push+Math.sin(p.out)*burst;p.vy=heavy?R(.6,1.6):R(1.6,4.2)+Math.min(3,sp*.09);}
         if (p.mesh) {
           if (!p.mesh.boundingSphere) p.mesh.computeBoundingSphere();
           p.mesh.boundingSphere.radius = Math.max(p.mesh.boundingSphere.radius, 116);
         }
       }
-      p.wx = R(-5, 5); p.wz = R(-5, 5); p.live = true;
+      p.wx = R(-5, 5); p.wz = R(-5, 5); p.live = true;if(p.main){p.wx*=.3;p.wz*=.3;}
       if(o.tip){p.vx=vx*.12;p.vz=vz*.12;p.vy=0;p.wx=vz*.18;p.wz=-vx*.18;p.tipTime=0;p.tipAngle=Math.atan2(vz,vx);}
 
     });
@@ -1047,7 +1045,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if(!p.live)continue;
         if (p.flat) { p.rx = Math.max(-1.5, Math.min(1.5, p.rx)); p.rz *= .9; }
         const floor=yAt(p.x,p.z), g=floor+debrisSupport(p);               // a board goes over flat
-        if (p.y < g) { if(o.boulder&&p.fragmentSize>.48&&!p.split&&p.vy<-5&&o.parts.length+splits.length<18){p.split=true;splits.push(p);} p.y = g; p.vy = -p.vy * (o.boulder ? .53 : .25); const k = o.boulder ? .68 : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
+        if (p.y < g) { if(o.boulder&&p.fragmentSize>.48&&!p.split&&p.vy<-5&&o.parts.length+splits.length<20){p.split=true;splits.push(p);} p.y = g; p.vy = -p.vy * (o.boulder ? (p.fragmentSize ? .20 : .34) : .25); const k = o.boulder ? (p.fragmentSize ? .52 : .66) : Math.exp(-28 * dt); p.vx *= k; p.vz *= k; p.wx *= .6; p.wz *= .6; if (p.flat) p.rx = p.rx < 0 ? -1.5 : 1.5; else if (o.plantHeight) { p.rx = Math.sign(p.rx || 1) * Math.PI / 2; p.rz = 0; } else if (!o.boulder) { p.rx *= .7; p.rz *= .7; }
           if(p.cylinderHalf)p.y=floor+debrisSupport(p); // re-seat after impact changes the angle
            if (Math.abs(p.vy) < .6 && Math.hypot(p.vx, p.vz) < .3) p.live = false; }
         place(p);

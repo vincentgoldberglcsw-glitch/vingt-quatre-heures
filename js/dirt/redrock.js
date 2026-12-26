@@ -2,10 +2,11 @@
 // hoodoo clusters on rubble with junipers, and slickrock domes to drive over. The rim cliffs stay in desert.js.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {rubble} from './rocks.js';
 import {noise, HALF, PIT, CLIFF, MYSTERY, EDGE_X, EDGE_Z, DOMES} from './track.js';
 
 const TAU=Math.PI*2, BEDS=[0x8c553c,0xaf7955,0xc18d67,0x986346,0xcd9b73,0x80503d,0xb88762].map(c=>new T.Color(c));
-export function makeRedRock(scene,track,scenery,kit,sites=[],mobile=false){
+export function makeRedRock(scene,track,scenery,kit,sites=[],mobile=false,keep=[]){
  let seed=7723;const rand=()=>(seed=seed*16807%2147483647)/2147483647,ground=track.ground,c=new T.Color();
  const rock=kit.rock,skin=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,envMapIntensity:.18}),leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.2,side:T.DoubleSide});
  const bed=(y,shade)=>{const b=y*.9+40,k=Math.floor(b),t=T.MathUtils.smoothstep(b-k,.7,1);return c.copy(BEDS[k%BEDS.length]).lerp(BEDS[(k+1)%BEDS.length],t).multiplyScalar(shade);};
@@ -21,14 +22,15 @@ export function makeRedRock(scene,track,scenery,kit,sites=[],mobile=false){
   const tr=new T.CylinderGeometry(.09*s,.2*s,1.1*s,6).toNonIndexed();tr.rotateZ((rand()-.5)*.5);tr.translate(x,y+.5*s,z);out.push(tone(tr,0x6b5240,.7));
   for(let i=0;i<(mobile?7:15);i++){const a=rand()*TAU,d=rand()*.85*s,t=new T.IcosahedronGeometry((.24+rand()*.24)*s,1),q=t.attributes.position;for(let n=0;n<q.count;n++){const v=.72+.56*noise(q.getX(n)*7+i*9,q.getZ(n)*7+q.getY(n)*5);q.setXYZ(n,q.getX(n)*v,q.getY(n)*v*.85,q.getZ(n)*v);}t.computeVertexNormals();t.translate(x+Math.cos(a)*d,y+(.55+rand()*1.0)*s,z+Math.sin(a)*d);out.push(tone(t,0x3d4a30,.5));}
   return out;}
- const clear=(x,z,r)=>Math.hypot(x/EDGE_X,z/EDGE_Z)<.86&&track.dist(x,z)>HALF+r+1&&Math.hypot(x-PIT.x,z-PIT.z)>PIT.R+r+8&&Math.hypot(x-CLIFF.x,z-CLIFF.z)>48+r&&Math.hypot(x-MYSTERY.x,z-MYSTERY.z)>MYSTERY.radius+r+10&&!(Math.abs(x+12)<96&&z>98&&z<190)&&scenery.free(x,z,r)&&DOMES.every(d=>Math.hypot(x-d.x,z-d.z)>d.r+r)&&sites.every(s=>Math.hypot(x-s.x,z-s.z)>(s.type==='cemetery'?55:r+5));
+ const clear=(x,z,r)=>keep.every(k=>Math.hypot(x-k.x,z-k.z)>k.r+r)&&Math.hypot(x/EDGE_X,z/EDGE_Z)<.86&&track.dist(x,z)>HALF+r+1&&Math.hypot(x-PIT.x,z-PIT.z)>PIT.R+r+8&&Math.hypot(x-CLIFF.x,z-CLIFF.z)>48+r&&Math.hypot(x-MYSTERY.x,z-MYSTERY.z)>MYSTERY.radius+r+10&&!(Math.abs(x+12)<96&&z>98&&z<190)&&scenery.free(x,z,r)&&DOMES.every(d=>Math.hypot(x-d.x,z-d.z)>d.r+r)&&sites.every(s=>Math.hypot(x-s.x,z-s.z)>(s.type==='cemetery'?55:r+5));
  const clusters=[];
  for(let tries=0;tries<900&&clusters.length<(mobile?5:9);tries++){
   const s=track.S[Math.floor(rand()*track.N)],side=rand()<.5?-1:1,o=HALF+11+rand()*13,x=s.x+s.tz*o*side,z=s.z-s.tx*o*side;
   if(!clear(x,z,8.5)||clusters.some(q=>Math.hypot(q.x-x,q.z-z)<62))continue;
   const parts=[],n=5+Math.floor(rand()*3);
-  for(let i=0;i<n;i++){const a=i/n*TAU+rand()*.6,d=i?2.6+rand()*2.0:0,r=i===0?2.9+rand()*.8:i<3?1.6+rand()*.5:1.0+rand()*.6,h=i===0?8+rand()*3:i<3?6.5+rand()*4.5:3+rand()*3,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;parts.push(pinnacle(X,Z,r,h,i%2?'spire':'mesa').toNonIndexed());if(!i)parts.push(pinnacle(x,z,5.4,1.9+rand()*1.2,'ledge').toNonIndexed());scenery.parkedSolid(X,Z,r*1.1,h);}
+  for(let i=0;i<n;i++){const a=i/n*TAU+rand()*.6,d=i?2.6+rand()*2.0:0,r=i===0?2.9+rand()*.8:i<3?1.6+rand()*.5:1.0+rand()*.6,h=i===0?8+rand()*3:i<3?6.5+rand()*4.5:3+rand()*3,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;parts.push(pinnacle(X,Z,r,h,i%2?'spire':'mesa').toNonIndexed());scenery.parkedSolid(X,Z,r*1.1,h);}
   for(let i=0;i<(mobile?7:16);i++){const a=rand()*TAU,d=4+rand()*5,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(track.dist(X,Z)>HALF+2)parts.push(slab(X,Z,.25+rand()*rand()*1.1));}
+  parts.push(rubble(clusters.length+80,mobile?14:42,i=>{const a=i*2.39996,d=2.5+3.6*Math.sqrt(rand());return [x+Math.cos(a)*d,z+Math.sin(a)*d];},ground,.35,1.5,true));   // the fallen blocks they stand on
   const m=new T.Mesh(mergeGeometries(parts),rock);m.name='Hoodoo cluster';m.castShadow=m.receiveShadow=true;scene.add(m);parts.forEach(g=>g.dispose());
   const green=[];for(let i=0;i<3;i++){const a=rand()*TAU,d=6+rand()*2.2,X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d;if(track.dist(X,Z)>HALF+2)green.push(...juniper(X,Z,.8+rand()*.7));}
   if(green.length){const g=new T.Mesh(mergeGeometries(green),leaf);g.castShadow=true;scene.add(g);green.forEach(q=>q.dispose());}

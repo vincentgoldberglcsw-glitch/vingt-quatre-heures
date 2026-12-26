@@ -8,7 +8,7 @@ const TAU=Math.PI*2;
 export function sandstone(scene,track,mobile=false,sharedSurface=null){
   let seed=2156;
   const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide,bumpMap:(sharedSurface || terrainMaps()).relief,bumpScale:.36,envMapIntensity:.18});
+  const rock=new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide,bumpMap:(sharedSurface || terrainMaps(mobile)).relief,bumpScale:.36,envMapIntensity:.18});
   const strata=[0x8c553c,0xaf7955,0xc18d67,0x986346,0xcd9b73,0x80503d,0xb88762,0x9d6c50].map(c=>new T.Color(c));
   // Slightly dipping sedimentary bands; different heights of the same bed share a colour.
   function outcrop(x,z,rx,rz,h,shape){
@@ -53,32 +53,48 @@ export function sandstone(scene,track,mobile=false,sharedSurface=null){
   return {outcrop,rock,strata};   // the same rock, for the hoodoos beside the course (redrock.js)
 }
 
-// Fine wind ripples, grit and scattered angular fragments at tyre scale.
-// Independent colour and height textures at six metres per tile: compacted gravel, broken crust and mineral flecks.
-export function terrainMaps(){
- const N=512,can=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c;};
- const colour=can(),height=can(),cg=colour.getContext('2d'),hg=height.getContext('2d');
- const ci=cg.createImageData(N,N),hi=hg.createImageData(N,N);
+// Fine windblown sand and a stony hardpan, both six metres to the tile, from repeating value noise.
+export function terrainMaps(small=false){
+ const N=small?512:1024,can=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c;};
  let seed=8971;const rand=()=> (seed=seed*16807%2147483647)/2147483647;
- for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-  const a=x*TAU/N,b=y*TAU/N;
-  const bed=Math.sin(5*a+2*b+1.6*Math.sin(3*b))+Math.cos(7*b-2*a+Math.sin(3*a));
-  const rip=Math.sin(31*b+3*Math.sin(2*a)+2*Math.cos(4*b));
-  const grit=(rand()-.5)*27,crust=13*bed+3*rip+grit;
-  const k=(y*N+x)*4,v=Math.max(0,Math.min(255,224+crust*.49)),h=Math.max(0,Math.min(255,128+crust));
-  ci.data.set([v,v*.982,v*.954,255],k);hi.data.set([h,h,h,255],k);
- }
- cg.putImageData(ci,0,0);hg.putImageData(hi,0,0);
- for(let i=0;i<5400;i++){
-  const x=rand()*N,y=rand()*N,r=.45+rand()**7*3.8,a=rand()*TAU;
-  for(const dx of [-N,0,N])for(const dy of [-N,0,N]){
-   if(x+dx<-5||x+dx>N+5||y+dy<-5||y+dy>N+5)continue;
-   cg.fillStyle=i%3?'rgba(91,71,53,.27)':'rgba(255,245,216,.34)';cg.beginPath();cg.ellipse(x+dx,y+dy,r,r*.62,a,0,TAU);cg.fill();
-   hg.fillStyle=i%3?'#b4b4b4':'#555555';hg.beginPath();hg.ellipse(x+dx,y+dy,r,r*.62,a,0,TAU);hg.fill();
-  }
- }
- const make=(c,srgb)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;};
- return {albedo:make(colour,true),relief:make(height,false)};
+ const lattice=n=>{const a=Float32Array.from({length:n*n},rand);return(u,v)=>{const x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);const p=((j%n)+n)%n*n,q=(((j+1)%n)+n)%n*n,m=((i%n)+n)%n,k=(((i+1)%n)+n)%n;return (a[p+m]*(1-f)+a[p+k]*f)*(1-g)+(a[q+m]*(1-f)+a[q+k]*f)*g;};};
+ const L=[5,11,23,47,96,190].map(lattice),sand=can(),relief=can(),hard=can(),sg=sand.getContext('2d'),rg=relief.getContext('2d'),hg=hard.getContext('2d');
+ const S=sg.createImageData(N,N),R=rg.createImageData(N,N),H=hg.createImageData(N,N);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/N,v=y/N,k=(y*N+x)*4,a=L[0](u,v),b=L[1](u,v),c=L[2](u,v),d=L[3](u,v),e=L[4](u,v),f=L[5](u,v),g=rand()-.5;
+  // Soft, broken wind ripples that fade in and out rather than running corduroy across the whole desert.
+  const rip=Math.sin(TAU*(13*v+2*u)+5.2*a+3.1*b)*T.MathUtils.smoothstep(b*.6+a*.4,.46,.72),t=.42*(c-.5)+.34*(d-.5)+.26*(e-.5)+.22*(f-.5);
+  const l=214+26*(a-.5)+44*t+7*rip+15*g;S.data.set([l,l*.978,l*.94,255],k);
+  const h=128+92*t+15*rip+22*g;R.data.set([h,h,h,255],k);
+  const crack=Math.pow(1-Math.abs(2*c-1),16)*.7+Math.pow(1-Math.abs(2*b-1),26)*.6,q=1+.42*(a-.5)+.50*(d-.5)+.38*(f-.5)+.16*g-.30*crack;
+  H.data.set([158*q,113*q,82*q,255],k);}
+ sg.putImageData(S,0,0);rg.putImageData(R,0,0);hg.putImageData(H,0,0);
+ // Angular grit with a lit edge and a shadow: a scatter on the sand, a pavement on the hardpan.
+ const chip=(g,x,y,r,col,lit)=>{const n=5+Math.floor(rand()*3),a0=rand()*TAU,q=Array.from({length:n},(_,i)=>{const a=a0+i/n*TAU,s=r*(.62+rand()*.5);return[Math.cos(a)*s,Math.sin(a)*s*.8];});
+  for(const dx of[-N,0,N])for(const dy of[-N,0,N]){const X=x+dx,Y=y+dy;if(X<-9||X>N+9||Y<-9||Y>N+9)continue;const path=(ox,oy)=>{g.beginPath();q.forEach((p,i)=>i?g.lineTo(X+p[0]+ox,Y+p[1]+oy):g.moveTo(X+p[0]+ox,Y+p[1]+oy));g.closePath();g.fill();};
+   g.fillStyle='rgba(48,28,17,.42)';path(r*.22,r*.30);g.fillStyle=col;path(0,0);if(r>1.6){g.fillStyle=lit;g.beginPath();g.ellipse(X-r*.2,Y-r*.24,r*.42,r*.26,a0,0,TAU);g.fill();}}};
+ const m=N/1024,tones=['#8d5c42','#a97655','#74503c','#b98d6a','#96694c','#6b4635'];
+ for(let i=0;i<2600;i++)chip(sg,rand()*N,rand()*N,(.6+rand()**8*3.4)*m,i%3?'rgba(120,92,68,.5)':'rgba(236,220,190,.5)','rgba(255,246,226,.25)');
+ for(let i=0;i<9000;i++)chip(hg,rand()*N,rand()*N,(.8+rand()**5*8)*m,tones[i%6],'rgba(232,190,150,.30)');
+ const make=(c,srgb)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t;};
+ return {albedo:make(sand,true),relief:make(relief,false),hard:make(hard,true)};
+}
+// Sand lies in drifts over stony red ground. The course keeps its packed dirt (attribute road = 1).
+export function dressGround(mat,tex){
+ mat.onBeforeCompile=s=>{s.uniforms.hardMap={value:tex.hard};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float road;varying float vRoad;varying vec3 vLand;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRoad=road;vLand=position;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+uniform sampler2D hardMap;varying float vRoad;varying vec3 vLand;
+float lh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}`)
+  .replace('#include <map_fragment>',`vec2 lu=vMapUv;mat2 turn=mat2(.8,.6,-.6,.8);
+vec3 fine=texture2D(map,lu).rgb,broad=texture2D(map,turn*lu*.21).rgb;vec3 sandy=vColor*fine*(.45+.85*broad.g);
+vec3 stony=mix(texture2D(hardMap,lu).rgb,texture2D(hardMap,turn*lu*.37+.4).rgb,.42)*1.22;
+vec2 w=vLand.xz;float drift=.50*ln(w*.034+7.)+.30*ln(w*.11)+.20*ln(w*.52);float grit=ln(w*3.1);
+float bare=smoothstep(.40,.53,drift+(grit-.5)*.10)*(1.-vRoad);
+float lum=dot(vColor,vec3(.33));stony*=.62+.95*lum;
+diffuseColor.rgb*=mix(sandy,stony,bare*.94);`)
+  .replace('#include <color_fragment>','');};
+ return mat;
 }
 export function washTexture(){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=512;

@@ -1,6 +1,8 @@
 import {createEntranceSign} from './entrance-sign.js';
 import {makeNeonDamage} from './neon-sign-damage.js';
-import {sandstone, terrainMaps, desertLight} from './desert.js';
+import {sandstone, terrainMaps, desertLight, dressGround} from './desert.js';
+import {boulder, ledge, rockMaterial} from './rocks.js';
+import {makeWrecks} from './wrecks.js';
 import {dirt, development} from '../vehicle-access.js';
 import {resolution, sizeInstrument} from '../resolution.js';
 // Dylan's Off Road Track, stage 1: the Sherp and the Defender on a dirt loop. Kept apart from js/game.js.
@@ -112,7 +114,7 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
 // ---------- the ground ----------
 let desertSurface;
 {
-  const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), idx = [];
+  const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), road = new Float32Array(NX * NZ), idx = [];
   const sand = new THREE.Color(0xbda078), pale = new THREE.Color(0xd8c09a), dirt = new THREE.Color(0xb99a73), rut = new THREE.Color(0x8b7054), rock = new THREE.Color(0x9a7959), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
@@ -123,12 +125,13 @@ let desertSurface;
     { const pr = Math.hypot(x - PIT.x, z - PIT.z), t = clamp(1 - pr / (PIT.R + 5), 0, 1);                       // the funnel: darker, damper sand in rings towards the mouth
       if (t > 0) { c.lerp(wet, Math.min(1, t * 1.1)); c.multiplyScalar((1 - .72 * clamp(1 - pr / (PIT.R * .6), 0, 1)) * (1 + .16 * Math.sin(pr * 2.1) * t)); } }
     if (d < HALF + 2) { const edge = clamp((HALF + 2 - d) / 2.5, 0, 1); const t = clamp(edge + .30 * (noise(x/3.8,z/4.6)-.5) * Math.sin(Math.PI*edge), 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
+    road[n] = Math.max(clamp((HALF + 5.5 - d) / 4, 0, 1), clamp((PIT.R + 9 - Math.hypot(x - PIT.x, z - PIT.z)) / 6, 0, 1));
     C.set([c.r, c.g, c.b], n * 3);
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const tex = desertSurface = terrainMaps();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .145, roughness: .99, envMapIntensity: .19})); m.receiveShadow = true; scene.add(m);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('road', new THREE.BufferAttribute(road, 1)); g.setIndex(idx); g.computeVertexNormals();
+  const tex = desertSurface = terrainMaps(mobileDirt);
+  const m = new THREE.Mesh(g, dressGround(new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .16, roughness: .99, envMapIntensity: .19}), tex)); m.receiveShadow = true; scene.add(m);
 }
 const looseStones = [];
 // marker stakes down both edges, a chequered start line, and loose stones for a sense of speed
@@ -137,7 +140,7 @@ const looseStones = [];
   const n = Math.floor(T.N / 9), stakes = [0xb5271c, 0xf0ead8].map(col => new THREE.InstancedMesh(new THREE.BoxGeometry(.14, 1, .14), new THREE.MeshStandardMaterial({color: col, roughness: .8}), n));
   for (let k = 0; k < n; k++) { const s = T.S[k * 9]; stakes.forEach((m, side) => { const o = (side ? -1 : 1) * (HALF + .6), x = s.x + s.tz * o, z = s.z - s.tx * o; put(m, k, x, ground(x, z) + .5, z, Math.atan2(s.tx, s.tz)); }); }
   stakes.forEach(m => { m.castShadow = true; scene.add(m); });
-  const pebbleGeo=new THREE.IcosahedronGeometry(.45,2),pp=pebbleGeo.attributes.position,pc=[],pv=new THREE.Color();for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i),f=.82+.18*Math.sin(x*13+y*5)*Math.cos(z*11-y*8);pp.setXYZ(i,x*f,y*f*.72,z*f*1.07);pv.set(0xa38a6e).lerp(new THREE.Color(0x6e5846),.25+.2*Math.sin(y*43+x*5));pc.push(pv.r,pv.g,pv.b);}pebbleGeo.setAttribute('color',new THREE.Float32BufferAttribute(pc,3));pebbleGeo.computeVertexNormals();const stones = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false,envMapIntensity:.18}), 1400);
+  const pebbleGeo=boulder(71,{detail:2,planes:7,sharp:18,beds:2,squash:.66});pebbleGeo.scale(.5,.5,.5);const stones = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:false,envMapIntensity:.18}), 1400);
   for (let k = 0; k < 1400;) { const x = R(-215, 215), z = R(-165, 165); if (T.dist(x, z) < HALF + 3) continue; const y = ground(x,z)+.08, ry = R(0,6), scale = Math.random() < .04 ? R(2,4.5) : R(.25,1.1);
     looseStones.push({mesh:stones, i:k, x,y,z,ry, s:scale, radius:.45*scale});
     put(stones,k++,x,y,z,ry,scale); }
@@ -151,13 +154,16 @@ const looseStones = [];
 // ---------- dust ----------
 const PUFFS = [];
 {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31);
-  g.addColorStop(0, 'rgba(255,255,255,.82)'); g.addColorStop(.38, 'rgba(255,255,255,.58)'); g.addColorStop(.72, 'rgba(255,255,255,.17)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(cv);
-  for (let i = 0; i < (safeDirt?96:320); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
+  // Billowing puffs: soft, lumpy clouds rather than a small blurred disc, in four shapes so they never repeat side by side.
+  const shapes=[0,1,2,3].map(v=>{const n=128,cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d'),im=x.createImageData(n,n);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=i/n*2-1,w=j/n*2-1,r=Math.hypot(u,w),a=Math.atan2(w,u),f=.5*noise(u*2.6+v*9+20,w*2.6+20)+.3*noise(u*6+v*5+40,w*6+40)+.2*noise(u*13+60,w*13+v*7+60),edge=.62+.30*noise(Math.cos(a)*1.7+v*4+9,Math.sin(a)*1.7+9),o=Math.max(0,1-r/edge),k=(j*n+i)*4,l=205+90*(f-.5)-45*w;
+      im.data.set([l,l,l,255*Math.min(1,Math.pow(o,.85)*(.35+1.25*f))*Math.min(1,(1-r)*6>0?(1-r)*6:0)],k);}
+    x.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;});
+
+  for (let i = 0; i < (safeDirt?120:560); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: shapes[i % 4], rotation: i * 2.4, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
 let puffAt = 0, impactShake=0, progressiveDamage=true, blastCount=0;
-const blastRock=new THREE.IcosahedronGeometry(1,0),blastRockMat=new THREE.MeshStandardMaterial({color:0x956745,roughness:1});
+const blastRock=boulder(91,{detail:2,planes:6,sharp:26,beds:2,fresh:.5}),blastRockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
 const blastLight=new THREE.PointLight(0xffa14b,0,28,2);scene.add(blastLight);let blastFlash=0;
 const LOOSE = [], UP = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), tv = new THREE.Vector3();   // pieces that come off a vehicle (below)
 function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
@@ -166,7 +172,9 @@ function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u =
 // ---------- scenery ----------
 const redRockKit=sandstone(scene,T,safeDirt,desertSurface);
 const updateLight=desertLight(scene,T,sun,hemi,uSky,SUNDIR);
-const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => {if(o.blast)canisterBlast(o.blast);bump(v);}});
+const scenery = makeScenery(scene, T, {sunDir: SUNDIR, haze: HAZE, looseStones, onHit: (o, v) => {if(o.blast)canisterBlast(o.blast);if(o.rockDust)rockDust(o);if(v)bump(v);}});
+const wrecks=makeWrecks(scene,ground,{puff,bump:v=>bump(v)});
+function rockDust(o){for(let i=0;i<16;i++)puff(o.x+R(-1,1)*o.s,o.y+R(0,.8)*o.s,o.z+R(-1,1)*o.s,R(-3,3),R(-3,3),R(.8,1.9),R(.7,1.7),.42,0xb98a66);}
 updateLight.attachCollisions?.(scenery);
 const toxicFauna=makeToxicFauna(scene,T,scenery);
 // Reuse the exact Realm I corbeaux preset and articulated feather rig.
@@ -349,6 +357,8 @@ function swallowStep(dt) {
 function swallow() {
   if (sw) return; pitCaptures++; pitLocked=false; sw = {t: 0}; gulpSound(AC, thump);
 }
+// The chassis rides on the average of the ground beneath it, so ripples smaller than the vehicle are taken by the wheels, not the whole car.
+function rideHeight(x,z,fx,fz){let h=0;for(const a of [-1.7,0,1.7])for(const b of [-.9,.9])h+=ground(x+fx*a+fz*b,z+fz*a-fx*b);h/=6;return Math.max(h,ground(x,z)-.35);}
 function step(dt) {
   if (sw) { swallowStep(dt); return; }
   const V = car.V, I = input(), fx = Math.sin(P.h), fz = Math.cos(P.h);
@@ -359,7 +369,7 @@ function step(dt) {
     const slope = (ground(P.x + fx * 1.5, P.z + fz * 1.5) - ground(P.x - fx * 1.5, P.z - fz * 1.5)) / 3;
     let a = 0;
     // trucks get a bit more pull (owner 2026-12-20); HIGH GEAR (G) doubles the top speed of any vehicle and adds power to get there
-    const severity=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-2)/3)):0;
+    const severity=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-6)/8)):0;
     const pull = V.acc * (V.acc < 6 ? 1.45 : 1) * (hiGear ? 1.6 : 1)*(1-.38*severity), top = V.top * (hiGear ? 2 : 1)*(1-.28*severity);
     if (I.gas) a += pull * (1 - clamp(f / (top * (off ? .6 : 1)), 0, 1) ** 2);
     if (I.brk) { if (f > .5) a -= 17; else a -= f > -9 ? V.acc * .6 : 0; }        // brake, then back up
@@ -390,7 +400,7 @@ function step(dt) {
     if(md<PIT.mouth&&P.y<ground(P.x,P.z)+2.8){swallow();return;} }
   if (!(++lastTick % 24) && T.dist(P.x, P.z) < HALF && Math.hypot(P.x - PIT.x, P.z - PIT.z) > PIT.R + 4) lastK = T.nearest(P.x, P.z);
 
-  scenery.collide(P, car);
+  scenery.collide(P, car); wrecks.collide(P, car);
   if(entranceDamage&&!sw)entranceDamage.collide(P,car,dt);
   houseReaction(dt); // fixed-step impact detection, including high-speed contacts
 
@@ -402,7 +412,7 @@ function step(dt) {
   else if(P.air>4&&Math.hypot(P.vx,P.vz)<1){recoverRoad();return;}
 
   // height: follow the ground, and fly off a crest when it drops away faster than the vehicle can fall
-  const gy = ground(P.x, P.z), speed = Math.hypot(P.vx, P.vz);
+  const gy = rideHeight(P.x, P.z, fx, fz), speed = Math.hypot(P.vx, P.vz);
   if (first) { P.y = gy; P.vy = 0; }
   else if (P.air) {
     P.vy -= GRAV * dt; P.y += P.vy * dt; P.air += dt;
@@ -410,7 +420,7 @@ function step(dt) {
   } else {
     const vg = (gy - P.y) / dt;
     const soon = .16;                                                          // little ripples are soaked up by the springs: only a real drop lets go of the ground
-    if (speed > 11 && ground(P.x + P.vx * soon, P.z + P.vz * soon) < P.y + P.vy * soon - GRAV * soon * soon / 2 - .22) { P.air = dt; P.vy -= GRAV * dt; P.y += P.vy * dt; } else { P.vy = clamp(vg, -25, 14); P.y = gy; }
+    if (speed > 11 && ground(P.x + P.vx * soon, P.z + P.vz * soon) < P.y + P.vy * soon - GRAV * soon * soon / 2 - .42) { P.air = dt; P.vy -= GRAV * dt; P.y += P.vy * dt; } else { P.vy = clamp(vg, -25, 14); P.y = gy; }
   }
 }
 
@@ -425,13 +435,13 @@ function pose(dt, t) {
   let tp = -Math.atan((f / nf - b / nb) / wb), tr = Math.atan((lf - rt) / n / tw);
   if (P.air > .12) { tp = clamp(-Math.atan2(P.vy, Math.max(8, Math.abs(speed))) * .5, -.3, .3); tr = 0; }
   if (first) { P.pitch = tp; P.roll = tr; }
-  const soft = P.air > .12 ? 3 : 14;
+  const soft = P.air > .12 ? 3 : 8;
   P.pitch += (tp - P.pitch) * Math.min(1, dt * soft); P.roll += (tr - P.roll) * Math.min(1, dt * soft);
   // the body bobs, squats and leans on its springs over the wheels
-  P.vsq += (-P.sq * V.spring - P.vsq * V.damp + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .55 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -(V.sqmax || .22), V.sqmax || .22);
+  P.vsq += (-P.sq * V.spring - P.vsq * V.damp * 1.5 + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .20 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -(V.sqmax || .22), V.sqmax || .22);
   car.root.position.set(P.x, P.y, P.z); car.root.rotation.set(P.pitch, P.h, P.roll, 'YXZ');
   car.body.position.y = P.sq + (V.lift || 0); car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch + (V.wob ? Math.sin(t * 2.7) * .03 * V.wob * clamp(Math.abs(speed) / 14, 0, 1) : 0));
-  const wreckLevel=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-2)/3)):0;
+  const wreckLevel=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-6)/8)):0;
   if(wreckLevel>0){
     const side=car.damageSide||1,moving=Math.min(1,Math.abs(speed)/8);
     car.body.position.y-=.10*wreckLevel;
@@ -639,36 +649,9 @@ function setParking(i){
   const rig=parked.get(i);if(!rig)return;
   rig.root.visible=true;rig.launched=false;for(const c of rig.colliders)c.hit=0;
 }
-// Reuse the Four Realms concrete library and the local desert terrain textures.
-// One material for the entire lineup, with meter-scaled UVs and dust-tinted edges.
-const padConcrete=new THREE.MeshStandardMaterial({map:desertSurface.albedo,bumpMap:desertSurface.relief,bumpScale:.035,vertexColors:true,roughness:.98,envMapIntensity:.14});
-new THREE.TextureLoader().load(new URL('../../assets/realms-materials/concrete.png',import.meta.url).href,tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;padConcrete.map=tex;padConcrete.needsUpdate=true;},undefined,()=>{console.warn('Using desert material for parking hardstands');});
-const padSand=new THREE.MeshStandardMaterial({map:desertSurface.albedo,bumpMap:desertSurface.relief,bumpScale:.05,vertexColors:true,roughness:1,side:THREE.DoubleSide,envMapIntensity:.15});
-function makeHardstand(p,w,l,top,bot,yaw){
-  const h=top-bot,bevel=Math.min(.065,h*.22),g=new THREE.BoxGeometry(w*2,h,l*2,12,4,18),a=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv,cols=[],color=new THREE.Color(),stone=new THREE.Color(0xc8bda9),dust=new THREE.Color(0xb89a77);
-  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),nx=n.getX(i),ny=n.getY(i);
-    const ix=clamp(x,-w+bevel,w-bevel),iy=clamp(y,-h*.5+bevel,h*.5-bevel),iz=clamp(z,-l+bevel,l-bevel);
-    const dx=x-ix,dy=y-iy,dz=z-iz,d=Math.hypot(dx,dy,dz)||1;
-    a.setXYZ(i,ix+dx/d*bevel,iy+dy/d*bevel,iz+dz/d*bevel);
-    if(Math.abs(ny)>.5)uv.setXY(i,x/2.2,z/2.2);else if(Math.abs(nx)>.5)uv.setXY(i,z/2.2,y/2.2);else uv.setXY(i,x/2.2,y/2.2);
-    const edge=Math.max(Math.abs(x)/w,Math.abs(z)/l),wear=ny>.5?clamp((edge-.58)*1.75,0,.75):clamp(.35-y/h,0,.85);
-    color.copy(stone).lerp(dust,wear).multiplyScalar(.89+.18*noise(x*1.1+p.x,z*.9+p.z));cols.push(color.r,color.g,color.b);
-  }
-  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
-  const slab=new THREE.Mesh(g,padConcrete);slab.position.set(p.x,(top+bot)*.5,p.z);slab.rotation.y=yaw;slab.receiveShadow=true;scene.add(slab);
-  // Low irregular windblown sand banks along the foot, leaving the display surface and tyres exposed.
-  const vertices=[],colors=[],texuv=[],indices=[],co=Math.cos(yaw),si=Math.sin(yaw),N=48;
-  for(let i=0;i<N;i++){const t=i/N*4,k=Math.floor(t),u=t-k;
-    const x=k===0?-w+2*w*u:k===1?w:k===2?w-2*w*u:-w;
-    const z=k===0?-l:k===1?-l+2*l*u:k===2?l:l-2*l*u;
-    const wx=p.x+co*x+si*z,wz=p.z-si*x+co*z,spread=.30+.28*noise(wx*1.7,wz*1.7);
-    for(let j=0;j<2;j++){const ex=x+(j?Math.sign(x)*spread:0),ez=z+(j?Math.sign(z)*spread:0),X=p.x+co*ex+si*ez,Z=p.z-si*ex+co*ez;
-      const gy=baseGround(X,Z),Y=j?gy+.025:Math.min(top-.085,gy+.10+.10*noise(X*2,Z*2));vertices.push(X,Y,Z);texuv.push(X/6,Z/6);
-      color.set(0xb28c63).lerp(new THREE.Color(0xd0b28b),noise(X/42,Z/42)).multiplyScalar(.91+.15*noise(X/9,Z/11));colors.push(color.r,color.g,color.b);}
-    const a=i*2,b=((i+1)%N)*2;indices.push(a,b,a+1,a+1,b,b+1);
-  }
-  const skirt=new THREE.BufferGeometry();skirt.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));skirt.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));skirt.setAttribute('uv',new THREE.Float32BufferAttribute(texuv,2));skirt.setIndex(indices);skirt.computeVertexNormals();const drift=new THREE.Mesh(skirt,padSand);drift.receiveShadow=true;scene.add(drift);
-}
+const ledgeMat=rockMaterial({side:THREE.DoubleSide});
+// The vehicles stand on natural sandstone ledges, cut from the same beds as the towers (owner 2026-12-26).
+function makeHardstand(p,w,l,top,seed,yaw){const m=new THREE.Mesh(ledge(p,w,l,top,yaw,baseGround,seed,mobileDirt),ledgeMat);m.name='Rock ledge';m.castShadow=m.receiveShadow=true;scene.add(m);}
 function buildLineup(only=null){
   const choices=CHOICES.map((_,i)=>i).filter(allowed),rad=Math.max(25,choices.length*2.25);
   for(const [j,i] of choices.entries()){
@@ -680,18 +663,16 @@ function buildLineup(only=null){
     const yaw=desk.yaw-theta,forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),across=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
     const w=Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))+.45,l=Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z))+.65;
     const heights=[];for(const u of [-w,0,w])for(const v of [-l,0,l])heights.push(baseGround(p.x+across.x*u+forward.x*v,p.z+across.z*u+forward.z*v));
-    const top=Math.max(...heights)+.16,bot=Math.min(...heights)-.12;
+    const top=Math.max(...heights)+.16;
     parkingPads.push({x:p.x,z:p.z,w,l,top,cos:Math.cos(yaw),sin:Math.sin(yaw)});
-    makeHardstand(p,w,l,top,bot,yaw);p.y=top-Math.min(0,bounds.min.y);
+    makeHardstand(p,w,l,top,i+1,yaw);p.y=top-Math.min(0,bounds.min.y);
     rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
     rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
     for(const c of rig.colliders)c.onImpact=(P,sp)=>{if(rig.launched||!rig.root.visible||sp<2.4)return false;
-      const wreck=rig.root.clone(true);wreck.position.copy(rig.root.position);wreck.quaternion.copy(rig.root.quaternion);rig.root.visible=false;rig.launched=true;for(const q of rig.colliders)q.hit=1;
-      const dx=wreck.position.x-P.x,dz=wreck.position.z-P.z,d=Math.hypot(dx,dz)||1,k=Math.max(30,Math.min(68,sp*2.8));
-      fling([{obj:wreck,r:1,flat:false}],P.vx,P.vz,2);
-      const flight=LOOSE[LOOSE.length-1];if(flight){flight.vx=dx/d*k+P.vx*.3;flight.vz=dz/d*k+P.vz*.3;flight.vy=22+Math.min(19,sp*.6);flight.wx=R(-3,3);flight.wz=R(-4,4);}
-      P.vx*=.83;P.vz*=.83;bump(.85);return true;};
+      rig.root.visible=true;const wreck=rig.root.clone(true);wreck.position.copy(rig.root.position);wreck.quaternion.copy(rig.root.quaternion);rig.root.visible=false;rig.launched=true;for(const q of rig.colliders)q.hit=1;
+      const w=wrecks.add(wreck,bounds,P.vx,P.vz);if(VEHICLES[CHOICES[i]].key==='gas'){releaseCanisters(wreck,P.vx,P.vz);say('GAS CANISTERS!');}
+      P.vx*=.62;P.vz*=.62;bump(.6);return true;};
     parked.set(i,rig);
   }
 }
@@ -766,8 +747,8 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  for(const w of D.wheels){const p=new THREE.Group();p.position.copy(w.at);p.add(w.node);root.add(p);}
  root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root);return {root,collisionHalf:(b.max.z-b.min.z)*.5,collisionWidth:Math.max(Math.abs(b.min.x),Math.abs(b.max.x)),collisionHeight:b.max.y};
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
-const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'));
-const redRock=makeRedRock(scene,T,scenery,redRockKit,encounters.sites,safeDirt);
+const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'),(v,t)=>{impactShake=Math.max(impactShake,v);if(t){say(t);thump(.8);}else thump(v*.4);});
+const redRock=makeRedRock(scene,T,scenery,redRockKit,encounters.sites,safeDirt,[{x:parkCenter.x,z:parkCenter.z,r:52}]);
 const bigfoot=bigfootRider({scene,T,ground,bump,say});   // owner 2026-12-22: the toy trike, riding laps
 // ---------- one rival who laps, chases, takes damage and comes back (L turns him off) ----------
 const RIVAL_BACK=14;let rivalOn=!safeDirt,rival=null,rivalRig=null,rivalOut=0;
@@ -869,8 +850,8 @@ function cemeteryCamera(dt,t){
 function beginStunt(kind){
  if(stunt||sw)return;
  const k=T.nearest(P.x,P.z),f=Math.sin(P.h),g=Math.cos(P.h);
- stunt={kind,t:0,land:0,k:(k+28)%T.N,x:P.x,y:P.y,z:P.z,h:P.h,vx:kind==='cliff'?0:f*9,vz:kind==='cliff'?14:g*9,vy:kind==='cliff'?2:30,roll:0,pitch:0,prev:cam};
- P.air=.2;cam=1;impactShake=2;say(kind==='cliff'?'ROCKSLIDE!':'KABOOM!');
+ stunt={kind,t:0,land:0,k:(k+28)%T.N,x:P.x,y:P.y,z:P.z,h:P.h,vx:kind==='cliff'?P.vx*.5:f*9,vz:kind==='cliff'?Math.max(8,P.vz):g*9,vy:kind==='cliff'?0:30,roll:0,pitch:0,prev:cam};
+ P.air=.2;cam=1;impactShake=2;say(kind==='cliff'?'THE CLIFF IS GOING!':'KABOOM!');
 }
 function stuntPieces(){
  car.root.updateMatrixWorld(true);const pieces=[];
@@ -882,16 +863,16 @@ function stuntPieces(){
 }
 function stuntTick(dt){
  const s=stunt;s.t+=dt;
- if(!s.land){s.vy-=22*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;s.z+=s.vz*dt;s.roll+=dt*2.9;s.pitch+=dt*2.1;
-   if(s.kind==='cliff'){s.z=Math.min(CLIFF.landingZ,s.z);s.x=CLIFF.x+(s.x-CLIFF.x)*Math.exp(-dt*2);}
+ if(!s.land){s.vy-=22*dt;s.y+=s.vy*dt;s.x+=s.vx*dt;s.z+=s.vz*dt;const fall=s.kind==='cliff'?Math.min(1,s.t/1.6):1;s.roll+=dt*(s.kind==='cliff'?1.1*fall:2.9);s.pitch+=dt*(s.kind==='cliff'?1.5*fall:2.1);
+   if(s.kind==='cliff'){s.z=Math.min(CLIFF.landingZ,s.z);if(s.z<CLIFF.lipZ+1.5){const edge=ground(s.x,s.z)+.05-Math.min(3,s.t*2.2);if(s.y<edge){s.y=edge;s.vy=Math.max(s.vy,-2);}}}
    else {const e=Math.hypot(s.x/228,s.z/178);if(e>.97){s.x*=.97/e;s.z*=.97/e;s.vx*=.6;s.vz*=.6;}}
    P.x=s.x;P.y=s.y;P.z=s.z;P.h=s.h;P.vx=s.vx;P.vz=s.vz;P.vy=s.vy;
    car.root.position.set(s.x,s.y,s.z);car.root.rotation.set(s.pitch,s.h,s.roll,'YXZ');
    if(s.t>.35&&s.vy<0&&s.y<=ground(s.x,s.z)&&(s.kind!=='cliff'||s.z>CLIFF.lipZ+5)){s.y=ground(s.x,s.z);P.y=s.y;car.root.position.y=s.y;s.land=s.t;stuntPieces();canisterBlast(new THREE.Vector3(s.x,s.y+.6,s.z));if(s.kind==='cliff')stuntCloud.start(s.x,s.y,s.z);impactShake=2.8;say('KABOOM!');}
  }
  const zoom=Math.min(1,s.t*1.4),d=(s.kind==='cliff'?65:42)*zoom+13;
- const eye=new THREE.Vector3(s.x-d*.75,s.y+d*.48,s.z-d*.68),target=new THREE.Vector3(s.x,s.y+(s.land&&s.kind==='cliff'?18:2),s.z);
- camera.position.lerp(eye,Math.min(1,dt*4));camera.up.set(0,1,0);camera.lookAt(target);camera.fov=62;camera.updateProjectionMatrix();
+ const eye=s.kind==='cliff'?new THREE.Vector3(CLIFF.x-27,0,CLIFF.landingZ+25):new THREE.Vector3(s.x-d*.75,s.y+d*.48,s.z-d*.68);const deep=s.kind==='cliff'&&(s.land||s.y<8);if(deep)eye.set(CLIFF.x-15,0,CLIFF.landingZ+16);if(s.kind==='cliff')eye.y=Math.max(ground(eye.x,eye.z)+4,deep?ground(eye.x,eye.z)+12:s.y-3);const target=new THREE.Vector3(s.x,s.y+(s.land&&s.kind==='cliff'?9:1),s.z);
+ if(s.kind==='cliff'&&!s.cut){s.cut=true;camera.position.copy(eye);}camera.position.lerp(eye,Math.min(1,dt*4));camera.up.set(0,1,0);camera.lookAt(target);camera.fov=s.kind==='cliff'?52:62;camera.updateProjectionMatrix();
  blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
  looseStep(dt);dust(dt);stuntCloud.tick(dt);
  if(s.land&&s.t-s.land>(s.kind==='cliff'?5.8:2.6)){const k=s.k,old=s.prev;stunt=null;buildCar(true);place(k);cam=old;car.root.visible=true;say('BACK ON TRACK');}
@@ -908,7 +889,6 @@ function advance(dt, t) {
   if(!paused)updateLight(dt,mode==='desk'?(parked.get(sel)?.root.position||desk.position):P);
   toxicFauna.tick(dt,P,mode!=='desk'&&!sw,car);
   if((gravePreviewPending||openingPending)&&vultures.length){const opening=openingPending&&!gravePreviewPending;openingPending=false;gravePreviewPending=false;beginCemeteryFilm(opening);$('load')?.remove();}
-  if(mode==='drive'&&!paused&&!cemeteryFilm&&!cemeterySeen&&!sw&&!stunt&&!pitLocked&&!P.air&&houseShot<=0&&!encounters.cloudView()&&Math.hypot(P.x-encounters.cemeteryScene.approach.x,P.z-encounters.cemeteryScene.approach.z)<22)beginCemeteryFilm();
   if(!paused)flyVultures(dt,t);
   if(cemeteryFilm){cemeteryCamera(dt,t);return;}
   if((openingPending||gravePreviewPending)&&mode==='desk'){openingWait+=dt;if(openingWait<4)return;openingPending=false;gravePreviewPending=false;$('load')?.remove();}
@@ -932,7 +912,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .75 : 0, P, car);
-  entranceDamage?.tick(dt); looseStep(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);bigfoot.tick(dt,P,car,!sw&&!pitLocked&&!stunt);rivalTick(dt,!sw&&!pitLocked&&!stunt);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
+  entranceDamage?.tick(dt); looseStep(dt); wrecks.tick(dt); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);bigfoot.tick(dt,P,car,!sw&&!pitLocked&&!stunt);rivalTick(dt,!sw&&!pitLocked&&!stunt);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 // Temporarily disabled by owner; retain map implementation for later review.
@@ -1071,13 +1051,21 @@ function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
 advance(H, 0); try{renderer.render(scene,camera);if(dirtGL.isContextLost())dirtGraphicsFailure();else{if(!openingPending&&!gravePreviewPending)$('load')?.remove();requestAnimationFrame(frame);}}catch(e){console.error(e);dirtGraphicsFailure();}
-window.__dirt = {bigfoot,redRock,rivalTick,setRival,get rival(){return rival;},get rivalRig(){return rivalRig;},get neonSign(){return entranceDamage?{position:entranceDamage.position.clone(),state:entranceDamage.state()}:null;},scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {wrecks,LOOSE,step,advance,damageImpact,releaseCanisters,parkedAt:i=>parked.get(i)?.root,lightAt:p=>{sun.target.position.set(p.x,0,p.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);sun.target.updateMatrixWorld();},bigfoot,redRock,rivalTick,setRival,get rival(){return rival;},get rivalRig(){return rivalRig;},get neonSign(){return entranceDamage?{position:entranceDamage.position.clone(),state:entranceDamage.state()}:null;},scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------
 // A piece is flung with the vehicle's own speed plus a random kick, tumbles, bounces on the ground and then lies still, flat.
 function dropLoose(L) { scene.remove(L.m); if(L.disposeGeometry)L.m.geometry?.dispose(); }
-function clearLoose() { LOOSE.forEach(dropLoose); LOOSE.length = 0; }
+function clearLoose() { wrecks.clear(); LOOSE.forEach(dropLoose); LOOSE.length = 0; }
+// Every cylinder leaves the truck, tumbles, and goes off where it lands.
+function releaseCanisters(root,vx,vz){root.updateWorldMatrix(true,true);const ins=[];root.traverse(o=>{if(o.isInstancedMesh&&o.count===32&&o.visible)ins.push(o);});if(!ins.length)return;
+  const M=new THREE.Matrix4(),c=new THREE.Vector3(),out=[];
+  for(let k=0;k<32;k++){const g=new THREE.Group();ins.forEach((o,j)=>{o.getMatrixAt(k,M);M.premultiply(o.matrixWorld);const m=new THREE.Mesh(o.geometry,o.material);M.decompose(m.position,m.quaternion,m.scale);if(!j)c.copy(m.position).add(tv.set(0,.75,0).applyQuaternion(m.quaternion));m.position.sub(c);m.castShadow=!j;g.add(m);});g.position.copy(c);out.push({obj:g,r:.24,flat:false,explosive:true});}
+  for(const o of ins)o.visible=false;const at=LOOSE.length;fling(out,vx*.7,vz*.7,1);
+  LOOSE.slice(-32).forEach((L,i)=>{const a=R(0,6.283),v=R(2,9);L.vx=vx*.45+Math.cos(a)*v;L.vz=vz*.45+Math.sin(a)*v;L.vy=R(4,15);L.fuse=i%4===0?0:R(.1,2.6);});
+  canisterBlast(root.getWorldPosition(new THREE.Vector3()).add(tv.set(0,1.6,0)));impactShake=Math.max(impactShake,1.6);
+}
 function fling(list, vx, vz, power) {
   for (const e of list) {   // a stalk (geometry, material, matrix) or a whole piece of the vehicle (obj, its radius, whether it lies along its length)
     let m; if (e.obj) { m = e.obj; } else { m = new THREE.Mesh(e.geo, e.mat); e.matrix.decompose(m.position, m.quaternion, m.scale); m.castShadow = true; }
@@ -1089,12 +1077,13 @@ function fling(list, vx, vz, power) {
 function looseStep(dt) {
   const blasts=[];
   for (const L of LOOSE) {
-    if (L.rest) continue; const m = L.m;
+    if (L.rest) continue; const m = L.m; if(L.fuse>0)L.fuse-=dt;
     L.vy -= GRAV * dt; m.position.x += L.vx * dt; m.position.y += L.vy * dt; m.position.z += L.vz * dt;
     tq.setFromAxisAngle(tv.set(L.wx, L.wy, L.wz).normalize(), Math.hypot(L.wx, L.wy, L.wz) * dt); m.quaternion.premultiply(tq);
     const gy = ground(m.position.x, m.position.z) + .03 + (L.rad || 0);
     if (m.position.y <= gy) {
       m.position.y = gy; L.bounces++;
+      if(L.explosive&&L.fuse>0){L.fuse-=.4;if(L.bounces>3){L.vy=0;L.vx*=.9;L.vz*=.9;}else{L.vy*=-.4;L.vx*=.7;L.vz*=.7;}continue;}
       if(L.explosive){L.rest=1;L.exploded=true;blasts.push(m.position.clone());continue;}
       if (L.bounces > 3 || Math.abs(L.vy) < 2.2) {   // settled: lie flat, the way it fell
         L.rest = 1; if (!L.flat) continue; tv.set(0, 1, 0).applyQuaternion(m.quaternion); tv.y = 0; if (tv.lengthSq() < 1e-4) tv.set(1, 0, 0); tv.normalize();
@@ -1108,8 +1097,9 @@ function looseStep(dt) {
 function canisterBlast(p){
   blastCount++;blastLight.position.copy(p);blastLight.position.y+=1.2;blastFlash=1;
   for(let i=0;i<14;i++){const a=R(0,6.283),v=R(1,8);puff(p.x,p.y+R(.2,1.4),p.z,Math.cos(a)*v,Math.sin(a)*v,R(.7,1.5),R(.22,.55),.95,i%2?0xffb13e:0xff571d);}
+  for(let i=0;i<9;i++)puff(p.x+R(-.6,.6),p.y+R(.4,1.6),p.z+R(-.6,.6),R(-2.5,2.5),R(-2.5,2.5),R(1.6,2.8),R(.45,.95),1,[0xfff0b0,0xffa030,0xff5a14][i%3]);
   for(let i=0;i<22;i++){const a=R(0,6.283),v=R(3,12);puff(p.x,p.y+.15,p.z,Math.cos(a)*v,Math.sin(a)*v,R(1,2.4),R(.9,2.1),.65,0xc7a173);}
-  for(let i=0;i<9;i++)puff(p.x+R(-.7,.7),p.y+R(.3,1.5),p.z+R(-.7,.7),R(-2,2),R(-2,2),R(1.2,2.2),R(1.4,2.8),.6,0x3b3835);
+  for(let i=0;i<9;i++)puff(p.x+R(-.7,.7),p.y+R(.6,2.4),p.z+R(-.7,.7),R(-1.6,1.6),R(-1.6,1.6),R(1.6,3),R(1.8,3.6),.62,0x3b3835);
   for(let i=0;i<12;i++){const m=new THREE.Mesh(blastRock,blastRockMat),r=R(.07,.24),a=R(0,6.283),v=R(4,13);m.scale.set(r,R(.55,1)*r,r);m.position.copy(p);m.position.y+=.25;scene.add(m);LOOSE.push({m,rad:r,flat:false,vx:Math.cos(a)*v,vy:R(3,11),vz:Math.sin(a)*v,wx:R(-8,8),wy:R(-8,8),wz:R(-8,8),rest:0,bounces:0});}
   while(LOOSE.length>260)dropLoose(LOOSE.shift());
   const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<45){impactShake=Math.max(impactShake,1.8*(1-d/45));thump(1-d/50);}
@@ -1120,13 +1110,15 @@ function damageImpact(hit,landing=false){
   if(cargo&&cargo.t<0&&(landing?hit>=4.2:hit>=1.8)){
     cargo.t=0;say('GULF TRANSPORTER · CARGO RELEASE');impactShake=Math.max(impactShake,.8);
   }
-  car.damage=(car.damage||0)+hit;
+  // A car should last a good few laps: ordinary landings and scrapes wear it slowly, only real crashes count as hard hits (owner 2026-12-26).
+  if(car.V.key==='gas'&&!car.gasGone&&(landing?hit>=9:hit>=2.2)){car.gasGone=true;releaseCanisters(car.root,P.vx,P.vz);say('GAS CANISTERS!');}
+  car.damage=(car.damage||0)+hit*(landing?.12:.34);
   // Hard impacts are counted separately from cosmetic shedding. A single collision cannot count repeatedly.
   const now=performance.now()/1000;
-  if(hit>=3.1&&now-(car.lastHardHit??-100)>.65){
+  if(hit>=(landing?13:2.6)&&now-(car.lastHardHit??-100)>2.5){
     car.lastHardHit=now;car.hardHits=(car.hardHits||0)+1;
     car.damageSide=car.damageSide||((Math.random()<.5)?-1:1);
-    if(car.hardHits>=4){say(car.hardHits===4?'SUSPENSION DAMAGED':'VEHICLE BARELY HOLDING TOGETHER');impactShake=Math.max(impactShake,1.25);}
+    if(car.hardHits===8||car.hardHits===13){say(car.hardHits===8?'SUSPENSION DAMAGED':'VEHICLE BARELY HOLDING TOGETHER');impactShake=Math.max(impactShake,1.25);}
   }
   if(landing&&car.V.truck){
     if(car.burgerLoad&&hit>=3){const n=car.burgerLoad.spill(hit,P);if(n)say('BURGER SPILL!');}

@@ -1,3 +1,4 @@
+import {boulder, rockMaterial} from './rocks.js';
 import * as THREE from 'three';
 import {desertCloud} from './mushroom-cloud.js';
 import {outsideVehicle} from './burger-cargo.js';
@@ -5,7 +6,7 @@ import {createAnimal,poseAnimal} from '../wildlife/rig.js';
 import {groundTilt} from '../wildlife/contact.js';
 import {HALF,PIT,CLIFF,JUMPS,PIT_JUMP,MYSTERY} from './track.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
-export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff){
+export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,impact,cliff,rumble){
  const ground=T.ground,root=new THREE.Group();scene.add(root);
  const sites=[],snakes=[],millis=[],wrecks=[],crates=[],bones=[];
  let wildlifeAlarm=null;
@@ -120,11 +121,12 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  const yard=yardCars.length?{x:yardCars.reduce((s,p)=>s+p.x,0)/yardCars.length,z:yardCars.reduce((s,p)=>s+p.z,0)/yardCars.length}:grave;
  yard.y=ground(yard.x,yard.z);
  const graveMap=sites.find(p=>p.type==='cemetery');Object.assign(graveMap,{x:yard.x,z:yard.z,y:yard.y});
+ const perchStone=rockMaterial();
  // Fallback perches on visible stones, also used in the ridge establishing shot.
  let ridge=null;
  for(let k=0;k<32;k++){const a=k/32*TAU;for(const r of [36,48,60]){const x=grave.x+Math.cos(a)*r,z=grave.z+Math.sin(a)*r;if(Math.hypot(x/228,z/178)>.94||T.dist(x,z)<HALF+4)continue;const y=ground(x,z);if(!ridge||y>ridge.y)ridge={x,y,z};}}
  ridge=ridge||{x:grave.x+dx/dd*25,z:grave.z+dz/dd*25,y:ground(grave.x+dx/dd*25,grave.z+dz/dd*25)};
- const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),stone);rock.scale.set(2.35,.85,1.65);rock.position.set(ridge.x,ridge.y+.35,ridge.z);root.add(rock);ridge={...ridge,y:ridge.y+1.05};
+ const rock=new THREE.Mesh(boulder(27,{detail:11,planes:12,sharp:20,beds:4}),perchStone);rock.scale.set(2.6,1.02,1.9);rock.castShadow=rock.receiveShadow=true;rock.position.set(ridge.x,ridge.y+.35,ridge.z);root.add(rock);ridge={...ridge,y:ridge.y+1.05};
  perches.unshift({...ridge});
  for(let i=0;perches.length<3;i++){const a=cemetery.localToWorld(V(i? -9:9,0,i?3:-3));perches.push({x:a.x,y:ground(a.x,a.z)+.08,z:a.z});}
  // Lightweight rolling thorn skeletons, shared geometry, no extra texture downloads.
@@ -277,9 +279,9 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  }
  // Cliff warning at the right turn; loose sandstone forms a visibly unstable lip.
  const ledge=new THREE.Group(),rockMat=new THREE.MeshStandardMaterial({color:0xa95d39,roughness:1,flatShading:true});
- for(let i=0;i<28;i++){const x=68+R(-6,6),z=146+R(-1.3,1.3),m=new THREE.Mesh(new THREE.IcosahedronGeometry(R(.35,1.05),0),rockMat);m.position.set(x,ground(x,z)+R(.1,.8),z);m.scale.set(R(.6,1.5),R(.5,1.2),R(.7,1.4));ledge.add(m);}root.add(ledge);
+ for(let i=0;i<28;i++){const x=68+R(-6,6),z=146+R(-1.3,1.3),m=new THREE.Mesh(boulder(i,{detail:3,planes:7,beds:3}),perchStone);m.scale.setScalar(R(.35,1.05)*1.1);(m.s0=m.scale.x);m.position.set(x,ground(x,z)+R(.1,.8),z);m.scale.multiply(new THREE.Vector3(R(.8,1.5),R(.6,1.1),R(.8,1.4)));ledge.add(m);}root.add(ledge);
  for(const [x,z,lines] of [[56,116,['DANGER','CLIFF AHEAD']],[78,120,['CLIFF EDGE','KEEP BACK']],[63,132,['DANGER','STEEP DROP']],[78,141,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(8,3.8),signTexture(lines));b.position.y=3.8;g.add(b);for(const a of [-3.2,3.2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,4.4,7),wood);m.position.set(a,2.2,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
- sites.push({x:CLIFF.x,z:CLIFF.z,label:'DANGER CLIFF',type:'cliff',radius:CLIFF.radius});let cliffDone=false,cliffPull=false;
+ sites.push({x:CLIFF.x,z:CLIFF.z,label:'DANGER CLIFF',type:'cliff',radius:CLIFF.radius});let cliffDone=false,cliffPull=false,crumble=0;const slideGeo=[0,1,2,3].map(i=>boulder(50+i,{detail:3,planes:6,sharp:26,beds:3,fresh:.3}));
  // Adapt Alameda's pale/black bands and tongue to a continuous slithering terrestrial body.
  for(const [i,f] of [.27,.53,.75].entries()){
    const p=spot(f,i%2?1:-1,HALF+1),N=48,S=10,pos=new Float32Array((N+1)*S*3),cols=[],idx=[],c=new THREE.Color();
@@ -377,11 +379,11 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    for(const w of wrecks){if(w.done||Math.hypot(P.x-w.p.x,P.z-w.p.z)>3.2||Math.abs(P.y-w.p.y)>2||speed<2)continue;w.done=true;for(const s of w.solids||[])s.hit=1;debris(w.rig.root,P.vx,P.vz,52);w.rig.root.visible=false;impact(.85);}
    for(const b of bones){if(!b.done&&speed>2&&Math.hypot(P.x-b.p.x,P.z-b.p.z)<1.6&&Math.abs(P.y-b.p.y)<1.5){b.done=true;debris(b.g,P.vx,P.vz,35);b.g.visible=false;}}
    for(const c of crates){if(!c.done&&speed>1&&Math.hypot(P.x-c.p.x,P.z-c.p.z)<2.5&&Math.abs(P.y-c.p.y)<2){c.done=true;c.g.visible=false;blast(V(c.p.x,c.p.y+.5,c.p.z));launch();return;}}
-   // Once inside the signed danger radius, the crumbling escarpment pulls the vehicle towards its lip.
-   if(!cliffDone){const dx=CLIFF.x-P.x,dz=CLIFF.lipZ-P.z,d=Math.hypot(dx,dz);
-     if(!cliffPull&&d<CLIFF.radius&&P.z<CLIFF.lipZ+2&&Math.abs(P.y-ground(P.x,P.z))<4)cliffPull=true;
-     if(cliffPull){const v=12+Math.max(0,CLIFF.radius-d)*.45,k=1-Math.exp(-dt*5.2),len=Math.max(.1,d);P.vx+=(dx/len*v-P.vx)*k;P.vz+=(dz/len*v-P.vz)*k;P.stuck=0;
-       if(d<4.5||P.z>CLIFF.lipZ-1){cliffDone=true;cliffPull=false;debris(ledge,0,6,28);ledge.visible=false;cliff();return;}
+   // Drive out along the bluff and the rock starts to give: cracks and falling stones first, then the whole lip lets go under you. Nothing pulls you in; back off in time and it holds.
+   if(!cliffDone){const on=Math.abs(P.x-CLIFF.x)<15&&P.z>CLIFF.lipZ-17&&P.z<CLIFF.lipZ+3&&Math.abs(P.y-ground(P.x,P.z))<3;
+     crumble=on?crumble+dt:Math.max(0,crumble-dt*.6);
+     if(on){if(crumble<dt*1.5)rumble?.(.5,'THE GROUND IS CRACKING!');if(Math.random()<dt*(6+crumble*16)){rumble?.(.18+crumble*.22);const x=P.x+R(-5,5),z=CLIFF.lipZ+R(-2.5,.5),r=R(.2,.75),o=new THREE.Group(),m=new THREE.Mesh(slideGeo[Math.floor(R(0,4))],perchStone);m.scale.set(r,r*.7,r);o.add(m);o.position.set(x,ground(x,z)+r*.4,z);fling([{obj:o,r:r*.5,flat:false}],0,R(9,15),.45);}
+       if((crumble>1.5&&P.z>CLIFF.lipZ-9)||P.z>CLIFF.lipZ-3){cliffDone=true;const slab=[];for(let k=0;k<26;k++){const r=R(.4,1.9),o=new THREE.Group(),m=new THREE.Mesh(slideGeo[k%4],perchStone),x=P.x+R(-8,8),z=CLIFF.lipZ+R(-9,1);m.scale.set(r,r*.65,r*R(.8,1.2));m.castShadow=true;o.add(m);o.position.set(x,ground(x,z)+R(0,.5),z);slab.push({obj:o,r:r*.5,flat:false});}fling(slab,0,14,.6);ledge.visible=false;cliff();return;}
      }
    }
    for(const s of snakes){const d=Math.hypot(P.x-s.x,P.z-s.z),active=d<16;s.cd=Math.max(0,s.cd-dt);let prey=null,preyDist=12;if(!active&&!s.squash){for(const a of lizards){if(a.whirl||a.coil||Math.hypot(a.x-s.p.x,a.z-s.p.z)>24)continue;const dist=Math.hypot(a.x-s.x,a.z-s.z);if(dist<preyDist){prey=a;preyDist=dist;}}}const alarm=wildlifeAlarm&&Math.hypot(s.x-wildlifeAlarm.x,s.z-wildlifeAlarm.z)<wildlifeAlarm.r?wildlifeAlarm:null;let want=alarm?Math.atan2(s.x-alarm.x,s.z-alarm.z):active?Math.atan2(P.x+Math.sin(P.h)*5+Math.cos(P.h)*Math.sin(t*.7+s.phase)*6-s.x,P.z+Math.cos(P.h)*5-Math.sin(P.h)*Math.sin(t*.7+s.phase)*6-s.z):prey?Math.atan2(prey.x-s.x,prey.z-s.z):s.p.ry+Math.sin(t*.4+s.phase)*1.2;s.h+=Math.atan2(Math.sin(want-s.h),Math.cos(want-s.h))*Math.min(1,dt*3);const v=alarm?3.6:active?(d>3?6.2:1.1):prey?2.8:1.6;s.x+=Math.sin(s.h)*v*dt;s.z+=Math.cos(s.h)*v*dt;if(Math.hypot(s.x-s.p.x,s.z-s.p.z)>28){s.x=s.p.x;s.z=s.p.z;}const bodySafe=outsideVehicle(P,car,s.x,s.z,.55,ground(s.x,s.z)+.5);s.x=bodySafe.x;s.z=bodySafe.z;if(bodySafe.hit&&speed>4){s.squash=2.4;s.cd=3;impact(.45);}s.squash=Math.max(0,(s.squash||0)-dt);const strike=active&&d<6?Math.max(0,Math.sin(t*4+s.phase))**4:0,fx=Math.sin(s.h),fz=Math.cos(s.h),hx=s.x+fx*strike*Math.max(0,Math.min(1.7,d-3.4)),hz=s.z+fz*strike*Math.max(0,Math.min(1.7,d-3.4)),h=active?1.05+strike*.55:.29;
