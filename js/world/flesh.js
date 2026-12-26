@@ -30,12 +30,12 @@ export function flesh(prims,{h=.04,k=.08,paint=null,relief=0,reliefScale=6,index
  for(const q of Q){const m=q.k+h*2,a=[0,1,2].map(i=>clamp(Math.floor((q.lo[i]-m-o[i])/h),0,n[i]-1)),b=[0,1,2].map(i=>clamp(Math.ceil((q.hi[i]+m-o[i])/h),0,n[i]-1));
   for(let z=a[2];z<=b[2];z++)for(let y=a[1];y<=b[1];y++){let e=(z*ny+y)*nx+a[0];for(let x=a[0];x<=b[0];x++,e++){const d=dist(q,o[0]+x*h,o[1]+y*h,o[2]+z*h);F[e]=q.cut?-smin(-F[e],d,q.k):F[e]>900?Math.min(F[e],d):smin(F[e],d,q.k);}}}
  const near=(x,y,z)=>Q.filter(q=>{const m=q.k+h*2;return x>q.lo[0]-m&&x<q.hi[0]+m&&y>q.lo[1]-m&&y<q.hi[1]+m&&z>q.lo[2]-m&&z<q.hi[2]+m;});
- const at=(L,x,y,z)=>{let d=1e3;for(const q of L){const e=dist(q,x,y,z);d=q.cut?-smin(-d,e,q.k):d>900?e:smin(d,e,q.k);}if(relief)d-=relief*(fbm(x*reliefScale,y*reliefScale,z*reliefScale)-.5);return d;};
+ const at=(L,x,y,z)=>{let d=1e3;for(const q of L){const e=dist(q,x,y,z);d=q.cut?-smin(-d,e,q.k):d>900?e:smin(d,e,q.k);}if(relief)d-=typeof relief==='function'?relief(x,y,z):relief*(fbm(x*reliefScale,y*reliefScale,z*reliefScale)-.5);return d;};
  const id=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],C=[],I=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],g8=new Float64Array(8);
  for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){const e=(z*ny+y)*nx+x;let s=0;for(let c=0;c<8;c++){const v=F[e+(c&1)+(c>>1&1)*nx+(c>>2)*nx*ny];g8[c]=v;if(v<0)s++;}if(s===0||s===8)continue;
   let px=0,py=0,pz=0,m=0;for(const[a,b]of E){if((g8[a]<0)===(g8[b]<0))continue;const t=g8[a]/(g8[a]-g8[b]);px+=(a&1)+((b&1)-(a&1))*t;py+=(a>>1&1)+((b>>1&1)-(a>>1&1))*t;pz+=(a>>2)+((b>>2)-(a>>2))*t;m++;}
   let X=o[0]+(x+px/m)*h,Y=o[1]+(y+py/m)*h,Zz=o[2]+(z+pz/m)*h;const L=near(X,Y,Zz);let gx,gy,gz;const w=h*.35;
-  for(let r=0;r<3;r++){const d=at(L,X,Y,Zz);gx=(at(L,X+w,Y,Zz)-at(L,X-w,Y,Zz));gy=(at(L,X,Y+w,Zz)-at(L,X,Y-w,Zz));gz=(at(L,X,Y,Zz+w)-at(L,X,Y,Zz-w));const l=Math.hypot(gx,gy,gz)||1;if(r<2){const u=clamp(d/(l/(2*w)),-h*.6,h*.6);X-=gx/l*u;Y-=gy/l*u;Zz-=gz/l*u;}gx/=l;gy/=l;gz/=l;}
+  for(let r=0;r<2;r++){const d=at(L,X,Y,Zz);gx=at(L,X+w,Y,Zz)-d;gy=at(L,X,Y+w,Zz)-d;gz=at(L,X,Y,Zz+w)-d;const l=Math.hypot(gx,gy,gz)||1;if(r<1){const u=clamp(d/(l/w),-h*.7,h*.7);X-=gx/l*u;Y-=gy/l*u;Zz-=gz/l*u;}gx/=l;gy/=l;gz/=l;}
   let r=0,g=0,b=0,W=0,W0=0;for(const q of L){const v=dist(q,X,Y,Zz),u=q.cut?(q.col===undefined?0:Math.exp(-Math.abs(v)/(q.ck||h*.7))*3):Math.exp(-Math.max(0,v+.0001)/(q.ck||q.k*.22+1e-4))*(q.w||1);W+=u;if(paint&&!q.own){W0+=u;continue;}r+=q.C[0]*u;g+=q.C[1]*u;b+=q.C[2]*u;}
   let c=W>1e-9?[r/W,g/W,b/W]:[0,0,0];if(paint){const q=paint([X,Y,Zz],[gx,gy,gz]),f=W>1e-9?W0/W:1;c=c.map((v,i)=>v+q[i]*f);}id[e]=P.length/3;P.push(X,Y,Zz);N.push(gx,gy,gz);C.push(...c);}
  const sx=1,sy=nx,sz=nx*ny,quad=(a,b,c,d,f)=>{const A=id[a],B=id[b],D=id[c],G=id[d];if(A<0||B<0||D<0||G<0)return;f?I.push(A,B,D,A,D,G):I.push(A,D,B,A,G,D);};
@@ -63,11 +63,17 @@ const GL=`
  scale:'cell(vP*S)',
  skin:'.5*fn(vP*S)+.5*fn(vP*S*2.7+4.)',
  cloth:'.62*fn(vP*S*.12)+.19*(.5+.5*sin(vP.y*S*2.4))+.19*(.5+.5*sin((vP.x+vP.z)*S*2.4))',
- chitin:'fn(vP*S*.6)*.7+.3*fn(vP*S*2.)'};
+ chitin:'fn(vP*S*.6)*.7+.3*fn(vP*S*2.)',
+ hair:'.6*fn(vP*vec3(1.,.16,.16)*S)+.4*fn(vP*vec3(2.3,.3,.3)*S)'};
 export function skinMat({kind='hide',size=60,bump=.5,tone=.35,rough=.85,clear=0,...o}={}){
  const M=clear?new T.MeshPhysicalMaterial({vertexColors:true,roughness:rough,clearcoat:clear,clearcoatRoughness:.35,...o}):new T.MeshStandardMaterial({vertexColors:true,roughness:rough,...o});
  M.onBeforeCompile=s=>{s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vP=position;');
   s.fragmentShader='varying vec3 vP;\n'+GL+`float ht(vec3 vP){float S=${size.toFixed(2)};return ${KIND[kind]};}\n`+s.fragmentShader
    .replace('#include <color_fragment>',`#include <color_fragment>\n float fFar=clamp(1.-length(fwidth(vP))*${(size*(kind==='scale'?.95:.55)).toFixed(2)},0.,1.),hC=ht(vP);diffuseColor.rgb*=mix(1.,mix(${(1-tone).toFixed(3)},${(1+tone*.55).toFixed(3)},hC),fFar);`)
-   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n if(fFar>.02){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hC),hy=dFdy(hC);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gd=sign(dt)*(hx*r1+hy*r2);normal=normalize(abs(dt)*normal-gd*${(bump/size*2.2).toFixed(5)}*fFar);}`);};
+   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>\n if(fFar>.02){vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float hx=dFdx(hC),hy=dFdy(hC);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);float us=length(dx)/max(length(dFdx(vP)),1e-9);vec3 gd=sign(dt)*(hx*r1+hy*r2)*us;normal=normalize(abs(dt)*normal-gd*${(bump/size*2.2).toFixed(5)}*fFar);}`);};
  M.customProgramCacheKey=()=>['flesh',kind,size,bump,tone,clear?1:0].join();return M;}
+// distance to the surface of a set of shapes, for seating hair and glasses on it
+export function field(prims,k0=.08){const Q=prims.map(p=>prep(p,k0));return(x,y,z)=>{let d=1e3;for(const q of Q){const e=dist(q,x,y,z);d=q.cut?-smin(-d,e,q.k):d>900?e:smin(d,e,q.k);}return d;};}
+// many geometries (indexed or not) into one, keeping position, normal and colour
+export function weld(list){const P=[],N=[],C=[];for(let g of list){if(g.index)g=g.toNonIndexed();P.push(g.attributes.position.array);N.push(g.attributes.normal.array);C.push(g.attributes.color.array);}
+ const cat=(L)=>{const o=new Float32Array(L.reduce((s,a)=>s+a.length,0));let k=0;for(const a of L){o.set(a,k);k+=a.length;}return new T.BufferAttribute(o,3);},g=new T.BufferGeometry();g.setAttribute('position',cat(P));g.setAttribute('normal',cat(N));g.setAttribute('color',cat(C));return g;}
