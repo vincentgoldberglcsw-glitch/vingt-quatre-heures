@@ -259,7 +259,7 @@ export function plantRealTrees(w) {
   const plant = (kind, x, y, z, ry, s) => { spots[kind].push([x, y, z, ry, s]); OBST.push({x, z, r: kinds[kind].r * .7 * s}); };
 
   // the two avenues take the place of the plain street trees: same spot by the kerb, and one more between where there is room
-  const avenue = (a, b, pick) => {
+  const avenue = (a, b, pick, size = 1, gaps = 0) => {
     const found = [];
     for (let k = OBST.length - 1; k >= 0; k--) {
       const o = OBST[k]; if (o.ti === undefined) continue;
@@ -273,12 +273,17 @@ export function plantRealTrees(w) {
         off(j, side * (10.6 + XW[j]), 0, v);
         if (j !== i && (!clear(v.x, v.y, v.z, 1) || !w.farFromRoad(v.x, v.z, 10) || w.curved(j))) continue;
         // +x of the model turned towards the road
-        plant(pick(j, side), v.x, v.y, v.z, Math.atan2(side * w.Nn[j].z, -side * w.Nn[j].x), .9 + hash(j, side) * .2);
+        if (gaps && hash(j * 3 + side, 71) < gaps) continue;
+        plant(pick(j, side), v.x, v.y, v.z, Math.atan2(side * w.Nn[j].z, -side * w.Nn[j].x) + (gaps ? (hash(j, 5) - .5) * 1.6 : 0), size * (gaps ? .72 + hash(j, side) * .55 : .9 + hash(j, side) * .2));
       }
     }
   };
   avenue(Math.max(0, Z.start - m(80)), Z.central - m(25), () => 'plane');
   avenue(Z.central + m(12), Z.wind - m(20), (j, sd) => ['gumRed', 'gumOrange', 'gumGold', 'gumRed', 'gumOrange'][(Math.floor(j / 9) + (sd > 0 ? 2 : 0)) % 5]);
+
+  // San Francisco (2026-12-26): real sycamores, sweetgums and cypresses in place of the cartoon street trees, unevenly spaced and sized
+  if (Z.hyde > 0) { avenue(Z.b1, Z.hyde + m(20), (j, sd) => ['plane', 'gumGold', 'plane', 'gumOrange'][Math.floor(hash(j, sd) * 4)], .8, .2);
+    avenue(Z.hyde + m(20), Z.marina + m(30), (j, sd) => ['plane', 'gumRed', 'plane', 'cypress', 'gumGold', 'plane'][Math.floor(hash(j, sd + 2) * 6)], .72, .25); }
 
   // the big ones: each kind looks for gaps of its own, well apart from one another
   const placed = [];
@@ -299,6 +304,7 @@ export function plantRealTrees(w) {
       placed.push([v.x, v.z]); plant(kind, v.x, v.y, v.z, h * 977 % 6.283, (infill ? .72 : .85) + hash(i, lat + salt) * (infill ? .24 : .3)); n++;
     }
   };
+  if (w.extra) w.extra({plant, hash, clear, v});
   const rich = i => i > Z.rb1 + m(60) && i < Z.i80 - m(60);
   const alameda = i => !rich(i) && w.zoneArr[i] === 1 && (i < Z.tu0 - m(90) || i >= NS - m(170));
   // ARC-012: reuse branched old-tree and coloured foliage donors in empty areas.

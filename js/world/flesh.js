@@ -53,7 +53,7 @@ export function horn(pts,colour=()=>0xd8cba8,{seg=28,sides=12,ridges=0}={}){
  const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(P,3));G.setAttribute('normal',new T.Float32BufferAttribute(N,3));G.setAttribute('color',new T.Float32BufferAttribute(C,3));G.setAttribute('uv',new T.Float32BufferAttribute(U,2));G.setIndex(I);return G;}
 
 // Skins. kind: 'hide' short lying hair, 'scale' reptile scales, 'cloth' a weave, 'skin' fine pores, 'chitin' insect shell. size: how fine; the pattern lives in the creature's own space.
-const GL=`
+export const GL=`
  float fh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float fn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
  float cell(vec3 x){vec3 i=floor(x),f=fract(x);float a=9.,b=9.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int k=-1;k<=1;k++){vec3 g=vec3(k,y,z),o=vec3(fh(i+g),fh(i+g+7.3),fh(i+g+3.1))*.55+.2;float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return clamp((b-a)*2.6,0.,1.);}

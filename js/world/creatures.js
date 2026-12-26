@@ -19,21 +19,21 @@ const BREED={
  charolais:{base:0xe2d6ba,patch:0xefe6d2,cut:.6,size:1.1,horn:'short',hump:0,dew:.7,muz:0xc9a08e},
  buffalo:{base:0x2c2724,patch:0x3d3530,cut:.6,size:1.2,horn:'sweep',hump:.25,dew:.6,muz:0x191614}};
 const CG=new Map(),CM=new Map();
-function cattleParts(breed){return one(CG,breed,()=>{
+function cattleParts(breed,graze=0){return one(CG,breed+(graze?'~':''),()=>{
  const B=BREED[breed],A=hex(B.base),Pc=hex(B.patch),se=breed.length*3.7,belly=mix(A,[1,.95,.85],.35);
  const paint=(oy,oz)=>([x,y,z],n)=>{y+=oy;z+=oz;const f=fbm(x*B.size+se,y*B.size*1.1,z*B.size+se*.3,3),e=ss(f,B.cut-.012,B.cut+.012);let q=mix(A,Pc,e);
   if(B.speck){const s=noise3(x*26,y*26,z*26);q=mix(q,e>.5?A:Pc,s>.74?.65*ss(f,B.cut-.16,B.cut+.02)*(1-ss(f,B.cut+.03,B.cut+.17)):0);}
   if(B.dusk)q=mix(q,hex(0x4a3524),.6*ss(z,.25,.95)*ss(y,1.05,1.5)*(1-ss(y,1.9,2.2))+.3*(1-ss(y,.35,.75)));
   const k=(.86+.22*fbm(x*7,y*7,z*7,2))*(1-.22*ss(-n[1],.2,.95));q=q.map(v=>v*k);return mix(q,belly.map(v=>v*k),.35*ss(-n[1],.35,.9));};
- const body=flesh([
+ const all=[
   ball([0,1.16,.55],[.33,.43,.42]),ball([0,1.17,.05],[.385,.43,.6]),ball([0,1.03,-.12],[.34,.31,.5]),ball([0,1.24,-.62],[.33,.35,.4]),
   limb([0,1.53,.55],[0,1.5,-.8],.085,.085),ball([0,1.55,.45],[.13,.13,.3]),
   ...(B.hump?[ball([0,1.6+.09*B.hump,.5],[.16,.1+.17*B.hump,.24],{rot:[.25,0,0]})]:[]),
   ...mirror(ball([.22,1.48,-.52],[.085,.07,.12]),ball([.11,1.42,-.98],[.075,.075,.08]),ball([.24,1.18,.62],[.13,.36,.22],{rot:[.18,0,0]}),ball([.24,1.02,-.7],[.15,.36,.27],{rot:[-.12,0,0]}),ball([.3,1.1,.12],[.1,.3,.42])),
-  ball([0,.98,.86],[.17,.2,.2]),limb([0,1.34,.78],[0,1.52,1.26],.255,.165,{flat:[.8,1.05,1]}),limb([0,1.62,.62],[0,1.66,1.2],.1,.09),
-  limb([0,1.14,1.12],[0,.9,.8],.05,.06,{flat:[.7,1.9*B.dew,1.2],k:.1}),
+  ball([0,.98,.86],[.17,.2,.2]),limb([0,1.34,.78],[0,1.52,1.26],.255,.165,{flat:[.8,1.05,1],nk:1}),limb([0,1.62,.62],[0,1.66,1.2],.1,.09,{nk:1}),
+  limb([0,1.14,1.12],[0,.9,.8],.05,.06,{flat:[.7,1.9*B.dew,1.2],k:.1,nk:1}),
   ...(B.udder?[ball([0,.76,-.46],[.17,.15,.2],{col:0xd8a596,k:.05}),...mirror(limb([.07,.68,-.38],[.075,.58,-.38],.02,.016,{col:0xd29a8c,k:.02}),limb([.07,.68,-.54],[.075,.58,-.54],.02,.016,{col:0xd29a8c,k:.02}))]:[ball([0,.86,-.1],[.06,.07,.16],{k:.1})]),
- ],{h:.043,k:.13,paint:paint(0,0)});
+ ],body=flesh(graze?[...all.filter(p=>!p.nk),ball([0,1.32,.82],[.2,.27,.2])]:all,{h:.043,k:.13,paint:paint(0,0)}),neck=graze?flesh([...all.filter(p=>p.nk),ball([0,1.34,.76],[.2,.27,.2])],{h:.034,k:.11,paint:paint(0,0)}).translate(0,-1.36,-.8):null;
  // the tail: a rope and a brush of long hair
  const tail=flesh([limb([0,1.46,-1.0],[0,1.3,-1.14],.05,.036),limb([0,1.3,-1.14],[.01,.78,-1.15],.034,.024),limb([.01,.78,-1.15],[.02,.42,-1.13],.05,.055,{col:breed==='holstein'?0xe8e2d4:0x2a1c12}),ball([.02,.36,-1.13],[.045,.13,.045],{col:breed==='holstein'?0xe8e2d4:0x2a1c12})],{h:.018,k:.04,paint:paint(0,0),relief:.012,reliefScale:22});
  const dk=0x241a14,mz=B.muz,face=breed==='holstein'||breed==='normande'?0xf0ebe0:undefined;
@@ -51,7 +51,7 @@ function cattleParts(breed){return one(CG,breed,()=>{
  const hoof=0x1f1814,sock=breed==='holstein'||breed==='normande'?0xf0ebe0:undefined,hv=mirror(limb([.036,-1.0,.012],[.038,-1.065,.05],.05,.056,{col:hoof,k:.012,ck:.01}));
  const fore=flesh([limb([0,.12,.0],[0,-.2,.0],.13,.115),limb([0,-.2,0],[0,-.46,.012],.1,.066),ball([0,-.5,.02],[.07,.08,.072]),limb([0,-.55,.01],[0,-.88,0],.05,.044,{col:sock}),ball([0,-.91,-.002],[.056,.055,.062],{col:sock}),limb([0,-.92,0],[0,-1.0,.03],.05,.052,{col:sock}),...hv],{h:.024,k:.05,paint:paint(1.1,.7)});
  const hind=flesh([limb([0,.12,.02],[0,-.18,.06],.17,.14),limb([0,-.18,.06],[0,-.47,-.1],.115,.062),ball([0,-.5,-.13],[.058,.09,.07]),limb([0,-.52,-.12],[0,-.88,-.05],.052,.046,{col:sock}),ball([0,-.91,-.045],[.056,.055,.062],{col:sock}),limb([0,-.92,-.04],[0,-1.0,.02],.05,.052,{col:sock}),...hv],{h:.024,k:.05,paint:paint(1.1,-.7)});
- return{body,tail,head,horns,fore,hind};});}
+ return{body,neck,tail,head,horns,fore,hind};});}
 export function cattle(breed='longhorn'){
  const P=cattleParts(breed),hide=one(CM,'hide',()=>skinMat({kind:'hide',size:105,bump:.55,tone:.3,rough:.82})),hm=one(CM,'horn',()=>new T.MeshPhysicalMaterial({vertexColors:true,roughness:.38,clearcoat:.35,clearcoatRoughness:.4}));
  const g=new T.Group();add(g,P.body,hide);g.tail=add(g,P.tail,hide);
@@ -113,3 +113,7 @@ export function mosquitoParts(){if(MQ)return MQ;const dk=0x2a2420;
  const eye=new T.IcosahedronGeometry(1,5);{const p=eye.attributes.position,c=[];for(let i=0;i<p.count;i+=3){const f=noise3(i*.37,1,1),q=mix(hex(0x5a0f0a),hex(0x1f6a4a),.5+.5*Math.sin(p.getY(i)*3+p.getX(i)*2));for(let j=0;j<3;j++)c.push(...q.map(v=>v*(.7+.6*f)));}eye.setAttribute('color',new T.Float32BufferAttribute(c,3));}
  return MQ={thorax,head,abdomen,upper:legG(.06,.045),lower:legG(.045,.02,1),eye,fur:skinMat({kind:'wool',size:26,bump:.9,tone:.5,rough:.9}),shell:skinMat({kind:'chitin',size:14,bump:.25,tone:.18,rough:.32,clear:.8}),eyeM:new T.MeshPhysicalMaterial({vertexColors:true,flatShading:true,roughness:.16,clearcoat:.8,iridescence:.6}),legM:new T.MeshStandardMaterial({vertexColors:true,roughness:.6}),dark:new T.MeshStandardMaterial({color:0x1d1815,roughness:.5})};}
 export function bristles(n,at,len,m){const p=[],ix=[];for(let i=0;i<n;i++){const[o,d]=at(i/n,i),l=len*(.6+.7*noise3(i,3,7)),a=new T.Vector3(...o),b=new T.Vector3(...d).normalize(),s=new T.Vector3(b.y,b.z,b.x).cross(b).normalize().multiplyScalar(len*.035),k=p.length/3;for(const v of[a.clone().add(s),a.clone().sub(s),a.clone().addScaledVector(b,l)])p.push(v.x,v.y,v.z);ix.push(k,k+1,k+2);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return new T.Mesh(g,m||new T.MeshStandardMaterial({color:0x17120f,roughness:.8,side:T.DoubleSide}));}
+
+// a cow for the field: the neck is a joint of its own, so that she can graze. Handles as the herd uses them: g, legs (hip pivots), nk (neck and head), tl (tail)
+export function cow(breed='holstein'){const P=cattleParts(breed,1),c=cattle(breed),g=c;g.children.find(o=>o.geometry&&o!==g.tail).geometry=P.body;const hide=CM.get('hide'),nk=new T.Group();nk.rotation.order='YXZ';nk.position.set(0,1.36,.8);g.add(nk);add(nk,P.neck,hide);nk.add(c.hd);c.hd.position.set(0,.2,.44);
+ const tl=new T.Group();tl.position.set(0,1.46,-1.0);g.add(tl);tl.add(g.tail);g.tail.position.set(0,-1.46,1.0);return{g,legs:c.legs,nk,tl};}

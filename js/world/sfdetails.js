@@ -125,39 +125,13 @@ export function sfStreets(w) {
 
   // ---- full green street trees along the pavements
   {
-    const leaf = canvas(128, 128, (c, W, h) => { c.clearRect(0, 0, W, h); const C = ['#4f7a2a', '#66923a', '#3d6222', '#7ba446', '#557f30'];
-      for (let q = 0; q < 260; q++) { const a = rnd() * 6.3, r = Math.sqrt(rnd()) * 56; c.fillStyle = C[q % 5]; c.beginPath(); c.ellipse(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 8, 4.5, rnd() * 3, 0, 7); c.fill(); } });
-    const lm = std({map: leaf, alphaTest: .45, side: D2, roughness: .9}), bark = std({color: 0x5a4a38, roughness: 1});
+    // 2026-12-26: only the places are chosen here; the trees themselves are the real sycamores, sweetgums and cypresses of realtrees-alameda.js, unevenly spaced
     const spots = [];
     for (const sd of [-1, 1]) for (let i = Z.hyde + m(34); i < Z.marina - m(45); i += m(11)) { if (crest(i) || rnd() > .8 || cross.some(c => i > c - m(3) && i < c + m(7))) continue; spots.push([i, sd]); }
-    const crown = new THREE.InstancedMesh(new THREE.PlaneGeometry(2.2, 2.2), lm, spots.length * 34), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.13, .2, 3.4, 7), bark, spots.length);
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = V(1, 1, 1), p = V(0, 0, 0); let c = 0;
-    spots.forEach(([i, sd], t) => {
-      off(i, sd * (9.75 + XW[i]), 0, p); M.makeTranslation(p.x, p.y + 1.7, p.z); trunk.setMatrixAt(t, M); OBST.push({x: p.x, z: p.z, r: .3});
-      const cx = p.x, cy = p.y + 4.7, cz = p.z, size = rr(.85, 1.15);
-      for (let q = 0; q < 34; q++) { const a = rnd() * 6.283, u = rr(-1, 1), r = Math.sqrt(1 - u * u) * rr(.4, 1) * 2 * size; p.set(cx + Math.cos(a) * r, cy + u * 1.7 * size, cz + Math.sin(a) * r);
-        E.set(rr(-1, 1), rr(0, 6.3), rr(-1, 1)); M.compose(p, Q.setFromEuler(E), S.setScalar(rr(.75, 1.15) * size)); crown.setMatrixAt(c++, M); }
-    });
-    crown.count = c; crown.castShadow = trunk.castShadow = true; crown.frustumCulled = trunk.frustumCulled = false; scene.add(trunk, crown);
+    const p = V(0, 0, 0); for (const [i, sd] of spots) { off(Math.round(i + rr(-1.5, 1.5)), sd * (9.75 + XW[i]), 0, p); w.treeSpots?.push([p.x, p.y, p.z, rnd()]); }
   }
 
-  // ---- the Marina: long white Spanish-style buildings with red tile roofs behind the field, palms in front of them
-  const front = canvas(512, 128, (c, W, h) => { c.fillStyle = '#f1ede0'; c.fillRect(0, 0, W, h); c.fillStyle = '#b5482e'; c.fillRect(0, 0, W, 7);
-    for (let q = 0; q < 10; q++) { const x = 14 + q * 50; c.fillStyle = '#2b3a46'; c.fillRect(x, 26, 24, 30); c.beginPath(); c.arc(x + 12, 90, 13, Math.PI, 0); c.fill(); c.fillRect(x - 1, 90, 26, 32); c.fillStyle = '#f1ede0'; c.fillRect(x + 11, 26, 2, 30); } });
-  const wall = std({map: front, roughness: .94, bumpMap:front, bumpScale:.015}), plain = std({color: 0xf1ede0, roughness: .9}), tile = std({color: 0xb0432a, roughness: .85}), trunkM = std({color: 0x7a6248, roughness: 1}), frond = std({color: 0x3f6a2c, roughness: .9, side: D2});
-  const roof = (g, W, L, h, y) => { const s = new THREE.Shape(); s.moveTo(-W / 2 - .6, 0); s.lineTo(W / 2 + .6, 0); s.lineTo(0, h); s.closePath(); const o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, {depth: L + 1, bevelEnabled: false}), tile); o.position.set(0, y, -L / 2 - .5); o.castShadow = true; g.add(o); };
-  for (let i = Z.marina + m(170), q = 0; i < Z.gg0 - m(360); i += m(62), q++) {
-    const lat = 112 + XW[i] + (q % 3) * 12, g = new THREE.Group(); off(i, lat, 0, g.position); if (!farFromRoad(g.position.x, g.position.z, 70)) continue; g.rotation.y = yaw(i); scene.add(g);
-    const L = rr(30, 44), h = rr(7, 10);
-    box(g, 13, h, L, [wall, wall, plain, plain, plain, plain], 0, h / 2, 0); roof(g, 13, L, 3.6, h);
-    if (q % 2 === 0) { box(g, 9, h + 5, 9, plain, -2, (h + 5) / 2, L * .28); const c = new THREE.Mesh(new THREE.ConeGeometry(7, 4, 4), tile); c.position.set(-2, h + 7, L * .28); c.rotation.y = Math.PI / 4; g.add(c); }
-  }
-  for (let i = Z.marina + m(160), q = 0; i < Z.gg0 - m(360); i += m(23), q++) {
-    const g = new THREE.Group(); off(i, 98 + XW[i] + rr(-2, 2), 0, g.position); if (!farFromRoad(g.position.x, g.position.z, 60)) continue; scene.add(g);
-    const h = rr(8, 12); cyl(g, .22, .36, h, 8, trunkM, 0, h / 2, 0);
-    for (let f = 0; f < 11; f++) { const a = f * 6.283 / 11 + q, mid = V(Math.cos(a) * 1.8, h + .8, Math.sin(a) * 1.8), end = V(Math.cos(a) * 3.7, h - .7, Math.sin(a) * 3.7);
-      for (const [p0, p1, wd] of [[V(0, h, 0), mid, .75], [mid, end, .5]]) { const d = p1.clone().sub(p0), o = new THREE.Mesh(new THREE.BoxGeometry(wd, .07, d.length()), frond); o.position.copy(p0).addScaledVector(d, .5); o.lookAt(p1); g.add(o); } }
-  }
+  // (the scattered white Spanish-style buildings and stick palms behind the field are gone: js/world/marina.js fills that side with a street of houses)
   // ---- a wooden pier running out from the sea wall, and sailing boats off the shore
   {
     const i = Z.marina + m(520), g = new THREE.Group(), wood = std({color: 0x6e5a44, roughness: 1}), grain=timberTex('#6e5a44'), support=std({map:grain,roughness:1}), x0 = -(w.edgeAt[i] + 1.5);
