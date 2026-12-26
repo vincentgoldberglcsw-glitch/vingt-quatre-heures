@@ -35,7 +35,7 @@ export function makePit(scene, ground) {
 
   // tentacles: tapering, ringed arms that rise from the lips and arch over the mouth
   const tent = [];
-  { const N = 7, SEG = 30, SIDES = 9;
+  { const N = 7, SEG = 48, SIDES = 14; tent.sides = SIDES; tent.seg = SEG;
     for (let n = 0; n < N; n++) {
       const a = n / N * Math.PI * 2 + rnd() * .3, len = 17 + rnd() * 7, out = 1 + rnd() * .5, r0 = PIT.mouth * 1.4;
       const pts = [[0, 0], [.6, 2.2], [1.2 * out, 4.6], [1.6 * out, 7], [.9 * out, len * .93], [-.8, len]].map(([x, y]) => new V3(x, y * (len / 9), 0));
@@ -64,9 +64,11 @@ export function makePit(scene, ground) {
       const target=vehicle?new V3(vehicle.x,vehicle.y+Math.min(1.4,(car?.collisionHeight||1.5)*.7),vehicle.z):new V3();
       if(vehicle){root.updateMatrixWorld(true);k.grp.worldToLocal(target);}
       const width=Math.max(1.25,(car?.collisionWidth||1.25)+.22),half=Math.max(1.8,(car?.collisionHalf||2)+.18);
-      for(let i=0;i<p.count;i++){const x=k.original[i*3],y=k.original[i*3+1],z=k.original[i*3+2],u=Math.floor(i/9)/30,w=u*u;
-        const wave=1.5*Math.sin(t*1.6-u*7+k.phase)*w, curl=.9*Math.sin(t*1.1-u*5+k.phase)*w;
-        let xx=x+wave, yy=y, zz=z+curl;
+      for(let i=0;i<p.count;i++){const x=k.original[i*3],y=k.original[i*3+1],z=k.original[i*3+2],u=Math.floor(i/tent.sides)/tent.seg,w=Math.pow(u,1.35);
+        // Slow swells roll from root to tip, with a quicker ripple on top and the tip curling over: never the same twice.
+        const s1=t*1.15+k.phase,wave=(3.4*Math.sin(s1-u*5.2)+1.5*Math.sin(t*1.9-u*10.5+k.phase*2.3)+.6*Math.sin(t*3.1-u*19+k.phase))*w,
+          curl=(3.1*Math.cos(s1*.83-u*4.6+1.1)+1.4*Math.sin(t*1.6-u*9.2+k.phase*1.7)+.5*Math.cos(t*2.8-u*17))*w,dip=-(1.6*(1+Math.sin(s1*.7-u*3))+.9*Math.sin(t*1.4-u*8+k.phase))*w*u;
+        let xx=x+wave, yy=y+dip, zz=z+curl;
         if(active>.01){const q=THREE.MathUtils.smoothstep(u,.22,.70)*active,theta=(u-.62)*Math.PI*3.1+n*.63,ring=Math.max(0,(u-.58)/.42),cx=target.x+Math.cos(theta)*width,cz=target.z+Math.sin(theta)*half,cy=target.y+.45*Math.sin(theta*.8);
           const tx=THREE.MathUtils.lerp(target.x*.65,cx,ring),tz=THREE.MathUtils.lerp(target.z*.65,cz,ring);
           xx=THREE.MathUtils.lerp(xx,tx+(x-.6)*.13,q); yy=THREE.MathUtils.lerp(yy,cy+(y%1)*.15,q); zz=THREE.MathUtils.lerp(zz,tz+z*.5,q);}

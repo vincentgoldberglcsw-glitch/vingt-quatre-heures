@@ -283,7 +283,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  for(const [x,z,lines] of [[56,116,['DANGER','CLIFF AHEAD']],[78,120,['CLIFF EDGE','KEEP BACK']],[63,132,['DANGER','STEEP DROP']],[78,141,['DANGER','UNSTABLE ROCK']]]){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.PlaneGeometry(8,3.8),signTexture(lines));b.position.y=3.8;g.add(b);for(const a of [-3.2,3.2]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.10,.13,4.4,7),wood);m.position.set(a,2.2,0);g.add(m);}g.position.set(x,ground(x,z),z);g.rotation.y=Math.PI;root.add(g);}
  sites.push({x:CLIFF.x,z:CLIFF.z,label:'DANGER CLIFF',type:'cliff',radius:CLIFF.radius});let cliffDone=false,cliffPull=false,crumble=0;const slideGeo=[0,1,2,3].map(i=>boulder(50+i,{detail:3,planes:6,sharp:26,beds:3,fresh:.3}));
  // Adapt Alameda's pale/black bands and tongue to a continuous slithering terrestrial body.
- for(const [i,f] of [.27,.53,.75].entries()){
+ for(const [i,f] of [].entries()){
    const p=spot(f,i%2?1:-1,HALF+1),N=48,S=10,pos=new Float32Array((N+1)*S*3),cols=[],idx=[],c=new THREE.Color();
    for(let j=0;j<=N;j++)for(let k=0;k<S;k++){c.set(j%9<3?0xd8cf8a:0x191816).multiplyScalar(.78+.22*Math.sin(k/S*Math.PI));cols.push(c.r,c.g,c.b);if(j<N){const a=j*S+k,b=j*S+(k+1)%S;idx.push(a,b,a+S,b,b+S,a+S);}}
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(idx);
@@ -300,9 +300,8 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  function queueGround(p,collection,count,giant){
    for(let i=0;i<count;i++)spawnQueue.push({p,collection,i,giant});
  }
- // Twenty-four extra large millipedes, distributed along the first ascent.
- queueGround(millipedePreset,millis,24,'hill');
- queueGround(millipedePreset,millis,48,true);queueGround(iguanaPreset,lizards,22,false);
+ // Millipedes and snakes live in crawlers.js (owner 2026-12-26: fewer, slower, squashable; snakes burst out of their holes).
+ queueGround(iguanaPreset,lizards,22,false);
  function spawnNext(limit=2){
    for(let n=0;n<limit&&spawnQueue.length;n++){const {p,collection,i,giant}=spawnQueue.shift();
      try{const hill=giant==='hill',f=(.045+i*.61803398875)%1,j=JUMPS[0],s=T.S[(Math.floor(j.f*T.N)-Math.round((j.run-3)*(1-i/23)/T.ds)+T.N*2)%T.N],off=(i%2?1:-1)*(2+(i%5)*2.1),site=hill?{x:s.x+s.tz*off,z:s.z-s.tx*off}:giant&&i>=36?{x:214*Math.cos(i/12*TAU),z:165*Math.sin(i/12*TAU)}:spot(f,i%2?1:-1,i%3===0?HALF*.55:HALF+1+(i%3)*2);
