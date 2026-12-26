@@ -439,7 +439,7 @@ function pose(dt, t) {
   const soft = P.air > .12 ? 3 : 8;
   P.pitch += (tp - P.pitch) * Math.min(1, dt * soft); P.roll += (tr - P.roll) * Math.min(1, dt * soft);
   // the body bobs, squats and leans on its springs over the wheels
-  P.vsq += (-P.sq * V.spring - P.vsq * V.damp * 1.5 + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .20 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -(V.sqmax || .22), V.sqmax || .22);
+  P.vsq += (-P.sq * V.spring - P.vsq * V.damp * 1.5 + (P.air ? 0 : (noise(P.x * .7, P.z * .7) - .5) * Math.min(Math.abs(speed), 30) * .11 * V.pitch)) * dt; P.sq = clamp(P.sq + P.vsq * dt, -(V.sqmax || .22), V.sqmax || .22);
   car.root.position.set(P.x, P.y, P.z); car.root.rotation.set(P.pitch, P.h, P.roll, 'YXZ');
   car.body.position.y = P.sq + (V.lift || 0); car.body.rotation.set(P.vsq * .012 * V.pitch, 0, clamp(P.steer * speed * .0022, -.06, .06) * V.pitch + (V.wob ? Math.sin(t * 2.7) * .03 * V.wob * clamp(Math.abs(speed) / 14, 0, 1) : 0));
   const wreckLevel=progressiveDamage?Math.min(1,Math.max(0,((car.hardHits||0)-6)/8)):0;
@@ -666,7 +666,7 @@ function buildLineup(only=null){
     const heights=[];for(const u of [-w,0,w])for(const v of [-l,0,l])heights.push(baseGround(p.x+across.x*u+forward.x*v,p.z+across.z*u+forward.z*v));
     const top=Math.max(...heights)+.16;
     parkingPads.push({x:p.x,z:p.z,w,l,top,cos:Math.cos(yaw),sin:Math.sin(yaw)});
-    makeHardstand(p,w,l,top,i+1,yaw);p.y=top-Math.min(0,bounds.min.y);
+    makeHardstand(p,w,l,top,i+1,yaw);scenery.clearWay((x,z,r)=>Math.hypot(x-p.x,z-p.z)<Math.max(w,l)*.5+2.4+r);p.y=top-Math.min(0,bounds.min.y);
     rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
     rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
@@ -895,7 +895,7 @@ function advance(dt, t) {
   if(!paused)flyVultures(dt,t);
   if(cemeteryFilm){cemeteryCamera(dt,t);return;}
   if((openingPending||gravePreviewPending)&&mode==='desk'){openingWait+=dt;if(openingWait<4)return;openingPending=false;gravePreviewPending=false;$('load')?.remove();}
-  encounters.cemeteryScene.wind(t);graveReplay.style.display=mode==='drive'&&!paused?'block':'none';
+  encounters.cemeteryScene.wind(t);graveReplay.style.display='none';   /* 2026-12-26: the graveyard film no longer starts from the driving screen */
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
     desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);finishIntro();lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;

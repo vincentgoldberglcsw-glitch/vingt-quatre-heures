@@ -1,3 +1,4 @@
+import {weatherSign,SIGN_FONT,rutTexture} from './weathered.js';
 import {boulder, rockMaterial} from './rocks.js';
 import * as THREE from 'three';
 import {desertCloud} from './mushroom-cloud.js';
@@ -63,7 +64,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    rig.root.position.set(p.x,p.y-.24-i*.045,p.z);rig.root.rotation.set(.045,p.ry+R(.5,1.7),i%2?.16:-.10);wrecks.push({rig,p});sites.push({...p,label:'WRECK',type:'minor'});
  }
  const wood=propWeather('wood',0x976c40,31,new THREE.MeshStandardMaterial({color:0x976c40,roughness:1})),strap=new THREE.MeshStandardMaterial({color:0x47372a,roughness:.8});
- function signTexture(lines){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.font='bold '+(lines[0].length>9?49:100)+'px Arial';ctx.fillText(lines[0],256,116);ctx.font='bold 36px Arial';ctx.fillText(lines[1],256,205);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
+ function signTexture(lines){const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const ctx=cv.getContext('2d');ctx.fillStyle='#b93b22';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#f9d4a0';ctx.lineWidth=12;ctx.strokeRect(12,12,488,232);ctx.textAlign='center';ctx.fillStyle='#fff0c7';ctx.scale(2,2);ctx.fillStyle='#8e3f2a';ctx.fillRect(0,0,512,256);ctx.strokeStyle='#e2c391';ctx.lineWidth=9;ctx.strokeRect(14,14,484,228);ctx.fillStyle='#f0dfb4';ctx.font='900 '+(lines[0].length>9?50:92)+'px '+SIGN_FONT;ctx.fillText(lines[0],256,116,450);ctx.font='900 34px '+SIGN_FONT;ctx.fillText(lines[1],256,200,450);ctx.setTransform(1,0,0,1,0,0);weatherSign(ctx,1024,512,lines.join('').length*17+3);const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:.85,side:THREE.DoubleSide});}
  // Desert cemetery: irregular stone-covered graves, aged wooden crosses and weathered markers.
  const grave=(()=>{let p=null;for(const f of [.57,.66,.32,.76]){const a=T.S[Math.floor(f*T.N)];for(const side of [-1,1])for(const d of [28,35,42]){const x=a.x+a.tz*d*side,z=a.z-a.tx*d*side;if(!p&&Math.hypot(x/228,z/178)<.83&&T.dist(x,z)>HALF+12&&scenery.free(x,z,10)&&Math.hypot(x-PIT.x,z-PIT.z)>35)p={x,z,y:ground(x,z),ry:Math.atan2(a.tx,a.tz)};}}return p||spot(.58,1,HALF+22);})();
  const cemetery=new THREE.Group();cemetery.position.set(grave.x,grave.y,grave.z);cemetery.rotation.y=grave.ry;root.add(cemetery);
@@ -80,7 +81,7 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
  gm.instanceMatrix.needsUpdate=true;sites.push({...grave,label:'CAR GRAVEYARD',type:'cemetery'});
  // Give the cemetery a real approach, readable sign and resting places for the existing avian rigs.
  const road=T.S[T.nearest(grave.x,grave.z)],dx=grave.x-road.x,dz=grave.z-road.z,dd=Math.max(1,Math.hypot(dx,dz));
- const approach={x:road.x,z:road.z},signX=road.x+dx/dd*(HALF+2),signZ=road.z+dz/dd*(HALF+2);
+ const approach={x:road.x,z:road.z},signX=road.x+dx/dd*(HALF+3)+road.tx*11,signZ=road.z+dz/dd*(HALF+3)+road.tz*11;
  const cemeterySign=new THREE.Group();cemeterySign.position.set(signX,ground(signX,signZ),signZ);cemeterySign.rotation.y=Math.atan2(road.tx,road.tz);
  // Use two independently readable faces so the arrow never mirrors on the reverse approach.
  const graveTurn=(dx*road.tz-dz*road.tx)>=0?'→':'←';
@@ -91,6 +92,18 @@ export function finalEncounters(scene,T,scenery,makeWreck,fling,blast,launch,imp
    const board=new THREE.Mesh(boardGeo,mat);board.position.set(0,3.65,back?-.055:.055);if(back)board.rotation.y=Math.PI;cemeterySign.add(board);
  }
  for(const x of [-3.3,3.3]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.10,.14,4.1,8),aged);post.position.set(x,2.05,0);cemeterySign.add(post);}root.add(cemeterySign);
+ // 2026-12-26: a rutted track turns off the course under an old timber gateway and runs to the car graveyard, with leaning fence posts either side
+ {const n={x:dx/dd,z:dz/dd},t={x:road.tx,z:road.tz},L=Math.max(12,dd-HALF+4),pt=(u,l=0)=>{const s=HALF-3+u*L,b=0;return{x:road.x+n.x*s+t.x*(b+l),z:road.z+n.z*s+t.z*(b+l)};},P=[],U=[],I=[],N=Math.ceil(L/1.2);
+  for(let i=0;i<=N;i++)for(let j=0;j<=6;j++){const u=i/N,w=(j/6-.5)*(7+7*Math.pow(1-u,6)),q=pt(u,w);P.push(q.x,ground(q.x,q.z)+.045,q.z);U.push(j/6,u*L/8);if(i&&j){const a=i*7+j;I.push(a-8,a-1,a,a-8,a,a-7);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:rutTexture(),transparent:true,depthWrite:false,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;root.add(m);
+  const way=Array.from({length:41},(_,i)=>pt(i/40));scenery.clearWay?.((x,z,r)=>T.dist(x,z)>HALF-1&&way.some(q=>Math.hypot(q.x-x,q.z-z)<4.4+r*.9));
+  const pole=(x,y0,z,h,r,lean=0)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r*.8,r,h,8),aged);o.position.set(x,y0+h/2,z);o.rotation.set(lean,x*3,lean*.7);o.castShadow=true;root.add(o);return o;};
+  for(let u=.14;u<.98;u+=2.6/L)for(const s of[-1,1]){const q=pt(u,s*(4.6+.4*Math.sin(u*40)));if(T.dist(q.x,q.z)<HALF+1.5||Math.sin(u*97+s)>.86)continue;pole(q.x,ground(q.x,q.z)-.2,q.z,1.35+.3*Math.sin(u*61+s),.075,.1*Math.sin(u*53+s*2));}
+  let gu=.16;while(gu<.6&&T.dist(pt(gu).x,pt(gu).z)<HALF+2.5)gu+=.02;const c=pt(gu),e=pt(gu+.02),yaw=Math.atan2(e.x-c.x,e.z-c.z),X={x:Math.cos(yaw),z:-Math.sin(yaw)},gy=ground(c.x,c.z);
+  for(const s of[-1,1]){const x=c.x+X.x*s*6.2,z=c.z+X.z*s*6.2,y=ground(x,z);pole(x,y-.3,z,5.6+gy-y,.2,.02*s);const o=scenery.parkedSolid(x,z,.3,5.2);}
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.17,.2,13.8,9),aged);beam.rotation.set(0,yaw,Math.PI/2+.025,'YXZ');beam.position.set(c.x,gy+5.1,c.z);beam.castShadow=true;root.add(beam);
+  for(const b of[0,1]){const mt=signTexture(['CAR GRAVEYARD','NO RETURNS']);mt.side=THREE.FrontSide;const o=new THREE.Mesh(new THREE.PlaneGeometry(6.4,2.0),mt);o.position.set(c.x-Math.sin(yaw)*(b?-.05:.05),gy+4.0,c.z-Math.cos(yaw)*(b?-.05:.05));o.rotation.y=yaw+(b?0:Math.PI);root.add(o);}
+ }
  const perches=[];
  // Automobile graveyard: rows of abandoned cars around a clear central driving aisle.
  // Reuse existing donor meshes and materials; never modify playable car prototypes.

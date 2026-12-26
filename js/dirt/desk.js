@@ -1,6 +1,7 @@
 // Dylan's Off Road Track: the rental hut beside the start straight. Dylan, eight years old and fair-haired, sits at a trestle desk and
 // asks which vehicle you want. He is built like the crowd (faceted, jointed, sculpted head from people.js), sized for a child of about 1.3 m.
 import * as THREE from 'three';
+import {plankTexture} from './weathered.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {head, limbGeo, trunkGeo, join} from '../people.js';
 import {HALF, TENT_K} from './track.js';
@@ -20,14 +21,7 @@ export function makeDesk(scene, T, ground) {
   const random=()=> (seed=seed*16807%2147483647)/2147483647;
   const wood=std({color:0x7a5030}),ink=std({color:0x263939}),brass=std({color:0xbd8650,metalness:.68,roughness:.35});
   // Sun-bleached, unpainted timber: horizontal grain, knots and fine dry splits.
-  const planks=['#8d7963','#a18e77','#756653','#b2a18a'].map((base,k)=>{
-    const cv=document.createElement('canvas');cv.width=1024;cv.height=128;const g=cv.getContext('2d');g.fillStyle=base;g.fillRect(0,0,1024,128);
-    let n=471+k*421;const rnd=()=>((n=n*16807%2147483647)/2147483647);
-    for(let j=0;j<230;j++){const x=rnd()*1024,y=rnd()*128,len=40+rnd()*900;g.strokeStyle=j%3===0?'rgba(233,220,196,.21)':'rgba(43,32,21,.17)';g.lineWidth=.5+rnd()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+len*.35,y+(rnd()-.5)*8,x+len*.7,y+(rnd()-.5)*5,x+len,y+(rnd()-.5)*3);g.stroke();}
-    for(let j=0;j<3;j++){const x=90+rnd()*820,y=24+rnd()*80;for(let i=1;i<=7;i++){g.strokeStyle='rgba(53,39,26,.25)';g.lineWidth=1;g.beginPath();g.ellipse(x,y,i*5.8,i*1.6,.02,0,Math.PI*2);g.stroke();}}
-    g.fillStyle='rgba(39,27,19,.21)';g.fillRect(0,0,1024,4);g.fillRect(0,124,1024,4);
-    const map=new THREE.CanvasTexture(cv);map.colorSpace=THREE.SRGBColorSpace;return std({map,roughness:1});
-  });
+  const planks=[0,1,2,3].map(k=>std({...plankTexture(k),roughness:1}));
   const green=[0x42803d,0x658034,0x325a33].map(color=>std({color}));
   const palm=[0x9b6b32,0xb28443,0xd2a75c,0x75482c].map(color=>std({color}));
   const glow=std({color:0xffdd8a,emissive:0xffb342,emissiveIntensity:2.4});
@@ -61,7 +55,7 @@ export function makeDesk(scene, T, ground) {
    }
   }
   timber(-1.83,1.4,-1.85,2.15,2.8,.19);timber(2.45,1.4,-1.85,.85,2.8,.19);timber(.7,.37,-1.85,2.9,.74,.19);timber(.7,2.5,-1.85,2.9,.6,.19);
-  for(const x of [-2.75,2.75]){timber(x,1.42,-.1,.19,2.84,3.75,'z',1);for(const z of [-1.7,0,1.6])boardAt(wood,x,1.4,z,.22,2.8,.18);}
+  for(const x of [-2.75,2.75]){timber(x,1.42,-.1,.19,2.84,3.75,'z',1);for(const z of [-1.7,0,1.6])boardAt(planks[2],x,1.4,z,.22,2.8,.18);}
   for(let i=0;i<19;i++){const z=-1.9+i*.205,p={x:0,y:2.88,z,w:5.8,h:.12,d:.196,axis:'x',mat:planks[i%4]};timberBoards.push(p);boardAt(p.mat,p.x,p.y,p.z,p.w,p.h,p.d);}
   for(const x of [-2.45,-.8,.8,2.45])boardAt(wood,x,2.78,-.05,.14,.18,3.9);
   // Building frontage follows the reference's elongated nasal arch, with an open walk-through rather than a black painted door.
