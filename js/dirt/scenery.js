@@ -25,7 +25,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   const dummy = new THREE.Object3D();
   // Small plants retain their roots; nearby contact bends only the touched instances.
   const plantGrid = new Map(), pressedPlants = new Set(), plantCell=4;
-  const filmHiddenPlants = new Set();
+  const filmHiddenPlants = new Map(), filmBarrels = [];   // hidden plant -> its own transform
   const plantKey=(x,z)=>Math.floor(x/plantCell)+','+Math.floor(z/plantCell);
   function registerPlants(items){for(const p of items){p.restRx=p.rx||0;p.restRz=p.rz||0;p.restSy=p.sy||1;p.contactR=p.contactR??.35*p.s;const k=plantKey(p.x,p.z);if(!plantGrid.has(k))plantGrid.set(k,[]);plantGrid.get(k).push(p);}}
   function bendPlants(x,z,r,force,dx=0,dz=0){const n=Math.ceil((r+1.2)/plantCell),gx=Math.floor(x/plantCell),gz=Math.floor(z/plantCell);
@@ -49,7 +49,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
   // Original instance transforms are restored when either film ends; no scenery reseeding.
   function restoreVultureView(){
     const changed=new Set();
-    for(const p of filmHiddenPlants){p.mesh.setMatrixAt(p.i,matrixOf(p));changed.add(p.mesh);}
+    for(const [p,m] of filmHiddenPlants){p.mesh.setMatrixAt(p.i,m);changed.add(p.mesh);}
     filmHiddenPlants.clear();for(const m of changed)m.instanceMatrix.needsUpdate=true;
   }
   function clearVultureView(ridge,dir){
@@ -59,14 +59,16 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     const ends=[-1.16,0,1.16].flatMap(s=>[.15,.65,1.25].map(y=>new V3(ridge.x,ridge.y+y,ridge.z).addScaledVector(side,s)));
     const rays=origins.flatMap(a=>ends.map(b=>({a,v:b.clone().sub(a)})));
     const changed=new Set();
-    for(const list of plantGrid.values())for(const p of list){
-      if(Math.hypot(p.x-ridge.x,p.z-ridge.z)>14)continue;
+    // The low lens sits inside the slope behind the perch, so anything growing on that slope would hang in the sky.
+    const slope=p=>(p.x-ridge.x)*dir.x+(p.z-ridge.z)*dir.z<-.5;
+    for(const list of [...plantGrid.values(),filmBarrels])for(const p of list){
+      if(!p.mesh||Math.hypot(p.x-ridge.x,p.z-ridge.z)>(slope(p)?18:14))continue;
       const g=p.mesh.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)continue;
       p.mesh.getMatrixAt(p.i,mat);
       center.copy(g.boundingSphere.center).applyMatrix4(mat);
       const r=g.boundingSphere.radius*mat.getMaxScaleOnAxis()+.12;
-      const hit=rays.some(({a,v})=>{const t=delta.copy(center).sub(a).dot(v)/Math.max(1e-8,v.lengthSq());point.copy(a).addScaledVector(v,Math.max(0,Math.min(1,t)));return center.distanceToSquared(point)<r*r;});
-      if(hit){mat.makeScale(0,0,0);mat.setPosition(p.x,p.y,p.z);p.mesh.setMatrixAt(p.i,mat);filmHiddenPlants.add(p);changed.add(p.mesh);}
+      const hit=slope(p)||rays.some(({a,v})=>{const t=delta.copy(center).sub(a).dot(v)/Math.max(1e-8,v.lengthSq());point.copy(a).addScaledVector(v,Math.max(0,Math.min(1,t)));return center.distanceToSquared(point)<r*r;});
+      if(hit){filmHiddenPlants.set(p,mat.clone());mat.makeScale(0,0,0);mat.setPosition(p.x,p.y,p.z);p.mesh.setMatrixAt(p.i,mat);changed.add(p.mesh);}
     }
     for(const m of changed)m.instanceMatrix.needsUpdate=true;
     return filmHiddenPlants.size;
@@ -288,7 +290,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     for (let n = 0, k = 0; n < 260 && k < 4000; k++) {
       const close = k % 2, q = close ? side(rnd() * T.N | 0, pick([-1, 1]) * R(HALF + 3.6, HALF + 11)) : {x: R(-200, 200), z: R(-150, 150)};
       if (!clear(q.x, q.z, 3.4)) continue; n++;
-      const p = {x: q.x, z: q.z, y: ground(q.x, q.z) - .03, ry: R(0, 6), s: R(.6, 1.35)}; barrels.push(p);
+      const p = {x: q.x, z: q.z, y: ground(q.x, q.z) - .03, ry: R(0, 6), s: R(.6, 1.35)}; barrels.push(p); filmBarrels.push(p);
       knock(q.x, q.z, .46 * p.s, p.s, [p], .997).plantHeight = .9 * p.s;
     }
     // Fine radial spine clusters follow the rib crests; merged into one shared instanced asset.
