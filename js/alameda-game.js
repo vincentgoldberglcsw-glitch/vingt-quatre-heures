@@ -1,4 +1,4 @@
-import {boulder, rockSurface} from './dirt/rocks.js';
+import {cattle,iguana,mosquitoParts,bristles} from './world/creatures.js';import {horn as fleshHorn} from './world/flesh.js';import {boulder, rockSurface} from './dirt/rocks.js';
 import {steelwork} from './world/steel.js';
 import {racing,classic,sports,utility,road,development} from './vehicle-access.js';
 import {resolution, sizeInstrument} from './resolution.js';
@@ -322,6 +322,7 @@ const FEN=[],POLES=[],WIRES=[],BRK={deb:[],act:[],di:0,tf:[],live:[],dec:[],di2:
 const railL=i=>Math.max(9.2,RW+XW[i]+2.2),   /* the steel guard rail through the Marin woods: just off the tarmac */
   LKR={im:null,p:[],fly:[]},LAKE={g:null,wy:0,col:new THREE.Color(0x3b3921)};   // the breakable timber rail along the Marin cliff, and the lake below it (lakeStart etc.)
 const BRH=[];   // the suspension spans (where the hanging cables are) and the height of the main cable along them, for the quakes' snapping cables
+function hydeHill(d){const f=d=>{if(d<=62||d>=648)return 0;if(d<355){const x=(d-62)/293;return x-.037*Math.sin(6*Math.PI*x);}if(d<=425)return 1;const x=(d-425)/223;return 1-(x-.045*Math.sin(4*Math.PI*x));};let a=0;for(let k=-4;k<=4;k++)a+=f(d+k*2.6);return a/9;}
 // Free drive only: H is the height of the road at each point (Wilma Chan's overpass, the freeway viaducts, the climbs onto the bridges, Hyde Street, the Marin headlands, Shane Drive), XW is extra half-width (avenues, freeways, the toll plaza).
 const XW=new Float32Array(NS+1),H=new Float32Array(NS+1);
 if(!DRIVE)for(let i=0;i<=NS;i++)H[i]=P[i].y;   // Le Mans: the car's physics, wrecks and resets read the road height from H, as in free drive
@@ -334,7 +335,7 @@ if(DRIVE){const bump=(i,a,b,c,d)=>sst(i,a,b)*(1-sst(i,c,d)),m=x=>Math.round(x/SE
       +22*bump(i,z.tu1+m(240),z.tu1+m(520),z.toll-m(520),z.toll-m(260))
       +22*bump(i,z.b0-m(240),z.b0-m(10),z.b1-m(460),z.b1-m(120))
       +15*bump(i,z.rb0-m(1150),z.rb0-m(750),z.rb0-m(480),z.rb0-m(15))   /* before the Richmond-San Rafael bridge: the road climbs to a headland over the bay, then comes gently down onto the deck */
-      +78*bump(i,z.hyde+m(50),z.hyde+m(360),z.hyde+m(425),z.hyde+m(645))   /* Hyde St: a long, very steep climb, a short crest, then a sharp drop towards the Wharf */
+      +90*hydeHill((i-z.hyde)*SEG)   /* Hyde St (steeper, 2026-12-26): three very steep blocks with a level step at each cross street, a short crest, then a sharp stepped drop towards the Wharf */
       +26*bump(i,z.gg0-m(300),z.gg0-m(20),z.sq-m(650),z.sq-m(150))
       +112*sst(i,z.sq-m(2150),z.sq-m(1100))*(1-((u)=>(u<.15?u*u/.3:u<.45?.075+u-.15:.375+(u-.45)-(u-.45)*(u-.45)/1.1)/.65)(clamp((i-m(z.sq*SEG-1080))/m(640),0,1)))   /* owner 2026-12-13: a long climb out of the redwoods, then a longer, steeper drop into San Quentin that eases gently onto the flat */
       +9*Math.sin((i-z.gg1)*SEG/170)*bump(i,z.gg1+m(150),z.gg1+m(350),z.sq-m(900),z.sq-m(700))
@@ -3227,20 +3228,8 @@ await BOOT.step('SAN FRANCISCO',.55);
       const geos=[[plantG,std({color:0xffffff,roughness:1,vertexColors:true}),22,2],[new THREE.BoxGeometry(1,1.5,.3),std({color:0x8f8f88,roughness:1}),16,.75],[new THREE.SphereGeometry(.45,6,4),std({color:0xe8e2cf,roughness:1}),10,.3]];
       for(const[g,mt,N,hy]of geos){const im=new THREE.InstancedMesh(g,mt,N);for(let k=0;k<N;k++){const i=d0+m(10)+(Math.random()*(d1-d0-m(20))|0);off(i,(Math.random()<.5?-1:1)*R(14,60),hy,V);M4.compose(V,Q.setFromEuler(new THREE.Euler(0,R(0,6),g.type==='SphereGeometry'?0:R(-.1,.1))),S.set(1,hy===2?R(.7,1.4):1,1));im.setMatrixAt(k,M4);}im.castShadow=true;scene.add(im);}
       // owner 2026-12-03: giant longhorn cattle out on the sand (the ox cart that used to plod down the road is gone), each about five cars long, horns some 20 m tip to tip: solid, so you can drive out and bump into them
-      {const hide=canvas(256,128,(c,w,h)=>{const q=gfRng(5);c.fillStyle='#b4672f';c.fillRect(0,0,w,h);for(let k=0;k<16;k++){c.fillStyle=k%3?'#efe4cf':'#5e3418';c.beginPath();c.ellipse(q()*w,q()*h,12+q()*30,8+q()*20,q()*3,0,7);c.fill();}});
-        // owner 2026-12-04: no more boxes - rounded bodies, drawn as wireframe over a faint see-through hide
-        const fill=(o,op)=>std(Object.assign({roughness:.95},o)),fH=fill({map:hide},.42),fD=fill({color:0x3a2416},.75),fN=fill({color:0xf0e4c8},.6),wH=new THREE.MeshBasicMaterial({color:0x35180a,wireframe:true}),wN=new THREE.MeshBasicMaterial({color:0xfff2d4,wireframe:true}),eye=std({color:0x0c0806,roughness:.2});
-        const part=(geo,fm,x,y,z,par,wm=wH)=>{const o=new THREE.Mesh(geo,fm);o.position.set(x,y,z);par.add(o);return o;},ell=(sx,sy,sz,ws=12,hs=9)=>new THREE.SphereGeometry(1,ws,hs).scale(sx,sy,sz),tub=(rt,rb,l,s=9,h=3)=>new THREE.CylinderGeometry(rt,rb,l,s,h,true),path=(a,seg,r)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a.map(p=>new THREE.Vector3(...p))),seg,r,7);
-        const mk=()=>{const g=new THREE.Group();
-          part(new THREE.LatheGeometry([[.02,-1.17],[.25,-1.11],[.4,-.9],[.43,-.62],[.39,-.3],[.42,0],[.5,.35],[.52,.58],[.47,.82],[.33,1.02],[.02,1.12]].map(([r,z])=>new THREE.Vector2(r,z)),20).rotateX(Math.PI/2).scale(.97,1.06,1),fH,0,1.3,0,g);   // the barrel of the body: round rump, tucked waist, deep chest
-          part(ell(.27,.21,.46),fH,0,1.68,.42,g);part(ell(.075,.27,.34,9,8),fH,0,1.03,.9,g);   // shoulder hump, hanging dewlap
-          part(tub(.19,.33,.55,12,4).rotateX(1.35),fH,0,1.45,1,g);
-          const hd=new THREE.Group();hd.position.set(0,1.45,1.15);hd.rotation.x=.35;g.add(hd);part(ell(.2,.21,.28),fH,0,.02,.2,hd);part(tub(.115,.17,.38,10,3).rotateX(Math.PI/2),fH,0,-.05,.5,hd);part(ell(.135,.11,.11,10,7),fD,0,-.07,.69,hd);
-          for(const s of[-1,1]){const e=new THREE.Mesh(ell(.035,.035,.025,8,6),eye);e.position.set(s*.16,.08,.37);hd.add(e);const nl=new THREE.Mesh(ell(.025,.03,.015,6,5),eye);nl.position.set(s*.065,-.05,.79);hd.add(nl);
-            part(ell(.14,.045,.075,9,6),fH,s*.29,.09,.08,hd).rotation.z=-s*.3;
-            part(path([[s*.12,.2,.07],[s*.42,.15,.08],[s*.65,.15,.11]],8,.075),fN,0,0,0,hd,wN);part(path([[s*.65,.15,.11],[s*1.02,.28,.18],[s*1.22,.5,.12]],10,.055),fN,0,0,0,hd,wN);const tp=part(new THREE.ConeGeometry(.055,.24,7,3),fD,s*1.27,.6,.095,hd,wN);tp.rotation.z=-s*.4;}   // the long horns, out sideways and curling up at the tips
-          g.legs=[];for(const[x,z]of[[-.25,.7],[.25,.7],[-.25,-.75],[.25,-.75]]){const l=new THREE.Group();l.position.set(x,1.1,z);g.add(l);part(ell(.15,.34,z>0?.17:.21,10,8),fH,0,-.14,0,l);part(tub(.085,.062,.34,8,3),fH,0,-.52,0,l);part(ell(.088,.088,.095,8,6),fH,0,-.68,.01,l);part(tub(.062,.072,.32,8,3),fH,0,-.84,0,l);part(new THREE.CylinderGeometry(.085,.115,.13,9,1),fD,0,-1.035,.02,l);g.legs.push(l);}g.hd=hd;   // haunch, knee, shin, hoof
-          part(path([[0,1.5,-1.08],[0,1.38,-1.25],[0,1,-1.3],[0,.66,-1.27]],14,.035),fH,0,0,0,g);part(ell(.075,.17,.075,8,7),fD,0,.54,-1.27,g);return g;};
+      {
+        const mk=()=>cattle('longhorn');   // 2026-12-26: sculpted, spotted longhorns (js/world/creatures.js) in place of the see-through wireframe ones
         // owner 2026-12-04: 20 per cent smaller, and alive: three pairs that paw the sand, charge each other, clash horns, shove, back off and do it again, in clouds of dust
         for(const[d,lat,ph]of[[380,-58,0],[600,66,3.6],[820,50,7.1]]){const i=Z.wilma+m(d),la=lat<0?lat-XW[i]:lat+XW[i],pair=[-1,1].map(sd=>{const g=mk();g.scale.setScalar(6.8);g.traverse(o=>{o.castShadow=!!o.material&&!o.material.wireframe;});scene.add(g);const ob=[-.8,0,.8,1.5].map(z=>{const o={x:0,z:0,r:3.8,lz:z};o.x=1e9;OBST.push(o);return o;});return{g,sd,ob};});HERD.push({s:i*SEG,lat:la,t:ph,pair,hitN:0,intro:d===380?{st:0,t:0}:null});}
         }}
@@ -7306,23 +7295,9 @@ Object.assign(CARGO,{go:m=>{CARGO.fm=m;CARGO.cd=0;if(CARGO.k){CARGO.k.st=0;CARGO
 const IGU={l:[],cd:3,V:new THREE.Vector3()};
 // the small land iguana (lizMk), about a third of a car long (1.45 m at scale 1): slim and smooth, a long thin tail, a low spiny crest; built as a chain of segments like
 // bigIguMk ({g,b,segs,legs}) so the same side-to-side body wave and leg swing drive it
-function lizMk(){const wet=o=>new THREE.MeshPhysicalMaterial(Object.assign({roughness:.58,metalness:.03,clearcoat:.24,clearcoatRoughness:.4},o)),M=lizMk.M||(lizMk.M=[wet({color:0x4e8a2e}),wet({color:0x2c4a1c,roughness:.66}),wet({color:0xa9bb78,roughness:.62,metalness:.02}),std({color:0x15110a,roughness:.2}),std({color:0xb4c2b8,roughness:.4}),std({color:0xc89a3a,roughness:.4})]),sg=lizMk.sg||(lizMk.sg=new THREE.SphereGeometry(1,16,10)),
-  g=new THREE.Group(),b=new THREE.Group(),sb=new THREE.Group();sb.scale.set(.75,.75,.975);sb.add(b);g.add(sb);const segs=[],sp=(p,m,sx,sy,sz,x,y,z)=>{const o=new THREE.Mesh(sg,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
-  const D=[[.6,.07,.045,.1],[.47,.06,.05,.09],[.33,.085,.065,.12],[.18,.09,.07,.12],[.03,.08,.06,.11],[-.11,.057,.046,.11],[-.25,.042,.036,.11],[-.39,.031,.028,.1],[-.53,.023,.021,.1],[-.66,.016,.015,.09],[-.78,.01,.01,.08]];   // z, half-width, half-height, half-length: head to tail tip
-  D.forEach(([z,w,h,l],n)=>{const s=new THREE.Group();s.position.z=z;b.add(s);sp(s,n%2&&n>4?M[1]:M[0],w,h,l,0,.11+(n<5?0:-.02*Math.min(1,(n-4)/3)),0);if(n>=1&&n<=7){const spine=new THREE.Mesh(lizMk.spine||(lizMk.spine=new THREE.ConeGeometry(1,1,7)),M[1]);spine.scale.set(.011,n<4?.066:.037,.021);spine.position.set(0,.11+h+(n<4?.023:.012),0);spine.rotation.x=-.27;s.add(spine);}if(n>=2&&n<=4)sp(s,M[2],w*.8,h*.4,l*.85,0,.11-h*.55,0);segs.push({g:s,z});});   // body, crest spines, pale belly
-  const hd=segs[0].g;sp(hd,M[0],.045,.035,.06,0,.1,.08);for(const s of[-1,1])sp(hd,M[3],.012,.012,.012,s*.05,.13,.03);   // snout and eyes
-  sp(segs[1].g,M[2],.009,.04,.065,0,.045,.01);for(const s of[-1,1]){sp(hd,M[4],.007,.024,.024,s*.068,.1,-.02);sp(hd,M[5],.006,.017,.017,s*.056,.13,.03);}   // the throat dewlap, the round pale cheek plates, gold rings round the eyes
-  const legs=[];for(const[si,zz]of[[2,.04],[4,-.02]])for(const s of[-1,1]){const lg=new THREE.Group();lg.position.set(s*D[si][1]*.8,.1,zz);segs[si].g.add(lg);
-    const up=sp(lg,M[0],.07,.018,.02,s*.07,-.01,0);const ft=sp(lg,M[1],.018,.05,.018,s*.13,-.06,.01);ft.rotation.z=s*.4;sp(lg,M[0],.028,.012,.038,s*.135,-.092,.027);for(let toe=0;toe<4;toe++){const digit=sp(lg,M[1],.005,.006,.023,s*(.12+toe*.009),-.098,.048);digit.rotation.y=s*(toe-1.5)*.22;}legs.push({g:lg,s,f:si===2?1:-1});}   // thin legs splayed out to the sides
-  g.visible=false;scene.add(g);return{g,b,segs,legs};}
+function lizMk(){const o=iguana('green');o.g.visible=false;scene.add(o.g);return o;}
 function lizWig(k,sp,rdt){k.ph=(k.ph||0)+rdt*sp*6.5;const mv=sp>.05?1:0,ph=k.ph,K=3.2;for(const sg of k.segs){const z=sg.z,A=(.03+.1*Math.max(0,.6-z)/1.4)*(.35+.65*mv);sg.g.position.x=A*Math.sin(ph-K*z);sg.g.rotation.y=Math.atan(-A*K*Math.cos(ph-K*z));}   // the side-to-side wiggle down the body and tail
   for(const L of k.legs){const q=Math.sin(ph)*L.s*L.f;L.g.rotation.y=q*.6*mv;L.g.rotation.z=L.s*Math.max(0,Math.cos(ph)*L.s*L.f)*.3*mv;}}
-function iguMk(){const[bm,dm,cm]=IGU.M||(IGU.M=[std({color:0x7d8a68,roughness:.85}),std({color:0x56633f,roughness:.9}),std({color:0xb9c29a,roughness:.7})]),g=new THREE.Group(),b=new THREE.Group();g.add(b);const bx=(sx,sy,sz,mm,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mm);o.position.set(x,y,z);b.add(o);return o;};
-  bx(.16,.1,.4,bm,0,.1,0);bx(.11,.09,.15,bm,0,.12,.27);bx(.04,.04,.03,cm,.058,.12,.3).scale.set(1,1.4,1);   // body, head, round scale patch on the cheek
-  bx(.07,.06,.4,dm,0,.08,-.4);bx(.04,.04,.35,dm,0,.07,-.72);
-  for(let q=0;q<7;q++){const sp=bx(.025,.07,.04,dm,0,.19,.3-q*.1);sp.rotation.x=-.4;}   // spiny crest down the back
-  for(const s of[-1,1])for(const z of[-.12,.14]){const l=bx(.04,.1,.05,dm,s*.11,.05,z);l.rotation.z=s*.5;}
-  return{g,b};}
 function iguanaTick(rdt){const I_=IGU,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;
   if(!I_.l.length){
     for(let n=0;n<6;n++){const{g,b,segs,legs}=lizMk();
@@ -7350,42 +7325,7 @@ const BIGI={l:[],gaps:null,V:new THREE.Vector3()};
 // smooth model (Nov 29): rounded, overlapping body segments on the same rig (segs that swing side to side, a head that bobs, four leg pivots), a scaly bump texture,
 // a crest of tapering spines, a long snout and jaw, the big round cheek scale, eyes with lids, a dewlap, and legs with elbows, wrists and five clawed toes.
 const IGB={};   // shared geometries and materials, built once (the same model is used for every big iguana, a few dozen meshes each)
-function bigIguMk(mar){const C=IGB[mar?1:0]||(IGB[mar?1:0]=(()=>{
-    const sc=canvas(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);const S=18;for(let r=0;r<h/S*2+2;r++)for(let k=-1;k<w/S+1;k++){const x=k*S+(r&1)*S/2,y=r*S/2-S/2,gr=g.createRadialGradient(x,y,1,x,y,S*.6);gr.addColorStop(0,'#e8e8e8');gr.addColorStop(.7,'#909090');gr.addColorStop(1,'#303030');g.fillStyle=gr;g.beginPath();g.arc(x,y,S*.6,0,7);g.fill();}},false);
-    sc.wrapS=sc.wrapT=THREE.RepeatWrapping;sc.repeat.set(1.2,1);
-    const Mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:mar?.85:.55,bumpMap:sc,bumpScale:mar?1.1:.6});
-    const m={gr:Mt(mar?0x2b2c2d:0x3f9a52),tq:Mt(mar?0x3b3a37:0x2bb3a3),dk:Mt(mar?0x1c1d1e:0x2a6a44),be:Mt(mar?0x4b4945:0xa9dba2),cr:Mt(mar?0x5e5a52:0x6fd6c0),cap:Mt(0xa8a399),
-      ey:new THREE.MeshPhysicalMaterial({color:0x2a1a0a,roughness:.15,clearcoat:1}),ir:new THREE.MeshStandardMaterial({color:mar?0x8a5a2a:0xc28a2a,roughness:.4}),cl:new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.5})};
-    const sphG=new THREE.SphereGeometry(1,28,18),spine=new THREE.ConeGeometry(1,1,8).translate(0,.5,0),cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,12);
-    // toes: five tapering cylinders with claws, merged into one mesh per foot
-    const toes=[];for(let t=0;t<5;t++){const a=(t-2)*.42,L=.06+.025*(2-Math.abs(t-2.3)),tg=new THREE.CylinderGeometry(.008,.012,L,6).rotateX(Math.PI/2).translate(0,0,L/2);
-      const cw=new THREE.ConeGeometry(.008,.03,6).rotateX(Math.PI/2).translate(0,-.004,L+.012);const q=mergeGeometries([tg,cw]);q.rotateY(a);toes.push(q);}
-    return{m,sphG,spine,cap,toeG:mergeGeometries(toes),ulG:cap(.045,.12),llG:cap(.034,.12),footG:new THREE.SphereGeometry(1,14,10)};})());
-  const m=C.m,g=new THREE.Group(),b=new THREE.Group();g.add(b);
-  const add=(par,geo,mt,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,mt);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;par.add(o);return o;};
-  const D=[[.98,.28,.19,.16,m.gr],[.74,.22,.23,.2,m.gr],[.46,.36,.34,.26,m.gr],[.12,.34,.36,.25,m.gr],[-.2,.3,.24,.19,m.gr],[-.46,.26,.18,.15,m.dk],[-.69,.24,.14,.12,m.gr],[-.9,.22,.11,.1,m.dk],[-1.08,.2,.08,.08,m.gr],[-1.24,.18,.05,.06,m.dk]],segs=[];   // the spine, head to tail tip: z, length, width, height, colour (dark bands down the tail)
-  D.forEach(([z,l,w,h,mt],n)=>{const sg=new THREE.Group();sg.position.set(0,0,z);b.add(sg);const y=.13+h/2*(n<4?1:.7),tail=n>=4;
-    if(n)add(sg,C.sphG,mt,0,y,0,w*.56,h*.55,l*.68+.06);                                                     // a rounded segment, long enough to overlap its neighbours
-    if(n===2||n===3)add(sg,C.sphG,m.be,0,y-h*.18,0,w*.48,h*.38,l*.62);                                     // pale belly
-    const ns=n===0?2:n<4?5:n<7?3:n<9?2:0;for(let q=0;q<ns;q++){const t=(q+.5)/ns,hh=(n<4?.15:tail?.07:.1)*(n===0?.55:1)*(1-.25*Math.abs(t-.5));   // crest: tapering spines leaning back
-      const sp=add(sg,C.spine,m.cr,0,y+h*.5-.01,l/2-t*l,.012,hh,.022);sp.rotation.x=-.45;}
-    segs.push({g:sg,z});});
-  const hd=segs[0].g,hy=.2;
-  add(hd,C.sphG,m.gr,0,hy,-.02,.1,.085,.15);                                                                // skull
-  if(mar){add(hd,C.sphG,m.gr,0,hy-.01,.11,.085,.065,.07);add(hd,C.sphG,m.cap,0,hy+.06,0,.08,.03,.1);}         // marine iguana: blunt snout, pale salt-crusted cap
-  else{add(hd,C.sphG,m.gr,0,hy-.012,.13,.06,.055,.1);add(hd,C.sphG,m.dk,0,hy-.05,.07,.072,.03,.12);}            // long snout and the jaw under it
-  for(const s of[-1,1]){add(hd,C.sphG,m.cr,s*.085,hy-.035,-.04,.012,.045,.045);                               // the big round cheek scale
-    add(hd,C.sphG,m.ir,s*.07,hy+.03,.04,.026,.026,.026);add(hd,C.sphG,m.ey,s*.082,hy+.03,.045,.016,.019,.019);   // eye: a golden ring and a dark pupil
-    const lid=add(hd,C.sphG,m.gr,s*.072,hy+.045,.04,.028,.014,.03);lid.rotation.z=-s*.3;                        // heavy upper lid
-    add(hd,C.sphG,m.cl,s*.025,hy+.012,mar?.17:.22,.008,.006,.008);}                                            // nostrils
-  if(!mar){const dw=add(segs[1].g,C.sphG,m.be,0,.1,.06,.01,.07,.08);dw.rotation.x=.25;add(segs[1].g,C.spine,m.cr,0,.0,.05,.008,.05,.012).rotation.x=Math.PI;}   // dewlap, with its spine at the front
-  const legs=[];for(const[si,zz]of[[2,.08],[3,-.06]])for(const s of[-1,1]){const lg=new THREE.Group();lg.position.set(s*D[si][2]/2*.95,.21,zz);segs[si].g.add(lg);
-    const up=add(lg,C.ulG,m.gr,s*.085,-.01,0);up.rotation.z=s*Math.PI/2*.92;                                   // upper leg, out sideways
-    add(lg,C.sphG,m.gr,s*.17,-.025,0,.045,.045,.045);                                                         // elbow / knee
-    const lo=add(lg,C.llG,m.dk,s*.19,-.1,.015);lo.rotation.z=s*.25;                                            // lower leg, down to the ground
-    add(lg,C.sphG,m.dk,s*.21,-.175,.04,.04,.018,.05);const t=add(lg,C.toeG,m.dk,s*.21,-.18,.07);t.rotation.y=s*.15;   // foot and five clawed toes
-    legs.push({g:lg,s,f:si===2?1:-1});}
-  g.visible=false;scene.add(g);return{g,b,segs,legs};}
+function bigIguMk(mar){const o=iguana(mar?'marine':'teal',1.65);o.g.visible=false;scene.add(o.g);return o;}
 function bigIguTick(rdt){const B_=BIGI,pe=ents.find(e=>e.player);if(!pe||!DRIVE)return;
   if(!B_.gaps){B_.gaps=[];for(let i=Math.ceil((Z.start+3)/9)*9;i<Z.start+Math.round(200/SEG)&&B_.gaps.length<2;i+=9)if((i/9|0)%3===1&&zoneArr[i]===1)B_.gaps.push(i);   // the open spaces between the houses on the right
     for(const i of B_.gaps){const o=bigIguMk();o.g.scale.setScalar(1.8);B_.l.push(Object.assign(o,{i,st:0,cd:B_.l.length*4,s:0,lat:0,y:0,vy:0,vs:0,vl:0,v:1,t:0,ph:0,sp:0,pz:0}));}}   // 1.8: about 4 m long
@@ -8225,18 +8165,8 @@ function oxCart(){const cart=new THREE.Group(),wh=[],legs=[];let sd=41;const rn=
   const chain=(par,pts,r0,r1,mm)=>{for(let k=0;k<pts.length-1;k++){const a=r0+(r1-r0)*k/(pts.length-1),b=r0+(r1-r0)*(k+1)/(pts.length-1);rod(par,pts[k],pts[k+1],a,b,mm);ball(par,pts[k+1].x,pts[k+1].y,pts[k+1].z,b,b,b,mm);}};
   const plankGrain=(geo,col)=>{const p=geo.attributes.position,C=[],c=new THREE.Color(col);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=.88+.10*Math.sin(x*53+y*31+Math.sin(z*3)*2)+.035*Math.cos(z*19+x*11);C.push(c.r*f,c.g*f,c.b*f);}geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return geo;};
   const OX=[],BUN=[],keep=o=>{o.userData.home=o.parent;o.userData.at=o.position.clone();return o;};
-  [[-.86,0xd9c6a2],[.86,0x93512a]].forEach(([x,col],n)=>{const og=new THREE.Group();og.position.set(x,0,2.25);cart.add(og);const g=new THREE.Group();g.position.set(-x,0,-2.25);og.add(g);const L0=legs.length;const body=(S,e)=>add(g,hide(oilLoft(S,e,24),col),vm,x,0,0);
-    body([[1.02,.16,.22,1.66],[1.2,.42,.5,1.55],[1.65,.5,.58,1.48],[2.25,.47,.56,1.44],[2.8,.52,.66,1.54],[3.25,.43,.6,1.62],[3.5,.24,.36,1.7]],2.3);
-    ball(g,x,2.1,2.98,.3,.25,.5,vm,col);body([[3.2,.28,.42,1.76],[3.6,.22,.31,1.76],[3.98,.18,.24,1.72]],2.2);ball(g,x,1.36,3.5,.07,.36,.42,vm,col);
-    const h=new THREE.Group();h.position.set(x,1.72,4.0);h.rotation.x=.16;g.add(h);add(h,hide(oilLoft([[-.14,.19,.22,0],[.12,.235,.24,0],[.4,.17,.18,-.12],[.66,.13,.13,-.24],[.76,.07,.07,-.27]],2.4,20),col),vm);
-    ball(h,0,-.27,.7,.14,.11,.1,muz);for(const s of[-1,1]){ball(h,s*.055,-.24,.79,.028,.022,.02,blk);ball(h,s*.2,.07,.24,.038,.034,.03,blk);ball(h,s*.3,.05,-.05,.14,.045,.075,vm,col).rotation.z=-s*.35;
-      const curve=new THREE.CatmullRomCurve3([V(s*.13,.19,.02),V(s*.34,.27,-.02),V(s*.52,.4,.05),V(s*.6,.58,.17),V(s*.58,.74,.3)]);const F=curve.computeFrenetFrames(24,false),p=[],ix=[];for(let i=0;i<=24;i++){const t=i/24,c=curve.getPointAt(t),rad=.082*Math.pow(1-t,.8)+.004;for(let j=0;j<=12;j++){const a=j*Math.PI/6,q=c.clone().addScaledVector(F.normals[i],Math.cos(a)*rad).addScaledVector(F.binormals[i],Math.sin(a)*rad*.86);p.push(...q.toArray());if(i<24&&j<12){const k=i*13+j;ix.push(k,k+13,k+1,k+1,k+13,k+14);}}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setIndex(ix);geo.computeVertexNormals();add(h,geo,horn);}
-    ball(h,0,.21,.04,.15,.07,.12,vm,col);oxBake(h);
-    chain(g,[V(x,1.92,1.12),V(x,1.62,.96),V(x+.04,1.2,.93),V(x+.03,.92,.96)],.065,.03,muz);ball(g,x+.03,.72,.96,.08,.24,.08,blk);
-    [[-.27,1.45,0],[.27,1.45,0],[-.27,3.08,1],[.27,3.08,1]].forEach(([dx,z,fore])=>{const l=new THREE.Group();l.position.set(x+dx,1.3,z);g.add(l);
-      ball(l,0,-.04,0,.17,.36,fore?.2:.27,vm,col);rod(l,V(0,0,0),V(0,-.64,fore?.04:-.14),.15,.09,vm,col);ball(l,0,-.64,fore?.04:-.14,.1,.11,.11,vm,col);rod(l,V(0,-.64,fore?.04:-.14),V(0,-1.17,.01),.083,.068,vm,col);
-      add(l,new THREE.CylinderGeometry(.082,.12,.15,10),blk,0,-1.22,.03);oxBake(l);legs.push(l);});
-    const bow=add(g,new THREE.TorusGeometry(.3,.035,8,22,Math.PI),wd2,x,1.85,3.62);bow.rotation.z=Math.PI;bow.scale.y=1.7;oxBake(g);og.userData.legs=legs.slice(L0);keep(og);OX.push(og);});
+  [[-.86,0xd9c6a2],[.86,0x93512a]].forEach(([x,col],n)=>{const og=new THREE.Group();og.position.set(x,0,2.25);cart.add(og);const g=new THREE.Group();g.position.set(-x,0,-2.25);og.add(g);const L0=legs.length;const beast=cattle(n?'oxred':'ox');beast.scale.setScalar(1.22);beast.position.set(x,0,2.15);beast.hd.rotation.x=.42;for(const k of[2,3,0,1])legs.push(beast.legs[k]);
+    const bow=add(g,new THREE.TorusGeometry(.3,.035,8,22,Math.PI),wd2,x,1.85,3.62);bow.rotation.z=Math.PI;bow.scale.y=1.7;oxBake(g);g.add(beast);og.userData.legs=legs.slice(L0);keep(og);OX.push(og);});
   const g=cart;
   rod(g,V(-1.5,2.13,3.58),V(1.5,2.13,3.58),.1,.1,wd);for(const s of[-1,1]){ball(g,s*1.52,2.13,3.58,.12,.12,.12,brass);for(const dx of[-.3,.3])add(g,new THREE.CylinderGeometry(.045,.045,.34,8),wd2,s*.86+dx,2.0,3.62);}
   rod(g,V(0,2.06,3.55),V(0,1.36,.3),.09,.11,wd);
@@ -9901,13 +9831,13 @@ function sfxSquelch(){if(!AC)return;const t=AC.currentTime;tone('sine',190,t,.28
 function mosqBuild(M=MOSQ){const g=new THREE.Group(),dk=std({color:0x1d1b19,roughness:.55,metalness:.15,bumpMap:creatureRelief(),bumpScale:.035}),eye=std({color:0x2a0c08,roughness:.25,metalness:.3}),V1=new THREE.Vector3(),V2=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
   const seg=(a,b,r,mm)=>{const L=a.distanceTo(b),c=new THREE.Mesh(cyl(r,r*.8,L,6),mm);c.position.copy(a).add(b).multiplyScalar(.5);c.quaternion.setFromUnitVectors(UP,V1.copy(b).sub(a).normalize());c.userData.L=L;g.add(c);return c;};
   M.legs=[];M.gr=0;
-  const S=(r,sx,sy,sz,x,y,z,mm)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mm);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o;};
-  const ab=canvas(256,128,(c,w,h)=>{c.fillStyle='#c4161c';c.fillRect(0,0,w,h);c.fillStyle='#fbf8f2';for(let y=8;y<h;y+=16)for(let x=(y/16&1)*9+4;x<w;x+=18){c.beginPath();c.arc(x,y,3.2,0,7);c.fill();}}),hd=canvas(128,64,(c,w,h)=>{c.fillStyle='#3f9a2c';c.fillRect(0,0,w,h);c.fillStyle='#0b0b0a';for(let k=0;k<260;k++){c.beginPath();c.arc(Math.random()*w,Math.random()*h,R(.6,1.4),0,7);c.fill();}});   // owner: a red abdomen with white dots, a green head with tiny black dots
-  S(.9,1,.9,1.1,0,0,0,dk);S(.45,1,1,1,0,-.1,1.15,std({map:hd,roughness:.5,bumpMap:creatureRelief(),bumpScale:.025}));S(.3,1,1,1,-.26,0,1.3,eye);S(.3,1,1,1,.26,0,1.3,eye);
-  const abd=S(1,.55,.5,2.3,0,-.25,-2.6,std({map:ab,roughness:.5,bumpMap:creatureRelief(),bumpScale:.04}));abd.rotation.x=-.12;
-  seg(V1.set(0,-.2,1.5).clone(),V2.set(0,-.9,4.1).clone(),.05,dk);   // the long proboscis
-  for(const s of[-1,1]){const a0=new THREE.Vector3(s*.15,.15,1.5),a1=new THREE.Vector3(s*.55,.75,2.5);seg(a0,a1,.03,dk);for(let k=1;k<9;k++){const p=a0.clone().lerp(a1,k/9);for(const d of[-1,1])seg(p,p.clone().add(V2.set(d*.22,.12,-.05)),.008,dk);}}   // feathery antennae
-  for(let k=0;k<3;k++)for(const s of[-1,1]){const z=.5-k*.5,hip=new THREE.Vector3(s*.4,-.45,z),knee=new THREE.Vector3(s*1.7,.5,z+(k-1)*.9),ft=new THREE.Vector3(s*2.3,-2.8,z+(k-1)*1.6-.8);const k2=new THREE.Vector3(s*1.5,-.85,[1.2,0,-1.3][k]),f2=new THREE.Vector3(s*.86,[-2.5,-2.62,-2.45][k],[1.55,.1,-1.5][k]),claw=seg(f2.clone(),f2.clone().add(V2.set(-s*.34,-.16,0)),.04,dk);claw.visible=false;M.legs.push({a:seg(hip,knee,.06,dk),b:seg(knee,ft,.035,dk),claw,hip,knee,ft,k2,f2});}   // six long thin legs
+  const Q=mosquitoParts(),part=(geo,mm,x,y,z,sc)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);if(sc)o.scale.set(...sc);o.castShadow=true;g.add(o);return o;};   // sculpted 2026-12-26 (js/world/creatures.js): owner's red abdomen with white dots, green head with tiny black dots
+  part(Q.thorax,Q.fur,0,0,0);part(Q.head,Q.shell,0,-.12,1.22);M.abd=part(Q.abdomen,Q.shell,0,-.05,.05);M.abd.rotation.x=-.12;for(const s of[-1,1])part(Q.eye,Q.eyeM,s*.25,-.04,1.3,[.24,.29,.26]);
+  part(fleshHorn([[0,-.3,1.5,.085],[0,-.52,2.5,.06],[0,-.8,3.6,.05],[0,-.96,4.2,.035]],u=>u>.9?0x8a5a3a:0x2a211c,{seg:20,sides:8}),Q.legM,0,0,0);part(fleshHorn([[0,-.8,3.6,.03],[0,-1.02,4.9,.004]],()=>0xd8c8a8,{seg:4,sides:6}),Q.legM,0,0,0);   // the sheath and the needle itself
+  for(const s of[-1,1]){const A=new THREE.Vector3(s*.13,.12,1.5),B=new THREE.Vector3(s*.42,.62,1.95),C=new THREE.Vector3(s*.72,.7,2.7),cv=new THREE.QuadraticBezierCurve3(A,B,C);part(fleshHorn([A,B.clone().lerp(cv.getPoint(.5),1),C].map((p,k)=>[p.x,p.y,p.z,.034-.013*k]),()=>0x241d18,{seg:14,sides:6}),Q.legM,0,0,0);   // plumed antennae, and the two palps beside the needle
+    g.add(bristles(150,(u,k)=>{const p=cv.getPoint(.08+u*.92),a=k*2.4;return[p.toArray(),[Math.cos(a),Math.sin(a),.55]];},.34));part(fleshHorn([[s*.1,-.28,1.5,.05],[s*.17,-.36,2.0,.04],[s*.2,-.5,2.5,.055]],u=>u>.8?0xe8e0cc:0x2a211c,{seg:10,sides:7}),Q.legM,0,0,0);}
+  const limbSeg=(a,b,geo)=>{const o=new THREE.Mesh(geo,Q.legM),L=a.distanceTo(b);o.castShadow=true;o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(UP,V1.copy(b).sub(a).normalize());o.scale.y=L;o.userData.L=1;o.add(bristles(46,(u,k)=>{const q=k*2.4;return[[Math.cos(q)*.04,u-.5,Math.sin(q)*.04],[Math.cos(q),-.25,Math.sin(q)]];},.13));g.add(o);return o;};
+  for(let k=0;k<3;k++)for(const s of[-1,1]){const z=.5-k*.5,hip=new THREE.Vector3(s*.4,-.45,z),knee=new THREE.Vector3(s*1.7,.5,z+(k-1)*.9),ft=new THREE.Vector3(s*2.3,-2.8,z+(k-1)*1.6-.8);const k2=new THREE.Vector3(s*1.5,-.85,[1.2,0,-1.3][k]),f2=new THREE.Vector3(s*.86,[-2.5,-2.62,-2.45][k],[1.55,.1,-1.5][k]),claw=seg(f2.clone(),f2.clone().add(V2.set(-s*.34,-.16,0)),.04,dk);claw.visible=false;M.legs.push({a:limbSeg(hip,knee,Q.upper),b:limbSeg(knee,ft,Q.lower),claw,hip,knee,ft,k2,f2});}   // six long thin banded legs
   const wt=canvas(256,96,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='rgba(225,232,240,.16)';c.beginPath();c.moveTo(0,h*.5);c.quadraticCurveTo(w*.5,-h*.15,w,h*.45);c.quadraticCurveTo(w*.5,h*1.05,0,h*.5);c.fill();c.strokeStyle='rgba(20,18,16,.95)';c.lineWidth=3;c.stroke();c.clip();   /* veins stay inside the outline */
     c.strokeStyle='rgba(30,28,26,.85)';c.lineWidth=2;for(let k=0;k<7;k++){c.beginPath();c.moveTo(0,h*.5);c.quadraticCurveTo(w*.5,h*(.18+k*.1),w*(.7+k*.04),h*(.2+k*.09));c.stroke();}c.lineWidth=1;for(let k=0;k<14;k++){const x=w*(.15+k*.06);c.beginPath();c.moveTo(x,h*.25);c.lineTo(x+8,h*.75);c.stroke();}
     });   // a clear membrane: only the dark outline and the veins show
@@ -11226,11 +11156,14 @@ function hydMosqTick(rdt){const M=HMQ;if(!DRIVE)return;const i=PL.idx,m_=x=>Math
   if(M.on===2&&M.armed3&&HYI.mq&&HYI.st===2&&M.st===3&&!(M.kid.ay>0)){M.kid.held=0;M.on=0;}   /* the skater is down: off to the iguana */
   if(!M.on){if(M.armed&&G.state==='race'&&i>=Z.hyde+m_(110)&&i<Z.hyde+m_(200)){if(!M.g)mosqBuild(M);M.on=1;M.armed=0;M.t=0;M.sd=Math.random()<.5?-1:1;M.g.scale.setScalar(2.4);
       say('BZZZZZZZ!','',1.4);hmqBuzz(4.5);}
-    else if(M.armed2&&G.state==='race'&&i>=Z.hyde+m_(340)&&i<Z.hyde+m_(430)){   // the top of the hill: the second pass
+    else if(M.armed3&&HYI.on&&HYI.st===1&&HYI.s>=(Z.hyde+m_(318))*SEG&&HYI.s<(Z.hyde+m_(440))*SEG&&G.state==='race'){   // the top of the hill (2026-12-26, was at the bottom): he comes for the iguana, lifts it off the crest and carries it out over the bay
+      if(!M.g)mosqBuild(M);Object.assign(M,{on:3,armed3:0,armed2:0,t:0,st:0,crest:1});M.g.scale.setScalar(3.4);M.T=M.T||new THREE.Vector3();const ja=wrapI(MAR.a+m_(25));off(ja,-(edgeAt[ja]+46),0,HYI.D);HYI.mq=1;HYI.wt=-60;HYI.sp=0;HYI.vy=0;HYI.wy=HYI.D.y+.55;at(HYI.s+75,34,52,M.g.position);
+      say('BZZZZZZZ!','THE MOSQUITO WANTS THE IGUANA',1.8);hmqBuzz(14);}
+    else if(M.armed2&&!HYI.on&&G.state==='race'&&i>=Z.hyde+m_(340)&&i<Z.hyde+m_(430)){   // the top of the hill: the second pass
       let kid=null,best=1e9;for(const k of HYD.kids){if(k.up||!k.g.visible)continue;const d=k.s0+k.d-pe.s;if(d>15&&d<130&&Math.abs(d-35)<best){best=Math.abs(d-35);kid=k;}}
       if(kid){if(!M.g)mosqBuild(M);M.g.scale.setScalar(2.4);M.on=2;M.armed2=0;M.t=0;M.st=0;M.kid=kid;M.sd=Math.random()<.5?-1:1;at(pe.s+70,M.sd*30,22,M.g.position);M.T=M.T||new THREE.Vector3();
         say('BZZZZZZZ!','THE MOSQUITO IS BACK',1.6);hmqBuzz(9);}}
-    else if(M.armed3&&HYI.on&&HYI.st===2&&HYI.mq&&G.state==='race'){if(!M.g)mosqBuild(M);M.on=3;M.armed3=0;M.t=0;M.st=0;M.g.scale.setScalar(3.4);M.T=M.T||new THREE.Vector3();HYI.wt=-60;at(pe.s+90,40,35,M.g.position);   // the bottom of the hill: the third pass, for the iguana
+    else if(M.armed3&&HYI.on&&HYI.st===2&&HYI.mq&&G.state==='race'){if(!M.g)mosqBuild(M);M.on=3;M.armed3=0;M.t=0;M.st=0;M.crest=0;M.g.scale.setScalar(3.4);M.T=M.T||new THREE.Vector3();HYI.wt=-60;at(pe.s+90,40,35,M.g.position);   // the bottom of the hill: the third pass, for the iguana
       say('BZZZZZZZ!','THE MOSQUITO WANTS THE IGUANA',1.8);hmqBuzz(10);}
     return;}
   if(M.on===2){hydMosq2(rdt,pe);return;}if(M.on===3){hydMosq3(rdt,pe);return;}
@@ -11255,16 +11188,22 @@ function hydMosq2(rdt,pe){const M=HMQ,k=M.kid,kp=k.g.position,T_=M.T;M.t+=rdt;co
 // carries it out over the bay and lets go; it falls and splashes in (HYI st 3 held, st 4 falling). Visual only
 function hydMosq3(rdt,pe){const M=HMQ,H_=HYI,k=H_.k,ip=k.g.position,T_=M.T,HG=11.5;M.t+=rdt;const t=M.t;let sp=2;
   const end=()=>{M.on=0;M.g.visible=false;M.g.scale.setScalar(2.4);if(H_.st===3){H_.st=4;H_.vy=0;H_.sp=0;}};
-  if(G.state!=='race'||!H_.on||t>22){end();return;}
+  if(G.state!=='race'||!H_.on||t>(M.crest?34:22)){end();return;}
   M.q.copy(M.g.position);
-  if(M.st===0){T_.set(ip.x,ip.y+HG,ip.z);sp=1.6+t*1.2;M.g.position.lerp(T_,clamp(rdt*sp,0,1));   // the swoop
-    if(M.g.position.distanceTo(T_)<3||t>4.5){M.st=1;M.tg=t;H_.st=3;H_.mq=0;M.c0=M.g.position.clone();const dx=H_.D.x-ip.x,dz=H_.D.z-ip.z,dl=Math.hypot(dx,dz)||1;M.dx=dx/dl;M.dz=dz/dl;M.yw=Math.atan2(M.dx,M.dz);
-      M.c1=M.c0.clone().add(new THREE.Vector3(M.dx*95,0,M.dz*95));sfxThump(.8);hmqBuzz(8);}}
-  else if(M.st===1){const u=clamp((t-M.tg)/6,0,1);T_.lerpVectors(M.c0,M.c1,sst(u,0,1));T_.y=M.c0.y+20*sst(u,0,.55)+Math.sin(t*7)*.6;M.g.position.copy(T_);   // up and out over the bay, straining
-    ip.set(T_.x,T_.y-HG+Math.sin(t*9)*.35,T_.z);k.g.rotation.set(Math.sin(t*2.3)*.18,M.yw+Math.sin(t*1.6)*.3,Math.sin(t*3.1)*.15);
+  if(M.st===0){T_.set(ip.x,ip.y+HG,ip.z);sp=1.6+t*(M.crest?3:1.2);M.g.position.lerp(T_,clamp(rdt*sp,0,1));   // the swoop
+    if(M.g.position.distanceTo(T_)<(M.crest?5:3)||t>4.5){M.i0=ip.clone();M.st=1;M.tg=t;M.out=0;H_.st=3;H_.mq=0;M.c0=M.g.position.clone();const dx=H_.D.x-ip.x,dz=H_.D.z-ip.z,dl=Math.hypot(dx,dz)||1;M.dx=dx/dl;M.dz=dz/dl;M.yw=Math.atan2(M.dx,M.dz);
+      M.c1=M.c0.clone().add(new THREE.Vector3(M.dx*(M.crest?dl:95),0,M.dz*(M.crest?dl:95)));if(M.crest)M.c1.y=H_.D.y+34;sfxThump(.8);hmqBuzz(8);}}
+  else if(M.st===1&&M.crest){   // from the crest he flies just ahead of the car, all the way down the hill in full view, then swings out over the bay and lets go
+    const g=t-M.tg;if(!M.out&&(g>16||pe.s>(Z.marina-Math.round(90/SEG))*SEG||pe.s<(Z.hyde+Math.round(200/SEG))*SEG)){M.out=t;M.c0.copy(M.g.position);}
+    if(!M.out){at(Math.max(pe.s+46,H_.s-10),4,0,T_);T_.y+=HG+7+Math.sin(t*1.3)*1.6+Math.sin(t*7)*.35;M.g.position.lerp(T_,clamp(rdt*Math.min(2.6,.8+g*.8),0,1));}
+    else{const u=clamp((t-M.out)/6,0,1);M.g.position.lerpVectors(M.c0,M.c1,sst(u,0,1));if(u>=1){M.st=2;M.tr=t;H_.st=4;H_.vy=0;H_.sp=0;}}
+    T_.copy(M.g.position);const f=Math.atan2(T_.x-M.q.x,T_.z-M.q.z);if(Math.hypot(T_.x-M.q.x,T_.z-M.q.z)>.02)M.yw+=Math.atan2(Math.sin(f-M.yw),Math.cos(f-M.yw))*clamp(rdt*2.5,0,1);
+    ip.set(T_.x,T_.y-HG+Math.sin(t*9)*.35,T_.z);if(g<.35)ip.lerpVectors(M.i0,ip,g/.35);k.g.rotation.set(Math.sin(t*2.3)*.18,M.yw+Math.PI/2+Math.sin(t*1.6)*.3,Math.sin(t*3.1)*.15);}   // held crosswise, so you see the whole length of it
+  else if(M.st===1){const u=clamp((t-M.tg)/(M.crest?11.5:6),0,1);T_.lerpVectors(M.c0,M.c1,sst(u,0,1));T_.y=(M.crest?lerp(M.c0.y,M.c1.y,sst(u,.25,1)):M.c0.y)+20*sst(u,0,M.crest?.22:.55)+Math.sin(t*7)*.6;M.g.position.copy(T_);   // up and out over the bay, straining
+    ip.set(T_.x,T_.y-HG+Math.sin(t*9)*.35,T_.z);if(t-M.tg<.35)ip.lerpVectors(M.i0,ip,(t-M.tg)/.35);k.g.rotation.set(Math.sin(t*2.3)*.18,M.yw+Math.sin(t*1.6)*.3,Math.sin(t*3.1)*.15);
     if(u>=1){M.st=2;M.tr=t;H_.st=4;H_.vy=0;H_.sp=0;}}   // lets go
   else{T_.set(M.c1.x+M.dx*80,M.c1.y+45,M.c1.z+M.dz*80);M.g.position.lerp(T_,clamp(rdt*.8,0,1));if(t-M.tr>4){end();return;}}   // and flies off
-  if(M.q.distanceToSquared(M.g.position)>1e-4){M.V.copy(M.g.position).multiplyScalar(2).sub(M.q);M.g.lookAt(M.V);M.g.rotateZ(Math.sin(t*1.7)*.2);}
+  if(M.q.distanceToSquared(M.g.position)>1e-4){M.V.copy(M.g.position).multiplyScalar(2).sub(M.q);if(M.crest&&M.st)M.V.y=M.g.position.y+(M.V.y-M.g.position.y)*.2;M.g.lookAt(M.V);M.g.rotateZ(Math.sin(t*1.7)*.2);}
   M.g.visible=true;for(const[pv,sg]of M.w)pv.rotation.z=sg*(.25+.55*Math.sin(t*(M.st===1?60:48)));}
 // Hyde St: at the start of the street a giant iguana (twice the Alameda one) bursts out of a building on the right and runs on up the street ahead of the car, keeping
 // in clear view, feet on the road all the way over the hill and down; at the bottom it crosses the Marina and dives into the bay (HYI, hydIguTick; visual only, never touches the car).
@@ -12384,12 +12323,9 @@ function diveBeetle(D,u,tm,S){const B=DIVB,on=u>2.4&&u<S-.05;if(!on){if(B.g)B.g.
   B.A2.rotation.set(-.8+Math.sin(tm*.8)*.12,0,.32);B.A.rotation.set(-.55-Math.sin(tm*.8)*.1,0,-.3);for(const L of B.LG)L.rotation.x=0;}
 // iguanas swimming gracefully by in the dive scene (three, circling the car at a distance, tails swaying)
 const UWI={l:[]};
-function uwIguanas(D,u,tm,S){if(!UWI.l.length){const bm=std({color:0x7d8a68,roughness:.85}),dm=std({color:0x56633f,roughness:.9});
-    for(let n=0;n<3;n++){const g=new THREE.Group(),b=new THREE.Group();g.add(b);const bx=(sx,sy,sz,mm,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mm);o.position.set(x,y,z);b.add(o);return o;};
-      bx(.16,.1,.4,bm,0,0,0);bx(.11,.09,.15,bm,0,.02,.27);const tl=bx(.07,.06,.4,dm,0,-.02,-.4);for(let q=0;q<5;q++){const sp=bx(.025,.07,.04,dm,0,.09,.2-q*.1);sp.rotation.x=-.4;}
-      for(const s of[-1,1])for(const z of[-.12,.14]){const l=bx(.04,.1,.05,dm,s*.11,-.05,z);l.rotation.z=s*1.1;}
-      g.scale.setScalar(3.4);g.visible=false;scene.add(g);UWI.l.push({g,b,tl});}}
-  const on=u>2&&u<S+4;UWI.l.forEach((k,n)=>{k.g.visible=on;if(!on)return;const a=tm*.22+n*2.1,r=9+n*3.5;k.g.position.set(D.wx+Math.cos(a)*r,-50-n*1.8+Math.sin(tm*.7+n)*1.2,D.wz+Math.sin(a)*r);k.g.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));k.b.rotation.y=Math.sin(tm*3+n)*.22;k.tl.rotation.y=Math.sin(tm*3+n)*.5;k.tl.position.x=Math.sin(tm*3+n)*.06;});}
+function uwIguanas(D,u,tm,S){if(!UWI.l.length)for(let n=0;n<3;n++){const o=bigIguMk(1);o.g.scale.setScalar(2.4+n*.4);UWI.l.push(o);}   // marine iguanas swimming past, legs folded back, the tail doing the work
+  const on=u>2&&u<S+4;UWI.l.forEach((k,n)=>{k.g.visible=on;if(!on)return;const a=tm*.22+n*2.1,r=9+n*3.5;k.g.position.set(D.wx+Math.cos(a)*r,-50-n*1.8+Math.sin(tm*.7+n)*1.2,D.wz+Math.sin(a)*r);k.g.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));
+    const ph=tm*4.4+n,K=3;for(const s of k.segs){const A=.03+.17*Math.max(0,.7-s.z)/1.9;s.g.position.x=A*Math.sin(ph+K*s.z);s.g.rotation.y=Math.atan(A*K*Math.cos(ph+K*s.z));}for(const l of k.legs){l.g.rotation.y=l.s*1.15;l.g.rotation.z=-l.s*.25;}});}
 function sndRestore(){if(AC&&master){master.gain.cancelScheduledValues(AC.currentTime);master.gain.setTargetAtTime(.85,AC.currentTime,.02);}}
 function diveScene(tm){const D=PL.crash,S=9.2;if(D.lake)return lakeScene(tm);if(D.ph<1){if(DIVB.g)DIVB.g.visible=false;manatee.visible=false;SEA.g.visible=SEA.oc.visible=false;G.uw=0;for(const k of UWI.l)k.g.visible=false;return;}
   if(!D.F){const j=wrapI(D.idx),t=T[j],n=Nn[j],l=Math.hypot(t.x,t.z)||1;const so=Math.sign((D.wx-P[j].x)*n.x+(D.wz-P[j].z)*n.z)||D.sd;D.Tg=[-t.x/l,-t.z/l];D.N=[n.x*so,n.z*so];{const fx=D.Tg[0]*.8+D.N[0]*.6,fz=D.Tg[1]*.8+D.N[1]*.6,fl=Math.hypot(fx,fz)||1;D.F=[fx/fl,fz/fl];}D.ox=D.wx;D.oz=D.wz;}   // F: the way the manatee runs (out across the open water, slanting away from the bridge and its piers); N: out from the bridge, where the tanker comes from
