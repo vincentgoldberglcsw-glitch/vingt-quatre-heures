@@ -33,15 +33,13 @@
   body.atdesk #keys,body.atdesk #speed{display:none}
   @media (max-height:520px){#desk button{width:104px}#desk h2 small,#desk .hint{display:none}}
   #chg{display:none;position:fixed;right:16px;top:12px;z-index:3;padding:6px 10px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(10,6,3,.55);color:#f6efdc;font:12px inherit;letter-spacing:.12em;cursor:pointer}
-  #gear{display:none;position:fixed;right:16px;top:42px;z-index:3;padding:6px 10px;border:1px solid rgba(246,239,220,.4);border-radius:4px;background:rgba(10,6,3,.55);color:#f6efdc;font:12px inherit;letter-spacing:.12em;cursor:pointer}
-  #gear.on{border-color:#e9a13a;background:rgba(150,70,12,.85)}
   body.touch #speed{top:52px;bottom:auto;font-size:34px}
   #desk button:disabled{cursor:not-allowed;color:#cbbfae;background:#241e18}
   #desk button:disabled img{opacity:.54}
   #desk button strong{display:block;font:700 10px Arial;color:#ffd095;padding:3px}
   #desk{padding-bottom:max(10px,env(safe-area-inset-bottom))}
   #desk .row{box-sizing:border-box;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
-  body.touch #desk .hint,body.touch #desk small,body.touch #chg,body.touch #gear,body.touch #name{display:none!important}
+  body.touch #desk .hint,body.touch #desk small,body.touch #chg,body.touch #name{display:none!important}
   body.touch #veh{top:calc(49px + env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));font-size:10px}
   body.touch #gau{right:max(8px,env(safe-area-inset-right));top:calc(50px + env(safe-area-inset-top));width:min(26vw,32vh)}
   @media(max-height:500px){
@@ -67,7 +65,7 @@
   #desk .park-controls button{width:auto;min-width:86px;padding:8px 12px;font-size:11px}
   #desk #driveSelected{background:#9b5426;border-color:#f1bd73;font-weight:bold}
   #desk .row button{padding:8px 4px}
-  #damageMode{position:fixed;z-index:21;left:max(12px,env(safe-area-inset-left));top:66px;color:#fff2d4;background:#291a10de;border:1px solid #e4ae6b;border-radius:5px;padding:7px;font:700 11px Arial;cursor:pointer}body.atdesk #damageMode,body.atdesk #rival{display:none}body.touch #damageMode{top:80px}#rival{position:fixed;z-index:21;left:calc(max(12px,env(safe-area-inset-left)) + 108px);top:66px;color:#fff2d4;background:#291a10de;border:1px solid #e4ae6b;border-radius:5px;padding:7px;font:700 11px Arial;cursor:pointer}body.touch #rival{top:80px}body.grave-film #rival{display:none}
+  body.atdesk #damageMode,body.atdesk #rival{display:none}#rival{position:fixed;z-index:21;left:calc(max(12px,env(safe-area-inset-left)) + 108px);top:66px;color:#fff2d4;background:#291a10de;border:1px solid #e4ae6b;border-radius:5px;padding:7px;font:700 11px Arial;cursor:pointer}body.touch #rival{top:80px}body.grave-film #rival{display:none}
 
   /* Keep the primary action in a dedicated safe-area row, never behind the scrolling list. */
   #desk{box-sizing:border-box;max-height:48dvh;overflow:visible;padding:12px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:5px}
@@ -85,6 +83,26 @@
   #desk .park-controls{min-height:40px;justify-content:space-between}
   #desk .park-controls button{min-height:40px}
   @media(max-height:450px){#driveSelected{min-height:44px;top:calc(max(8px,env(safe-area-inset-top)) + 34px);font-size:14px}}
+  /* Damage and High Gear: large, always-visible switches with the key on the button and an obvious on/off state. */
+  .big-switch{position:fixed;z-index:21;top:66px;height:64px;width:196px;box-sizing:border-box;display:flex;align-items:center;gap:11px;padding:0 14px 0 10px;border:3px solid #c9b48f;border-radius:10px;background:#1d140ef0;color:#fff2d4;box-shadow:0 3px 12px #000a;font:800 17px/1.05 Arial,sans-serif;letter-spacing:.03em;text-align:left;cursor:pointer;touch-action:manipulation}
+  .big-switch kbd{flex:0 0 36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#fff2d4;color:#1d140e;font:800 20px Arial,sans-serif}
+  .big-switch em{display:block;margin-top:4px;font:800 14px Arial,sans-serif;letter-spacing:.08em;color:#d9c7a6}
+  .big-switch:hover{filter:brightness(1.15)}
+  #damageMode.big-switch{left:max(12px,env(safe-area-inset-left));right:auto;padding:0 14px 0 10px;font:800 17px/1.05 Arial,sans-serif}
+  #gear.big-switch{display:none;left:calc(max(12px,env(safe-area-inset-left)) + 206px);right:auto}
+  body:not(.atdesk):not(.grave-film) #gear.big-switch.driving{display:flex!important}
+  #damageMode.big-switch[aria-pressed="true"]{background:#a3271af2;border-color:#ffb199}
+  #gear.big-switch[aria-pressed="true"]{background:#f0a324;border-color:#fff0c4;color:#1d140e}
+  .big-switch[aria-pressed="true"] em{color:inherit}
+  body.grave-film .big-switch{display:none!important}
+  #rival{left:max(12px,env(safe-area-inset-left));top:138px}
+  #graveReplay{left:calc(max(12px,env(safe-area-inset-left)) + 100px)!important;top:138px!important}
+  @media(min-width:1500px) and (min-height:800px){.big-switch{height:78px;width:240px}#damageMode.big-switch,#gear.big-switch{font-size:21px}.big-switch em{font-size:17px}.big-switch kbd{flex-basis:46px;height:46px;font-size:26px}#gear.big-switch{left:calc(max(12px,env(safe-area-inset-left)) + 250px)}#rival{top:152px}#graveReplay{top:152px!important}}
+  body.touch .big-switch{top:80px;height:48px;width:122px;gap:0;padding:0 10px!important;font-size:13px!important}
+  body.touch .big-switch kbd{display:none}
+  body.touch .big-switch em{font-size:11px;margin-top:2px}
+  body.touch #gear.big-switch{left:calc(max(12px,env(safe-area-inset-left)) + 130px)}
+  body.touch #rival{top:134px}body.touch #graveReplay{top:134px!important}
 </style>
 <script src="js/touch.js"></script>
 <script type="importmap">
@@ -100,26 +118,27 @@
 <div class="hud" id="speed"><canvas id="gau"></canvas><canvas id="shf"></canvas></div>
 <div class="hud" id="keys"><b>↑↓←→</b>DRIVE<b>SPACE</b>BRAKE<b>[ ]</b>STEERING<b>V</b>BACK TO THE DESK<b>K</b>COLOUR<b>C</b>CAMERA<b>G</b>HIGH GEAR<b>J</b>DAMAGE<b>L</b>RIVAL<b>P</b>PAUSE<b>R</b>BACK ON TRACK<b>ESC</b>TITLE</div>
 <div id="desk"><h2>“WHICH VEHICLE DO YOU WANT?”<small>DYLAN, AGED 8, AT THE ENTRY DESK</small></h2>
-<div class="row"><button data-i="0"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
-<button data-i="1"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button>
-<button data-i="2"><b>3 · LAND ROVER</b><span>Defender 130, lifted on big chunky tyres · 150 mph</span></button>
-<button data-i="3"><b>4 · MEYERS MANX</b><span>Dune buggy, 1,350 lb of fibreglass, tail-happy · 100 mph</span></button>
-<button data-i="4"><b>5 · CHESHIRE FIRE BRIGADE</b><span>Vintage Land Rover pickup · photo-based model test</span></button>
-<button data-i="5"><b>6 · VINTAGE GREEN TRANSPORT</b><span>JMD 728 · green/silver box truck · provisional reference model</span></button>
-<button data-i="6"><b>7 · SUGARCANE HAULAGE</b><span>6×4 loaded timber cage truck · new model test</span></button>
-<button data-i="7"><b>8 · PLYMOUTH FURY</b><span>1971 5 PCT police sedan · new model test</span></button>
-<button data-i="8"><b>9 · HUMMER H1</b><span>Lifted wagon on mud tyres, heavy and sure-footed · 110 mph</span></button>
-<button data-i="9"><b>10 · LAND ROVER SERIES I</b><span>1950 80-inch pickup with a canvas tilt · slow, tough, provisional tune</span></button>
-<button data-i="10"><b>11 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
-<button data-i="11"><b>12 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
-<button data-i="12"><b>13 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
+<div class="row"><button data-key="sherp"><b>1 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
+<button data-key="lm002"><b>2 · LAMBORGHINI LM002</b><span>1986 V12 off-roader, left-hand drive · 130 mph</span></button>
+<button data-key="d130"><b>3 · LAND ROVER</b><span>Defender 130, lifted on big chunky tyres · 150 mph</span></button>
+<button data-key="manx"><b>4 · MEYERS MANX</b><span>Dune buggy, 1,350 lb of fibreglass, tail-happy · 100 mph</span></button>
+<button data-key="scg"><b>5 · SCG BOOT</b><span>Baja desert racer with a rear engine · provisional tune</span></button>
+<button data-key="firetruck"><b>6 · CHESHIRE FIRE BRIGADE</b><span>Vintage Land Rover pickup · photo-based model test</span></button>
+<button data-key="greentruck"><b>7 · VINTAGE GREEN TRANSPORT</b><span>JMD 728 · green/silver box truck · provisional reference model</span></button>
+<button data-key="cane"><b>8 · SUGARCANE HAULAGE</b><span>6×4 loaded timber cage truck · new model test</span></button>
+<button data-key="fury"><b>9 · PLYMOUTH FURY</b><span>1971 5 PCT police sedan · new model test</span></button>
+<button data-key="h1"><b>10 · HUMMER H1</b><span>Lifted wagon on mud tyres, heavy and sure-footed · 110 mph</span></button>
+<button data-key="lr"><b>11 · LAND ROVER SERIES I</b><span>1950 80-inch pickup with a canvas tilt · slow, tough, provisional tune</span></button>
+<button data-key="gulf"><b>12 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
+<button data-key="dump"><b>13 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
+<button data-key="gas"><b>14 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
 <div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
 <div class="hint">← → CHOOSE · ENTER TO DRIVE · ESC TITLE</div><a href="demo.html?game=offroad" style="display:block;text-align:center;margin:7px 0;padding:10px 12px;min-height:40px;box-sizing:border-box;background:#211d17;color:#ffe5ad;border:1px solid #ac8953;font:700 12px Arial;letter-spacing:.07em;text-decoration:none;pointer-events:auto;touch-action:manipulation">DEMO / TEST MODE</a></div>
 <button id="driveSelected" type="button" aria-label="Start driving selected vehicle">START / DRIVE ▶</button>
 <button id="chg">V · CHANGE VEHICLE</button>
-<button id="damageMode" aria-pressed="true">DAMAGE · ON</button>
+<button id="damageMode" class="big-switch" aria-pressed="true"><kbd>J</kbd><span>DAMAGE<em>ON</em></span></button>
 <button id="rival" aria-pressed="true">RIVAL · ON</button>
-<button id="gear">G · HIGH GEAR</button>
+<button id="gear" class="big-switch" aria-pressed="false"><kbd>G</kbd><span>HIGH GEAR<em>OFF</em></span></button>
 <script>addEventListener('error',function(e){var l=document.getElementById('load');if(l)l.textContent='COULD NOT START: '+(e.message||'error');});</script>
 <script type="module" src="js/dirt/main.js"></script>
 </body>

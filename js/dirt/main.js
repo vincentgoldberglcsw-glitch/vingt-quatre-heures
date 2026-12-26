@@ -236,12 +236,13 @@ const VEHICLES = [
 // and the sugarcane load spills on a hard landing. Everything here is a provisional tune, not a measured figure.
 const TRUCK = {greentruck: {top: 34}, cane: {top: 30}, gulf: {top: 31}, dump: {top: 36}, gas: {top: 33}, firetruck: {top: 32}};
 for (const v of VEHICLES) if (TRUCK[v.key]) Object.assign(v, {truck: 1, acc: 11, grip: 9.5, turn: 1.1, spring: 26, damp: 2.4, pitch: 2.6, wob: 2.4, sqmax: .42, travel: 1.5, smoke: 1}, TRUCK[v.key]);
-const CHOICES = [0, 2, 1, 3, 13, 4, 5, 6, 7, 8, 9, 10, 11, 12];                      // what Dylan offers at the desk: Sherp, Lamborghini, Land Rover
+// What Dylan offers at the desk. Each button in offroad.html names its vehicle (data-key), so a label can never point at another truck.
+const CHOICES = [...document.querySelectorAll('#desk .row button')].map(b => VEHICLES.findIndex(v => v.key === b.dataset.key));
 let hiGear = false;
 function setGear(on) { hiGear = on;
   const touchGear = document.querySelector('#tc [data-t="KeyG"]');
   if (touchGear) touchGear.textContent = on ? 'HIGH' : 'LOW';
-  const b = document.getElementById('gear'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'G · HIGH GEAR ON' : 'G · HIGH GEAR'; } }
+  const b = document.getElementById('gear'); if (b) { b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'ON' : 'OFF'; } }
 let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
 const burgers=makeBurgerSystem(scene,ground);
 const released917=[];
@@ -621,7 +622,7 @@ if(launchParams.get('entrance')==='1'){
 }
 
 let mode = 'desk', sel = 0;
-const menu = $('desk'), cards = [...menu.querySelectorAll('[data-i]')];
+const menu = $('desk'), cards = [...menu.querySelectorAll('[data-key]')];
 
 // Owner-approved temporary test drives: keep the release list unchanged for the other games.
 function allowed(i) { return Number.isInteger(i) && i>=0 && i<CHOICES.length && !!DIRT_MODELS[VEHICLES[CHOICES[i]]?.key]; }
@@ -740,19 +741,20 @@ function pick(i) {
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
 function start(i) {
-  if (mode !== 'desk' || !allowed(i)) return;if(introTime<24)finishIntro(); pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk','paddock-ready'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').style.display = 'block'; window.VQH.state = 'race';
+  if (mode !== 'desk' || !allowed(i)) return;if(introTime<24)finishIntro(); pick(i); vi = CHOICES[sel]; mode = 'drive'; document.body.classList.remove('atdesk','paddock-ready'); menu.style.display = 'none'; $('chg').style.display = 'block'; $('gear').classList.add('driving'); window.VQH.state = 'race';
   buildCar(); car.root.visible=true;const rig=parked.get(sel);place(T.N-30);
   if(rig){parkedActive=sel;rig.root.visible=false;for(const c of rig.colliders)c.hit=1;P.x=rig.root.position.x;P.z=rig.root.position.z;P.y=ground(P.x,P.z);P.h=rig.root.rotation.y;lastK=T.nearest(P.x,P.z);}
 }
-function toDesk() { if(directDirtDemo){location.href='offroad.html'+(launchParams.get('safe')==='1'?'?safe=1':'');return;} if(cemeteryFilm)endCemeteryFilm();desk.resetDamage();houseShot=0;houseCaption.style.display='none';clear917();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').style.display = 'none'; window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
+function toDesk() { if(directDirtDemo){location.href='offroad.html'+(launchParams.get('safe')==='1'?'?safe=1':'');return;} if(cemeteryFilm)endCemeteryFilm();desk.resetDamage();houseShot=0;houseCaption.style.display='none';clear917();stunt=null;stuntCloud.stop();setPause(false); mode = 'desk'; sw = null; fade.style.opacity = 0; car.root.visible = false;for(const i of parked.keys())setParking(i);parkedActive=-1;clearLoose();showroomReady=false;finishIntro(); document.body.classList.add('atdesk'); menu.style.display = 'flex'; $('chg').style.display = 'none'; $('gear').classList.remove('driving'); window.VQH.state = 'desk'; pick(CHOICES.indexOf(vi)); }
 cards.forEach((c,n)=>c.addEventListener('click',()=>{startSound();pick(n);}));
 $('driveSelected').addEventListener('click',()=>{startSound();start(sel);});
 $('prevParked').addEventListener('click',()=>move(-1));$('nextParked').addEventListener('click',()=>move(1));
 let swipe=null;renderer.domElement.addEventListener('pointerdown',e=>{if(mode==='desk'&&!cemeteryFilm&&e.isPrimary){swipe={id:e.pointerId,x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}}});renderer.domElement.addEventListener('pointerup',e=>{if(!swipe||swipe.id!==e.pointerId)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(mode==='desk'&&!cemeteryFilm&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.25){if(introTime<24)finishIntro();move(dx<0?1:-1);}});renderer.domElement.addEventListener('pointercancel',()=>swipe=null);
 $('chg').addEventListener('click', toDesk);
 $('gear').addEventListener('click', () => { setGear(!hiGear); say(hiGear ? 'HIGH GEAR' : 'LOW GEAR'); });
-function setDamageMode(on){progressiveDamage=on;$('damageMode').textContent=on?'DAMAGE · ON':'DAMAGE · OFF';$('damageMode').setAttribute('aria-pressed',String(on));if(mode==='drive')say(on?'PROGRESSIVE DAMAGE ON':'PROGRESSIVE DAMAGE OFF');}
+function setDamageMode(on){progressiveDamage=on;$('damageMode').querySelector('em').textContent=on?'ON':'OFF';$('damageMode').setAttribute('aria-pressed',String(on));if(mode==='drive')say(on?'PROGRESSIVE DAMAGE ON':'PROGRESSIVE DAMAGE OFF');}
 $('damageMode').addEventListener('click',()=>setDamageMode(!progressiveDamage));
+for(const id of ['damageMode','gear','rival'])$(id).addEventListener('click',e=>e.currentTarget.blur());   // or Space (brake) would press it again
 
 const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.indexOf(requested)))vi=requested;
@@ -793,7 +795,7 @@ let cemeteryFilm=null,cemeterySeen=false,gravePreviewPending=q.get('graveyard')=
 const graveOverlay=document.createElement('div');graveOverlay.style.cssText='display:none;position:fixed;inset:0;z-index:45;pointer-events:none;border-top:clamp(14px,7vh,50px) solid #171510;border-bottom:clamp(14px,7vh,50px) solid #171510;box-sizing:border-box';
 const graveTitle=document.createElement('div');graveTitle.style.cssText='position:absolute;bottom:5%;left:0;right:0;text-align:center;color:#f1dec0;text-shadow:0 2px 6px #000;font:700 clamp(15px,3vw,28px) Georgia,serif;letter-spacing:.17em';graveTitle.textContent='THE CAR GRAVEYARD';
 const graveSkip=document.createElement('button');graveSkip.textContent='SKIP';graveSkip.style.cssText='position:absolute;right:14px;top:10px;pointer-events:auto;color:#f9e6c3;background:#211c15;border:1px solid #cfaa76;border-radius:4px;padding:8px 12px';graveSkip.onclick=()=>{const opening=cemeteryFilm?.opening;endCemeteryFilm();if(opening)finishIntro();};graveOverlay.append(graveTitle,graveSkip);document.body.append(graveOverlay);
-const graveReplay=document.createElement('button');graveReplay.textContent='CAR GRAVEYARD';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
+const graveReplay=document.createElement('button');graveReplay.textContent='CAR GRAVEYARD';graveReplay.id='graveReplay';graveReplay.style.cssText='position:fixed;display:none;top:max(110px,calc(env(safe-area-inset-top) + 98px));left:max(12px,env(safe-area-inset-left));z-index:22;color:#ffeed0;background:#2b2015e8;border:1px solid #d1aa73;border-radius:5px;padding:7px;font:700 11px Arial';graveReplay.onclick=()=>{if(mode==='drive'&&!paused&&!sw&&!stunt&&!pitLocked&&!P.air)beginCemeteryFilm();};document.body.append(graveReplay);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const graveWalker=desk.cinematicWalker();
 function beginCemeteryFilm(opening=false){
