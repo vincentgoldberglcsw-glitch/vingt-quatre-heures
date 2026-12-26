@@ -2716,6 +2716,7 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
         g.position.set(V.x,0,V.z);g.rotation.order='YXZ';g.rotation.set(rr(-.04,.04),yaw(i),rr(-.05,.05));g.traverse(o=>{if(o.isMesh)o.castShadow=true;});if(!nearHyde(V.x,V.z,380)){scene.add(g);if(pyr)SFP.push({g,i,h,r});if(broken||k%2)SFSM.push({x:V.x,y:h*.95,z:V.z,i,t:R(0,2)});}}}
     // the left (bay) side, in order: warehouses, then the rail yard, then the port with its cranes
     for(let i=Z.tu1+m(150);i<Z.tu1+m(620);i+=m(rr(55,80))){gpos(i,rr(150,200),V);const w=rr(40,70),d=rr(26,44),h=rr(9,15);B(w,h,d,pick([fade,fade2,rust2,rust]),V.x,V.y+h/2,V.z,yaw(i));B(w+1,1,d+1,mat('roofgrey',{color:0x5a5c5e,map:homeRoof,bumpMap:homeRoofRelief,bumpScale:.025,roughness:.96}),V.x,V.y+h+.3,V.z,yaw(i));
+      if(QS.get('industrial26')!=='0'){for(const dx of[-w*.23,w*.23]){const rx=V.x+Math.cos(yaw(i))*dx,rz=V.z-Math.sin(yaw(i))*dx;B(2.1,.65,1.8,fade2,rx,V.y+h+1.1,rz,yaw(i));}}
       for(let q=-1;q<=1;q++){const[dx,dz]=[Math.cos(yaw(i))*q*w*.28,-Math.sin(yaw(i))*q*w*.28];B(5,5,.3,mat('dock',{color:0x3a3c3e,map:corr.map,bumpMap:corr.map,bumpScale:.025,roughness:.92}),V.x+dx-Nn[i].x*d/2,V.y+2.5,V.z+dz-Nn[i].z*d/2,yaw(i));}}   // loading doors facing the freeway
     {const y0=Z.tu1+m(650),y1=Z.tu1+m(1250),bal=mat('ballast',{color:0x5a544a,roughness:1});ribbon(200,280,i=>-H[i]+.04,i=>-H[i]+.04,bal,4,y0,y1);
       for(let t=0;t<8;t++){const lat=205+t*10;for(const o of[lat-.75,lat+.75])ribbon(o-.05,o+.05,i=>-H[i]+.18,i=>-H[i]+.18,steelM,4,y0,y1);}   // eight tracks side by side
@@ -2723,6 +2724,51 @@ await BOOT.step('THE PORT OF OAKLAND',.43);
       for(let t=0;t<8;t++){let i=y0+m(rr(0,40));while(i<y1-m(10)&&k<420){if(rnd()<.18){i+=m(rr(30,90));continue;}off(i,205+t*10,0,V);V.y=2.2;M4.compose(V,Q.setFromAxisAngle(YAX,yaw(i)),S.set(1,rnd()<.25?.75:1,1));fc.setMatrixAt(k,M4);
         fc.setColorAt(k++,C.setHex(pick([0x7a3a28,0x5a3a2a,0x8a5a2a,0x2f4f6a,0x6a6a62,0xb98a3a,0x3a5a3a])));i+=m(15);}}fc.count=k;fc.castShadow=true;scene.add(fc);
       for(const[d,t]of[[200,1],[420,4],[560,6]]){const i=y0+m(d);off(i,205+t*10,0,V);const lo=B(3.2,4.4,18,mat('loco',{color:0xd8a020,roughness:.6}),V.x,2.6,V.z,yaw(i));B(3.3,.6,18.2,mat('locoband',{color:0x1a1a1a}),V.x,1.2,V.z,yaw(i));}}
+    // 2026-12-26 owner photo reference: parked white freight trailers between the I-880 rail line and warehouse row.
+    // Scenery only; bounded batches, local transforms, no shared RNG or road/physics edits. Opt-out for regression comparison.
+    if(DRIVE&&QS.get('industrial26')!=='0'){
+      const cap=ALAMEDA_MOBILE?36:72, rows=[], p=new THREE.Vector3(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), mx=new THREE.Matrix4(), col=new THREE.Color();
+      const step=Math.max(1,m(ALAMEDA_MOBILE?14:7.5));
+      for(let i=Z.tu1+m(285);i<Math.min(Z.tu1+m(570),Z.detour-m(80))&&rows.length<cap;i+=step){
+        if(zoneOf(i)!=='freeway')continue;
+        for(const lat of[86,105]){
+          if(rows.length>=cap)break;
+          gpos(i,lat,p);
+          if(!Number.isFinite(p.y)||!farFromRoad(p.x,p.z,35)||Terrain.landAt(p.x,p.z)<.2)continue;
+          const a=yaw(i)+Math.PI/2, dx=Math.sin(a)*8,dz=Math.cos(a)*8;
+          if(Terrain.landAt(p.x+dx,p.z+dz)<.2||Terrain.landAt(p.x-dx,p.z-dz)<.2)continue;
+          rows.push({i,x:p.x,y:p.y,z:p.z,a});
+        }
+      }
+      const batch=(n,mt)=>new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mt,n);
+      const place=(o,k,b,x,y,z,w,h,d)=>{p.set(b.x+x*Math.cos(b.a)+z*Math.sin(b.a),b.y+y,b.z-x*Math.sin(b.a)+z*Math.cos(b.a));q.setFromAxisAngle(YAX,b.a);sc.set(w,h,d);mx.compose(p,q,sc);o.setMatrixAt(k,mx);};
+      const finish=o=>{o.computeBoundingSphere();scene.add(o);};
+      if(rows.length){
+        const shells=batch(rows.length,std({color:0xffffff,roughness:.92,map:corr.map})),frames=batch(rows.length*3,std({color:0x393a38,roughness:.98})),trim=batch(rows.length*2,std({color:0x8b8c87,roughness:.88}));
+        rows.forEach((b,k)=>{
+          place(shells,k,b,0,2.65,0,2.65,2.8,15.7);
+          shells.setColorAt(k,col.setHex([0xdeddd4,0xf1efe5,0xc4c7c5,0xd1d2cd,0xe3e4df][k%5]));
+          place(frames,k*3,b,0,1.05,0,2.3,.4,14.8);
+          place(frames,k*3+1,b,0,.52,-4.8,2.55,1.04,2.2);
+          place(frames,k*3+2,b,0,.5,4.9,1.8,1,.25);
+          place(trim,k*2,b,0,1.26,0,2.72,.13,15.8);
+          place(trim,k*2+1,b,0,4.08,0,2.72,.12,15.8);
+        });
+        for(const o of[shells,frames,trim])finish(o);
+      }
+      // Tall twin-head yard lights at spaced intervals, unlit geometry so the approved night lighting is unchanged.
+      const lights=[];
+      for(let i=Z.tu1+m(315);i<Math.min(Z.tu1+m(570),Z.detour-m(80));i+=Math.max(1,m(75))){
+        if(zoneOf(i)!=='freeway')continue;
+        gpos(i,116,p);if(!Number.isFinite(p.y)||!farFromRoad(p.x,p.z,35)||Terrain.landAt(p.x,p.z)<.2)continue;
+        lights.push({x:p.x,y:p.y,z:p.z,a:yaw(i)});
+      }
+      if(lights.length){
+        const poles=batch(lights.length*2,steelM),heads=batch(lights.length*2,std({color:0xc0c1b9,roughness:.85}));
+        lights.forEach((b,k)=>{place(poles,k*2,b,0,7,0,.26,14,.26);place(poles,k*2+1,b,0,14,0,3.1,.18,.18);for(const [j,side] of[-1,1].entries())place(heads,k*2+j,b,side*1.45,13.94,0,.65,.22,.48);});
+        finish(poles);finish(heads);
+      }
+    }
     // the airport, out on the flats beyond the warehouses and the yard: a runway along the shore, a terminal and a control tower. Planes take off now and then (planesTick).
     {const a0=Z.tu1+m(180),a1=Z.tu1+m(1150),mid=(a0+a1)>>1,lat=660,rw=canvas(64,1024,(g,w,h)=>{g.fillStyle='#2e3034';g.fillRect(0,0,w,h);speck(g,w,h,900,['rgba(255,255,255,.05)','rgba(0,0,0,.2)'],3);g.fillStyle='#e8e8e0';for(let y=40;y<h-40;y+=48)g.fillRect(w/2-1.5,y,3,24);
         for(const y of[6,h-30])for(let x=6;x<w-4;x+=7)g.fillRect(x,y,4,24);g.fillRect(2,0,2,h);g.fillRect(w-4,0,2,h);});
