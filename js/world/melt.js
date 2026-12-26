@@ -8,6 +8,7 @@ function shapes(o,k,soft,cone=[.8,.12]){const g=o.geometry,p=g.parameters||{},ou
  const one=(m)=>{if(g.type==='SphereGeometry'){if(p.thetaLength<3||p.phiLength<6)return false;m.decompose(W,Q,S);E.setFromQuaternion(Q);out.push({t:0,c:[W.x,W.y,W.z],r:[p.radius*Math.abs(S.x),p.radius*Math.abs(S.y),p.radius*Math.abs(S.z)],rot:[E.x,E.y,E.z],col,k:K});return true;}
   if(g.type==='CylinderGeometry'||g.type==='ConeGeometry'){const rt=g.type==='ConeGeometry'?p.radius*cone[1]:p.radiusTop,rb=g.type==='ConeGeometry'?p.radius*cone[0]:p.radiusBottom,s=m.getMaxScaleOnAxis();out.push({t:1,a:at(0,-p.height/2,0,m),b:at(0,p.height/2,0,m),ra:rb*s,rb:rt*s,col,k:K});return true;}
   if(g.type==='TorusGeometry'){const n=Math.max(5,Math.ceil(p.arc*3.2)),s=m.getMaxScaleOnAxis();let a=null;for(let i=0;i<=n;i++){const q=i/n*p.arc,b=at(Math.cos(q)*p.radius,Math.sin(q)*p.radius,0,m);if(a)out.push({t:1,a,b,ra:p.tube*s,rb:p.tube*s,col,k:K*.6});a=b;}return true;}
+  if(g.type==='TubeGeometry'){const n=12,q=p.path.getPoints(n);for(let i=0;i<n;i++)out.push({t:1,a:at(q[i].x,q[i].y,q[i].z,m),b:at(q[i+1].x,q[i+1].y,q[i+1].z,m),ra:p.radius,rb:p.radius,col,k:.03});return true;}
   return false;};
  o.updateMatrix();if(o.isInstancedMesh){const m=new T.Matrix4();for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);one(M4.multiplyMatrices(o.matrix,m).clone());}return out;}return one(o.matrix)?out:null;}
 function bendable(o,y0,y1,z0){const mk=()=>{const M=skinMat(o),old=M.onBeforeCompile,b=M.userData.bend={value:new T.Vector4(0,y0,y1,z0)};delete b.toJSON;
