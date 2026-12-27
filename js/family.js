@@ -1,6 +1,6 @@
 // The owner's family in Alameda, as film puppets (js/film-puppets.js) fitted to the figures the game already animates.
 import * as T from 'three';
-import {marionette, game} from './film-puppets.js';
+import {marionette, game, CAST} from './film-puppets.js';
 game();
 const DOWN = new T.Vector3(0, -1, 0), v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const MOULD = 1.62, HIP = .87, WAIST = .92;   // the puppet's own head mould size, hip joint and waist heights
@@ -13,6 +13,9 @@ const built = {}, copy = name => (built[name] || (built[name] = build(name).head
 
 /** A head alone, life size, with the eyes a little above the origin like the portraits it replaces. */
 export function filmHead(name) { const g = new T.Group(), h = copy(name), k = h.scale.x; h.quaternion.identity(); h.scale.multiplyScalar(1 / (MOULD * k)); h.position.set(0, -.105 * h.scale.y * MOULD + .02, 0); g.add(h); g.userData.film = name; return g; }
+
+/** The scale that makes a figure built at a given hip height life size. */
+export const lifeSize = (name, hip) => HIP * CAST[name].tall[1] / hip;
 
 /** A whole figure with its hips at a given height: legs [right, left], a torso group, arms (each with a forearm group in userData.f) and a head. */
 export function figure(name, hip = .88, {splay = .14, bend = .36, bare = false} = {}) {
@@ -33,7 +36,7 @@ export function figure(name, hip = .88, {splay = .14, bend = .36, bare = false} 
 /** Grandpa for the porch at Shane Drive, with a mouth that opens when he talks. */
 export function grandpa() {
   const {G, legs, tor, arms, head} = figure('grandpa', .9), k = head.children[0].scale, mouth = new T.Mesh(new T.SphereGeometry(1, 14, 10), new T.MeshStandardMaterial({color: 0x2c0d0c, roughness: .8}));
-  mouth.position.set(0, (.105 - .0725) * MOULD * k.y, .0925 * MOULD * k.z); mouth.scale.set(.03, .0035, .008); mouth.visible = false; head.add(mouth); G.scale.setScalar(1.14); G.userData = {legs, tor, arms, head, mouth}; return G;
+  mouth.position.set(0, (.105 - .0725) * MOULD * k.y, .0925 * MOULD * k.z); mouth.scale.set(.03, .0035, .008); mouth.visible = false; head.add(mouth); G.scale.setScalar(HIP * CAST.grandpa.tall[1] / .9); G.userData = {legs, tor, arms, head, mouth}; return G;
 }
 
 /** Rafe, built into the figure that carries the sprayer: the game's own fists stay on the pump. */
@@ -48,10 +51,15 @@ export function dressFilmRafe(b, legs, arms) {
   const body = new T.Group(); body.scale.setScalar(f); move(q.root, body); b.add(body);
 }
 
-/** Dylan at the wheel: his eyes sit at the origin. g.grip(x, y, z, r) puts both hands on the sides of a wheel at that point. */
-export function dylanAtWheel() {
-  const {G, legs, tor, arms, head} = figure('dylan', .62, {splay: 0, bend: 0}), g = new T.Group(); for (const l of legs) l.removeFromParent();
+/** Everyone who can drive, for the start screen. */
+export const DRIVERS = [['dylan', 'Dylan'], ['owner_tee', 'You'], ['debbie', 'Debbie'], ['rafe', 'Rafe'], ['oliver', 'Oliver'], ['theo', 'Theo'], ['grandpa', 'Grandpa']];
+
+/** Any of the family at the wheel, life size: the eyes sit at the origin. g.grip(x, y, z, r) puts both hands on the sides of a wheel at that point. */
+export function driverAtWheel(name = 'dylan') {
+  const SEAT = .7, ROOF = .195, tall = CAST[name].tall[1], {G, legs, tor, arms, head} = figure(name, HIP * tall, {splay: 0, bend: 0}), g = new T.Group(); for (const l of legs) l.removeFromParent();
   G.updateMatrixWorld(true); const eye = head.getWorldPosition(v3()); eye.y += .104 * MOULD * head.children[0].scale.y; G.position.set(0, -eye.y, -eye.z - .01); g.add(G);
+  const long = eye.y - HIP * tall; if (long > SEAT) { const k = SEAT / long; g.scale.setScalar(k); }   // a tall driver still has to fit between the seat and the roof
+  g.updateMatrixWorld(true); const top = new T.Box3().setFromObject(head, true).max.y, sink = Math.max(0, top - ROOF) / g.scale.y; G.position.y -= sink;   // nobody's hair through the roof
   const rest = arms.map(a => ({u: a.userData.f.position.length(), sa: a.children[0].scale.y, sf: a.userData.f.children[0].scale.y})), l = .3 * head.children[0].scale.x;
   g.grip = (x = 0, y = -.28, z = .36, r = .13) => arms.forEach((a, n) => {
     const s = n ? 1 : -1, F = a.userData.f, q = rest[n], at = v3().copy(a.position).add(tor.position).add(G.position), w = v3(x + s * r, y + .02, z - .015).sub(at);
@@ -66,5 +74,5 @@ export function dylanAtWheel() {
     car.traverse(o => { const r = o.isMesh && !own.has(o) && o.geometry.parameters?.tube && o.geometry.parameters.radius; if (!(r > .12 && r < .24)) return; const p = o.getWorldPosition(v3()).applyMatrix4(inv); if (Math.abs(p.x) < .15 && p.y < -.05 && p.y > -.6 && p.z > .2 && p.z < .85 && (!best || p.z < best.z)) best = {x: p.x, y: p.y, z: p.z, r}; });
     best ? g.grip(best.x, best.y, best.z, best.r) : g.grip(); return best;
   };
-  g.grip(); g.head = head; g.name = 'dylan'; return g;
+  g.grip(); g.head = head; g.name = 'driver'; g.userData.driver = name; return g;
 }
