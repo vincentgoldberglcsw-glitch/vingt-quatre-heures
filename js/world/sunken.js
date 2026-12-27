@@ -1,0 +1,38 @@
+// Shells of buses and cars resting on the sea bed, and the creatures that use them and the control station as a way through (owner, 26 December 2026).
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {fbm} from './flesh.js';
+import {fishGeo,fishMat} from './marina.js';
+import {shark,turtle} from './seabed.js';
+import {sedan} from './chinatown.js';
+const rng=s=>()=>(s=s*16807%2147483647)/2147483647;
+// a wreck: every opaque part of a model in one mesh, its paint eaten by rust and its upper sides furred with weed; the glass is gone, so the windows are open
+function hulk(root,seed,keep=.5){root.updateMatrixWorld(true);const parts=[],c=new T.Color(),rust=new T.Color(0x6e3f24),weed=new T.Color(0x4c6236),silt=new T.Color(0x8d8562),v=new T.Vector3(),n=new T.Vector3(),im=new T.Matrix4();
+ root.traverse(o=>{if(!o.isMesh||!o.visible)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(!m||m.transparent||m.opacity<1||(m.transmission||0)>0||/glass|window/i.test(m.name||''))return;const one=mx=>{let g=o.geometry.clone();g=g.index?g.toNonIndexed():g;for(const a of Object.keys(g.attributes))if(a!=='position'&&a!=='normal')g.deleteAttribute(a);g.morphAttributes={};if(!g.attributes.normal)g.computeVertexNormals();g.applyMatrix4(mx);const p=g.attributes.position,q=g.attributes.normal,A=new Float32Array(p.count*3),b=m.color||new T.Color(0x888888);
+   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);n.fromBufferAttribute(q,i);const f=fbm(v.x*1.1+seed,v.y*1.3,v.z*1.1,3),e=fbm(v.x*3.1,v.y*3.1+seed,v.z*3.1,2);c.copy(b).lerp(rust,Math.min(1,Math.max(0,(f-keep+.18)*3.4))).lerp(weed,Math.min(.85,Math.max(0,n.y*.75+e-.62))).lerp(silt,Math.max(0,.55-v.y)*.7);A[i*3]=c.r*.8;A[i*3+1]=c.g*.85;A[i*3+2]=c.b*.8;}g.setAttribute('color',new T.BufferAttribute(A,3));parts.push(g);};
+  if(o.isInstancedMesh)for(let i=0;i<o.count;i++){o.getMatrixAt(i,im);one(im.premultiply(o.matrixWorld));}else one(o.matrixWorld);});
+ const g=mergeGeometries(parts,false);for(const p of parts)p.dispose();return g;}
+export function sunken(scene,{roadX,roadY,roadHeading,rise,station,small=false}){
+ const g=new T.Group(),own=[],r=rng(808),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:.05,side:T.DoubleSide}),shell=new T.MeshStandardMaterial({color:0xb9b29a,roughness:.95}),frond=new T.MeshStandardMaterial({color:0x55703a,roughness:.9,side:T.DoubleSide});scene.add(g);let closed=false;
+ const F=(l,h,z,o=new T.Vector3())=>{const a=roadHeading(z);return o.set(roadX(z)+l*Math.cos(a),roadY(z)+h,z-l*Math.sin(a));};
+ const barn=new T.ConeGeometry(.09,.1,6),bl=[],fr=[],d=new T.Object3D();
+ function place(geo,l,z,yaw,roll,pitch,sink){const m=new T.Mesh(geo,mat);F(l,rise(l,z)-sink,z,m.position);m.rotation.set(pitch,roadHeading(z)+yaw,roll,'YXZ');m.updateMatrixWorld(true);g.add(m);const p=geo.attributes.position,q=geo.attributes.normal,v=new T.Vector3(),n=new T.Vector3();for(let i=0;i<(small?40:110);i++){const k=r()*p.count|0;v.fromBufferAttribute(p,k).applyMatrix4(m.matrixWorld);n.fromBufferAttribute(q,k).transformDirection(m.matrixWorld);d.position.copy(v);d.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),n);const s=.5+r()*1.6;d.scale.set(s,s,s);d.updateMatrix();bl.push(d.matrix.clone());if(n.y>.6&&i%3===0){d.rotation.set((r()-.5)*.3,r()*6,(r()-.5)*.3);d.scale.set(1,.6+r()*1.5,1);d.updateMatrix();fr.push(d.matrix.clone());}}return m;}
+ function flush(){for(const[geo,m,L]of[[barn,shell,bl],[new T.PlaneGeometry(.12,1.1,1,3).translate(0,.5,0),frond,fr]]){if(!L.length)continue;const o=new T.InstancedMesh(geo,m,L.length);L.forEach((q,i)=>o.setMatrixAt(i,q));o.frustumCulled=false;g.add(o);own.push(geo);}bl.length=fr.length=0;}
+ const through=[];   // [l, z, yaw, half length, height]: a shoal swims through each
+ {const a=hulk(sedan(0x8a3a36),3,.52),b=hulk(sedan(0x47617c),9,.5);own.push(a,b);place(a,12.8,232,.7,.16,.06,.2);place(b,-13,436,-2.3,-.3,.05,.25);place(a,13.4,742,2.5,.5,-.08,.3);place(b,-12.6,912,.4,-.12,.1,.2);flush();}
+ // the bus and the big cars come from the game's own models, loaded only when you dive
+ Promise.all([import('../offroad/ac-transit.js'),import('../offroad/cad66.js'),import('../offroad/kit.js')]).then(([bus,cad,kit])=>{if(closed)return;const lo=kit.DETAIL.low;kit.DETAIL.low=true;let B,C;try{B=hulk(bus.build().root,5,.56);C=hulk(cad.build(kit.baseMats()).root,17,.5);}finally{kit.DETAIL.low=lo;}own.push(B,C);
+  for(const[l,z,yaw,roll,pitch,sink]of[[-15.4,150,.28,.12,-.05,.5],[16.2,338,-.5,-.2,.09,.7],[-15.8,612,2.9,.26,.06,.6],[15.6,822,.35,-.1,-.07,.5]]){place(B,l,z,yaw,roll,pitch,sink);through.push([l,z,yaw,9,1.75-sink+rise(l,z)]);}
+  place(C,-13.2,372,1.0,.22,.05,.3);place(C,13,574,-2.6,-.16,-.06,.35);place(C,-13.4,700,.5,.4,.1,.3);flush();for(const q of through)shoal(small?14:26,q);}).catch(e=>console.warn('Wrecks unavailable',e));
+ // shoals: a long loop, in at one end, out at the other, and back over the top
+ const shoals=[],uT={value:0},fm=fishMat();{const old=fm.onBeforeCompile;fm.onBeforeCompile=s=>{old?.(s);s.uniforms.uSk=uT;s.vertexShader='uniform float uSk;\n'+s.vertexShader.replace('#include <project_vertex>','{float k=clamp(.35-position.z,0.,1.2);transformed.x+=k*k*.18*sin(uSk*9.+instanceMatrix[3].x*3.);}\n#include <project_vertex>');};fm.customProgramCacheKey=()=>'sunken-fish';}
+ function shoal(n,at,st=null){const m=new T.InstancedMesh(fishGeo(shoals.length%3,.05),fm,n);m.frustumCulled=false;g.add(m);shoals.push({m,at,st,f:Array.from({length:n},()=>({p:r()*6.283,a:(r()-.5),b:(r()-.5),s:.75+r()*.7,v:.85+r()*.3}))});}
+ if(station){const c=(station.z0+station.z1)/2,L=(station.z1-station.z0)/2+16;shoal(small?18:34,null,[c,L,5.5,3.4]);shoal(small?14:28,null,[c+6,L-6,-6.4,5.2]);}
+ // two regulars: a turtle one way, a shark the other
+ const tu=turtle(),sh=shark();tu.scale.setScalar(1.5);sh.scale.setScalar(1.7);g.add(tu,sh);const q0=new T.Vector3(),q1=new T.Vector3();let t=0;
+ return{g,tick(dt,S){t+=dt;uT.value=t;for(const m of g.children)if(m.isMesh&&!m.isInstancedMesh&&m.geometry)m.visible=Math.abs(m.position.z-S.z)<130;
+  for(const s of shoals){const z0=s.st?s.st[0]:s.at[1];s.m.visible=Math.abs(z0-S.z)<140;if(!s.m.visible)continue;s.f.forEach((f,i)=>{const u=t*(s.st?.16:.42)*f.v+f.p*.22,pos=(w,o)=>{const a=w,c=Math.cos(a),n=Math.sin(a);if(s.st){const[zc,L,l,h]=s.st,z=zc+c*L;return F(l*(n>0?1:-.8)*Math.min(1,Math.abs(n)*3)+f.a*3.2,h+f.b*2.2+.4*Math.sin(a*5+f.p),z,o);}const[l,zc,yaw,L,h]=s.at,lo=n<0,x=f.a*(lo?1.1:4),y=lo?h+f.b*.8:h+2.6+n*2+f.b*1.6,zz=c*L,a2=roadHeading(zc)+yaw;F(l,0,zc,o);o.x+=Math.sin(a2)*zz+Math.cos(a2)*x;o.z+=Math.cos(a2)*zz-Math.sin(a2)*x;o.y+=y;return o;};pos(u,q0);pos(u+.02,q1);
+    const e=Math.hypot(q0.x-S.x,q0.z-S.z);if(e<3.4){const k=(3.4-e)*.9/(e||1);q0.x+=(q0.x-S.x)*k;q0.z+=(q0.z-S.z)*k;q0.y+=(3.4-e)*.4;}d.position.copy(q0);d.up.set(0,1,0);d.lookAt(q1);d.scale.setScalar(f.s*1.5);d.updateMatrix();s.m.setMatrixAt(i,d.matrix);});s.m.instanceMatrix.needsUpdate=true;}
+  if(station){const c=(station.z0+station.z1)/2,L=62,go=(o,w,l,h,e)=>{const z=c+Math.sin(w)*L,z2=z+Math.cos(w)*1.5;F(l+Math.sin(w*3)*1.2,h+Math.sin(w*4)*.5,z,q0);F(l+Math.sin(w*3)*1.2,h+Math.sin(w*4)*.5,z2,q1);o.position.copy(q0);o.up.set(0,1,0);o.lookAt(q1.lerp(q0,-.0));o.rotation.z+=Math.sin(w*3)*.12*e;};tu.visible=sh.visible=Math.abs(c-S.z)<150;if(tu.visible){go(tu,t*.085,-3.6,5.3,1);go(sh,t*.13+2,4.2,4.9,1);tu.fl?.forEach((p,k)=>{p.rotation.z=(k%2?-1:1)*Math.sin(t*2.1+(k>1?1:0))*.45;});if(sh.tail)sh.tail.rotation.y=Math.sin(t*4.2)*.4;}}},
+  dispose(){closed=true;scene.remove(g);for(const s of shoals)s.m.dispose();for(const o of own)o.dispose();for(const m of[mat,shell,frond,fm])m.dispose();}};
+}
