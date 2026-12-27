@@ -19,6 +19,7 @@ import {DIRT_MODELS} from '../offroad/dirt-models.js';
 import {makeTrack, noise, HALF, PIT, CLIFF, EDGE_X, EDGE_Z} from './track.js';
 import {makeScenery} from './scenery.js';
 import {makeDesk} from './desk.js';
+import {makeShoe} from './shoe.js';
 import {makePit} from './pit.js';
 import {gulp as gulpSound} from './gulp.js';
 import {makeToxicFauna} from './toxic-fauna.js';
@@ -749,6 +750,7 @@ function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=
  root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(root);return {root,collisionHalf:(b.max.z-b.min.z)*.5,collisionWidth:Math.max(Math.abs(b.min.x),Math.abs(b.max.x)),collisionHeight:b.max.y};
  }catch(e){console.warn('Graveyard donor unavailable',key,e);return null;}}
 const encounters=finalEncounters(scene,T,scenery,graveRig,fling,canisterBlast,()=>beginStunt('tnt'),bump,()=>beginStunt('cliff'),(v,t)=>{impactShake=Math.max(impactShake,v);if(t){say(t);thump(.8);}else thump(v*.4);});
+const shoe=makeShoe(scene,T,scenery,{puff,rumble:v=>{impactShake=Math.max(impactShake,v);thump(v*.5);}});   // owner 2026-12-26: drive through the old shoe house
 const millipedes=makeMillipedes(scene,T,{ground,puff,mobile:mobileDirt,squish(){thump(.5);say('SQUISH!');}});
 const burrows=makeBurrows(scene,T,scenery,{ground,puff,bump:v=>v&&bump(v),say,mobile:mobileDirt,sites:encounters.sites});
 const redRock=makeRedRock(scene,T,scenery,redRockKit,encounters.sites,safeDirt,[{x:parkCenter.x,z:parkCenter.z,r:52}]);
@@ -915,7 +917,7 @@ function advance(dt, t) {
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
   pit.update(dt, t, sw ? Math.min(1, sw.t / 1.2) : pitLocked ? .75 : 0, P, car);
-  entranceDamage?.tick(dt); looseStep(dt); wrecks.tick(dt); millipedes.tick(dt,P,car,!sw&&!stunt); burrows.tick(dt,P,!sw&&!stunt&&!pitLocked,t); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);burgers.tick(dt,P,car);bigfoot.tick(dt,P,car,!sw&&!pitLocked&&!stunt);rivalTick(dt,!sw&&!pitLocked&&!stunt);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
+  entranceDamage?.tick(dt); looseStep(dt); wrecks.tick(dt); millipedes.tick(dt,P,car,!sw&&!stunt); burrows.tick(dt,P,!sw&&!stunt&&!pitLocked,t); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);shoe.tick(dt,P);burgers.tick(dt,P,car);bigfoot.tick(dt,P,car,!sw&&!pitLocked&&!stunt);rivalTick(dt,!sw&&!pitLocked&&!stunt);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
 // Temporarily disabled by owner; retain map implementation for later review.
