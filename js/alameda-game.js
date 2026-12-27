@@ -13433,6 +13433,7 @@ function frame(manual){
 if(DRIVE){await BOOT.step("RAISING THE NEAREST HILLS",.96);Terrain.pump(P[START_I].x,P[START_I].z,ALAMEDA_MOBILE?8:400);Terrain.updatePanorama(P[START_I].x,P[START_I].z,2);}
 await BOOT.step("COMPILING SHADERS",.97);
 if(!ALAMEDA_MOBILE){try{renderer.compile(scene,camera);}catch(e){}}
+if(DRIVE&&ALAMEDA_MOBILE&&QS.get('slim')!=='0'){try{const {slimScene}=await import('./world/slim-memory.js');window.__slim=slimScene(scene,{skip:[hero]});}catch(e){console.warn('Memory step skipped',e);}}   // phones: one copy of each repeated shape, and smaller numbers
 if(DRIVE&&PARTY.g)PARTY.g.visible=false;
 await BOOT.finish();
 if(FILM&&window.TEASER&&!QS.has("render"))setTimeout(()=>TEASER.warm(QS.has("fastwarm")),800);   // build the opening film and compile its shaders now, while the title is up, so Enter starts it at once
