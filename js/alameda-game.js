@@ -198,8 +198,8 @@ function buildRoute(X80=-850){
   f.S(X80-700-f.x,50).M('refinery').R(90,700).M('i80');   // a wide, gentle sweep onto I-80, banked for speed
   // the way home, driven backwards from the house so the two ends can be made to meet: east on San Antonio, north on Grand, west on Buena Vista, north through the Webster Tube, then up to the I-80 line
   const tu=f.pts[f.mk.tu0],Xt=tu[0]+90,r1=HR1,r2=HR2,r3=HR3,S0=280-r1,n=-tu[1]-r1-r2-r3-250,w=DX+S0+r1-r2-r3-Xt;
-  const ret=d=>{const r=routeTurtle(DX,0,90*D2R);r.S(S0).L(90,r1).S(n).M('bv').L(90,r2).S(w).R(90,r3).S(250).M('wt0').S(580,40).M('wt1').S(80).R(35,700).S(d,60).L(35,700);return r;};
-  const g=d=>ret(d).x-X80;let a=50,b=4000;for(let k=0;k<60;k++){const mid=(a+b)/2;if(g(a)*g(mid)<=0)b=mid;else a=mid;}const r=ret((a+b)/2);
+  const ret=()=>{const r=routeTurtle(DX,0,90*D2R);r.S(S0).L(90,r1).S(n).M('bv').L(90,r2).S(w).R(90,r3).S(250).M('wt0').S(580,40).M('wt1').S(80);const off=X80-r.x,a=Math.acos(1-Math.abs(off)/1800)/D2R;if(off>0)r.R(a,900).L(a,900);else r.L(a,900).R(a,900);return r;};   /* owner 2026-12-27: the join is worked out exactly. It used to be searched for, found nothing, and left a 4 km detour with two U-turns at Oakland */
+  const r=ret();
   // I-80 south: a climb, then two winding S-bends (each cancels out, so the road comes back to the I-80 line), a short run to Berkeley, the Emeryville interchange, then straight on towards Oakland to meet the way home
   f.S(120,60).R(8,1100).S(100,60).L(16,1100).S(100,60).R(8,1100).M('berkeley').S(100,60).L(10,1100).S(120,60).R(20,1100).S(120,60).L(10,1100).M('emeryville').S(1650,60).M('oakland');f.S(r.z-f.z,60);
   const pts=f.pts.slice(),mk={...f.mk},rp=r.pts.slice().reverse();rp.pop();
