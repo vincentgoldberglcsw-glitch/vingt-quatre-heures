@@ -431,10 +431,13 @@ function stackSec(h,q){if(!STKM.br){let s=7331;const r=()=>(s=(s*16807)%21474836
     const gy=L-9.4;A(new THREE.CylinderGeometry(rad(y0+gy)+1.15,rad(y0+gy)+.9,.2,24),M.iron,0,gy-L/2,0);ring(gy+1.1,.06,M.iron,1.1);for(let k=0;k<16;k++){const a=k/16*6.283,rr_=rad(y0+gy)+1.1;A(new THREE.BoxGeometry(.07,1.1,.07),M.iron,Math.cos(a)*rr_,gy+.55-L/2,Math.sin(a)*rr_);}}
   const lz=rad(y0+L/2)+.18,tilt=-Math.atan(1.35/h);for(const s of[-.32,.32])A(new THREE.BoxGeometry(.07,L,.07),M.iron,s,0,lz).rotation.x=tilt;for(let y=.4;y<L;y+=.55)A(new THREE.BoxGeometry(.64,.05,.05),M.iron,0,y-L/2,rad(y0+y)+.18);
   return g;}
+/* owner 2026-12-27: painted-on colours are kept when scenery is merged; without them whole crowds came out solid black */
+function bakeColour(gg,c){const vc=c.material.vertexColors;for(const k of Object.keys(gg.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv'&&!(vc&&k==='color'))gg.deleteAttribute(k);
+  if(vc){const n=gg.attributes.position.count,o=gg.attributes.color,f=new Float32Array(n*3);if(o)for(let i=0;i<n;i++){f[i*3]=o.getX(i);f[i*3+1]=o.getY(i);f[i*3+2]=o.getZ(i);}else f.fill(1);gg.setAttribute('color',new THREE.BufferAttribute(f,3));}}
 function bakeStatic(objs,keep){const buckets=new Map(),rm=[],skip=o=>{for(let p=o;p;p=p.parent)if(keep.has(p))return true;return false;};
   for(const o of objs){if(keep.has(o))continue;o.updateMatrixWorld(true);
     o.traverse(c=>{if(!c.isMesh||c.isInstancedMesh||Array.isArray(c.material)||skip(c))return;const g=c.geometry;if(!g.attributes.position||!g.attributes.normal||!g.attributes.uv)return;
-      const gg=g.index?g.toNonIndexed():g.clone();for(const k of Object.keys(gg.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')gg.deleteAttribute(k);gg.morphAttributes={};gg.clearGroups();gg.applyMatrix4(c.matrixWorld);
+      const gg=g.index?g.toNonIndexed():g.clone();bakeColour(gg,c);gg.morphAttributes={};gg.clearGroups();gg.applyMatrix4(c.matrixWorld);
       const e=c.matrixWorld.elements,key=c.material.uuid+'|'+Math.floor(e[12]/200)+'|'+Math.floor(e[14]/200)+'|'+(c.castShadow?1:0)+(c.visible?1:0);
       let b=buckets.get(key);if(!b)buckets.set(key,b={m:c.material,list:[],cs:c.castShadow,vis:c.visible});b.list.push(gg);rm.push(c);});}
   for(const c of rm)c.parent.remove(c);
@@ -4995,13 +4998,18 @@ function breakOff(w,sev,blast){const panel=(...args)=>{if(!w.car.gm||args[6]<.36
   gmBreak(w,blast?5:P===0?3:2);w.defT=.5;}
 // owner 2026-12-12: the car you actually see (the modelled body) comes apart too: real chunks of its own skin are cut away and thrown, and what is left is crumpled; only the tub stays
 const SHARDS=[];
+// owner 2026-12-27: the crash used to stall while the whole car was sorted into pieces in one frame. The sorting is now done beforehand, a couple of milliseconds a frame while you drive; a crash only uses the result
+const PREP={car:null,job:null};
+function*brkJob(car){const root=car.gm.root;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),list=[],cells=new Map(),a=new THREE.Vector3(),c=new THREE.Vector3(),ms=[];
+  root.traverseVisible(m=>{if(!m.isMesh||Array.isArray(m.material)||m.material?.userData?.driver||m.isInstancedMesh)return;ms.push([m,inv.clone().multiply(m.matrixWorld)]);});
+  for(const[m,rel]of ms){const orig=m.geometry,g=orig.index?orig.toNonIndexed():orig.clone(),it={m,orig,g,rel},P_=g.attributes.position;list.push(it);yield;
+    for(let t=0;t+2<P_.count;t+=3){if(t%6000===0)yield;c.set(0,0,0);for(let k=0;k<3;k++)c.add(a.fromBufferAttribute(P_,t+k).applyMatrix4(rel));c.divideScalar(3);
+      if(Math.abs(c.x)<.55&&c.y<.42&&Math.abs(c.z)<1)continue;const key=Math.floor((c.x+.2*Math.sin(7.3*c.z+5.1*c.y)+.09*Math.sin(19*c.y+13*c.z))/.93)+','+Math.floor((c.y+.13*Math.sin(8*c.x+9*c.z))/.68)+','+Math.floor((c.z+.22*Math.sin(6.1*c.x+4.3*c.y)+.09*Math.sin(17*c.x+11*c.y))/1.12);let q=cells.get(key);if(!q)cells.set(key,q={c:new THREE.Vector3(),n:0,tris:[]});q.c.add(c);q.n++;q.tris.push([it,t]);}}
+  for(const q of cells.values())q.c.divideScalar(q.n);car.brkReady={list,cells};}
+function prepTick(){if(!hero?.gm||PL.crash)return;if(PREP.car!==hero){PREP.car=hero;PREP.job=hero.brkReady?null:brkJob(hero);}if(!PREP.job)return;const t=performance.now();do{if(PREP.job.next().done){PREP.job=null;break;}}while(performance.now()-t<2);}
 function gmBreak(w,n,keep){const car=w.car;if(!car.gm)return;const root=car.gm.root;root.updateMatrixWorld(true);
-  if(!car.brk){const inv=root.matrixWorld.clone().invert(),list=[],hid=[],cells=new Map(),a=new THREE.Vector3(),c=new THREE.Vector3();
-    root.traverseVisible(m=>{if(!m.isMesh||Array.isArray(m.material)||m.material?.userData?.driver)return;if(m.isInstancedMesh)return;
-      const orig=m.geometry,g=orig.index?orig.toNonIndexed():orig.clone();m.geometry=g;const it={m,orig,g,rel:inv.clone().multiply(m.matrixWorld)},P_=g.attributes.position;list.push(it);
-      for(let t=0;t+2<P_.count;t+=3){c.set(0,0,0);for(let k=0;k<3;k++)c.add(a.fromBufferAttribute(P_,t+k).applyMatrix4(it.rel));c.divideScalar(3);
-        if(Math.abs(c.x)<.55&&c.y<.42&&Math.abs(c.z)<1)continue;const key=Math.floor((c.x+.2*Math.sin(7.3*c.z+5.1*c.y)+.09*Math.sin(19*c.y+13*c.z))/.93)+','+Math.floor((c.y+.13*Math.sin(8*c.x+9*c.z))/.68)+','+Math.floor((c.z+.22*Math.sin(6.1*c.x+4.3*c.y)+.09*Math.sin(17*c.x+11*c.y))/1.12);let q=cells.get(key);if(!q)cells.set(key,q={c:new THREE.Vector3(),n:0,tris:[]});q.c.add(c);q.n++;q.tris.push([it,t]);}});
-    const order=[...cells.values()];for(const q of order){q.c.divideScalar(q.n);const h=car.rotation.y,vx=w.vx||0,vz=w.vz||0,sp=Math.hypot(vx,vz)||1;const ix=(vx*Math.cos(h)-vz*Math.sin(h))/sp,iz=(vx*Math.sin(h)+vz*Math.cos(h))/sp;q.r=(q.c.x*ix+q.c.z*iz)*1.1+Math.abs(q.c.x)*.6+Math.abs(q.c.z)*.25+Math.min(q.n/400,1)*.3;}order.sort((p,q)=>q.r-p.r);car.brk={list,hid,order,k:0};}
+  if(!car.brk){if(!car.brkReady)for(const _ of brkJob(car));const{list,cells}=car.brkReady,hid=[];car.brkReady=null;if(PREP.car===car)PREP.car=null;for(const it of list)it.m.geometry=it.g;
+    const order=[...cells.values()];for(const q of order){const h=car.rotation.y,vx=w.vx||0,vz=w.vz||0,sp=Math.hypot(vx,vz)||1;const ix=(vx*Math.cos(h)-vz*Math.sin(h))/sp,iz=(vx*Math.sin(h)+vz*Math.cos(h))/sp;q.r=(q.c.x*ix+q.c.z*iz)*1.1+Math.abs(q.c.x)*.6+Math.abs(q.c.z)*.25+Math.min(q.n/400,1)*.3;}order.sort((p,q)=>q.r-p.r);car.brk={list,hid,order,k:0};}
   const B_=car.brk,wq=root.getWorldQuaternion(new THREE.Quaternion()),v=new THREE.Vector3(),gy=car.position.y;
   for(let j=0;j<n&&B_.order.length;j++){const q=B_.order.shift(),g=new THREE.Group(),by=new Map();for(const[it,t]of q.tris){let l=by.get(it);if(!l)by.set(it,l=[]);l.push(t);}
     for(const[it,l]of by){const geo=new THREE.BufferGeometry();for(const nm in it.g.attributes){const src=it.g.attributes[nm],sz=src.itemSize,arr=new Float32Array(l.length*3*sz);let o=0;for(const t of l)for(let k=0;k<3;k++)for(let e=0;e<sz;e++)arr[o++]=src.getComponent(t+k,e);geo.setAttribute(nm,new THREE.BufferAttribute(arr,sz));}
@@ -11522,7 +11530,7 @@ function signExtra(){if(signExtra.done||!DRIVE)return;signExtra.done=1;const m=x
 // or into the barrier right in front of it, at any real speed
 function signWeld(e){const g=e.g;e.ok=g.parent===scene;if(!e.ok)return;g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),by=new Map(),rm=[];
   g.traverse(c=>{if(!c.isMesh||c.isInstancedMesh||Array.isArray(c.material)||c.material.transparent||c.children.length||!c.visible)return;const ge=c.geometry,at=ge.attributes;if(!at.position||!at.normal||!at.uv)return;
-    const gg=ge.index?ge.toNonIndexed():ge.clone();for(const k of Object.keys(gg.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')gg.deleteAttribute(k);gg.morphAttributes={};gg.clearGroups();gg.applyMatrix4(inv.clone().multiply(c.matrixWorld));let l=by.get(c.material);if(!l)by.set(c.material,l=[]);l.push(gg);rm.push(c);});
+    const gg=ge.index?ge.toNonIndexed():ge.clone();bakeColour(gg,c);gg.morphAttributes={};gg.clearGroups();gg.applyMatrix4(inv.clone().multiply(c.matrixWorld));let l=by.get(c.material);if(!l)by.set(c.material,l=[]);l.push(gg);rm.push(c);});
   for(const c of rm)c.parent.remove(c);for(const[mat,l]of by){const mg=mergeGeometries(l,false);if(!mg)continue;const me=new THREE.Mesh(mg,mat);me.castShadow=me.receiveShadow=true;g.add(me);}
   const p=g.position,ax=new THREE.Vector3(1,0,0).applyQuaternion(g.quaternion);e.x=p.x;e.z=p.z;e.ax=ax.x;e.az=ax.z;e.half=e.w*(e.s||1)/2;e.q0=g.quaternion.clone();e.dn=0;
   let best=1e12;for(let i=0;i<NS;i++){const d=(P[i].x-p.x)**2+(P[i].z-p.z)**2;if(d<best&&Math.abs(H[i]-p.y)<12){best=d;e.i=i;}}if(e.i==null){e.ok=false;return;}e.sd=Math.sign((p.x-P[e.i].x)*Nn[e.i].x+(p.z-P[e.i].z)*Nn[e.i].z)||1;e.d=Math.sqrt(best);e.obs=OBST.filter(o=>!o.g&&!o.fire&&Math.hypot(o.x-p.x,o.z-p.z)<.5).map(o=>[o,o.x]);}
@@ -12401,12 +12409,12 @@ addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)
     if(c==='ArrowRight'||c==='ArrowLeft')stepModel(c==='ArrowRight'?1:-1);
     if(c==='KeyD'||c==='KeyA'){const n=LIVS[G.model].length;pickLiv((G.liv%n+(c==='KeyD'?1:n-1))%n);}
     if(c==='ArrowDown'||c==='ArrowUp'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+(c==='ArrowDown'?1:WKEYS.length-1))%WKEYS.length];refreshTitle();}
-    if(c==='Enter'&&G.ready&&!menuFresh()){if(DRIVE)startDrive();else if(!LM_MOBILE_BOOT&&QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}
+    if(c==='Enter'&&G.ready&&!menuFresh()){if(DRIVE)startDrive();else if(startFilm())startIntro();else startRace();}
     if(c==='Digit1'||c==='Numpad1'||e.key==='1'){pickTrack(false);return;}if(c==='Digit2'||c==='Numpad2'||e.key==='2'){pickTrack(true);return;}
     if(c==='KeyF'){return;}   // switch between the race and the free drive
     return;}
   if(G.state==='intro'){if(c==='Enter'||c==='Space'||c==='Escape')G.t=INTRO.T;return;}   // skip the montage
-  if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(!LM_MOBILE_BOOT&&QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}
+  if(c==='Enter'&&G.state==='finish'&&$('res').style.display==='block'){if(DRIVE)startDrive();else if(startFilm())startIntro();else startRace();}
   if(c==='KeyB'&&G.model==='swing'&&G.state!=='intro'){swingRadio();return;}
   if(c==='KeyC'&&!G.paused){G.cam=({0:4,4:1,1:2,2:6,6:0})[G.cam]??0;G.panT=7.6;say(({0:'CLOSE CHASE',4:'WIDE CHASE',1:'COCKPIT',2:'BONNET',6:'CINEMATIC ORBIT'})[G.cam],'',.9);} // five shared driving views
   if(c==='KeyT'){const i=WKEYS.indexOf(G.weather);G.weather=WKEYS[(i+1)%WKEYS.length];refreshTitle();say(WX[G.weather].name,WX[G.weather].d,2.4);announce(WXFR[G.weather]);}
@@ -12432,7 +12440,7 @@ if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   if(gd){$('garageOpen').onclick=()=>{gl.replaceChildren();for(const id of CLASSIC_POOL){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=id;input.checked=favourites.includes(id);label.append(input,document.createTextNode(' '+MODELS[id].name));gl.append(label);}const heading=document.createElement('h3');heading.textContent='IN DEVELOPMENT';gl.append(heading);for(const id of RESERVE_CLASSICS){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.disabled=true;label.append(input,document.createTextNode(' '+MODELS[id].name));label.style.opacity='.65';gl.append(label);}gs.textContent='Checked classics appear first. Workshop cars are view only.';gd.showModal();};
   gl.addEventListener('change',e=>{const n=gl.querySelectorAll(':checked').length;gs.textContent=n+' / '+CLASSIC_POOL.length+' available selected';});
   $('garageCancel').onclick=()=>gd.close();$('garageSave').onclick=()=>{const chosen=[...gl.querySelectorAll(':checked:not(:disabled)')].map(x=>x.value).filter(id=>CLASSIC_POOL.includes(id));if(!chosen.length){gs.textContent='Choose at least one car.';return;}favourites=chosen;CLASSICS.splice(0,CLASSICS.length,...chosen,...classic.filter(id=>!chosen.includes(id)));try{localStorage.setItem('vqh-classics10g',JSON.stringify(chosen));}catch(_){}gd.close();const model=chosen.includes(G.model)?G.model:chosen[0];MKEYS=GT_RACE.includes(model)?GT_RACE:FREE_DRIVE;pickModel(model);};
-  $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if(!LM_MOBILE_BOOT&&QS.get('cinematic')==='1'&&!soloMode()&&!utilityRace())startIntro();else startRace();}};}   // merge: the garage and race button exist only on the Le Mans page
+  $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if(startFilm())startIntro();else startRace();}};}   // merge: the garage and race button exist only on the Le Mans page
   /* owner 2026-12-19: the garage (js/garage.js): every car by group, with pictures */
   window.VQH_GARAGE={race:categoryOf,groups:()=>[...RACES,{id:'free',t:'FREE PRACTICE',s:'The circuit to yourself, in any car',cars:FREE_DRIVE,c:'#6b6252',art:'xkss'},{id:'dev',t:development,s:'Cars still being built · view only',cars:UNDER_DEV,c:'#3a362e',art:'conceptc'}].map(({id,t,s,cars,c,art,n,hour})=>({id,t,s,c,art,rivals:id==='free'||id==='dev'?0:n||7,night:!!hour,cars:cars.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*2.23694)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
   $('cPrev').onclick=()=>{$('cPrev').blur();stepModel(-1);};$('cNext').onclick=()=>{$('cNext').blur();stepModel(1);};}
@@ -12710,6 +12718,7 @@ function runStart(k,rdt,stand){if(k>=1&&G.smkA==null)G.smkA=0;runners.forEach((r
     if(k>=1&&Math.random()<rdt*9){puff(V.set(cp.x-Math.sin(hy)*2.4,.4,cp.z-Math.cos(hy)*2.4),R(-.6,.6),R(.4,1.4),R(-.6,.6),.6,3,R(1.2,2.2),.32,0xb9bcc4);}});}
 // The opening: quick cuts between drivers' eyes, the clock and the cars, each shorter than the last, over a heartbeat, until four o'clock.
 let INTRO=null, openingTV=null;
+const startFilm=()=>!LM_MOBILE_BOOT&&!!FILM&&QS.get('cinematic')!=='0'&&!soloMode()&&!utilityRace();   /* owner 2026-12-27: the eyes, the stopwatch and the run to the cars are back before every race; Enter, Space or Escape skips them, ?cinematic=0 leaves them out */
 function startIntro(seen){openingTV?.dispose();openingTV=null; // post-selection: CRT, original quick cuts, run to cars, final stopwatch. Track montage belongs only to pre-title.
   initAudio();if(AC&&AC.state==='suspended')AC.resume();window.focus();$('title').classList.add('hide');$('res').style.display='none';seed=7+Math.random()*1000|0;setupGrid();resetStarter();hero.visible=true;
   const order=['vclock','eyes','car','tricolor','ign','clock','noses','exh','wheel','eyes','tach','crowd','noses','clock','ign','eyes','vclock','tricolor','exh','noses','eyes','clock','tach','crowd','eyes','vclock','noses','ign','clock','car','eyes','noses','tricolor','clock','eyes','clock']/* owner 2026-12-20: tighter cuts - the gloved hand at the switches, the exhausts, the rev counter, the bank of spectators */,seen_={};
@@ -12755,7 +12764,7 @@ function sfxRoar(){if(!AC)return;const t=AC.currentTime;FLD.at=t;hit(t,6.5,1.75,
 function sfxCheer(){if(!AC)return;const t=AC.currentTime;hit(t,4.5,.5,1400,'bandpass',master);hit(t+.2,4,.35,2600,'bandpass',master);}
 function sfxTick(){if(!AC)return;const t=AC.currentTime;tone('square',2100,t,.018,.14,master);hit(t,.02,.12,5000,'highpass',master);}
 
-const FILM=DRIVE||LM_MOBILE_BOOT||!(QS.get('cinematic')==='1'||QS.has('render')||QS.has('fastwarm')||QS.get('montage')==='1')?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}},scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
+const FILM=DRIVE||LM_MOBILE_BOOT||QS.get('cinematic')==='0'?null:makeFilm({starHead,shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}},scene,camera,renderer,composer,grade,at,wrapI,SEG,BK,S0,G,wx,mk,GULF,GULF20,LIVS,runners,CREW,ents,swFace,puff,legPose,armPose,zeroPose,runStart,gridSmoke,setupGrid,get hero(){return hero;},
   weather:n=>{G.weather=n;updateWeather(5);envT=-99;},
   clearFx:()=>{for(const p of parts)p.life=0;updateParts(0);},
   flagman:v=>{if(flagman){flagman.visible=!!v&&!!SHP.F.revealed&&(G.state==='race'||G.state==='finish');flagman.cig.visible=flagman.visible&&SHP.F.t<=0;}},
@@ -12889,7 +12898,7 @@ function frame(manual){
   // cameras
   const sh=G.shake;G.shake*=Math.exp(-4*rdt);const jx=R(-1,1)*sh*.25,jy=R(-1,1)*sh*.25;
   const fx=Math.sin(PL.h),fz=Math.cos(PL.h),f=pe.v,cock=(G.cam===1||G.cam===5)&&!idle&&!PL.crash;
-  hero.canopy.visible=!cock;interior.visible=cock;mcq.visible=mcq.visible&&G.state!=='count';if(hero.gm)hero.gm.view(cock,PL.steer*1.5);
+  hero.canopy.visible=!cock;interior.visible=cock;mcq.visible=mcq.visible&&G.state!=='count';if(hero.gm)hero.gm.view(cock,PL.steer*1.5);if(!cock)prepTick();
   {const on=G.state!=='title'&&G.state!=='film'&&G.state!=='intro';hero.gm?.seat(on&&!(G.paused&&mcq.visible));for(const e of ents)e.car.gm?.seat(on);}   // an open car's own driver: not while yours and theirs are still on foot
   if(G.titleClose>0)G.titleClose-=rdt;
   const gridShot=G.state==='count',walk=G.state==='title'&&!DRIVE&&!QS.has('a');

@@ -281,6 +281,10 @@ export function plantRealTrees(w) {
   avenue(Math.max(0, Z.start - m(80)), Z.central - m(25), () => 'plane');
   avenue(Z.central + m(12), Z.wind - m(20), (j, sd) => ['gumRed', 'gumOrange', 'gumGold', 'gumRed', 'gumOrange'][(Math.floor(j / 9) + (sd > 0 ? 2 : 0)) % 5]);
 
+  // owner 2026-12-27: the wide street on the way out and the street home still had the plain early trees
+  avenue(Z.wind - m(20), Z.wilma + m(8), (j, sd) => ['plane', 'gumGold', 'plane', 'gumRed', 'plane'][(Math.floor(j / 9) + (sd > 0 ? 2 : 0)) % 5], .92);
+  if (Z.wt0 > 0) avenue(Z.wt0, NS, (j, sd) => ['plane', 'plane', 'gumOrange', 'plane', 'gumGold'][(Math.floor(j / 9) + (sd > 0 ? 1 : 0)) % 5], .92);
+
   // San Francisco (2026-12-26): real sycamores, sweetgums and cypresses in place of the cartoon street trees, unevenly spaced and sized
   if (Z.hyde > 0) { avenue(Z.b1, Z.hyde + m(20), (j, sd) => ['plane', 'gumGold', 'plane', 'gumOrange'][Math.floor(hash(j, sd) * 4)], .8, .2);
     avenue(Z.hyde + m(20), Z.marina + m(30), (j, sd) => ['plane', 'gumRed', 'plane', 'cypress', 'gumGold', 'plane'][Math.floor(hash(j, sd + 2) * 6)], .72, .25); }

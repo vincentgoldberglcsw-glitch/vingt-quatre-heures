@@ -18,9 +18,9 @@ select.onchange = () => {
   dispatchEvent(new Event('resize'));
 };
 export function resolution(defaultLimit) {
-  const limit = select.value === 'balanced' ? 1 : select.value === 'light' ? .75 : defaultLimit;
+  const limit = select.value === 'balanced' ? 1 : select.value === 'light' ? 1 : defaultLimit;
   // Also cap total pixels on large desktop displays and iPads.
-  const budget = select.value === 'balanced' ? 1440000 : select.value === 'light' ? 810000 : Infinity;
+  const budget = select.value === 'balanced' ? 2300000 : select.value === 'light' ? 1600000 : Infinity;
   return Math.min(defaultLimit, devicePixelRatio || 1, limit,
     Math.sqrt(budget / Math.max(1, innerWidth * innerHeight)));
 }
