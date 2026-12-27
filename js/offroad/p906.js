@@ -2,7 +2,7 @@
 // headlamps behind a flush clear cover, a long raked wrap screen, a low roof the gullwing doors hinge from, and a long tapering tail with an amber perspex engine cover
 // over the flat-six. Ventilated steel wheels on high-profile Dunlop racing tyres. White with a red nose panel and red sills (No. 34, yellow wheels) or No. 14 on bare silver wheels.
 import * as THREE from 'three';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd, frontMap, fairedLamp} from './kit.js';
 
 const TR = .3155, ZF = 1.15, ZR = -1.15, NOSE = 2.016, TAIL = -1.973, TRK = .69;
 const SB = .578, ST = .126, RB = -.404, RW = -.963;   // screen base and top, the back of the roof, the foot of the rear window
@@ -89,7 +89,6 @@ function skin() {
     if ((id === 'roofo' || id === 'roofc') && inScreen(z)) return 'glass';
     if (id === 'roofc' && inRear(z)) return 'glass';
     if ((id === 'roofo' || id === 'roofc') && z < RW - .01 && z > COVER_Z && x < .49) return 'cover';
-    if (z > 1.5 && ((x - .6) / .125) ** 2 + ((unprofileY(z,y) - .5) / .16) ** 2 < 1) return 'lens';
     return 'paint';
   }});
 }
@@ -148,13 +147,13 @@ export function build(M, {paint = 'white34'} = {}) {
   add(S.geo.paint, body).userData.p906Shell=true; add(S.geo.cap, body).userData.p906Shell=true; add(S.geo.under, M.dark);
   for (const g of [S.geo.glass, S.geo.pane]) {const m=add(g, glass);m.castShadow=false;m.userData.p906Shell=true;}
   { const e = add(S.geo.cover, cover); e.userData.p906Shell=true; e.castShadow = false; e.renderOrder = 2; }
-  { const e = add(S.geo.lens, phys({color: 0x9a9a80, transparent: true, opacity: .2, roughness: .03, clearcoat: 1, depthWrite: false, envMapIntensity: 1.6})); e.userData.p906Shell=true; e.castShadow = false; e.renderOrder = 3; }
   const run = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n);
   const line = (pts, r = .0028, m = M.dark) => tube(pts, r, m, {bend: .012, cap: false});
   const onSide = (sd, zy, o = .002) => zy.map(([z,y])=>{const yy=profileY(z,y);return [sd*(sideX(z,yy)+o),yy,z];});
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
-  const front = (x, y) => { let z = NOSE; for (; z > 0; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z < NOSE - .002 ? z : noseZ(x, y); };
+  const nearFront = (x, y) => { let z = NOSE; for (; z > 0; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z < NOSE - .002 ? z : noseZ(x, y); };
+  const front = frontMap(Object.values(S.geo).filter(g => g && g.attributes), nearFront);
   const back = (x, y) => { let z = TAIL; for (; z < 0; z += .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z > TAIL + .002 ? z : tailZ(x, y); };
   const sheet = (fn, n, m, ro = 3) => { const P = [], U = [], I = []; for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) { const u = i / n[0], v = j / n[1]; P.push(...fn(u, v)); U.push(u, v); }
     for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const a = j * (n[0] + 1) + i, b = a + 1, c = a + n[0] + 2, d = a + n[0] + 1; I.push(a, b, c, a, c, d); }
@@ -170,7 +169,7 @@ export function build(M, {paint = 'white34'} = {}) {
   const red = flat(0xc8201a);
   if (dressed) {
     sheet((u, v) => { const z0 = NOSE - .015, z1 = 1.56, z = z0 + (z1 - z0) * v, x = (2 * u - 1) * Math.min(.38, X7(z) + .1); return [x, topY(z, x) + .003, z]; }, [14, 14], red);
-    sheet((u, v) => { const x = (2 * u - 1) * .38, y = .17 + .26 * v; return [x, y, front(x, y) + .004]; }, [16, 8], red);
+    sheet((u, v) => { const x = (2 * u - 1) * .38, y = .17 + .26 * v; return [x, y, front(x, y) + .004]; }, [64, 32], red);
     topDecal(decal(bannerTex()), 0, 1.44, .34, .052, [10, 3]);
     for (const sd of [-1, 1]) sheet((u, v) => { const z = ZR + .42 + (ZF - .42 - ZR - .42) * u, y = YB(z) + .012 + (.285 - YB(z) - .012) * v; return [sd * (sideX(z, y) + .003), y, z]; }, [24, 3], red);
   }
@@ -184,7 +183,7 @@ export function build(M, {paint = 'white34'} = {}) {
   if (dressed) for (const sd of [-1, 1]) { flank(sd, decal(pillTex('MOTUL', '#f4f3ee', '#c8201a')), .6, .5, .13, .05, [8, 3]); flank(sd, decal(pillTex('SHELL', '#f0c020', '#c8201a')), .72, .62, .11, .042, [8, 3]);
     flank(sd, decal(dotsTex()), -.18, .62, .16, .04, [12, 3]); }
   // the small black tow-hook arrows beside the nose intake
-  for (const sd of [-1, 1]) { const x0 = sd * .3, y0 = .26; sheet((u, v) => { const x = x0 + (u - .5) * .034, y = y0 + (v - .5) * .07; return [x, y, front(x, y) + .006]; }, [2, 2], decal(arrowTex('#161616'))); }
+  for (const sd of [-1, 1]) { const x0 = sd * .3, y0 = .26; sheet((u, v) => { const x = x0 + (u - .5) * .034, y = y0 + (v - .5) * .07; return [x, y, front(x, y) + .006]; }, [40, 16], decal(arrowTex('#161616'))); }
 
   for (const sd of [-1, 1]) {
     // screen pillars in black, the black frame round the door glass and its split
@@ -203,14 +202,11 @@ export function build(M, {paint = 'white34'} = {}) {
     // door pull and lock
     { const z = -.34, y = .64, x = sideX(z, y); box(.012, .018, .075, chr, sd * (x + .006), y, z, .005); cyl(.011, .011, .01, chr, sd * (x + .004), y - .045, z + .01, 'x', 14); }
     // the headlamps: a black bowl in the front of each wing under a flush clear cover with a riveted frame, two lamps stacked in it
-    { const x = sd * .6, zc = front(x, .5) - .02, ay = .5;
-      const cup = add(new THREE.SphereGeometry(.15, 24, 12, 0, PI * 2, 0, PI / 2).rotateX(-PI / 2).scale(.85, 1.35, .6), M.dark, x, ay, zc - .02); cup.rotation.set(-.3, sd * .3, 0);
-      for (const dy of [.055, -.055]) { const l = K.lamp(.052, x, ay + dy, zc - .05, {rings: 2}); l.rotation.set(-.3, sd * .3, 0); }
-    }
+    fairedLamp(K, M, sheet, front, {sd, x: .6, y: .47, ax: .118, ay: .165, lamps: [[0, .07, .062], [.002, -.062, .054]], cover: phys({color: 0xe8efe8, transparent: true, opacity: .16, roughness: .03, clearcoat: 1, depthWrite: false, envMapIntensity: 1.5}), rivets: 26});
     // the small amber indicator low on each wing
     { const x = sd * .62, y = .3, z = front(x, y); cyl(.034, .034, .026, chr, x, y, z - .004, 'z', 22); add(new THREE.SphereGeometry(.03, 20, 8, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .6), M.amber, x, y, z + .006); }
     // the black brake-cooling slot under each side of the nose
-    sheet((u, v) => { const x = sd * (.44 + .16 * u), y = .19 + .05 * v; return [x, y, front(x, y) + .004]; }, [6, 2], M.dark);
+    sheet((u, v) => { const x = sd * (.44 + .16 * u), y = .19 + .05 * v; return [x, y, front(x, y) + .004]; }, [40, 16], M.dark);
     // round mirror on each front wing
     { const z = 1.02, x = sd * .66, y = topY(z, x); tube([[x, y - .004, z], [x + sd * .01, y + .05, z - .01]], .006, chr); const g = new THREE.Group(); g.position.set(x + sd * .012, y + .075, z - .012); K.root.add(g); add(new THREE.SphereGeometry(.036, 24, 12, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, .8, 1.3), chr, 0, 0, 0, g); }
     // tail: a round red lamp at each corner and a reflector inboard, a black lower panel
@@ -226,7 +222,7 @@ export function build(M, {paint = 'white34'} = {}) {
   // front lid: front edge and the crest on the nose between the red panel and the intake
   line(onTop(run(-1, 1, 20).map(u => [u * .34, NOSE-.02])));
   // the central nose intake with its red outline
-  { const y0 = .2, h = .08; sheet((u, v) => { const x = (2 * u - 1) * .22, y = y0 + h * v; return [x, y, front(x, y) + .005]; }, [12, 3], M.dark);
+  { const y0 = .2, h = .08; sheet((u, v) => { const x = (2 * u - 1) * .22, y = y0 + h * v; return [x, y, front(x, y) + .005]; }, [48, 16], M.dark);
     tube(run(0, 1, 24).map(u => { const x = (2 * u - 1) * .23, y = y0 + h + .004; return [x, y, front(x, y) + .008]; }), .005, dressed ? coat(M.red) : M.black, {bend: .01, cap: false});
     tube(run(0, 1, 24).map(u => { const x = (2 * u - 1) * .23, y = y0 - .004; return [x, y, front(x, y) + .008]; }), .005, dressed ? coat(M.red) : M.black, {bend: .01, cap: false}); }
   { const y = .37, z = front(0, y); add(new THREE.PlaneGeometry(.04, .05), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3, metalness: .4}), 0, y, z + .006).rotation.x = -.5; }

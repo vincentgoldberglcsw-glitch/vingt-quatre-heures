@@ -65,7 +65,7 @@ export function makeMillipedes(scene,track,{ground,puff,squish,mobile=false}){
  return {tick,list};
 }
 
-export function makeBurrows(scene,track,scenery,{ground,puff,bump,say,mobile=false,sites=[]}){
+export function makeBurrows(scene,track,scenery,{ground,puff,bump,say,swarm,mobile=false,sites=[]}){
  const snakes=[],rockM=rockMaterial(),black=new T.MeshBasicMaterial({color:0x040302,side:T.DoubleSide});
  const N=mobile?44:72,SD=mobile?10:16,LEN=17;
  const skin=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.4,envMapIntensity:.6});
@@ -73,11 +73,11 @@ export function makeBurrows(scene,track,scenery,{ground,puff,bump,say,mobile=fal
   let at=null;for(let q=0;q<70&&!at;q++){const s=track.S[(Math.floor(f*track.N)+q*2)%track.N],side=(q+i)%2?1:-1,o=side*(HALF+7.5+q%5),x=s.x+s.tz*o,z=s.z-s.tx*o;if(track.dist(x,z)>HALF+6&&scenery.free(x,z,4.5)&&sites.every(p=>Math.hypot(p.x-x,p.z-z)>(p.radius||8)+5))at={x,z,yaw:Math.atan2(-s.tz*side,s.tx*side),s};}
   if(!at)continue;
   // the hill: heaped rock with a mouth facing the course
-  const fx=Math.sin(at.yaw),fz=Math.cos(at.yaw),rx=fz,rz=-fx,parts=[],put=(a,b,y,sx,sy,sz,seed,ry=0)=>{const g=boulder(seed,{detail:mobile?4:7,planes:10});g.scale(sx,sy,sz);g.rotateY(at.yaw+ry);const X=at.x+rx*a+fx*b,Z=at.z+rz*a+fz*b;g.translate(X,ground(X,Z)+y,Z);parts.push(g);};
+  const fx=Math.sin(at.yaw),fz=Math.cos(at.yaw),rx=fz,rz=-fx,parts=[],put=(a,b,y,sx,sy,sz,seed,ry=0)=>{const g=boulder(seed,{detail:mobile?4:7,planes:10});g.scale(sx,sy,sz);g.rotateY(at.yaw+ry);const X=at.x+rx*a+fx*b,Z=at.z+rz*a+fz*b;g.computeBoundingSphere();g.translate(X,ground(X,Z)+y,Z);parts.push(g);home.push([X,ground(X,Z)+y,Z]);},home=[],mo={},hits=[];
   put(0,-3.2,.8,4.2,3.0,3.0,120+i);put(-2.5,-.3,.5,1.7,2.3,2.2,130+i);put(2.5,-.4,.5,1.8,2.1,2.3,140+i);put(0,-.5,2.75,2.9,.95,2.0,150+i);put(-3.6,-2.2,.2,2.1,1.5,2.4,160+i,.6);put(3.7,-2.4,.2,2.2,1.6,2.2,170+i,-.5);for(let k=0;k<7;k++)put(R(-4,4),R(.8,2.4),.05,R(.3,.7),R(.25,.5),R(.3,.7),180+k);
-  const mound=new T.Mesh(mergeGeometries(parts),rockM);mound.castShadow=mound.receiveShadow=true;scene.add(mound);
+  const mound=new T.Mesh(mergeGeometries(parts),rockM);mound.castShadow=mound.receiveShadow=true;scene.add(mound);Object.assign(mo,{mound,parts,home,hits,dead:0,bits:[]});
   const hole=new T.Mesh(new T.CircleGeometry(1.35,28),black);hole.scale.set(1,1.05,1);hole.position.set(at.x-fx*.35,ground(at.x,at.z)+1.05,at.z-fz*.35);hole.rotation.y=at.yaw;scene.add(hole);
-  for(const[a,b,r]of[[0,-3,3.4],[-2.7,-.6,1.5],[2.7,-.6,1.5]])scenery.parkedSolid(at.x+rx*a+fx*b,at.z+rz*a+fz*b,r,4);
+  for(const[a,b,r]of[[0,-3,3.4],[-2.7,-.6,1.5],[2.7,-.6,1.5]]){const o=scenery.parkedSolid(at.x+rx*a+fx*b,at.z+rz*a+fz*b,r,4);if(o){hits.push(o);o.onImpact=(P,sp,ns)=>{if(mo.dead||ns<3.5)return mo.dead;shatter(mo,P,sp);return true;};}}mo.hole=hole;mo.x=at.x;mo.z=at.z;
   // body: diamonds down the back, pale belly
   const pos=new Float32Array((N+1)*(SD+1)*3),cols=[],ix=[],c=new T.Color(),pal=[[0x7a5a34,0x2b1c10,0xd8bd84],[0x6c6a3a,0x1f2413,0xd6cf92],[0x8a4a2c,0x2a120b,0xe0b98a]][i%3].map(h=>new T.Color(h));
   for(let a=0;a<=N;a++)for(let b=0;b<=SD;b++){const w=b/SD*2-1,u=a/N*34,d=Math.abs((u%2+2)%2-1)+Math.abs(w)*2.1,belly=sm(.72,.86,Math.abs(w)),scale=.86+.22*((a*7+b*3)%2);c.copy(pal[0]).lerp(pal[1],d<.92?.92:d<1.12?-.0:0);if(d>=.92&&d<1.14)c.copy(pal[2]);c.multiplyScalar(scale).lerp(pal[2],belly);cols.push(c.r,c.g,c.b);if(a<N&&b<SD){const n=a*(SD+1)+b;ix.push(n,n+1,n+SD+1,n+1,n+SD+2,n+SD+1);}}
@@ -92,11 +92,16 @@ export function makeBurrows(scene,track,scenery,{ground,puff,bump,say,mobile=fal
   const tongue=new T.Group();{const m=new T.Mesh(new T.CylinderGeometry(.028,.04,.9,6).rotateX(Math.PI/2),red);m.position.z=.45;tongue.add(m);for(const s of[-1,1]){const t=new T.Mesh(new T.ConeGeometry(.022,.42,5).rotateX(Math.PI/2),red);t.position.set(s*.07,0,1.06);t.rotation.y=s*.34;tongue.add(t);}}tongue.position.set(0,-.12,.7);head.add(tongue);
   head.scale.setScalar(.78);head.visible=body.visible=false;scene.add(head);
   sites.push({x:at.x,z:at.z,label:'SNAKE',type:'creature'});
-  snakes.push({at,fx,fz,rx,rz,y:ground(at.x,at.z),body,head,jaw,tongue,e:0,state:'hide',t:0,cool:0,phase:i*2,aim:0,big:1+.12*(i%3)});
+  snakes.push({mo,at,fx,fz,rx,rz,y:ground(at.x,at.z),body,head,jaw,tongue,e:0,state:'hide',t:0,cool:0,phase:i*2,aim:0,big:1+.12*(i%3)});
  }
+ // owner 2026-12-27: the mound is only heaped rock. Hit it and the pieces it was built from fly apart, roll and settle; the snake bolts, and the insects under it come out
+ function shatter(mo,P,sp){mo.dead=1;mo.mound.visible=mo.hole.visible=false;for(const o of mo.hits)o.hit=1;P.vx*=.62;P.vz*=.62;bump?.(.8);const l=Math.hypot(P.vx,P.vz)||1;
+  mo.parts.forEach((g,i)=>{const[X,Y,Z]=mo.home[i],q=g.clone();q.translate(-X,-Y,-Z);q.computeBoundingBox();const m=new T.Mesh(q,rockM);m.position.set(X,Y,Z);m.castShadow=m.receiveShadow=true;scene.add(m);const b=q.boundingBox,r=Math.min(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z)*.42,k=1/(.6+r*.55),ox=X-P.x,oz=Z-P.z,ol=Math.hypot(ox,oz)||1;mo.bits.push({m,r,vx:(P.vx*.75+ox/ol*R(2,5))*k+R(-1,1),vz:(P.vz*.75+oz/ol*R(2,5))*k+R(-1,1),vy:R(3,7)*k+Math.min(4,sp*.12),wx:R(-3,3)*k,wz:R(-3,3)*k,t:0});});
+  for(let i=0;i<34;i++)puff?.(mo.x+R(-3,3),ground(mo.x,mo.z)+R(.3,2.5),mo.z+R(-3,3),P.vx*.2+R(-3,3),P.vz*.2+R(-3,3),R(1,3.5),R(1,2.2),.6,0xb98a66);swarm?.(mo.x,mo.z);}
+ function rubble(mo,dt){for(const b of mo.bits){if(b.done)continue;b.t+=dt;const q=b.m.position;b.vy-=17*dt;q.x+=b.vx*dt;q.y+=b.vy*dt;q.z+=b.vz*dt;b.m.rotation.x+=b.wx*dt;b.m.rotation.z+=b.wz*dt;const y=ground(q.x,q.z)+b.r*.7;if(q.y<y){q.y=y;if(b.vy<-3)puff?.(q.x,y-b.r*.6,q.z,0,0,.8,b.r*.8,.5,0xb98a66);b.vy=b.vy<-2.5?-b.vy*.24:0;const f=Math.exp(-dt*2.6);b.vx*=f;b.vz*=f;b.wx=b.wx*f+b.vz/Math.max(.5,b.r)*(1-f);b.wz=b.wz*f-b.vx/Math.max(.5,b.r)*(1-f);if(Math.hypot(b.vx,b.vz)<.25&&b.vy===0||b.t>9)b.done=1;}}}
  const p=V(),tg=V(),nn=V(),bb=V(),pts=Array.from({length:N+1},()=>V()),UP=V(0,1,0);
- function tick(dt,P,on,t){for(const s of snakes){const dx=P.x-s.at.x,dz=P.z-s.at.z,d=Math.hypot(dx,dz),front=dx*s.fx+dz*s.fz;s.cool-=dt;s.t+=dt;
-   if(s.state==='hide'){if(on&&s.cool<=0&&front>1&&d<17){s.state='burst';s.t=0;s.body.visible=s.head.visible=true;s.aim=Math.max(-1,Math.min(1,(dx*s.rx+dz*s.rz)/Math.max(4,front)));bump?.(.0);say?.('SNAKE!');for(let i=0;i<22;i++)puff?.(s.at.x+s.fx*R(0,1.5)+R(-1,1),s.y+R(.2,1.6),s.at.z+s.fz*R(0,1.5)+R(-1,1),s.fx*R(1,7)+R(-2,2),s.fz*R(1,7)+R(-2,2),R(1,2.2),R(.7,1.5),.5,0xb98a66);}else continue;}
+ function tick(dt,P,on,t){for(const s of snakes){const dx=P.x-s.at.x,dz=P.z-s.at.z,d=Math.hypot(dx,dz),front=dx*s.fx+dz*s.fz;s.cool-=dt;s.t+=dt;if(s.mo.dead){rubble(s.mo,dt);if(s.state!=='hide'&&s.state!=='back'){s.state='back';s.t=0;}}
+   if(s.state==='hide'){if(on&&!s.mo.dead&&s.cool<=0&&front>1&&d<17){s.state='burst';s.t=0;s.body.visible=s.head.visible=true;s.aim=Math.max(-1,Math.min(1,(dx*s.rx+dz*s.rz)/Math.max(4,front)));bump?.(.0);say?.('SNAKE!');for(let i=0;i<22;i++)puff?.(s.at.x+s.fx*R(0,1.5)+R(-1,1),s.y+R(.2,1.6),s.at.z+s.fz*R(0,1.5)+R(-1,1),s.fx*R(1,7)+R(-2,2),s.fz*R(1,7)+R(-2,2),R(1,2.2),R(.7,1.5),.5,0xb98a66);}else continue;}
    const out=s.state==='burst'?Math.min(1,s.t/.55):s.state==='sway'?1:Math.max(0,1-s.t/2.4);s.e=out*out*(3-2*out);
    if(s.state==='burst'&&s.t>.55){s.state='sway';s.t=0;}else if(s.state==='sway'&&(s.t>7||d>34)){s.state='back';s.t=0;}else if(s.state==='back'&&s.t>2.4){s.state='hide';s.cool=14;s.body.visible=s.head.visible=false;continue;}
    const want=Math.max(-1.1,Math.min(1.1,(dx*s.rx+dz*s.rz)/Math.max(3,front)));s.aim+=(want-s.aim)*(1-Math.exp(-dt*2.6));

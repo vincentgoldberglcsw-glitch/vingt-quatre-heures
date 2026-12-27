@@ -2,7 +2,7 @@
 // teardrop covers in the wing fronts, a steep wrap screen, a short roof the doors cut into, and two long sail panels running from the
 // roof to a cut-off tail, with the engine deck sunk between them. Steel disc wheels, a wood-rimmed wheel, three hooded dials, blue velour seats.
 import * as THREE from 'three';
-import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd} from './kit.js';
+import {V2, PI, phys, grain, canvasTex, makeKit, tyreParts, curve, pieces, arc2, inPoly, loft, rnd, frontMap, fairedLamp} from './kit.js';
 
 const TR = .315, ZF = 1.095, ZR = -1.205, NOSE = 2.03, TAIL = -2.03, TRK = .655;
 const SB = .8, ST = .27, RB = -.45, RW = -.62;   // screen base and top, the back of the roof, the foot of the rear window
@@ -154,7 +154,8 @@ export function build(M, {paint = 'olive63'} = {}) {
   const onTop = (xz, o = .002) => xz.map(([x, z]) => [x, topY(z, x) + o, z]);
   const round = (P, k = 10) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return Array.from({length: k}, (_, j) => [p[0] + (q[0] - p[0]) * j / k, p[1] + (q[1] - p[1]) * j / k]); });
   // the first point of the skin met from the front (or from the back) at (x, y)
-  const front = (x, y) => { let z = NOSE; for (; z > 0; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z < NOSE - .002 ? z : noseZ(x, y); };
+  const nearFront = (x, y) => { let z = NOSE; for (; z > 0; z -= .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z < NOSE - .002 ? z : noseZ(x, y); };
+  const front = frontMap(Object.values(S.geo).filter(g => g && g.attributes), nearFront);
   const back = (x, y) => { let z = TAIL; for (; z < 0; z += .004) if (sideX(z, y) >= Math.abs(x) && YB(z) <= y) break; return z > TAIL + .002 ? z : tailZ(x, y); };
   // a sheet laid on the skin: on top (x across, z along), on a side (z along, y up), or on the nose (x across, y up)
   const sheet = (fn, n, m, ro = 3) => { const P = [], U = [], I = []; for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) { const u = i / n[0], v = j / n[1]; P.push(...fn(u, v)); U.push(u, v); }
@@ -176,7 +177,7 @@ export function build(M, {paint = 'olive63'} = {}) {
     const sil = phys({color: 0xdadddd, metalness: .12, roughness: .34, clearcoat: 1, clearcoatRoughness: .05, polygonOffset: true, polygonOffsetFactor: -2});
     const z0 = NOSE - .015, z1 = SB + .1, hw = z => Math.max(.2, X6(z) - .025);
     sheet((u, v) => { const z = z0 + (z1 - z0) * v, x = (2 * u - 1) * hw(z); return [x, topY(z, x) + .003, z]; }, [14, 40], sil);
-    sheet((u, v) => { const x = (2 * u - 1) * .54, y = .2 + .3 * v; return [x, y, front(x, y) + .004]; }, [16, 8], sil);
+    sheet((u, v) => { const x = (2 * u - 1) * .54, y = .2 + .3 * v; return [x, y, front(x, y) + .004]; }, [64, 32], sil);
     for (const sd of [-1, 1]) sheet((u, v) => { const z = ZR + .42 + (ZF - .42 - ZR - .42) * u, y = YB(z) + .012 + (.285 - YB(z) - .012) * v; return [sd * (sideX(z, y) + .003), y, z]; }, [24, 3], sil);
     sheet((u, v) => { const z = RW - .01 + (TAIL + .03 - RW + .01) * v, x = (2 * u - 1) * .1; return [x, topY(z, x) + .003, z]; }, [3, 30], sil);
     const seven = decal(canvasTex(256, 256, g => { g.fillStyle = '#1b1c1d'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.fillStyle = '#c9cdcf'; g.font = 'italic 300 190px "Times New Roman",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('7', 134, 138); }));
@@ -185,7 +186,7 @@ export function build(M, {paint = 'olive63'} = {}) {
     { const zc = -1.3, r = .13; sheet((u, v) => { const x = .3 + (2 * u - 1) * r, z = zc - (2 * v - 1) * r; return [x, topY(z, x) + .004, z]; }, [10, 10], nm); }
     const word = decal(canvasTex(1024, 96, g => { g.fillStyle = '#2a2c2e'; g.font = '500 70px "Helvetica Neue",Helvetica,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '26px'; g.fillText('PORSCHE', 512, 52); }));
     for (const sd of [-1, 1]) { const zc = .12, L = .34, yc = .185, h = .028; sheet((u, v) => { const z = zc + (sd > 0 ? 1 - 2 * u : 2 * u - 1) * L, y = yc + (2 * v - 1) * h; return [sd * (sideX(z, y) + .004), y, z]; }, [20, 2], word); }
-    sheet((u, v) => { const x = (2 * u - 1) * .36, y = .335 + (2 * v - 1) * .03; return [-x, y, front(x, y) + .006]; }, [16, 2], word);
+    sheet((u, v) => { const x = (2 * u - 1) * .36, y = .335 + (2 * v - 1) * .03; return [-x, y, front(x, y) + .006]; }, [64, 16], word);
   }
 
   for (const sd of [-1, 1]) {
@@ -204,12 +205,10 @@ export function build(M, {paint = 'olive63'} = {}) {
     // door pull and lock, near the back of the door
     { const z = -.33, y = .6, x = sideX(z, y); box(.012, .018, .075, chr, sd * (x + .006), y, z, .005); cyl(.011, .011, .01, chr, sd * (x + .004), y - .05, z + .01, 'x', 14); }
     // headlamp behind its cover, in a black bowl
-    { const x = sd * .6, y = .5, z = front(x, y) - .06, l = K.lamp(.082, x, y, z, {rings: 2}); l.rotation.set(-.35, sd * .25, 0);
-      const cup = add(new THREE.SphereGeometry(.13, 24, 12, 0, PI * 2, 0, PI / 2).rotateX(-PI / 2).scale(1.05, 1.25, .6), M.dark, x, y + .01, z - .01); cup.rotation.set(-.35, sd * .25, 0);
-      tube(run(0, PI * 2, 40).map(t => { const xx = sd * (.6 + .15 * Math.cos(t)), yy = .5 + .13 * Math.sin(t); return [xx, yy, front(xx, yy) + .004]; }), .005, M.black, {closed: true, bend: .006}); }
+    fairedLamp(K, M, sheet, front, {sd, x: .6, y: .49, ax: .15, ay: .135, tip: -.12, lamps: [[-.005, 0, .088]], cover: phys({color: 0xe8efe8, transparent: true, opacity: .16, roughness: .03, clearcoat: 1, depthWrite: false, envMapIntensity: 1.5})});
     // round amber indicators low on the nose, and the black air intakes beside the middle one
     { const x = sd * .6, y = .27, z = front(x, y); cyl(.042, .042, .03, chr, x, y, z - .006, 'z', 28); add(new THREE.SphereGeometry(.038, 24, 10, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .6), M.amber, x, y, z + .006); }
-    sheet((u, v) => { const x = sd * (.33 + .17 * u), y = .19 + .085 * v; return [x, y, front(x, y) + .004]; }, [6, 3], M.dark);
+    sheet((u, v) => { const x = sd * (.33 + .17 * u), y = .19 + .085 * v; return [x, y, front(x, y) + .004]; }, [40, 16], M.dark);
     // round chrome mirror on the left wing
     if (sd > 0) { const z = 1.05, x = .6, y = topY(z, x); tube([[x, y - .004, z], [x + .01, y + .06, z - .01]], .007, chr); const g = new THREE.Group(); g.position.set(x + .012, y + .09, z - .012); K.root.add(g); add(new THREE.SphereGeometry(.042, 24, 12, 0, PI * 2, 0, PI / 2).rotateX(PI / 2).scale(1, 1, 1.4), chr, 0, 0, 0, g); add(new THREE.CircleGeometry(.04, 28), M.chrome, 0, 0, -.001, g).rotation.y = PI; }
     // tail: a round red lamp at each corner and a smaller one inboard; reflector below
@@ -227,7 +226,7 @@ export function build(M, {paint = 'olive63'} = {}) {
   { const x = -.3, z = .95, y = topY(z, x); cyl(.04, .044, .014, chr, x, y + .004, z, 'y', 28); box(.05, .008, .012, chr, x, y + .014, z, .003); }
   { const y = .37, z = front(0, y); add(new THREE.PlaneGeometry(.04, .05), new THREE.MeshStandardMaterial({map: crest(), transparent: true, roughness: .3, metalness: .4}), 0, y, z + .006).rotation.x = -.5; }
   // the long low intake under the nose
-  sheet((u, v) => { const x = (2 * u - 1) * .29, y = .17 + .065 * v; return [x, y, front(x, y) + .004]; }, [10, 3], M.dark);
+  sheet((u, v) => { const x = (2 * u - 1) * .29, y = .17 + .065 * v; return [x, y, front(x, y) + .004]; }, [40, 16], M.dark);
   tube(run(-1, 1, 24).map(u => { const x = u * .3, y = .24; return [x, y, front(x, y) + .006]; }), .005, M.black, {bend: .01});
   // engine lid: rows of louvres between the sails, and the lip along the tail
   for (let k = 0; k < 7; k++) { const z = -1.15 - k * .085; for (const sd of [-1, 1]) line(onTop(run(.06, .3, 6).map(x => [sd * x, z]), .004), .009, M.dark); }

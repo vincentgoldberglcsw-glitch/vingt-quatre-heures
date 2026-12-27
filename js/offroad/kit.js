@@ -271,3 +271,27 @@ export function dust(root, M, {low, high, color = 0xa98a62}) {
     o.geometry = geos[i]; o.material = m; root.add(o); o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);   // out of its group, which must not move it again
   });
 }
+
+/** How far forward the real bodywork reaches at each point seen from the front: anything laid on the nose sits on the metal instead of near it. */
+export function frontMap(geos, fallback, {w = 1.1, h = 1.3, step = .0025, zMin = .2} = {}) {
+  const X = Math.ceil(2 * w / step), Y = Math.ceil(h / step), Z = new Float32Array(X * Y).fill(-9);
+  for (const g of geos) { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count, at = i => ix ? ix.getX(i) : i;
+    for (let t = 0; t < n; t += 3) { const a = at(t), b = at(t + 1), c = at(t + 2), za = p.getZ(a), zb = p.getZ(b), zc = p.getZ(c); if (Math.max(za, zb, zc) < zMin) continue;
+      const ax = (p.getX(a) + w) / step, ay = p.getY(a) / step, bx = (p.getX(b) + w) / step, by = p.getY(b) / step, cx = (p.getX(c) + w) / step, cy = p.getY(c) / step, d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(d) < 1e-9) continue;
+      for (let y = Math.max(0, Math.ceil(Math.min(ay, by, cy))); y <= Math.min(Y - 1, Math.max(ay, by, cy)); y++) for (let x = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); x <= Math.min(X - 1, Math.max(ax, bx, cx)); x++) {
+        const u = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d, v = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d; if (u < -.001 || v < -.001 || u + v > 1.001) continue; const z = u * za + v * zb + (1 - u - v) * zc; if (z > Z[y * X + x]) Z[y * X + x] = z; } } }
+  const f = (x, y) => { const px = (x + w) / step, py = y / step, i = Math.floor(px), j = Math.floor(py); if (i < 0 || j < 0 || i > X - 2 || j > Y - 2) return fallback(x, y); const q = j * X + i, a = Z[q], b = Z[q + 1], c = Z[q + X], d = Z[q + X + 1], lo = Math.min(a, b, c, d), u = px - i, v = py - j; if (lo < -8) { const m = Math.max(a, b, c, d); return m < -8 ? fallback(x, y) : m; } return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v; };
+  f.normal = (x, y, e = .02) => new THREE.Vector3(-(f(x + e, y) - f(x - e, y)) / (2 * e), -(f(x, y + e) - f(x, y - e)) / (2 * e), 1).normalize();
+  return f;
+}
+/** A faired-in headlamp let into the nose: a black recess with a clean edge, lamps lying on the slope of the wing, a clear cover bulging over them. lamps: [dx, dy, radius]. */
+export function fairedLamp(K, M, sheet, front, {sd, x, y, ax, ay, lamps, cover, rivets = 0, tip = 0}) {
+  const at = (t, r, o) => { const c = Math.cos(t), s = Math.sin(t), px = sd * (x + ax * r * c * (1 + tip * s)), py = y + ay * r * s, n = front.normal(px, py), z = front(px, py); return [px + n.x * o, py + n.y * o, z + n.z * o]; };
+  const ring = (r, o, n = 56) => Array.from({length: n}, (_, i) => at(i / n * Math.PI * 2, r, o)), dark = M.dark.clone(); dark.side = THREE.DoubleSide; dark.polygonOffset = true; dark.polygonOffsetFactor = -2;
+  sheet((u, v) => at(u * Math.PI * 2, v, .003), [56, 14], dark, 3);
+  for (const [dx, dy, r] of lamps) { const px = sd * (x + dx), py = y + dy, n = front.normal(px, py, .035), g = K.lamp(r, px + n.x * .012, py + n.y * .012, front(px, py) + n.z * .012, {rings: 0}); n.z += .35; n.normalize(); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    const rib = M.lens.clone(); rib.opacity = Math.min(1, (rib.opacity ?? 1)); for (let i = -4; i <= 4; i++) { const q = i / 5 * r * .9, l = Math.sqrt(Math.max(0, r * r * .8 - q * q)); if (l > .01) K.box(.0022, l * 2, .0022, rib, q, 0, .004 + r * .27 * Math.sqrt(Math.max(0, 1 - (q / r) ** 2)) * .92, .0008, g); } }
+  sheet((u, v) => at(u * Math.PI * 2, v, .006 + .036 * (1 - v * v)), [56, 14], cover, 6);
+  K.tube(ring(1.015, .005), .0065, M.black, {closed: true, bend: .012});
+  if (rivets) K.rivets(ring(1.07, .003, rivets).map(p => new THREE.Vector3(...p)), .05, .0045, M.chrome, [0, .4, 1], true);
+}

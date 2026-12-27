@@ -627,16 +627,16 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           const ahead=crawlSide(c.k+1,c.o),behind=crawlSide(c.k-1,c.o);
           const longitudinal=Math.hypot(behind.x-P.x,behind.z-P.z)-Math.hypot(ahead.x-P.x,ahead.z-P.z);
           const targetSpeed=c.wait>0?0:c.dir*(attack?Math.min(7.2,3.2+2*d/15):avoid?5:c.v);
-          c.speed=ease(c.speed,targetSpeed,dt,4);c.along=ease(c.along,attack?Math.max(-3,Math.min(3,longitudinal*1.5)):0,dt,3);
+          c.want=ease(c.want||0,targetSpeed,dt,3.2);c.speed=ease(c.speed,c.want,dt,5);c.along=ease(c.along,attack?Math.max(-3,Math.min(3,longitudinal*1.5)):0,dt,3);
           c.o+=c.speed*dt;c.k+=c.along*dt/Math.max(.1,T.ds);
           if(Math.abs(c.o)>W){c.o=Math.sign(c.o)*W;c.dir=-Math.sign(c.o);if(!near&&c.wait===0)c.wait=R(1.2,4);if(d>140)respawn();}
           q=crawlSide(c.k,c.o);x=q.x;z=q.z;y=yAt(x,z);
-          gait=Math.min(1,Math.hypot(c.speed,c.along)/3);c.step+=dt*Math.hypot(c.speed,c.along)*2.1;
+          gait=Math.min(1,Math.hypot(c.speed,c.along)/3);c.step+=dt*Math.hypot(c.speed,c.along)*(c.sr||(c.sr=6.2832*.62/(2*.27*Math.max(.6,Math.hypot(legMeshes[0].foot.x,legMeshes[0].foot.z)*c.size))));
           const vx=Math.cos(q.ry)*c.speed+Math.sin(q.ry)*c.along,vz=-Math.sin(q.ry)*c.speed+Math.cos(q.ry)*c.along;
           let want=Math.hypot(vx,vz)>.1?Math.atan2(vx,vz):ry;
           if(attack&&d<10)want=Math.atan2(P.x-x,P.z-z);
-          c.heading=turn(c.heading??want,want,dt,4);ry=c.heading;
-          y+=Math.abs(Math.sin(c.step))*gait*.025;
+          c.turnTo=turn(c.turnTo??want,want,dt,5);c.heading=turn(c.heading??want,c.turnTo,dt,4);ry=c.heading+Math.sin(c.step)*.045*gait;
+          y+=(.5+.5*Math.sin(c.step*2))*gait*.03;c.sway=Math.sin(c.step+.8)*.035*gait;
           const sweep=c.contactPrev&&sweepContact(c.contactPrev,{x,y:y+radius*.45,z},previousContactCar,P,contactShape(),radius+.07,radius*.45);
           const contact=sweep&&Math.abs(sweep.normal.y)<.5?{x:sweep.point.x,z:sweep.point.z,hit:true}:outside(x,z,P,radius+.07);
           if(contact.hit&&Math.abs(P.y-y)<2.7){
@@ -652,18 +652,18 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
         if(y<P.y+bodyHeight+2&&y+3>P.y){const safe=outside(x,z,P,radius);if(safe.hit){x=safe.x;z=safe.z;if(c.fly){c.fly.x=x;c.fly.z=z;}}}
         if(c.fly&&c.contactPrev){const impact=sweepContact(c.contactPrev,{x,y:y+radius*.45,z},previousContactCar,P,contactShape(),radius,radius*.45);if(impact){const q=reboundContact({x:c.fly.vx,y:c.fly.vy,z:c.fly.vz},{x:P.vx,y:P.vy||0,z:P.vz},impact.normal,.24);x=c.fly.x=impact.point.x;y=c.fly.y=impact.point.y-radius*.45;z=c.fly.z=impact.point.z;c.fly.vx=q.x;c.fly.vy=q.y;c.fly.vz=q.z;}}
         c.contactPrev=c.contactReset?null:{x,y:y+radius*.45,z};c.contactReset=false;
-        if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll;if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
+        if(!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55){const tilt=groundTilt(yAt,x,z,ry,Math.max(.12,c.size*1.7),Math.max(.12,c.size*1.4),dt,c.groundTilt||(c.groundTilt={pitch:0,roll:0}));rx=tilt.pitch;rz=tilt.roll+(c.sway||0);if(gait>.1)bendPlants(x,z,Math.max(.3,radius*.65),Math.min(.65,.2+gait*.45));}else if(c.groundTilt){c.groundTilt.pitch=c.groundTilt.roll=0;}
         const mx=matrixOf({x,y,z,ry,rx,rz,s:c.size,sy});cm.forEach(f=>f.mesh.setMatrixAt(i,mx));
         // Plant each foot against its own terrain sample, retaining the existing gait and hip attachment.
         const plantFeet=!c.fly&&!c.crushed&&Math.hypot(x-P.x,z-P.z)<55;
         if(plantFeet)rootInverse.copy(mx).invert();
         for(const l of legMeshes){
-          const phase=c.step+(l.i%2)*Math.PI+(l.s>0?Math.PI:0);
-          legPose.position.copy(l.g.position);legPose.rotation.set(0,Math.sin(phase)*gait*.16,l.s*Math.max(0,Math.cos(phase))*gait*.10,'YXZ');
+          const phase=c.step-l.i*1.35+(l.s>0?Math.PI:0);
+          legPose.position.copy(l.g.position);/* owner 2026-12-27: a real walk. Each foot stays put while the body passes over it (62% of its step), then swings forward in one smooth arc; the legs follow each other in a wave */const u=((phase/6.2832)%1+1)%1,st=u<.62,w_=st?0:(u-.62)/.38,fore=st?1-2*u/.62:-1+2*w_*w_*(3-2*w_),lift=st?0:Math.sin(w_*Math.PI);legPose.rotation.set(0,-Math.sign(l.s)*fore*gait*.27,l.s*lift*gait*.16,'YXZ');
           if(plantFeet){
             footLocal.copy(l.foot).applyQuaternion(legPose.quaternion).add(legPose.position);
             footWorld.copy(footLocal).applyMatrix4(mx);
-            const targetY=yAt(footWorld.x,footWorld.z)+.015+c.size*.24*Math.max(0,Math.cos(phase))*gait;
+            const targetY=yAt(footWorld.x,footWorld.z)+.015+c.size*.42*lift*gait;
             if(Number.isFinite(targetY)){
               footTarget.copy(footWorld);footTarget.y=targetY;footTarget.applyMatrix4(rootInverse);
               footA.copy(footLocal).sub(legPose.position).normalize();footB.copy(footTarget).sub(legPose.position).normalize();
@@ -847,7 +847,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     };
     warning(PIT_JUMP.x-11,-52,Math.PI,['DANGER · MONSTER PIT','JUMP AHEAD →']);
     warning(PIT_JUMP.x+11,-34,Math.PI,['WARNING','SINKING SAND']);
-    for(const a of [.15,2.25,4.35]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER: PHILIP','DEEP MONSTER PIT']);}
+    for(const a of [.15,2.25,4.35]){const x=PIT.x+Math.cos(a)*(PIT.R+6),z=PIT.z+Math.sin(a)*(PIT.R+6);warning(x,z,Math.atan2(x-PIT.x,z-PIT.z),['DANGER','DEEP MONSTER PIT']);}
     for(let i=0;i<6;i++){const a=i*Math.PI/3,x=EDGE_X*.80*Math.cos(a),z=EDGE_Z*.80*Math.sin(a);warning(x,z,Math.atan2(-x,-z),['CAUTION','OUTER COURSE LIMIT AHEAD']);}
   }
   // ---------- the crowd by the finish ----------
@@ -1025,7 +1025,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
           const sp=Math.hypot(P.vx,P.vz);
           const nx=d>1e-4?dx/d:(sp>1e-4?-P.vx/sp:1),nz=d>1e-4?dz/d:(sp>1e-4?-P.vz/sp:0);
           const impact=Math.max(0,-(P.vx*nx+P.vz*nz));
-          if(o.plantHeight||o.treeHeight||o.gravel||(o.boulder&&impact>=Math.min(3,o.breakSpeed||5))){
+          if(o.plantHeight||o.treeHeight||o.gravel||(o.boulder&&impact>=.9)){
             if(sp<.01&&o.gravel)continue;
             if(sp>.01){hit(o,P.vx,P.vz,o.boulder?impact:sp);P.vx*=o.drag;P.vz*=o.drag;
               onHit(o,Math.min(o.edgeRock?1.25:.8,sp*.035));

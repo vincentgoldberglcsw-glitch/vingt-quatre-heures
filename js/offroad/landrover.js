@@ -39,16 +39,18 @@ export function build(M, {paint: pk = 'green'} = {}) {
     canvasM = phys({color: 0xf2ead8, map: weave, bumpMap: weave, bumpScale: .6, roughness: .93, envMapIntensity: .55}),
     seatM = phys({color: 0x26352a, roughness: .62});
   const W = .775;
+  // Shared hard-edge profile for the wing and lip; the canvas and screen retain their original variant.
+  const frontArch=[[.605,.66],[.695,.87],[.805,.935],[1.22,.935],[1.33,.87],[1.43,.63]],rearArch=[[-1.45,.7],[-1.36,.88],[-1.23,.94],[-.81,.94],[-.69,.875],[-.60,.66]];
   for (const sd of [-1, 1]) {
     const x = v => sd * v;
     // front wing: flat top, rounded nose, square-shouldered arch
-    prism([[1.49, .63], [1.5, .98], [1.44, 1.045], [.52, 1.05], [.52, .66], [.6, .66], [.69, .87], [.8, .935], [1.22, .935], [1.33, .87], [1.43, .63]], x(.47), x(W), green, {r: .035, bev: .022});
-    tube([[x(W), .65, .605], [x(W), .875, .695], [x(W), .94, .805], [x(W), .94, 1.22], [x(W), .875, 1.33], [x(W), .64, 1.425]], .014, green, {bend: .05});
+    prism([[1.49, .63], [1.5, .98], [1.44, 1.045], [.52, 1.05], [.52, .66], ...frontArch], x(.47), x(W), green, {r: .035, bev: .022});
+    tube(frontArch.map(([z,y])=>[x(W),y,z]),.009,green,{bend:.03});
     // bulkhead side, door and rear tub
     prism([[.52, .66], [.52, 1.2], [.43, 1.2], [.43, .66]], x(.70), x(.755), green, {bev: .008});
     prism([[.42, .675], [.42, 1.172], [-.36, 1.172], [-.36, .675]], x(.715), x(.762), green, {r: .035, bev: .01});
-    prism([[-.375, .66], [-.375, 1.172], [-1.6, 1.172], [-1.6, .7], [-1.45, .7], [-1.36, .88], [-1.23, .94], [-.81, .94], [-.69, .875], [-.6, .66]], x(.70), x(.755), green, {r: .025, bev: .01});
-    tube([[x(.76), .665, -.595], [x(.765), .878, -.685], [x(.765), .945, -.806], [x(.765), .945, -1.233], [x(.765), .884, -1.365], [x(.76), .7, -1.455]], .013, green, {bend: .05});
+    prism([[-.375, .66], [-.375, 1.172], [-1.6, 1.172], [-1.6, .7], ...rearArch], x(.70), x(.755), green, {r: .025, bev: .01});
+    tube(rearArch.map(([z,y])=>[x(.758),y,z]),.009,green,{bend:.03});
     // shut lines, galvanised cappings, rivets, sill
     tube([[x(.763), 1.168, .428], [x(.763), .668, .428], [x(.763), .668, -.368], [x(.763), 1.168, -.368]], .0045, M.dark, {bend: .035});
     box(.07, .022, .79, M.galv, x(.738), 1.185, .03); box(.075, .026, 1.23, M.galv, x(.73), 1.186, -.99);
@@ -81,8 +83,8 @@ export function build(M, {paint: pk = 'green'} = {}) {
   box(1.5, .025, .1, M.galv, 0, 1.208, .475);
   for (const x of [-.42, -.14, .14, .42]) box(.2, .045, .012, green, x, 1.15, .502, .005);
   // bonnet, with its raised centre and hinge line
-  prism([[1.48, .98], [1.48, 1.09], [1.43, 1.125], [.52, 1.17], [.52, .98]], -.47, .47, green, {r: .04, bev: .035});
-  tube([[-.475, 1.052, 1.46], [-.475, 1.052, .53]], .0045, M.dark); tube([[.475, 1.052, 1.46], [.475, 1.052, .53]], .0045, M.dark);
+  prism([[1.48, .98], [1.48, 1.09], [1.43, 1.125], [.52, 1.20], [.52, .98]], -.47, .47, green, {r: .028, bev: .018});
+  for(const sd of [-1,1])tube([[sd*.471,1.088,1.46],[sd*.471,1.17,.53]],.0035,M.dark,{bend:.02});
   for (const x of [-.3, .3]) box(.12, .014, .05, M.galv, x, 1.17, .55);
   // grille panel: green surround, dark radiator, woven wire, the two lamps set through it
   const gp = [[-.47, .62], [.47, .62], [.47, 1.0], [.38, 1.085], [-.38, 1.085], [-.47, 1.0]];

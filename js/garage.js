@@ -54,7 +54,7 @@
     grid.replaceChildren(...items().map((c, i) => {
       const e = document.createElement('button'); e.type = 'button';
       if (!step) { e.className = 'r'; e.style.cssText = `background:${c.c};--c:${c.c}`; e.innerHTML = `<div class="i" style="${pic(c.art)}"></div><div class="n"><span>${c.id === 'free' || c.id === 'dev' ? '' : i + 1}</span><span>${c.night ? 'NIGHT · ' : ''}${c.cars.length} CAR${c.cars.length > 1 ? 'S' : ''}</span></div><b>${c.t}</b><em>${c.s}</em>`; }
-      else { e.className = 'c' + (c.k === cur ? ' cur' : ''); e.innerHTML = `<div class="p" style="${pic(c.k)}">${NOPIC.has(c.k) ? c.name : ''}</div><div class="t"><b>${c.name.replace(/ · model test/, '')}</b><em>${c.year}</em><small>${[c.eng, c.top ? c.top + ' mph' : ''].filter(Boolean).join(' · ')}</small></div>`; e.disabled = g.id === 'dev'; }
+      else { e.className = 'c' + (c.k === cur ? ' cur' : ''); e.innerHTML = `<div class="p" style="${pic(c.k)}">${NOPIC.has(c.k) ? c.name : ''}</div><div class="t"><b>${c.name.replace(/ · model test/, '')}</b><em>${c.year}</em><small>${[c.eng, c.top ? c.top + ' mph' : ''].filter(Boolean).join(' · ')}</small></div>`; }
       e.onmouseenter = () => { sel = i; mark(); }; e.onclick = () => take(i); return e;
     }));
     grid.scrollTop = 0; mark();
@@ -62,7 +62,7 @@
   function mark() { [...grid.children].forEach((e, i) => e.classList.toggle('sel', i === sel)); grid.children[sel]?.scrollIntoView({block: 'nearest'}); }
   function take(i) {
     if (!step) { gi = i; step = 1; sel = Math.max(0, groups[gi].cars.findIndex(c => c.k === api().current())); draw(); return; }
-    const g = groups[gi]; if (g.id === 'dev') return; api().pick(g.id, g.cars[i].k); close();
+    const g = groups[gi]; api().pick(g.id, g.cars[i].k); close();
   }
   function back() { step = 0; sel = gi; draw(); }
   function open() {

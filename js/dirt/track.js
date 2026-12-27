@@ -12,6 +12,10 @@ export const CLIFF={x:68,z:146,radius:30,lipZ:146,landingZ:163};
 export const JUMPS=[{f:.085,h:30,run:78,drop:52,label:'BIG ASCENT'},{f:.24,h:10.8,run:44,flat:9,drop:24,label:'TABLETOP'},{f:.39,h:5.8,run:39,drop:14,label:'LOW SWEEP'},{f:.515,h:12.6,run:52,drop:28,label:'STUNT KICKER'},{f:.69,h:5.6,run:24,drop:14,label:'ROLLING HILL'},{f:.93,h:12.8,run:44,drop:28,label:'LONG JUMP'}];
 // Slickrock domes in the open desert, off the racing line: smooth humps to drive over (skinned in redrock.js).
 export const DOMES=[{x:120,z:28,r:23,h:5.2,base:1.6},{x:-102,z:-164,r:25,h:6.4,base:3.6},{x:198,z:-56,r:25,h:5.6,base:1.4},{x:204,z:64,r:25,h:7.2,base:1.8}];
+// owner 2026-12-27: something in the empty stretches (built in playground.js): a mud pit, a field of geysers and a yard of things to hit.
+export const BOG={x:-48,z:232,r:25,level:-.75};
+export const GEYSERS=[{x:24,z:-222,r:3.4,h:26,kick:27},{x:-14,z:-240,r:2.6,h:17,kick:20},{x:60,z:-238,r:2.6,h:18,kick:21},{x:44,z:-196,r:2.2,h:13,kick:17},{x:-6,z:-202,r:2.2,h:14,kick:17}];
+export const YARD={x:200,z:184,r:34,y:-.4};
 export const RAMP_F = .085;                   // where the big climb ends and the ground falls away (a fraction of the lap)
 export const EDGE_X=400, EDGE_Z=310;
 const X0 = -412.5, Z0 = -325, CELL = 1.25, NX = 661, NZ = 521;
@@ -127,6 +131,9 @@ export function makeTrack() {
       h+=(-.35+noise(x/17,z/17)*.45-h)*bowl;
     }
     for(const q of DOMES){const r=Math.hypot(x-q.x,z-q.z)/q.r;if(r<1){const w=1-smooth(0,1,r);h+=(q.base+q.h*w-h)*smooth(0,.35,1-r)+.35*w*Math.sin(x*.32+z*.21);}}
+    {const q=Math.hypot(x-BOG.x,z-BOG.z),w=1-smooth(BOG.r+4,BOG.r+20,q);if(w>0)h+=(.45-h)*w;if(q<BOG.r+4)h+=(BOG.level-.45-.15*noise(x/5,z/5)-h)*(1-smooth(BOG.r-5,BOG.r+3,q));}
+    for(const g of GEYSERS){const q=Math.hypot(x-g.x,z-g.z);if(q<g.r*4)h+=(3.4+.7*Math.exp(-((q-g.r*1.5)**2)/3)-h)*(1-smooth(g.r*2,g.r*4,q));}
+    {const q=Math.hypot(x-YARD.x,z-YARD.z);if(q<YARD.r+20)h+=(YARD.y-h)*(1-smooth(YARD.r+2,YARD.r+20,q));}
     H[n] = h; D[n] = d;
   }
 
