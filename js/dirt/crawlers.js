@@ -3,7 +3,7 @@
 // Snakes: nothing to see but a dark hole in a rocky mound, until you come close.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {HALF, JUMPS} from './track.js';
+import {HALF, JUMPS,PIT} from './track.js';
 import {boulder, rockMaterial} from './rocks.js';
 
 const TAU=Math.PI*2, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), R=(a,b)=>a+Math.random()*(b-a), sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);};
@@ -68,9 +68,10 @@ export function makeMillipedes(scene,track,{ground,puff,squish,mobile=false}){
 export function makeBurrows(scene,track,scenery,{ground,puff,bump,say,swarm,mobile=false,sites=[]}){
  const snakes=[],rockM=rockMaterial(),black=new T.MeshBasicMaterial({color:0x040302,side:T.DoubleSide});
  const N=mobile?44:72,SD=mobile?10:16,LEN=17;
- const skin=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.42,clearcoat:.35,clearcoatRoughness:.4,envMapIntensity:.6});
+ const skin=new T.MeshPhysicalMaterial({vertexColors:true,side:T.DoubleSide,roughness:.42,clearcoat:.35,clearcoatRoughness:.4,envMapIntensity:.6});
  for(const [i,f] of [.10,.235,.47,.655,.86].entries()){
-  let at=null;for(let q=0;q<70&&!at;q++){const s=track.S[(Math.floor(f*track.N)+q*2)%track.N],side=(q+i)%2?1:-1,o=side*(HALF+7.5+q%5),x=s.x+s.tz*o,z=s.z-s.tx*o;if(track.dist(x,z)>HALF+6&&scenery.free(x,z,4.5)&&sites.every(p=>Math.hypot(p.x-x,p.z-z)>(p.radius||8)+5))at={x,z,yaw:Math.atan2(-s.tz*side,s.tx*side),s};}
+  let at=null;for(let q=0;q<140&&!at;q++){const s=track.S[(Math.floor(f*track.N)+q*2)%track.N],side=(q+i)%2?1:-1,o=side*(HALF+7.5+q%5),x=s.x+s.tz*o,z=s.z-s.tx*o;const fl=q<100?1.3:2.4,g0=ground(x,z);if(Math.hypot(x-PIT.x,z-PIT.z)<PIT.R+16||![4,8,11].every(k=>Math.abs(ground(x-s.tz*side*k,z+s.tx*side*k)-g0)<fl))continue;   // on the level, so the snake lies along the ground
+   if(track.dist(x,z)>HALF+6&&scenery.free(x,z,4.5)&&sites.every(p=>Math.hypot(p.x-x,p.z-z)>(p.radius||8)+5))at={x,z,yaw:Math.atan2(-s.tz*side,s.tx*side),s};}
   if(!at)continue;
   // the hill: heaped rock with a mouth facing the course
   const fx=Math.sin(at.yaw),fz=Math.cos(at.yaw),rx=fz,rz=-fx,parts=[],put=(a,b,y,sx,sy,sz,seed,ry=0)=>{const g=boulder(seed,{detail:mobile?4:7,planes:10});g.scale(sx,sy,sz);g.rotateY(at.yaw+ry);const X=at.x+rx*a+fx*b,Z=at.z+rz*a+fz*b;g.computeBoundingSphere();g.translate(X,ground(X,Z)+y,Z);parts.push(g);home.push([X,ground(X,Z)+y,Z]);},home=[],mo={},hits=[];
@@ -80,7 +81,7 @@ export function makeBurrows(scene,track,scenery,{ground,puff,bump,say,swarm,mobi
   for(const[a,b,r]of[[0,-3,3.4],[-2.7,-.6,1.5],[2.7,-.6,1.5]]){const o=scenery.parkedSolid(at.x+rx*a+fx*b,at.z+rz*a+fz*b,r,4);if(o){hits.push(o);o.onImpact=(P,sp,ns)=>{if(mo.dead||ns<3.5)return mo.dead;shatter(mo,P,sp);return true;};}}mo.hole=hole;mo.x=at.x;mo.z=at.z;
   // body: diamonds down the back, pale belly
   const pos=new Float32Array((N+1)*(SD+1)*3),cols=[],ix=[],c=new T.Color(),pal=[[0x7a5a34,0x2b1c10,0xd8bd84],[0x6c6a3a,0x1f2413,0xd6cf92],[0x8a4a2c,0x2a120b,0xe0b98a]][i%3].map(h=>new T.Color(h));
-  for(let a=0;a<=N;a++)for(let b=0;b<=SD;b++){const w=b/SD*2-1,u=a/N*34,d=Math.abs((u%2+2)%2-1)+Math.abs(w)*2.1,belly=sm(.72,.86,Math.abs(w)),scale=.86+.22*((a*7+b*3)%2);c.copy(pal[0]).lerp(pal[1],d<.92?.92:d<1.12?-.0:0);if(d>=.92&&d<1.14)c.copy(pal[2]);c.multiplyScalar(scale).lerp(pal[2],belly);cols.push(c.r,c.g,c.b);if(a<N&&b<SD){const n=a*(SD+1)+b;ix.push(n,n+1,n+SD+1,n+1,n+SD+2,n+SD+1);}}
+  for(let a=0;a<=N;a++)for(let b=0;b<=SD;b++){const w=b/SD*2-1,u=a/N*34,d=Math.abs((u%2+2)%2-1)+Math.abs(w)*2.1,belly=sm(.72,.86,Math.abs(w)),scale=.86+.22*((a*7+b*3)%2);c.copy(pal[0]).lerp(pal[1],d<.92?.92:d<1.12?-.0:0);if(d>=.92&&d<1.14)c.copy(pal[2]);c.multiplyScalar(scale).lerp(pal[2],belly);cols.push(c.r,c.g,c.b);if(a<N&&b<SD){const n=a*(SD+1)+b;ix.push(n,n+SD+1,n+1,n+1,n+SD+1,n+SD+2);}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.setIndex(ix);const body=new T.Mesh(g,skin);body.frustumCulled=false;body.castShadow=true;scene.add(body);
   // head: broad jaw, brow ridges, slit eyes, open mouth with fangs
   const head=new T.Group(),skull=new T.SphereGeometry(1,28,20);{const p=skull.attributes.position;for(let k=0;k<p.count;k++){let x=p.getX(k),y=p.getY(k),z=p.getZ(k);const w=.62+.42*Math.exp(-(((z+.25)/.5)**2))-.26*sm(.2,1,z);y=y>0?y*(.44+.10*Math.exp(-(((z-.1)/.35)**2))):y*.16;p.setXYZ(k,x*w,y,z*1.25);}skull.computeVertexNormals();}

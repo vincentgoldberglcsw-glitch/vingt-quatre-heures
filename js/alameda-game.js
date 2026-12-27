@@ -6527,8 +6527,8 @@ function burgerYard(g,c){g.updateMatrixWorld(true);const v=new THREE.Vector3(),r
   try{L(-13,0,-52);const by=v.y-BHILL.h,h=yaw(c);const boot=makeShoe(scene,{N:1,S:[{x:v.x,z:v.z,tx:-Math.cos(h),tz:Math.sin(h)}],ground:()=>by},{parkedSolid(){},clearWay(){}},{});BHILL.boot=boot;}catch(e){console.warn('boot',e);}}
 function groundLow(v){const r=Math.hypot(v.x-BHILL_C.x,v.z-BHILL_C.z);return BHILL_C.y+clamp((BHILL.r-r)*BHILL.h/(BHILL.r-BHILL.top),0,BHILL.h);}
 function boysBuild(){const c=Math.cos(CAFE.face),s_=Math.sin(CAFE.face),H_=CAFE.home;
-  for(const[name,side,fwd,turn,arm]of[['oliver',-1.75,-.1,.14,0],['theo',1.6,.05,-.14,1]]){const{G:g,legs,tor,arms,head}=filmFigure(name,.88);g.scale.setScalar(lifeSize(name,.88));g.position.set(H_.x+c*side+s_*fwd,H_.y,H_.z-s_*side+c*fwd);g.rotation.y=CAFE.face;g.visible=false;g.traverse(o=>o.userData.shown=1);scene.add(g);BOYS.push({name,g,legs,tor,arms,head,arm,turn,wave:0,ph:side});}
-  for(const[k,side,fwd,tu]of[['corgi',-2.75,.75,.5],['rabbit',-3.3,1.35,.45],['raccoon',-3.75,.35,.6],['cat',2.5,.8,-.5],['possum',3.1,1.35,-.45],['fox',3.45,.3,-.55],['skunk',4.15,.95,-.6]])gather(k,H_.x+c*side+s_*fwd,H_.y,H_.z-s_*side+c*fwd,CAFE.face+tu*.5,{k:1.25,look:()=>CAFE.deb&&CAFE.deb.visible?CAFE.deb.position:H_});}
+  for(const[name,side,fwd,turn,arm]of[['oliver',-2.15,-.35,.14,0],['theo',-1.2,.1,.1,1]]){const{G:g,legs,tor,arms,head}=filmFigure(name,.88);g.scale.setScalar(lifeSize(name,.88));g.position.set(H_.x+c*side+s_*fwd,H_.y,H_.z-s_*side+c*fwd);g.rotation.y=CAFE.face;g.visible=false;g.traverse(o=>o.userData.shown=1);scene.add(g);BOYS.push({name,g,legs,tor,arms,head,arm,turn,wave:0,ph:side});}
+  for(const[k,side,fwd,tu]of[['corgi',-1.75,1.25,.45],['rabbit',-2.45,1.5,.5],['raccoon',-3.05,.9,.6],['cat',.95,1.2,-.4],['possum',1.65,1.5,-.5],['fox',2.2,.6,-.55],['skunk',-3.5,1.6,.6]])gather(k,H_.x+c*side+s_*fwd,H_.y,H_.z-s_*side+c*fwd,CAFE.face+tu*.5,{k:1.25,look:()=>CAFE.deb&&CAFE.deb.visible?CAFE.deb.position:H_});}
 function boysTick(dt){for(const b of BOYS){const g=b.g,dx=PL.x-g.position.x,dz=PL.z-g.position.z,d=Math.hypot(dx,dz);g.visible=d<220&&DYL.who!==b.name;if(!g.visible)continue;if(G.paused)continue;
   const t=tmNow()+b.ph,near=d<48?1:0;b.wave+=(near-b.wave)*Math.min(1,dt*3.2);const w=b.wave,s=b.arm?1:-1,u=b.arms[b.arm],o=b.arms[1-b.arm];
   let to=Math.atan2(dx,dz)-CAFE.face;to=Math.atan2(Math.sin(to),Math.cos(to));const look_=w*clamp(to,-1.1,1.1);   // they watch the car go by: the head turns most, the body a little
@@ -6656,13 +6656,13 @@ function cafeFly(dt){const L=CAFE.fl;if(!L||!L.length)return;for(let k=L.length-
 function cafeSeat(){const A=PL.auto,on=!PL.crash&&G.state==='race'&&((CAFE.ph===1&&A&&A.cafe&&A.t>A.T*.12)||(CAFE.ph===2&&CAFE.t<4.2));if(on&&CAFE.cam===undefined){CAFE.cam=G.cam;G.cam=1;CAFE.lk=0;}else if(!on&&CAFE.cam!==undefined){if(G.cam===1)G.cam=CAFE.cam;CAFE.cam=undefined;first=true;}return on;}
 function cafeCam(rdt){if(!cafeSeat()||G.cam!==1||!CAFE.deb)return;CAFE.lk=Math.min(1,CAFE.lk+(rdt||.016)*1.1);const p2=CAFE.ph===2,t=CAFE.t,out=p2?1-sst(t,3.4,4.2):1,D=CAFE.deb,on=sst(CAFE.lk,0,1)*out;
   /* owner 2026-12-27: from the driver's seat the camera moves up to the side window until the window's own outline frames the view; Debbie, the boys and the animals fill it */
-  const F=V2.copy(D.position);F.y+=1.25;if(CAFE.home)F.lerp(V0.set(CAFE.home.x,CAFE.home.y+1.05,CAFE.home.z),p2?.55*(1-sst(t,.9,1.5))+.35*sst(t,2.5,3.2):.55);look.lerp(F,on);
+  const F=V2.copy(D.position);F.y+=1.05;if(CAFE.home)F.lerp(OPN.W.set(CAFE.home.x,CAFE.home.y+.8,CAFE.home.z),p2?.62-.3*sst(t,1,1.7)*(1-sst(t,2.5,3.2)):.8);look.lerp(F,on);
   const w=p2?sst(t,-.1,1.15)*out:0;if(w>0&&CAFE.n&&CAFE.f){const st=gasSeat(),hw=(hero.M.CW||1.85)*.5,C_=OPN.V.set(PL.x+CAFE.n.x*(hw-.56)+CAFE.f.x*(st.z+.02),camera.position.y+.01,PL.z+CAFE.n.z*(hw-.56)+CAFE.f.z*(st.z+.02));camera.position.lerp(C_,w);}
-  camera.fov=lerp(camera.fov,lerp(46,lerp(52,40,sst(t,1.1,1.7)*(1-sst(t,2.6,3.2))),w),on);}
+  camera.fov=lerp(camera.fov,lerp(50,lerp(68,54,sst(t,1.1,1.7)*(1-sst(t,2.6,3.2))),w),on);}
 function chopCam(rdt){const S=chopTick.S;if(!S)return;const on=S.wv===1&&S.k?.g.visible&&!PL.crash&&!PL.auto&&!CAFE.ph&&G.state==='race';
   if(on&&S.cam===undefined){S.cam=G.cam;G.cam=1;first=true;}else if(!on&&S.cam!==undefined){if(G.cam===1)G.cam=S.cam;S.cam=undefined;first=true;G.autoSt=null;return;}if(!on)return;
   if(!(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)){const pe=ents.find(e=>e.player),lk=wrapI(PL.idx+Math.round(clamp(Math.abs(pe.v)*.45,8,34)/SEG)),w=RW+XW[lk],la=clamp(pe.lat,-(w-2.5),w-2.5),tx=P[lk].x+Nn[lk].x*la-PL.x,tz=P[lk].z+Nn[lk].z*la-PL.z;let dh=Math.atan2(tx,tz)-PL.h;dh=((dh+Math.PI*3)%(Math.PI*2))-Math.PI;G.autoSt=clamp(dh*3,-1,1);}else G.autoSt=null;   // the car minds the road by itself while you look, unless you steer
-  const u=sst(S.wt,.05,.75)*(1-sst(S.wt,3.05,3.65)),R_=S.k.rd,F=R_.head.getWorldPosition(V2);F.y-=.55;look.lerp(F,u);const st=gasSeat(),hw=(hero.M.CW||1.85)*.5;V.set(S.sd*(hw-.5),st.h-.1,st.z-.02);hero.localToWorld(V);camera.position.lerp(V,u);camera.fov=lerp(camera.fov,54,u);}
+  const u=sst(S.wt,.05,.75)*(1-sst(S.wt,3.05,3.65)),R_=S.k.rd,F=R_.head.getWorldPosition(V2);F.y-=.18;look.lerp(F,u);const st=gasSeat(),hw=(hero.M.CW||1.85)*.5;V.set(S.sd*(hw-.5),st.h-.17,st.z-.02);hero.localToWorld(V);camera.position.lerp(V,u);camera.fov=lerp(camera.fov,60,u);}
 function cafeCamStreet(rdt){if(!CAFE.ph||!CAFE.deb||PL.crash)return;const A=PL.auto;
   let w=0,zoom=0;if(CAFE.ph===1&&A&&A.cafe){w=sst(A.t/A.T,.05,.42);zoom=sst(A.t/A.T,.1,.9);}else if(CAFE.ph===2){w=1-sst(CAFE.t,3.5,4.4);zoom=1-sst(CAFE.t,.1,1.1);}if(w<=0)return;
   const f=CAFE.f||V.set(Math.sin(PL.h),0,Math.cos(PL.h)),n=CAFE.n||V2.set(CAFE.door.x-PL.x,0,CAFE.door.z-PL.z).normalize(),y=hero.position.y,D=CAFE.deb;
@@ -9241,7 +9241,7 @@ function marinaTick(rdt){if(!DRIVE||!MAR.g)return;const LW=40;
       k.h+=ang(k.fh-k.h)*clamp(rdt*(back?1.2:2.2),0,1);k.g.rotation.y=k.h;   // it faces the road, coming and going (it backs away)
       if(d>.6){const sp=Math.min(d,(back?5:14)*rdt);g.x+=dx/d*sp;g.z+=dz/d*sp;mv=1;k.ph+=rdt*(back?-2.2:4.2);}
       else if(k.mode===1){k.mode=2;if(!k.said){k.said=1;sfxCurious(.8);say('THE GIANT IGUANA','HAS A GOOD LOOK AT YOU',2);}}
-      else if(k.mode===3){k.mode=0;k.cd=LR(4,8);}}
+      else if(k.mode===3){k.mode=0;k.cd=R(4,8);}}
     else{if(k.cd<=0&&!k.walk){k.walk=R(3,5);k.th=k.h+R(-1.2,1.2);k.cd=R(10,18);}   // at rest in the field: now and then a few slow steps round
       if(k.walk>0){k.walk=Math.max(0,k.walk-rdt);k.h+=(k.th-k.h)*clamp(rdt*.6,0,1);k.ph+=rdt*1.6;const sp=1.6*rdt;g.x+=Math.sin(k.h)*sp;g.z+=Math.cos(k.h)*sp;k.g.rotation.y=k.h;mv=1;}}
     if(!mv)k.ph+=rdt*.25;iguGait(k,mv?1:.35);g.y=k.y;
@@ -9844,9 +9844,9 @@ function chopTick(rdt){
     if(B.length){let bc=1e9;for(let q=0;q<=16;q++){const l=lerp(-w0,w0,q/16);let c=Math.abs(l-S.lat)*.35;for(const[d,la,hw]of B){const g=Math.abs(l-la);if(g<hw)c+=40+(hw-g)*8-Math.max(0,d)*.25;}if(c<bc){bc=c;go=l;}}for(const[d,la,hw,hl,v]of B)if(d>0&&d<hl+7&&Math.abs(S.lat-la)<hw)want=Math.min(want,d<hl+1.5?Math.max(0,v-2):Math.max(3,v+1));}
     S.lat+=clamp((go-S.lat)*2.2,-5.5,5.5)*rdt;S.ln=(S.ln||0)+(clamp(go-S.lat,-2,2)-(S.ln||0))*Math.min(1,rdt*4);}
   /* level with you, on the driver's side: he takes a hand off the bars and waves */
-  if(!S.wv&&ds>-3.5&&ds<4&&(S.lat-pe.lat)*S.sd>2.2&&Math.abs(pe.v)<42&&!PL.crash&&!PL.air&&!PL.auto&&!GAS.st2){S.wv=1;S.wt=0;}
-  if(S.wv===1){S.wt+=rdt;const slot=2.1;want=Math.min(want>=desired-.01?1e9:want,Math.max(0,Math.abs(pe.v)+(slot-ds)*1.6));if(want>S.v&&S.v<Math.abs(pe.v))S.v+=10*rdt;if(S.wt>3.7||PL.crash||Math.abs(ds-slot)>9)S.wv=2;}
-  {const u=S.wv===1?sst(S.wt,.15,.6)*(1-sst(S.wt,3.1,3.7)):0,R_=k.rd;for(const m of R_.arms){const on=m.s===-S.sd?u:0;m.a.rotation.set(-1.02*on,0,m.s*(-.42*on+on*Math.sin(tmNow()*9)*.24));m.open.visible=on>.35;m.fist.visible=!m.open.visible;}R_.head.rotation.y=-S.sd*u*.95;R_.head.rotation.z=S.sd*u*.12;}
+  if(!S.wv&&ds>-5.5&&ds<3&&(S.lat-pe.lat)*S.sd>2.2&&Math.abs(pe.v)<42&&!PL.crash&&!PL.air&&!PL.auto&&!GAS.st2){S.wv=1;S.wt=0;}
+  if(S.wv===1){S.wt+=rdt;const slot=.4;want=Math.min(want>=desired-.01?1e9:want,Math.max(0,Math.abs(pe.v)+(slot-ds)*2.6));if(want>S.v&&S.v<Math.abs(pe.v))S.v+=10*rdt;if(S.wt>3.7||PL.crash||Math.abs(ds-slot)>9)S.wv=2;}
+  {const u=S.wv===1?sst(S.wt,.15,.6)*(1-sst(S.wt,3.1,3.7)):0,R_=k.rd;for(const m of R_.arms){const on=m.s===-S.sd?u:0;m.a.rotation.set(-.3*on,0,m.s*(-.42*on+on*Math.sin(tmNow()*9)*.24));m.open.visible=on>.35;m.fist.visible=!m.open.visible;}R_.head.rotation.y=-S.sd*u*1.2;R_.rotation.y=-S.sd*u*.3;R_.head.rotation.z=S.sd*u*.12;}
   S.v+=clamp(want-S.v,-22*rdt,12*rdt);
   S.s+=S.v*rdt;S.lat+=S.kv*rdt;S.kv*=Math.max(0,1-rdt*2);
   const j=wrapI(Math.floor(S.s/SEG)),w=RW+XW[j],lim=Math.max(.1,w-1.6);S.lat=clamp(S.lat,-lim,lim);
