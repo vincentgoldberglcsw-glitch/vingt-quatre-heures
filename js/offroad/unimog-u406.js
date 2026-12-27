@@ -41,10 +41,12 @@ export function build(M,{paint='olive'}={}){
  box(.075,.08,.86,dark,s*.765,.92,-.05,.012);box(.28,.12,.78,steel,s*.82,.84,-.05,.025);
  tube([[s*.69,1.68,.62],[s*.63,2.26,.43],[s*.62,2.31,-.56],[s*.70,1.68,-.65]],.047,body);
  tube([[s*.66,1.73,-.46],[s*.64,2.26,-.46]],.028,body);
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([s*.69,1.72,.58,s*.64,2.24,.43,s*.64,2.24,-.44,s*.69,1.72,.58,s*.64,2.24,-.44,s*.69,1.72,-.44],3));g.computeVertexNormals();K.add(g,glass);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([s*.69,1.72,.58,s*.64,2.24,.43,s*.64,2.24,-.44,s*.69,1.72,.58,s*.64,2.24,-.44,s*.69,1.72,-.44],3));// Right-side glazing needs reversed winding for outward-facing normals.
+ if(s>0)g.setIndex([0,2,1,3,5,4]);
+ g.computeVertexNormals();K.add(g,glass);
  box(.045,.065,.16,dark,s*.76,1.59,-.42,.01);tube([[s*.69,1.99,.51],[s*.95,1.99,.51]],.018,steel);box(.13,.22,.055,dark,s*.96,1.99,.51,.022);}
  function quad(a,b,c,d,m){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c,...a,...c,...d],3));g.computeVertexNormals();K.add(g,m);}
- quad([-.64,2.25,.43],[.64,2.25,.43],[.69,1.70,.62],[-.69,1.70,.62],glass);
+ quad([.64,2.25,.43],[-.64,2.25,.43],[-.69,1.70,.62],[.69,1.70,.62],glass);
  quad([-.62,2.24,-.56],[.62,2.24,-.56],[.69,1.71,-.65],[-.69,1.71,-.65],glass);
  tube([[0,1.70,.62],[0,2.25,.43]],.019,body);
  skin([[-.68,.59,2.23,2.31],[-.57,.68,2.25,2.39],[.22,.69,2.25,2.39],[.47,.61,2.23,2.31]],body);
