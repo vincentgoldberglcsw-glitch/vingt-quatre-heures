@@ -16,7 +16,7 @@ import {footprints,plantRealTrees} from './world/realtrees-alameda.js';
 import {goldenGate,sfStreets} from './world/sfdetails.js';
 import {homaMonument} from './world/homa-monument.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
-import {head as personHead,driverGeo,armGeo,dressRafe,gripRafe,rafeHold,debbieBody,crowdParts,chopperRider,dylanDriving} from './people.js';import {portrait,CROWD,WHO} from './world/portraits.js';
+import {head as personHead,driverGeo,armGeo,gripRafe,rafeHold,debbieBody,crowdParts,chopperRider} from './people.js';import {filmHead,figure as filmFigure,grandpa as filmGrandpa,dressFilmRafe,dylanAtWheel} from './family.js';import {portrait,CROWD,WHO} from './world/portraits.js';
 import {manShape,onBody,sleeve,elbow,handGeo,SHOULDER,WRIST_L} from './body.js';
 import {gripHands,periodWheel,rimOf} from './cockpit.js';
 import {OFFROAD,dressOffroad,tyreLettering} from './offroad/dress.js';
@@ -2023,11 +2023,9 @@ if(DRIVE)await Promise.race([document.fonts.load('84px Chewy'),new Promise(r=>se
       lathe=(pts,mm,x,y,z,p,sz)=>add_(new THREE.LatheGeometry(pts.map(([r,h])=>new THREE.Vector2(r,h)),24),mm,x,y,z,p,1,1,sz);
     const legs=[];for(const x of[-.1,.1]){const s=Math.sign(x),p=new THREE.Group();p.position.set(x,1.02,0);b.add(p);legs.push(p);
       }
-    tube(.064,.072,.11,sk,0,1.69,.004,b);
-    { const rh=gfPortrait('rafe');rh.position.set(0,1.835,0);rh.scale.setScalar(1.12);b.add(rh); }   /* owner 2026-12-13: Rafe's head, from the owner's photo */
     const arms=[];for(const x of[-.25,.25]){const s=Math.sign(x),p=new THREE.Group();p.position.set(x*.88,1.57,0);b.add(p);arms.push(p);
       }
-    dressRafe(b,legs,arms);   // the body from the approved mock-ups: shirt, cargo shorts, socks and shoes, bare jointed arms and legs
+    dressFilmRafe(b,legs,arms);   // owner 2026-12-27: the whole of him as a film puppet, from the owner's photos
     const sp=new THREE.Group();sp.position.set(0,1.28,.68);sp.rotation.x=.3;b.add(sp);   // the sprayer: a long yellow barrel with a black band near the front, a round tank hanging under the front, a nozzle, the pump rod with a wooden T-handle
     {const br=new THREE.Mesh(new THREE.CylinderGeometry(.042,.042,.5,16),std({map:yl,roughness:.45,metalness:.2}));br.rotation.x=Math.PI/2;br.castShadow=true;sp.add(br);const tk=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),std({color:0xe0b820,roughness:.45,metalness:.2}));tk.position.set(0,-.1,.17);tk.scale.set(1,.9,1);sp.add(tk);cy(.012,.012,.06,std({color:0xe0b820}),0,-.05,.17,sp);cy(.014,.008,.06,blk,0,0,.27,sp,'z');}
     const pl=new THREE.Group();sp.add(pl);cy(.009,.009,.32,stl,0,0,-.16,pl,'z');cy(.022,.022,.17,wd,0,0,-.32,pl,'x');
@@ -5517,28 +5515,7 @@ function readInput(racing){let st=0,thr=0,brk=0;if(!racing)return[0,0,0];
   if(G.autoSt!=null)st=G.autoSt;return[st,thr,brk];}
 /* owner 2026-12-04: at 3060 Shane Dr the car is drawn up into the driveway, Grandpa comes out to say hello, and a fine big turkey sits on his roof */
 function roofTurkey(){const g=turkeyInst(true);g.userData.neck=g.getObjectByName('neck');g.userData.tail=g.getObjectByName('tail');return g;}   // the big tom on Grandpa's roof: the same bird as the wild ones
-function gpaMk(){const G_=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
-  const plaid=(rx,ry)=>{const t=canvas(256,256,(c)=>{c.scale(4,4);c.fillStyle='#dfe4ee';c.fillRect(0,0,64,64);for(const[a,wd,col]of[[0,22,'rgba(38,62,128,.72)'],[32,8,'rgba(38,62,128,.55)'],[48,3,'rgba(20,30,70,.8)'],[56,1,'rgba(150,40,40,.5)']]){c.fillStyle=col;c.fillRect(a,0,wd,64);c.fillRect(0,a,64,wd);}for(let k=-64;k<128;k+=1.5){c.strokeStyle='rgba(255,255,255,.09)';c.lineWidth=.4;c.beginPath();c.moveTo(k,0);c.lineTo(k+64,64);c.stroke();}});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return std({map:t,roughness:.85});};
-  const shirt=plaid(9,6),slv=plaid(4,3),skin=m(0xd6a58a,.65),navy=m(0x1e2438,.9),shoe=m(0x3a2418,.5),hair=m(0xe4e2dc,.95),frame=m(0x3a2418,.35),btn=m(0xf0ece0,.4),belt=m(0x15100c,.6);
-  const rod=(p,a,b,r0,r1,mm)=>{const d=b.clone().sub(a),o=add(p,new THREE.CylinderGeometry(r1,r0,d.length(),14),mm);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o;},ball=(p,x,y,z,sx,sy,sz,mm)=>{const o=add(p,new THREE.SphereGeometry(1,16,12),mm,x,y,z);o.scale.set(sx,sy,sz);return o;},lathe=(p,pr,mm,x,y,z,sz=1)=>{const o=add(p,new THREE.LatheGeometry(pr.map(([a,b])=>new THREE.Vector2(a,b)),24),mm,x,y,z);o.scale.z=sz;return o;};
-  const legs=[-1,1].map(s=>{const l=new THREE.Group();l.position.set(s*.1,.9,0);G_.add(l);rod(l,V(0,0,0),V(s*.012,-.44,.012),.105,.073,navy);ball(l,s*.012,-.44,.012,.073,.073,.073,navy);rod(l,V(s*.012,-.44,.012),V(s*.015,-.84,0),.073,.058,navy);ball(l,s*.016,-.865,.045,.068,.045,.135,shoe);return l;});
-  const tor=new THREE.Group();tor.position.y=.9;G_.add(tor);ball(tor,0,.02,0,.2,.12,.15,navy);
-  lathe(tor,[[0,0],[.19,0],[.21,.1],[.205,.22],[.225,.38],[.25,.5],[.225,.58],[.12,.64],[.07,.65],[0,.65]],shirt,0,.03,.005,.72);ball(tor,0,.17,.055,.175,.15,.12,shirt);
-  lathe(tor,[[.196,0],[.2,.05]],belt,0,.02,.012,.82);for(let k=0;k<6;k++)ball(tor,0,.1+k*.085,.192-(k>3?(k-3)*.014:0),.01,.01,.005,btn);
-  for(const s of[-1,1]){const c=add(tor,new THREE.BoxGeometry(.085,.016,.06),shirt,s*.064,.642,.098);c.rotation.set(.75,s*.5,s*-.4);}
-  const arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.245,.55,0);tor.add(a);ball(a,0,0,0,.085,.085,.08,slv);rod(a,V(0,0,0),V(s*.065,-.29,-.015),.08,.062,slv);ball(a,s*.065,-.29,-.015,.062,.062,.062,slv);
-    const f=new THREE.Group();f.position.set(s*.065,-.29,-.015);a.add(f);rod(f,V(0,0,0),V(s*.012,-.08,.03),.066,.063,slv);add(f,new THREE.TorusGeometry(.056,.016,8,18),slv,s*.012,-.085,.032).rotation.x=Math.PI/2-.35;rod(f,V(s*.012,-.07,.025),V(s*.02,-.27,.1),.047,.031,skin);ball(f,s*.022,-.31,.115,.036,.055,.026,skin);for(let k=0;k<4;k++)rod(f,V(s*.022+(k-1.5)*.015,-.34,.122),V(s*.022+(k-1.5)*.019,-.395,.135),.0085,.0065,skin);rod(f,V(s*-.002,-.3,.13),V(s*-.025,-.34,.15),.01,.008,skin);a.userData.f=f;return a;});
-  const head=new THREE.Group();head.position.set(0,.79,.025);tor.add(head);rod(tor,V(0,.62,0),V(0,.72,.015),.066,.062,skin);
-  {const gh=gfPortrait('gpa');gh.scale.setScalar(1.3);head.add(gh);}   /* owner 2026-12-13: grandpa's face from the owner's photo */
-  const mouth=ball(head,0,-.066,.108,.022,.0035,.005,m(0x3a1414,.7));mouth.visible=false;
-  {const stitch=m(0x2a3a66,.9),sole=m(0xb89a72,.9),lace=m(0x1a100a,.8),bx=(p,w,h,d,mm,x,y,z)=>add(p,new THREE.BoxGeometry(w,h,d),mm,x,y,z);   /* owner 2026-12-13: the same clothes, in more detail: pockets with flaps, the button placket, shoulder and side seams, rolled cuffs, belt buckle and loops, creased trousers, soled and laced shoes */
-    bx(tor,.042,.56,.008,shirt,0,.36,.186).rotation.x=-.04;for(const s of[-1,1]){bx(tor,.004,.56,.009,stitch,s*.022,.36,.187).rotation.x=-.04;const pk=new THREE.Group();pk.position.set(s*.105,.43,.183);pk.rotation.set(-.12,s*.36,0);tor.add(pk);bx(pk,.092,.095,.008,shirt,0,-.02,0);bx(pk,.096,.026,.014,shirt,0,.038,.002);ball(pk,0,.032,.011,.0065,.0065,.004,btn);bx(pk,.094,.003,.012,stitch,0,.024,.002);
-      rod(tor,V(s*.07,.66,.02),V(s*.235,.6,.0),.004,.004,stitch);rod(tor,V(s*.2,.5,.075),V(s*.196,.05,.09),.003,.003,stitch);bx(tor,.018,.05,.012,belt,s*.12,.045,.168).rotation.y=s*.7;}
-    bx(tor,.058,.04,.012,m(0xc8c2b0,.3),0,.045,.172);bx(tor,.032,.02,.016,belt,0,.045,.174);
-    for(const a of arms){const f=a.userData.f;add(f,new THREE.TorusGeometry(.052,.009,8,20),slv,f.position.x*0+(a.position.x<0?-.013:.013),-.11,.045).rotation.x=Math.PI/2-.35;}
-    for(const[k,l]of legs.entries()){const s=k?1:-1;rod(l,V(0,-.04,.104),V(s*.012,-.44,.085),.0035,.0035,stitch);rod(l,V(s*.012,-.44,.085),V(s*.015,-.8,.059),.0035,.0035,stitch);ball(l,s*.016,-.893,.047,.072,.014,.14,sole);
-      add(l,new THREE.TorusGeometry(.058,.008,8,20),navy,s*.015,-.82,.004).rotation.x=Math.PI/2;for(let q=0;q<3;q++)bx(l,.05,.006,.008,lace,s*.016,-.823-q*.006,.098+q*.028);}}
-  G_.scale.setScalar(1.14);lift(G_,.3);G_.userData={legs,tor,arms,head,mouth};return G_;}
+function gpaMk(){return filmGrandpa();}   /* owner 2026-12-27: Grandpa as a film puppet, from the owner's photos (js/family.js) */
 function lift(g,k){g.traverse(o=>{const m=o.material;if(!o.isMesh||!m.emissive||m.userData.lift)return;m.userData.lift=1;m.emissive.copy(m.color);if(m.map)m.emissiveMap=m.map;m.emissiveIntensity=k;});}   /* a little light of their own, so they read against the shaded house */
 function gpaSay(txt,spoken){if(!GPA.el){const d=document.createElement('div');d.style.cssText='position:fixed;left:50%;bottom:13vh;transform:translateX(-50%);z-index:12;max-width:86vw;background:#f6efdc;color:#1c140c;border:3px solid #1c140c;border-radius:14px;padding:12px 24px;font:700 clamp(18px,2.7vw,32px) Georgia,serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)';document.body.appendChild(d);GPA.el=d;}
   GPA.el.style.display=txt?'block':'none';GPA.el.textContent=txt;if(spoken)try{if(window.speechSynthesis&&!G.paused){const u=new SpeechSynthesisUtterance(spoken),v=speechSynthesis.getVoices().filter(q=>/en[-_]US/i.test(q.lang)),w=v.find(q=>/david|guy|mark|male|fred/i.test(q.name)&&!/female/i.test(q.name))||v[0];u.lang='en-US';if(w)u.voice=w;u.pitch=.72;u.rate=.86;speechSynthesis.speak(u);}}catch(e){}}
@@ -6526,7 +6503,7 @@ function rf2Hit(RF2,rdt){const g=RF2.g,p=RF2.p,dt=Math.min(.05,rdt||.016),sc=p.s
    in front of the bakery by itself, Debbie comes out of the red door with a coffee and hands it in at the window, and you drive on with the car yours again */
 function cafeBuild(){const a=ALM.deb,c=Math.cos(a.rot),s_=Math.sin(a.rot),lx=-3.9,lz=4.5+.6;   // just outside the bakery's red door
   CAFE.door=new THREE.Vector3(a.x+c*lx+s_*lz,a.y,a.z-s_*lx+c*lz);let bi=a.i,bd=1e9;for(let j=a.i-30;j<=a.i+30;j++){const jj=wrapI(j),q=off(jj,-(RW+XW[jj])+1.35,0,V2),d=Math.hypot(q.x-CAFE.door.x,q.z-CAFE.door.z);if(d<bd){bd=d;bi=jj;}}
-  CAFE.i=bi;CAFE.g=1;CAFE.deb=debMk();{const p=cafePastry();p.position.set(.02,-.34,.15);CAFE.deb.userData.arms[1].userData.f.add(p);p.scale.setScalar(2.2);CAFE.deb.userData.pastry=p;}CAFE.deb.visible=false;scene.add(CAFE.deb);
+  CAFE.i=bi;CAFE.g=1;if(GPA.g&&!GPA.m){GPA.m=gpaMk();GPA.m.visible=false;GPA.m.traverse(o=>o.userData.shown=1);scene.add(GPA.m);}filmHead('owner');CAFE.deb=debMk();   /* built while loading, so nobody causes a hitch on the road */{const p=cafePastry();p.position.set(.02,-.34,.15);CAFE.deb.userData.arms[1].userData.f.add(p);p.scale.setScalar(2.2);CAFE.deb.userData.pastry=p;}CAFE.deb.visible=false;scene.add(CAFE.deb);
   CAFE.home=new THREE.Vector3(a.x+c*lx+s_*(lz+1.5),a.y+.13,a.z-s_*lx+c*(lz+1.5));CAFE.face=a.rot;CAFE.sayT=0;CAFE.said=0;}
 /* owner 2026-12-13: Debbie stands out front with her coffee and a pastry and wishes you a safe drive */
 function cafeIdle(dt){const D=CAFE.deb,U=D.userData,H_=CAFE.home,d=Math.hypot(PL.x-H_.x,PL.z-H_.z);D.visible=d<300;if(CAFE.sayT>0&&(CAFE.sayT-=dt)<=0)debSay('');if(d>120)CAFE.said=0;if(!D.visible)return;
@@ -6534,7 +6511,7 @@ function cafeIdle(dt){const D=CAFE.deb,U=D.userData,H_=CAFE.home,d=Math.hypot(PL
   if(!CAFE.said&&!CAFE.ph&&d<45&&G.state==='race'){CAFE.said=1;CAFE.sayT=3.5;debSay('\u201cDrive safely!\u201d','Drive safely!');}}
 /* Debbie, at Debbie's Bakery and the same person as on the cargo bike: the figure from the approved mock-ups (js/people.js), 5'2" beside the driver: black patched jacket, wide black trousers with a white stripe,
    long auburn hair, dark glasses, gold hoops; a paper cup of coffee in her right hand and a croissant in her left */
-function debMk(){const{G:G_,legs,tor,arms,head}=debbieBody(),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},ball=(p,x,y,z,sx,sy,sz,mm)=>{const o=add(p,new THREE.SphereGeometry(1,16,12),mm,x,y,z);o.scale.set(sx,sy,sz);return o;};
+function debMk(){const{G:G_,legs,tor,arms,head}=filmFigure('debbie',.88),m=(c,r=.8)=>std({color:c,roughness:r}),add=(p,geo,mm,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},ball=(p,x,y,z,sx,sy,sz,mm)=>{const o=add(p,new THREE.SphereGeometry(1,16,12),mm,x,y,z);o.scale.set(sx,sy,sz);return o;};
   const cup=new THREE.Group();{const pc=m(0xf4f1ea,.7);add(cup,new THREE.CylinderGeometry(.045,.034,.14,18),pc,0,0,0);add(cup,new THREE.CylinderGeometry(.044,.04,.05,18),m(0x8a6440,.95),0,-.005,0);add(cup,new THREE.CylinderGeometry(.049,.047,.018,18),pc,0,.077,0);add(cup,new THREE.CylinderGeometry(.03,.042,.014,18),pc,0,.092,0);}
   cup.position.set(-.02,-.33,.15);arms[0].userData.f.add(cup);   // in her right hand
   // Single oversized croissant is attached in cafeBuild.
@@ -8700,10 +8677,10 @@ const DYL={g:null,car:null};
 const heroEye=()=>{const ck=hero.gm&&hero.gm.cockpit;return ck?ck.eye:[-.24,.86+(hero.M.eye||0),.12];};
 function cabinTick(on){if(!hero||!hero.gm||!hero.gm.cockpit||['cane','swing','greentruck','firetruck'].includes(G.model))return;if(on&&!hero.cabin){const p=hero.position.clone(),q=hero.quaternion.clone();try{hero.cabin=cabin(hero,heroEye(),interior,G.model!=='k');hero.add(hero.cabin);}catch(e){hero.cabin=new THREE.Group();console.warn('cabin',e);}hero.position.copy(p);hero.quaternion.copy(q);}if(hero.cabin)hero.cabin.visible=!!on;}
 function dylanTick(rdt){if(!DRIVE||!hero)return;const ck=hero.gm&&hero.gm.cockpit;
-  if(DYL.car!==hero){DYL.car=hero;if(DYL.g)DYL.g.removeFromParent();const out=[];hero.traverse(o=>{if(o.isMesh&&o.material?.userData?.driver)out.push(o);});if(G.model!=='toy'&&ck?.eye){for(const o of out)o.removeFromParent();if(!DYL.g){DYL.g=dylanDriving();DYL.g.traverse(o=>{o.castShadow=false;});}DYL.g.position.set(ck.eye[0],ck.eye[1]-.05,ck.eye[2]-.06);hero.add(DYL.g);DYL.on=1;}else DYL.on=0;}
+  if(DYL.car!==hero){DYL.car=hero;if(DYL.g)DYL.g.removeFromParent();const out=[];hero.traverse(o=>{if(o.isMesh&&o.material?.userData?.driver)out.push(o);});if(G.model!=='toy'&&ck?.eye){for(const o of out)o.removeFromParent();if(!DYL.g){DYL.g=dylanAtWheel();DYL.g.traverse(o=>{o.castShadow=false;});}DYL.g.position.set(ck.eye[0],ck.eye[1]-.05,ck.eye[2]-.06);hero.add(DYL.g);DYL.g.findWheel(hero);DYL.on=1;}else DYL.on=0;}
   if(!DYL.on)return;const seat=G.state!=='title'&&G.state!=='film'&&G.state!=='intro',inside=!!interior?.visible;DYL.g.visible=(seat||G.state==='title')&&!inside&&!(PL.crash&&mcq.visible);
   const t=tmNow(),h=DYL.g.head;h.rotation.y+=(clamp(-PL.steer*.5,-.5,.5)+(Math.sin(t*.37)>.86?.5*Math.sin(t*1.1):0)-h.rotation.y)*clamp((rdt||0)*4,0,1);h.rotation.z=clamp(PL.steer*.12,-.12,.12);DYL.g.position.y=ck.eye[1]-.05+Math.sin(t*17)*.0018*clamp(Math.hypot(PL.vx,PL.vz)/20,0,1);}
-function gasFace(){if(GAS.face)return GAS.face;const g=new THREE.Group(),h=personHead('driver',true),suit=std({color:0x151518,roughness:.85}),skin=std({color:0xd09a78,roughness:.65});   /* owner 2026-12-15: casual clothes in Alameda: a black T-shirt and Ray-Bans, not the racing overalls */
+function gasFace(){if(GAS.face)return GAS.face;const g=new THREE.Group(),h=filmHead('owner'),suit=std({color:0x151518,roughness:.85}),skin=std({color:0xe9bd9f,roughness:.6});   /* owner 2026-12-15: casual clothes in Alameda: a black T-shirt and Ray-Bans, not the racing overalls */
   const A=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;},rod=(m,r0,r1)=>A(new THREE.CylinderGeometry(r1,r0,1,16),m,0,0,0);
   const lathe=(m,pts)=>A(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),24),m,0,0,0);
   const torso=lathe(suit,[[.10,-.5],[.16,-.4],[.17,-.18],[.165,.04],[.19,.27],[.18,.40],[.09,.5]]);torso.geometry.scale(1,1,.69);
@@ -12021,7 +11998,7 @@ function gfxNext(){const q=$('resolution');if(!q)return;const l=['auto','balance
 if(DRIVE){const b=document.createElement('button');b.id='gfxBtn';b.type='button';b.style.cssText='position:fixed;left:max(12px,env(safe-area-inset-left));top:max(118px,calc(env(safe-area-inset-top) + 108px));z-index:21;display:none;padding:9px 13px;border:2px solid #cdb98a;border-radius:8px;background:#17130ee6;color:#f6ecd2;font:700 13px Arial,sans-serif;letter-spacing:.05em;cursor:pointer;touch-action:manipulation';document.body.append(b);GFX.el=b;b.onclick=()=>{gfxNext();b.blur();};addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&G.state==='race')gfxNext();});}
 const SMO={l:null,i:0,pr:2,t:0,n:0,good:0};window.__SMO=SMO;
 function smoothTick(rdt){const S=SMO;if(GFX.el){const on=G.state==='race'&&!G.paused;if(GFX.on!==on){GFX.on=on;GFX.el.style.display=on?'block':'none';}gfxApply();}
-  if(!S.l){if(G.state!=='race')return;S.l=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.updateWorldMatrix(true,false);
+  if(!S.l){if(G.state!=='race')return;S.l=[];scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||o.userData.shown)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.updateWorldMatrix(true,false);
       const e=o.matrixWorld.elements,r=g.boundingSphere.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
       if(r<4)S.l.push({o,g,sh:o.castShadow&&r<.8,lamp:!!(o.material&&o.material.isMeshBasicMaterial)});});}
   const L=S.l,x=PL.x,z=PL.z,c=camera.position;for(let k=Math.min(3500,L.length);k>0;k--){const q=L[S.i=(S.i+1)%L.length],o=q.o,e=o.matrixWorld.elements,b=q.g.boundingSphere;
@@ -12237,7 +12214,7 @@ function debPatch(){return debPatch.m||(debPatch.m=new THREE.MeshStandardMateria
 function debFront(p,r,y,h){const o=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.08,h,20,1,true,-1.05,2.1),debPatch());o.position.y=y;p.add(o);return o;}
 /* owner 2026-12-13: Rafe, Debbie and grandpa, each modelled on the owner's photo of them: the sculpted face with their own smile, beard, age lines, hair and glasses.
    Built at life size round the head's centre; scale it to the head it replaces */
-function gfPortrait(who){if(who!=='gpa')return personHead(who);
+function gfPortrait(who){return filmHead(who==='gpa'?'grandpa':who);   /* owner 2026-12-27: film-puppet heads; the older sculpted faces below are no longer used */
   const s3=(a,b,x)=>{const k=Math.min(1,Math.max(0,(x-a)/(b-a)));return k*k*(3-2*k);},g=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI;
   const P={rafe:{skin:0xd49c7c,brow:0x4a3424,iris:0x4a3a26,o:{smile:1,age:.35,beard:{top:0x5e422e,chin:0xc4c0b8,full:1}}},
     debbie:{skin:0xdcae90,brow:0x6a3a22,iris:0x3a2416,o:{smile:1,age:.12}},
