@@ -33,6 +33,16 @@ function bench(K,M,m,w,y,z,split=false){K.box(w,.15,.44,m,0,y,z,.05);K.box(w,.44
 function dial(K,M,x,y,z,r){const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#141619';g.fillRect(0,0,w,h);g.strokeStyle='#e4dcc9';g.fillStyle='#e4dcc9';for(let i=0;i<25;i++){const a=(.75+i/24*1.5)*PI;g.beginPath();g.moveTo(64+44*Math.cos(a),64+44*Math.sin(a));g.lineTo(64+53*Math.cos(a),64+53*Math.sin(a));g.stroke();}g.strokeStyle='#e9a24b';g.lineWidth=3;g.beginPath();g.moveTo(64,64);g.lineTo(29,89);g.stroke();});K.cyl(r,r,.016,M.chrome,x,y,z,'z',32);K.add(new THREE.CircleGeometry(r-.004,32),phys({map:t,roughness:.5}),x,y,z-.010).rotation.y=PI;}
 function sign(K,w,h,lines,x,y,z,ry=0,bg='#242321',fg='#e9c54d'){return K.label(w,h,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle='rgba(215,185,100,.7)';g.lineWidth=2;g.strokeRect(3,3,W-6,H-6);g.textAlign='center';g.textBaseline='middle';for(let i=0;i<lines.length;i++){g.fillStyle=Array.isArray(fg)?fg[i%fg.length]:fg;let s=Math.min(H/(lines.length+0.25)*.83,W/(Math.max(1,lines[i].length)*.65));g.font=`bold ${s}px Georgia`;g.fillText(lines[i],W/2,(i+.5)*H/lines.length);}for(let i=0;i<90;i++){const a=(i*37)%W,b=(i*53)%H;g.fillStyle='rgba(205,170,95,.10)';g.fillRect(a,b,1+(i%3),3+(i%7));}},x,y,z,{ry});}
 // Swing-A-Ling: Morris Minor pickup, 2.18 m wheelbase, narrow 14-inch tires.
+// A period headlamp, facing +z (owner 2026-12-27: the old flat discs shimmered and the wing cut through them): a painted bucket that runs back into the wing,
+// a rolled chrome rim, a silvered bowl with its bulb, and a domed glass whose vertical ribs are shaded in a texture, so they soften with distance instead of flickering.
+const ribs=t=>canvasTex(512,512,(g,w,h)=>{for(let x=0;x<w;x++){const u=Math.abs(((x/w*18)%1)*2-1),v=t?118+u*90:238+u*14|0;g.fillStyle=`rgb(${v|0},${v|0},${v|0})`;g.fillRect(x,0,1,h);}if(!t){const q=g.createRadialGradient(w/2,h*.44,10,w/2,h/2,w*.5);q.addColorStop(0,'rgba(255,255,255,.5)');q.addColorStop(.62,'rgba(196,204,208,.35)');q.addColorStop(1,'rgba(74,80,84,.75)');g.fillStyle=q;g.fillRect(0,0,w,h);}},{srgb:!t});
+function headlamp(K,M,body,R,x,y,z,tint){const g=new THREE.Group();g.position.set(x,y,z);K.root.add(g);const n=DETAIL.low?36:64,L=(p,m)=>K.add(new THREE.LatheGeometry(p.map(a=>V2(a[0]*R,a[1]*R)),n).rotateX(PI/2),m,0,0,0,g);
+ if(body)L([[.02,-4.1],[.42,-3.6],[.82,-2.5],[1.05,-1.3],[1.13,-.4],[1.13,-.02]],body);else L([[.02,-1.5],[.7,-1.2],[1.08,-.4],[1.1,0]],M.chrome);
+ L([[1.13,-.10],[1.19,-.02],[1.20,.08],[1.14,.17],[1.03,.19],[.965,.15],[.95,.06]],M.chrome);
+ L([[.05,-.62],[.4,-.52],[.72,-.28],[.96,.08]],phys({color:0xc9ced1,metalness:.95,roughness:.16}));
+ K.add(new THREE.SphereGeometry(R*.12,18,12),phys({color:0xfff6de,emissive:0xffe9b8,emissiveIntensity:.35,roughness:.3}),0,0,-R*.18,g);
+ const d=new THREE.SphereGeometry(R*.975,n,20,0,PI*2,0,PI/2).rotateX(PI/2).scale(1,1,.30),p=d.attributes.position,uv=d.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/R/2+.5,p.getY(i)/R/2+.5);
+ const m=phys({color:tint?tint.color.clone():0xffffff,map:ribs(0),bumpMap:ribs(1),bumpScale:R*14,roughness:.10,metalness:0,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:tint?.92:.62,envMapIntensity:1.1});const e=K.add(d,m,0,0,R*.08,g);e.castShadow=false;return g;}
 export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.64,.10),yellow=paint(0xd9b830,.76,0),ply=wood(0x342c23),cream=paint(0xddd5c0,.55,.15),R=.30,ZF=1.09,ZR=-1.09;
  // Local working-truck patina. Only painted steel uses oxide; timber and sign lettering never get metal rust.
  black.userData.vqhSwingSteel=true;
@@ -90,8 +100,7 @@ export function swing(M){const K=makeKit(M),black=paint(0x1e1f21,.64,.10),yellow
  K.tube([[side*.604,.91,.58],[side*.621,.44,.53],[side*.621,.43,-.49],[side*.605,.90,-.53]],.0035,M.dark,{bend:.04,cap:false});
  K.box(.025,.028,.11,M.chrome,side*.625,.88,-.39,.008);
  K.tube([[side*.62,.35,.60],[side*.625,.35,-.54]],.009,yellow,{cap:false});
- K.add(new THREE.SphereGeometry(.113,32,20).scale(1,1,1.55),black,side*.566,.716,1.46);
- K.lamp(.091,side*.566,.716,1.615,{bezel:M.chrome,rings:2});K.lamp(.036,side*.63,.53,1.57,{bezel:M.chrome,lensM:M.amber,rings:1});
+ headlamp(K,M,black,.092,side*.566,.775,1.70);headlamp(K,M,null,.034,side*.63,.53,1.60,M.amber);
  K.box(.10,.065,.025,M.red,side*.58,.62,-1.855,.012);
  // Artwork on the relatively flat door skin, matching the period photo's records and folk lettering.
  K.label(.93,.37,(g,w,h)=>{g.fillStyle='#1e1f21';g.fillRect(0,0,w,h);g.textAlign='center';g.font=`italic bold ${h*.17}px Georgia`;g.fillStyle='#e3d8a9';g.fillText('Peace & Love',w*.50,h*.22);for(const [x,y,r] of [[.25,.62,.18],[.76,.60,.19]]){g.fillStyle='#111214';g.beginPath();g.arc(w*x,h*y,h*r,0,PI*2);g.fill();g.strokeStyle='#888073';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();g.arc(w*x,h*y,h*r*k/4,0,PI*2);g.stroke();}g.fillStyle='#c55d40';g.beginPath();g.arc(w*x,h*y,h*r*.28,0,PI*2);g.fill();}g.fillStyle='#d9b830';g.font=`italic bold ${h*.17}px Georgia`;g.fillText('SWING',w*.50,h*.91);agedArtwork(g,w,h);},side*.631,.63,.015,{ry:side*PI/2,px:512,rough:.62,metal:.02});
