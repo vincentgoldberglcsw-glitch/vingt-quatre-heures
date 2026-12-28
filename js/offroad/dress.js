@@ -11,7 +11,7 @@ import {build as f400} from './f400.js';
 import {build as b507} from './b507.js';
 import {build as p911} from './p911.js';
 import {build as p911film} from './p911-film.js';
-import {build as p904} from './p904.js';
+import {p904Restart} from './p904-restart.js';
 import {p906Restart} from './p906-restart.js';
 import {build as carabo} from './carabo.js';
 import {build as c9} from './c9.js';
@@ -56,7 +56,7 @@ export const OFFROAD = {
   p911: {build:p911,paint:o=>o.base==='#f2c21a'?'yellow':o.base==='#e2601e'?'orange':'blue',lamp:[.55,.72,2.05]},
   p911film: {build: p911film, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
   b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
-  p904: {build: p904, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
+  p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   p906: {build: p906Restart, paint: o => o.mp || 'white34', lamp: [.6, .5, 1.9]},
   carabo: {build: carabo, paint: () => 'verde', lamp: [.5, .31, 2.04]},
   c9: {build: c9, paint: () => 'silver', lamp: [.68, .55, 2.0]},
