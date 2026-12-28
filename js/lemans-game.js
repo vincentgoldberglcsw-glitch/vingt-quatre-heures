@@ -3784,8 +3784,8 @@ const RACES=[
   {id:'offroad',t:'OFF-ROAD INVASION',s:'They took a wrong turning',cars:['sherp','firetruck'],pace:.68,n:3,util:1,c:'#6a5a2a',art:'sherp'},
   {id:'any',t:'ANYTHING GOES',s:'Every car, any car, all at once',cars:road,field:['lhs','p906','ghibli','lp400','toy','t87','lpi800'],pace:.72,c:'#8a2a5a',art:'toy'}];
 for(const q of RACES)q.cars=q.cars.filter(k=>MODELS[k]&&road.includes(k));
-/* owner 2026-12-27: the cars waiting in development go live. Each one joins the race it belongs to; the rivals stay the cars they were. fury approved by the owner the same day. Still held: p911, bmwe9, osceola (marked dated in the asset library) and fleetwood (older double of cad66) */
-const NEWCOMERS={lm70:['o','lh','f512m'],sixties:['p911s'],wedge:['bb'],hyper:['genesis','conceptc','ac'],gt:['b507','e24'],limo:['cad66'],heavy:['greentruck','fury'],offroad:['manx','lr','lm002','d130','fury']};
+/* owner 2026-12-27: the cars waiting in development go live. Each one joins the race it belongs to; the rivals stay the cars they were. fury approved by the owner the same day. Still held: p911, bmwe9, osceola (marked dated in the asset library) fleetwood (older double of cad66), and conceptc (owner: back in development) */
+const NEWCOMERS={lm70:['o','lh','f512m'],sixties:['p911s'],wedge:['bb'],hyper:['genesis','ac'],gt:['b507','e24'],limo:['cad66'],heavy:['greentruck','fury'],offroad:['manx','lr','lm002','d130','fury']};
 const LM_ROAD=[...road];
 for(const q of RACES){const add=(NEWCOMERS[q.id]||[]).filter(k=>MODELS[k]);if(!add.length)continue;q.field=q.field||[...q.cars];q.cars.push(...add);LM_ROAD.push(...add.filter(k=>!LM_ROAD.includes(k)));}
 RACES.find(q=>q.id==='any').cars=[...LM_ROAD];
