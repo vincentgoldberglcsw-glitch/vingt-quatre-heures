@@ -14,6 +14,7 @@ import {build as p911film} from './p911-film.js';
 import {p904Restart} from './p904-restart.js';
 import {transporter} from './transporter.js';
 import {m250f} from './m250f.js';
+import {p330} from './p330.js';
 import {gto} from './gto.js';
 import {isdera} from './isdera.js';
 import {p908} from './p908.js';
@@ -69,6 +70,7 @@ export const OFFROAD = {
   p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   transporter: {build: transporter, paint: o => o.mp || 'ferrari', lamp: [.80, .86, 3.95]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
+  p330: {build: p330, paint: o => o.mp || 'red27', lamp: [.69, .50, 1.80]},
   gto: {build: gto, paint: o => o.mp || 'red', lamp: [.565, .505, 1.86]},
   isdera: {build: isdera, paint: o => o.mp || 'white', lamp: [.59, .60, 1.80]},
   p908: {build: p908, paint: o => o.mp || 'white', lamp: [.69, .43, 1.80]},

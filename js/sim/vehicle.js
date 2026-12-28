@@ -86,6 +86,7 @@ const SPEC = {
   ghibli: { m: 1650, hp: 1058, cla: 0.05, wf: 0.52, mu: 1.7, h: 0.52 },
   bb:     { m: 1580, hp: 824, cla: 0.12, wf: 0.43, mu: 1.632, h: 0.47 },
   m250f:  { m: 720, hp: 560, cla: 0.05, wf: 0.47, mu: 1.50, h: 0.36, L: 2.280, R: 0.340 },   // Maserati 250F: a playing estimate
+  p330:   { m: 890, hp: 760, cla: 0.35, wf: 0.44, mu: 1.70, h: 0.40, L: 2.400, R: 0.320 },   // Ferrari 330 P3: a playing estimate
   gto:    { m: 950, hp: 720, cla: 0.12, wf: 0.48, mu: 1.58, h: 0.45, L: 2.400, R: 0.316 },   // Ferrari 250 GTO: a playing estimate
   isdera: { m: 1250, hp: 780, cla: 0.12, wf: 0.43, mu: 1.60, h: 0.44, L: 2.500, R: 0.308 },   // Isdera Imperator 108i: set beside the CW311 it grew from (a playing estimate)
   cw311:  { m: 1250, hp: 793, cla: 0.10, wf: 0.44, mu: 1.574, h: 0.45 },
