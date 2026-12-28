@@ -12,6 +12,7 @@ import {build as b507} from './b507.js';
 import {p911Restart} from './p911-restart.js';
 import {build as p911film} from './p911-film.js';
 import {p904Restart} from './p904-restart.js';
+import {p908} from './p908.js';
 import {p906Restart} from './p906-restart.js';
 import {build as carabo} from './carabo.js';
 import {c9Restart} from './c9-restart.js';
@@ -62,6 +63,7 @@ export const OFFROAD = {
   p911film: {build: p911film, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
   b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
   p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
+  p908: {build: p908, paint: o => o.mp || 'white', lamp: [.69, .43, 1.80]},
   p906: {build: p906Restart, paint: o => o.mp || 'white34', lamp: [.6, .5, 1.9]},
   carabo: {build: carabo, paint: () => 'verde', lamp: [.5, .31, 2.04]},
   c9: {build: c9Restart, paint: o => o.mp || 'silver', lamp: [.73, .385, 1.96]},

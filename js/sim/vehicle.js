@@ -69,6 +69,7 @@ const SPEC = {
   lh:     { m: 920,  hp: 652, cla: 1.05, wf: 0.42, mu: 1.484, h: 0.37 },
   lhs:    { m: 925,  hp: 701, cla: 0.98, wf: 0.42, mu: 1.512, h: 0.37 },   // bare-aluminium long tail: a little less downforce and grip
   f512:   { m: 940,  hp: 567, cla: 1.45, wf: 0.43, mu: 1.403, h: 0.38 },
+  p908:   { m: 740, hp: 440, cla: 0.42, wf: 0.42, mu: 1.60, h: 0.38, L: 2.300, R: 0.306 },   // Porsche 908 Longtail: light and slippery; power raised past the factory's 350 bhp in step with the other racers (a playing estimate)
   gt40:   { m: 1060, hp: 573, cla: 0.60, wf: 0.44, mu: 1.618, h: 0.40 },
   lm250:  { m: 920,  hp: 399, cla: 0.35, wf: 0.43, mu: 1.547, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
   lp400: {m:1310,hp:831,cla:.08,wf:.42,mu:1.608,h:.45,aeroF:.62},
