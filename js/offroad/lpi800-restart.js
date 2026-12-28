@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import {makeKit, phys} from './kit.js';
 import {paintM, cabin, fin, mount, cv as smooth} from './studio.js';
-const PAINT = {white: [0xe9e9e6, 0], matte_white: [0xe4e4e0, 1], matte_graphite: [0x36393d, 1], matte_silver: [0x9da2a7, 1], matte_red: [0x8f1d1c, 1]};
+const PAINT = {white: [0xc9c9c6, 0], matte_white: [0xc4c4c0, 1], matte_graphite: [0x36393d, 1], matte_silver: [0x9da2a7, 1], matte_red: [0x8f1d1c, 1]};
 const cv = (...K) => smooth(...K), PI = Math.PI, range = (a, b, n) => Array.from({length: n + 1}, (_, i) => a + (b - a) * i / n), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const poly = (...K) => { const P = [...K].sort((a, b) => a[0] - b[0]); return z => { if (z <= P[0][0]) return P[0][1]; for (let i = 0; i < P.length - 1; i++) if (z <= P[i + 1][0]) { const t = (z - P[i][0]) / (P[i + 1][0] - P[i][0]); return P[i][1] + (P[i + 1][1] - P[i][1]) * t; } return P[P.length - 1][1]; }; };
 
 export function lpi800Restart(M, {paint = 'white'} = {}) {
-  const K = makeKit(M), {box, cyl, tube, torus, add} = K, DS = THREE.DoubleSide, [hex, matte] = PAINT[paint] ?? PAINT.white, pm = paintM(hex, {metalness: matte ? .12 : .03, roughness: matte ? .55 : .28, envMapIntensity: .75, clearcoat: matte ? .08 : .9}); pm.side = DS;
+  const K = makeKit(M), {box, cyl, tube, torus, add} = K, DS = THREE.DoubleSide, [hex, matte] = PAINT[paint] ?? PAINT.white, pm = paintM(hex, {metalness: matte ? .12 : .03, roughness: matte ? .55 : .28, envMapIntensity: .6, clearcoat: matte ? .08 : .9}); pm.side = DS;
   const blk = phys({color: 0x08090a, roughness: .5, envMapIntensity: .5, side: DS}), gloss = phys({color: 0x07080a, roughness: .16, envMapIntensity: .7, side: DS}), well = new THREE.MeshStandardMaterial({color: 0x050505, roughness: 1, side: DS}), pane = phys({color: 0x12181b, roughness: .04, transparent: true, opacity: .62, side: DS, depthWrite: false}), led = phys({color: 0xffffff, emissive: 0xdfe8f2, emissiveIntensity: 1.1}), redL = phys({color: 0xd0121a, emissive: 0xc00812, emissiveIntensity: 1.2, roughness: .3});
   const art = (draw, W, H, k = 700) => { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, c.width, c.height); q.setTransform(k, 0, 0, -k, c.width / 2, c.height / 2); q.lineJoin = 'round'; draw(q); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
   const mapped = (t, o = {}) => { const m = pm.clone(); m.map = t; Object.assign(m, o); return m; };
