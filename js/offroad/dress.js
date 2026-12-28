@@ -36,7 +36,7 @@ import {countachRestart} from './lp400-restart.js';
 import {build as toy} from './toy.js';
 import {build as t50} from './t50.js';
 import {build as genesis} from './genesis.js';
-import {build as m6gt} from './m6gt.js';
+import {m6gtRestart} from './m6gt-restart.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
 const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip});   // the racers carry the whole colour scheme
@@ -48,7 +48,7 @@ export const OFFROAD = {
   t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
   genesis:{build:genesis,paint:()=>'livery',lamp:[.62,.40,2.1]},
   xkss:{build:jaguarXKSS,paint:o=>({'#0d0e10':'black','#151f3e':'blue'})[o.base]||'brg',lamp:[.49,.62,1.88]},
-  m6gt:{build:m6gt,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
+  m6gt:{build:m6gtRestart,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : o.base === '#9a9ea2' ? 'silver' : 'orange', lamp: [.62, .5, 1.95]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
