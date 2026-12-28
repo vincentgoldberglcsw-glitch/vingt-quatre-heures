@@ -14,7 +14,7 @@ import {build as p911film} from './p911-film.js';
 import {p904Restart} from './p904-restart.js';
 import {p906Restart} from './p906-restart.js';
 import {build as carabo} from './carabo.js';
-import {build as c9} from './c9.js';
+import {c9Restart} from './c9-restart.js';
 import {build as cad66} from './cad66.js';
 import {espritRestart} from './esprit-restart.js';
 import {e24Restart} from './e24-restart.js';
@@ -62,7 +62,7 @@ export const OFFROAD = {
   p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   p906: {build: p906Restart, paint: o => o.mp || 'white34', lamp: [.6, .5, 1.9]},
   carabo: {build: carabo, paint: () => 'verde', lamp: [.5, .31, 2.04]},
-  c9: {build: c9, paint: () => 'silver', lamp: [.68, .55, 2.0]},
+  c9: {build: c9Restart, paint: o => o.mp || 'silver', lamp: [.73, .385, 1.96]},
   p911s: {build: p911Restart, paint: o => o.mp || 'classic', lamp: [.622, .655, 1.80]},
   esprit: {build: espritRestart, paint: o => o.mp || 'yellow', lamp: [.575, .470, 2.08]},
   e24: {build: e24Restart, paint: o => o.mp || 'graphite', lamp: [.49, .604, 2.21]},
