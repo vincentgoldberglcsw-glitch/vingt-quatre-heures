@@ -206,20 +206,9 @@ export function dressVehicle(key, def, o, env) {
   }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
   const hands = steer && (env.casual || !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key)) ? driverHands(steer, key, env) : null;
-  // Reuse the livery's period helmet colour for the seated exterior driver on closed cars.
-  // Existing authored drivers remain untouched; never display a duplicate or a face mesh.
-  if(env.raceDriver&&driver.length===0&&P.cockpit?.eye){
-    const [x,y,z]=P.cockpit.eye,g=new THREE.Group();g.position.set(x,y-.015,z);
-    const mat=(color,roughness)=>new THREE.MeshStandardMaterial({color,roughness,userData:{driver:true}});
-    const shell=mat(o.helmet||'#e6e1d0',.29),mask=mat(0x252524,.82),suit=mat(0xd7d3c8,.89);
-    const add=(geo,m,px,py,pz,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(geo,m);mesh.position.set(px,py,pz);mesh.scale.set(sx,sy,sz);g.add(mesh);driver.push(mesh);};
-    add(new THREE.SphereGeometry(.115,24,16),shell,0,.025,-.012,1,1.02,1.08);
-    add(new THREE.SphereGeometry(.10,20,12),mask,0,-.022,.034,.91,.70,.86);
-    add(new THREE.SphereGeometry(.17,16,12),suit,0,-.24,-.034,1.2,1.15,.68);
-    root.add(g);
-  }
+  // owner 2026-12-27: no drivers with plain balls for heads. The models' own are kept hidden; only the cast-iron toy keeps its toy driver.
   let inside = false, seated = false;
-  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
+  const showDriver = () => { for (const m of driver) m.visible = key === 'toy' && seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
   showDriver();
   return {root, wheels, tail, setDoors, spillLoad, loseCab, openTransporter, get cabGone(){return cabGone;}, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,env.dirtDamage?1.25+.93*load.scale.y:2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on
