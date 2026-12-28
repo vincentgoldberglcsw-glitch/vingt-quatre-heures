@@ -2,7 +2,7 @@
 // See docs/CAR-STANDARD.md and the 20 Dec Four Realms reserve decisions.
 // The two games have different versions of some cars and separate workshop holds.
 export const racing = ['k','lhs','f512','gt40','lm250','p908','p906','p904','c9'];
-export const classic = ['f400','lp400','t87','bz','carabo','phantom','ghibli','m1','cw311','toy','w100','xk120','db5','esprit','e24','p911s','p911'];
+export const classic = ['f400','lp400','t87','bz','carabo','phantom','ghibli','m1','cw311','isdera','toy','w100','xk120','db5','esprit','e24','p911s','p911'];
 export const sports = ['lpi800','t50','xkss','m6gt'];
 export const utility = ['swing','cane','firetruck','sherp'];
 export const road = [...racing,...classic,...sports,...utility];
