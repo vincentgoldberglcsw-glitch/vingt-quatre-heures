@@ -5,7 +5,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries, mergeVertices, toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), PI = Math.PI;
-export const DETAIL = {low: false, classic: false};   // the game builds a lighter version: the same shapes with fewer segments (the preview page keeps full detail)
+export const DETAIL = {low: false, classic: false, street: false};   // the game builds a lighter version: the same shapes with fewer segments (the preview page keeps full detail)
 const lo = () => DETAIL.low;
 
 export function canvasTex(w, h, fn, {srgb = true, repeat} = {}) {
