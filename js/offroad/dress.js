@@ -2,7 +2,7 @@
 import {dressVehicle} from './dress-core.js';
 import {DIRT_MODELS} from './dirt-models.js';
 export {tyreLettering} from './dress-core.js';
-import {build as lpi800} from './countach-lpi.js';
+import {lpi800Restart} from './lpi800-restart.js';
 import {boxer512,bravo,jaguarXKSS} from './studio-wedges.js';   // 27 Dec 2026: rebuilt; the old files are kept, unused
 import {build as m1} from './m1.js';
 import {build as lm002} from './lm002.js';
@@ -42,7 +42,7 @@ import {m6gtRestart} from './m6gt-restart.js';
 const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip});   // the racers carry the whole colour scheme
 export const OFFROAD = {
   ...DIRT_MODELS,
-  lpi800:{build:lpi800,paint:o=>o.mp||'white',lamp:[.66,.46,2.03]},
+  lpi800:{build:lpi800Restart,paint:o=>o.mp||'white',lamp:[.66,.46,2.03]},
   lp400:{build:countachRestart,paint:o=>o.mp||'giallo',lamp:[.365,.29,2.10]},
   bravo:{build:bravo,paint:()=>'verde',lamp:[.60,.34,1.94]},
   t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
