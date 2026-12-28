@@ -3784,8 +3784,13 @@ const RACES=[
   {id:'offroad',t:'OFF-ROAD INVASION',s:'They took a wrong turning',cars:['sherp','firetruck'],pace:.68,n:3,util:1,c:'#6a5a2a',art:'sherp'},
   {id:'any',t:'ANYTHING GOES',s:'Every car, any car, all at once',cars:road,field:['lhs','p906','ghibli','lp400','toy','t87','lpi800'],pace:.72,c:'#8a2a5a',art:'toy'}];
 for(const q of RACES)q.cars=q.cars.filter(k=>MODELS[k]&&road.includes(k));
+/* owner 2026-12-27: the cars waiting in development go live. Each one joins the race it belongs to; the rivals stay the cars they were. Still held: p911, bmwe9, fury, osceola (marked dated in the asset library) and fleetwood (older double of cad66) */
+const NEWCOMERS={lm70:['o','lh','f512m'],sixties:['p911s'],wedge:['bb'],hyper:['genesis','conceptc','ac'],gt:['b507','e24'],limo:['cad66'],heavy:['greentruck'],offroad:['manx','lr','lm002','d130']};
+const LM_ROAD=[...road];
+for(const q of RACES){const add=(NEWCOMERS[q.id]||[]).filter(k=>MODELS[k]);if(!add.length)continue;q.field=q.field||[...q.cars];q.cars.push(...add);LM_ROAD.push(...add);}
+RACES.find(q=>q.id==='any').cars=[...LM_ROAD];
 const raceBy=id=>RACES.find(q=>q.id===id),raceNow=()=>RACES.find(q=>q.cars===MKEYS);
-const GT_RACE=raceBy('gt').cars,OFFROAD_RACE=raceBy('offroad').cars,TRUCK_RACE=raceBy('heavy').cars,FREE_DRIVE=[...road];
+const GT_RACE=raceBy('gt').cars,OFFROAD_RACE=raceBy('offroad').cars,TRUCK_RACE=raceBy('heavy').cars,FREE_DRIVE=[...LM_ROAD];
 const categoryPools=Object.fromEntries([...RACES.map(q=>[q.id,q.cars]),['free',FREE_DRIVE]]);
 const categoryOrder=Object.keys(categoryPools);
 const categoryOf=()=>Object.keys(categoryPools).find(k=>categoryPools[k]===MKEYS)||(MKEYS===MISC||MKEYS===FICTION||MKEYS===CLASSICS?'free':'lm70');
@@ -3793,8 +3798,8 @@ const utilityRace=()=>!!raceNow()?.util;
 const classRivals=()=>MKEYS===CLASSICS||(!!raceNow()&&raceNow().id!=='lm70');
 const soloMode=()=>MKEYS===MISC||MKEYS===TEST_SPORTS||MKEYS===FREE_DRIVE;
 const utilityView=()=>utilityRace()||MKEYS===MISC||MKEYS===TEST_SPORTS||((MKEYS===FREE_DRIVE||MKEYS.length>8)&&MISC.includes(G.model));
-const RESERVE_CLASSICS=['bmwe9','fleetwood','osceola','p911','p911s','cad66','b507','bb','e24'];
-const UNDER_DEV=Object.keys(MODELS).filter(id=>!road.includes(id));
+const RESERVE_CLASSICS=[];
+const UNDER_DEV=Object.keys(MODELS).filter(id=>!LM_ROAD.includes(id));
 const ZF=2.2,WZ=[1.25,-1.3];let MKEYS=RACES[0].cars;
 // Retain saved favourites first, without making an approved car unreachable.
 let favourites=[...classic];
@@ -4333,6 +4338,7 @@ LIVS.fleetwood=[{name:'JET BLACK',d:'Formal black with chrome and whitewalls.',b
 LIVS.bmwe9=[{name:'DEEP METALLIC BLUE',d:'Original E9 reference colors and tan interior.',base:'#142e54',num:'',helmet:'#e6e1d0'}];
 LIVS.osceola=[{name:'FOREST GREEN & BRASS',d:'Green carriage, black roof and brass fittings.',base:'#123e2d',num:'',helmet:'#e6e1d0'}];
 for(const [k,a] of Object.entries(UTILITY_SPECS))LIVS[k]=[{name:a[7],d:a[7],base:a[6],num:'',helmet:'#e6e1d0',...(k==='manx'?{mp:'tangerine'}:{})}];
+LIVS.manx=[["DYLAN’S LIVERY",'dylan','#1c62b8'],['TANGERINE METAL-FLAKE','tangerine','#e66d19'],['YELLOW','yellow','#e6b414'],['LIME','lime','#6fa818'],['BLUE','blue','#1c62b8']].map(([name,mp,base])=>({name,mp,base,d:'The same Manx, and the same paints, as on Dylan’s track.',num:'',helmet:'#e6e1d0'}));   // owner 2026-12-27
 LIVS.lpi800=[{name:'BIANCO SATIN',d:'White satin with black wheels and red/black cabin.',base:'#f9f8f5',num:'',helmet:'#e6e1d0',rim:'black',mp:'white'},... [['BIANCO OPACO','#f9f8f5','matte_white'],['GRAFITE OPACO','#42464b','matte_graphite'],['ARGENTO OPACO','#adb1b5','matte_silver'],['ROSSO OPACO','#9b292b','matte_red']].map(([name,base,mp])=>({name,base,mp,d:'Matte body finish; black wheels and original cabin.',num:'',helmet:'#e6e1d0',rim:'black'}))];
 LIVS.t50=[{name:'SILVER',d:'Silver with a blue cabin, carbon splitter, sills and diffuser.',base:'#bcc0c4',num:'',helmet:'#e6e1d0'}];
 LIVS.genesis=[{name:'ORANGE AND RED, NO. 10',d:'Orange nose and front wings, a red centre section, the number 10 and GENESIS lettering.',base:'#e5301f',num:'10',helmet:'#e6e1d0'}];
@@ -12376,7 +12382,7 @@ function pickTrack(drive,from=""){if(!OLDFRONT)drive=false;else if(!drive){locat
 $('trk1').onclick=()=>pickTrack(false);$('trk2').onclick=()=>pickTrack(true);for(const b of document.querySelectorAll('#jmp button,#bonus button'))b.onclick=()=>pickTrack(true,b.dataset.j);showHome();
 const JKEY={Digit3:'bb',Numpad3:'bb',Digit4:'sf',Numpad4:'sf',Digit5:'gg',Numpad5:'gg',Digit6:'i80',Numpad6:'i80',Digit7:'i880',Numpad7:'i880',Digit8:'marin',Numpad8:'marin',Digit9:'richmond',Numpad9:'richmond',KeyH:''};
 if(!MODELS[G.model])G.model='k';   // an old link to a car that has gone (the window van) falls back to the 917K
-if(!road.includes(G.model))G.model='k';
+if(!LM_ROAD.includes(G.model))G.model='k';
 {const q=raceBy(QS.get('race'));if(QS.get('race')==='free'&&FREE_DRIVE.includes(G.model))MKEYS=FREE_DRIVE;else if(q&&q.cars.includes(G.model))MKEYS=q.cars;else if(TEST_SPORTS.includes(G.model))MKEYS=TEST_SPORTS;else{const h=RACES.find(q=>q.cars.includes(G.model));if(h)MKEYS=h.cars;else{G.model='k';MKEYS=RACES[0].cars;G.liv=0;}}}if(!Number.isInteger(G.liv)||G.liv<0)G.liv=0;
 function setSens(d){G.sens=clamp(Math.round((G.sens+d)*10)/10,.1,1);try{localStorage.setItem('vqh-sens',G.sens);}catch(e){}$('oSens').textContent=Math.round(G.sens*100)+'%';say('STEERING '+Math.round(G.sens*100)+'%','[ LESS SENSITIVE · MORE SENSITIVE ]',1.4);}
 addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)return;const c=codeOf(e);keys[c]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c))e.preventDefault();if(e.repeat)return;
@@ -12424,7 +12430,7 @@ if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   $('garageCancel').onclick=()=>gd.close();$('garageSave').onclick=()=>{const chosen=[...gl.querySelectorAll(':checked:not(:disabled)')].map(x=>x.value).filter(id=>CLASSIC_POOL.includes(id));if(!chosen.length){gs.textContent='Choose at least one car.';return;}favourites=chosen;CLASSICS.splice(0,CLASSICS.length,...chosen,...classic.filter(id=>!chosen.includes(id)));try{localStorage.setItem('vqh-classics10g',JSON.stringify(chosen));}catch(_){}gd.close();const model=chosen.includes(G.model)?G.model:chosen[0];MKEYS=GT_RACE.includes(model)?GT_RACE:FREE_DRIVE;pickModel(model);};
   $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if(startFilm())startIntro();else startRace();}};}   // merge: the garage and race button exist only on the Le Mans page
   /* owner 2026-12-19: the garage (js/garage.js): every car by group, with pictures */
-  window.VQH_GARAGE={race:categoryOf,groups:()=>[...RACES,{id:'free',t:'FREE PRACTICE',s:'The circuit to yourself, in any car',cars:FREE_DRIVE,c:'#6b6252',art:'xkss'},{id:'dev',t:development,s:'Cars still being built · view only',cars:UNDER_DEV,c:'#3a362e',art:'conceptc'}].map(({id,t,s,cars,c,art,n,hour})=>({id,t,s,c,art,rivals:id==='free'||id==='dev'?0:n||7,night:!!hour,cars:cars.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*2.23694)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
+  window.VQH_GARAGE={race:categoryOf,groups:()=>[...RACES,{id:'free',t:'FREE PRACTICE',s:'The circuit to yourself, in any car',cars:FREE_DRIVE,c:'#6b6252',art:'xkss'},{id:'dev',t:development,s:'Cars still being built · view only',cars:UNDER_DEV,c:'#3a362e',art:'conceptc'}].filter(g=>g.cars.length).map(({id,t,s,cars,c,art,n,hour})=>({id,t,s,c,art,rivals:id==='free'||id==='dev'?0:n||7,night:!!hour,cars:cars.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*2.23694)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
   $('cPrev').onclick=()=>{$('cPrev').blur();stepModel(-1);};$('cNext').onclick=()=>{$('cNext').blur();stepModel(1);};}
 let lmViewW=0,lmViewH=0;
 function lmSyncViewport(){if(!LM_MOBILE_BOOT||DRIVE)return;const el=renderer.domElement,w=el.clientWidth,h=el.clientHeight;if(w<1||h<1)return;if(w!==lmViewW||h!==lmViewH){lmViewW=w;lmViewH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();grade.uniforms.res.value.set(w,h);}}
