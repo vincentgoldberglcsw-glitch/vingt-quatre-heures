@@ -53,21 +53,27 @@ function cattleParts(breed,graze=0){return one(CG,breed+(graze?'~':''),()=>{
  const hind=flesh([limb([0,.12,.02],[0,-.18,.06],.17,.14),limb([0,-.18,.06],[0,-.47,-.1],.115,.062),ball([0,-.5,-.13],[.058,.09,.07]),limb([0,-.52,-.12],[0,-.88,-.05],.052,.046,{col:sock}),ball([0,-.91,-.045],[.056,.055,.062],{col:sock}),limb([0,-.92,-.04],[0,-1.0,.02],.05,.052,{col:sock}),...hv],{h:.024,k:.05,paint:paint(1.1,-.7)});
  return{body,neck,tail,head,horns,fore,hind};});}
 export function cattle(breed='longhorn'){
- const P=cattleParts(breed),hide=one(CM,'hide',()=>skinMat({kind:'hide',size:105,bump:.55,tone:.3,rough:.82})),hm=one(CM,'horn',()=>new T.MeshPhysicalMaterial({vertexColors:true,roughness:.38,clearcoat:.35,clearcoatRoughness:.4}));
+ const P=cattleParts(breed),hide=one(CM,'hide',()=>skinMat({kind:'hide',size:105,bump:.7,tone:.36,rough:.82})),hm=one(CM,'horn',()=>new T.MeshPhysicalMaterial({vertexColors:true,roughness:.38,clearcoat:.35,clearcoatRoughness:.4}));
  const g=new T.Group();add(g,P.body,hide);g.tail=add(g,P.tail,hide);
  const hd=new T.Group();hd.position.set(0,1.56,1.24);hd.rotation.x=.35;g.add(hd);add(hd,P.head,hide);for(const h of P.horns)add(hd,h,hm);eyes(hd,.128,.1,.225,.0245);
  g.legs=[];for(const[x,z]of[[-.2,.66],[.2,.66],[-.22,-.72],[.22,-.72]]){const l=new T.Group();l.position.set(x,1.1,z);g.add(l);add(l,z>0?P.fore:P.hind,hide);g.legs.push(l);}
+ if(breed==='longhorn'){const cm=one(CM,'coat',()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.95,side:T.DoubleSide}));add(g,coat('b',P.body,5200,.05),cm);add(hd,coat('h',P.head,2600,.034,1),cm);}
  g.hd=hd;return g;}
+// owner 2026-12-27: a real coat for the longhorns: thousands of short hairs lying back along the hide in its own colours, long and curly on the poll and brisket
+function coat(key,geo,N,len,head=0){return one(CG,'coat'+key,()=>{const P=geo.attributes.position,Nn=geo.attributes.normal,C=geo.attributes.color,ps=[],ns=[],cs=[],v=new T.Vector3(),n=new T.Vector3(),d=new T.Vector3(),s=new T.Vector3();let q=4177;const r=()=>(q=q*16807%2147483647)/2147483647;
+ for(let i=0;i<N;i++){const k=r()*P.count|0;v.fromBufferAttribute(P,k);n.fromBufferAttribute(Nn,k);const poll=head&&v.y>.1&&v.z<.17&&Math.abs(v.x)<.12,bris=!head&&v.y<1.05&&v.z>.55;if(head&&!poll&&(v.z>.45||Math.abs(v.x)>.12))continue;const L=len*(poll?3.4:bris?2.6:1)*(.6+r()*.8);d.set((r()-.5)*.7,poll?-.1:-.55,poll?.9:-1).addScaledVector(n,poll?.7:.32).normalize();s.crossVectors(d,n).normalize().multiplyScalar(poll?.006:.0045);const t=v.clone().addScaledVector(d,L),b=.72+r()*.62,c=[C.getX(k)*b,C.getY(k)*b,C.getZ(k)*b];
+  for(const[p,e]of[[v.clone().add(s),.7],[v.clone().sub(s),.7],[t,1.15]]){ps.push(p.x,p.y,p.z);ns.push(n.x,n.y,n.z);cs.push(c[0]*e,c[1]*e,c[2]*e);}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ps,3));g.setAttribute('normal',new T.Float32BufferAttribute(ns,3));g.setAttribute('color',new T.Float32BufferAttribute(cs,3));return g;});}
 export const BREEDS=Object.keys(BREED);
 
 // ---- iguanas. One skin over a chain of bones, so the wave runs smoothly down the body. Handles: g (whole), b (body), segs [{g,z}] head to tail tip, legs [{g,s,f}].
 // kind 'green' (the big and small land iguanas), 'marine' (dark, blunt-nosed). Length about 1.45 at scale 1.
 const IG=new Map();
-const IGP={green:{top:0x4a7a38,side:0x74984f,belly:0xc3cf98,band:0x22381c,crest:0x9fb476,jowl:0xb9c9ae,cr:1},teal:{top:0x3c7f50,side:0x57997c,belly:0xb8dfb0,band:0x1f4d38,crest:0x86d8c0,jowl:0xbfe3d0,cr:1.25},marine:{top:0x35332f,side:0x57504a,belly:0x7d746a,band:0x1a1918,crest:0x8b8375,jowl:0x6a4038,cr:.8,blunt:1}};
+const IGP={green:{top:0x4a7a38,side:0x74984f,belly:0xc3cf98,band:0x22381c,crest:0x9fb476,jowl:0xb9c9ae,cr:1},teal:{top:0x3c7f50,side:0x57997c,belly:0xb8dfb0,band:0x1f4d38,crest:0x86d8c0,jowl:0xbfe3d0,cr:1.25},marine:{top:0x3a3835,side:0x5f7a68,belly:0x9a7a62,band:0x171615,crest:0xb9ae92,jowl:0x9a4a38,cr:1.45,blunt:1,sea:1}};
 const IZ=[.6,.47,.33,.18,.03,-.11,-.25,-.39,-.53,-.66,-.78];
 function iguParts(kind){return one(IG,kind,()=>{const K=IGP[kind],A=hex(K.top),S=hex(K.side),Bl=hex(K.belly),D=hex(K.band),J=hex(K.jowl);
  const paint=([x,y,z],n)=>{const f=fbm(x*16,y*16,z*16,3);let c=mix(A,S,ss(f+.35*(1-n[1]),.45,.95));const tail=ss(-z,.0,.18),w=.5+.5*Math.sin(z*(tail>.02?46:30)+2.2*f+.7);c=mix(c,D,ss(w,.7,.93)*(.72+.28*tail)*ss(n[1],-.6,.1));c=mix(c,Bl,ss(-n[1],.25,.8)*.85);
-  if(z>.55)c=mix(c,J,.45*ss(Math.abs(n[0]),.4,.9)*(1-ss(z,.62,.7)));const k=.82+.36*fbm(x*40,y*40,z*40,2);return c.map(v=>v*k);};
+  if(z>.55)c=mix(c,J,.45*ss(Math.abs(n[0]),.4,.9)*(1-ss(z,.62,.7)));if(K.sea){const rd=ss(fbm(x*9+4,y*9,z*7,3),.5,.66),tq=ss(fbm(x*8,y*8+9,z*6,3),.54,.68);c=mix(c,hex(0x9c4030),rd*.62*ss(z,-.2,.05));c=mix(c,hex(0x4f8f7c),tq*.6);if(z>.55&&n[1]>.1)c=mix(c,hex(0xd9d3c2),.75*ss(fbm(x*50,y*50,z*50,2),.42,.6));}const k=.82+.36*fbm(x*40,y*40,z*40,2);return c.map(v=>v*k);};
  const Y=.115,spine=[[.52,.052,.05,0],[.45,.046,.052,.002],[.33,.066,.06,0],[.18,.083,.073,-.002],[.05,.078,.066,0],[-.1,.05,.05,.002],[-.25,.036,.036,-.008],[-.4,.027,.027,-.022],[-.55,.019,.02,-.036],[-.7,.0125,.013,-.05],[-.86,.004,.004,-.062]],P=[];
  for(let i=0;i<spine.length-1;i++){const a=spine[i],b=spine[i+1],f=[a[1]/a[2],1,1];P.push(limb([0,Y+a[3],a[0]],[0,Y+b[3],b[0]],a[2],b[2],{flat:f,k:.03}));}
  const m=K.blunt;
@@ -75,7 +81,8 @@ function iguParts(kind){return one(IG,kind,()=>{const K=IGP[kind],A=hex(K.top),S
   ...mirror(ball([.037,Y+.03,.625],[.018,.012,.024],{k:.014}),ball([.046,Y-.012,.555],[.018,.034,.036],{k:.018,col:K.jowl}),ball([.0135,Y+.012,m?.72:.742],[.005,.005,.006],{cut:true,col:0x0c0a08,k:.004}),limb([.002,Y-.016,m?.725:.744],[.05,Y-.014,.6],.0022,.0022,{cut:true,col:0x20180f,k:.004}),ball([.049,Y+.021,.626],[.012,.0115,.013],{cut:true,col:0x15120c,k:.006})),
   ball([0,.056,.5],[.009,.05,.06],{k:.035,rot:[.35,0,0],col:K.belly}),
   ...mirror(ball([.062,Y+.004,.35],[.035,.034,.045],{k:.04}),ball([.055,Y-.002,-.02],[.04,.036,.055],{k:.04})));
- const body=flesh(P,{h:.0098,k:.03,paint});
+ if(m)for(let i=0;i<34;i++){const a=(i*2.399)%3.1416-1.5708,z=.56+(i%9)*.0165,w=.043*(1-Math.max(0,z-.62)*3.2);P.push(ball([Math.sin(a)*w,Y+.012+Math.cos(a)*w*.95,z],[.0095,.0095,.0085],{k:.006}));}   // the knobbly crown of a marine iguana
+ const body=flesh(P,{h:m?.0074:.0098,k:.03,paint});
  // the crest: a comb of leaning blades, tall on the neck, low on the tail
  const q=[],col=[],nr=[],cC=hex(K.crest),dk=hex(K.band);for(let i=0;i<46;i++){const z=.5-i*.0245,t=i/46,hgt=(z>.1?.055+.02*Math.sin(i*1.7):.055*Math.max(.18,1-(.1-z)*1.6))*K.cr*(i<2?.55:1)*(.85+.3*noise3(i,2,5));let a=spine[0],b=spine[0];for(let j=0;j<spine.length-1;j++)if(z<=spine[j][0]&&z>=spine[j+1][0]){a=spine[j];b=spine[j+1];}const u=(a[0]-z)/((a[0]-b[0])||1),y=Y+a[3]+(b[3]-a[3])*u+a[2]+(b[2]-a[2])*u-.006,w=.0065,l=.013;
   const tip=[0,y+hgt,z-hgt*.55],r=[[w,y,z],[0,y,z+l],[-w,y,z],[0,y,z-l]];for(let j=0;j<4;j++){const A_=r[j],B_=r[(j+1)%4],e1=B_.map((v,k)=>v-A_[k]),e2=tip.map((v,k)=>v-A_[k]),nn=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],L=Math.hypot(...nn)||1,sg=(nn[0]*(A_[0]+B_[0])+nn[2]*((A_[2]+B_[2])/2-z))<0?-1:1;const tri=sg>0?[A_,B_,tip]:[B_,A_,tip];for(const v of tri){q.push(...v);nr.push(...nn.map(e=>e/L*sg));col.push(...(v===tip?cC:mix(dk,cC,.35)));}}}
