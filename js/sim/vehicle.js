@@ -54,6 +54,7 @@ const SPEC = {
   // Build 12 solo circuit vehicle configurations: provisional; tandem cane uses effective rear bogie centre.
   swing:{m:1150,hp:43,cla:0,wf:.44,mu:.70,h:.95,L:2.18,tw:1.28,R:.30,red:4500,idle:750,launch:1600,down:1900,gears:[.30,.49,.73,1.07],brakeG:.55,gov:1,spr:[32,6],roll:.023,pitch:.014,steer:.70},
   cane:{m:18000,hp:460,cla:0,wf:.32,mu:.68,h:1.45,L:5.575,tw:2,R:.50,red:2400,idle:600,launch:1200,down:1250,gears:[.22,.35,.52,.76,1.07],brakeG:.48,gov:1,spr:[16,2.5],roll:.037,pitch:.022,steer:.47},
+  transporter:{m:18000,hp:460,cla:0,wf:.32,mu:.68,h:1.45,L:5.32,tw:1.98,R:.43,red:2400,idle:600,launch:1200,down:1250,gears:[.22,.35,.52,.76,1.07],brakeG:.48,gov:1,spr:[16,2.5],roll:.037,pitch:.022,steer:.47},
   greentruck:{m:6500,hp:110,cla:0,wf:.43,mu:.70,h:1.20,L:3.94,tw:1.70,R:.43,red:2800,idle:600,launch:1300,down:1400,gears:[.25,.43,.70,1.07],brakeG:.55,gov:1,spr:[46,8],roll:.020,pitch:.012,steer:.55},
   firetruck:{m:1950,hp:72,cla:0,wf:.51,mu:.78,h:.82,L:2.77,tw:1.40,R:.37,red:4200,idle:700,launch:1800,down:1900,gears:[.27,.45,.70,1.07],brakeG:.62,gov:1,spr:[39,7],roll:.016,pitch:.012,steer:.72},
   manx:{m:612,hp:85,cla:0,wf:.41,mu:.91,h:.48,L:2.03,tw:1.35,R:.32,red:5200,idle:850,launch:2000,down:2600,gears:[.32,.53,.76,1.07],brakeG:.82,gov:1,spr:[40,6],roll:.011,pitch:.011,steer:.85},
