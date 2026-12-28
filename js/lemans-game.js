@@ -9,7 +9,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {crabMaker,crabGait,deerMaker,deerGait} from './beasts.js';
-import {makeTinElephant} from './elephant.js';
+import {makeTinElephant} from './elephant.js';import {CROWD} from './figure.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {footprints,plantRealTrees} from './world/realtrees.js';
 import {goldenGate,sfStreets} from './world/sfdetails.js';
@@ -1185,17 +1185,11 @@ if(!DRIVE){ // 1970 hoardings, invented brands in the period style (no real mark
 if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a low signed counter, team boards along the balcony, people sitting along both floors with their legs over the edge,
    a long yellow advertising board on the roof, crews in orange; and spectators in the round (no longer flat) in the front of the grandstand and along the fences. Own random numbers */
   let sq=51977;const q=()=>{sq=(sq*16807)%2147483647;return sq/2147483647;},qr=(a,b)=>a+q()*(b-a),pick=a=>a[q()*a.length|0];
-  const v3=(x,y,z)=>new THREE.Vector3(x,y,z),seg=(a,b,r,sx=1,sz=1)=>{const d=b.clone().sub(a),L=d.length(),g=new THREE.CapsuleGeometry(r,Math.max(.01,L-r),4,12);g.scale(sx,1,sz);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(YAX,d.divideScalar(L)));g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);return g;};
-  const ball=(r,x,y,z,sy=1)=>new THREE.SphereGeometry(r,16,12).scale(1,sy,1).translate(x,y,z);
-  const pose=(legs,tor,sh,el,hd)=>{const A=[],L=[],S=[],H=[];A.push(seg(tor[0],tor[1],.155,1.15,.75));for(const s of[-1,1]){A.push(seg(v3(s*sh[0],sh[1],sh[2]),v3(s*el[0],el[1],el[2]),.052));S.push(ball(.045,s*el[0],el[1]-.06,el[2]+.02));for(const p of legs)L.push(seg(v3(s*p[0].x,p[0].y,p[0].z),v3(s*p[1].x,p[1].y,p[1].z),.075));const end=legs[legs.length-1][1];H.push(new THREE.SphereGeometry(.075,8,6).scale(.8,.48,1.65).translate(s*end.x,end.y-.015,end.z+.055));}
-    S.push(ball(.108,hd.x,hd.y,hd.z,1.12));S.push(ball(.057,hd.x,hd.y-.12,hd.z,.95));S.push(ball(.027,hd.x,hd.y-.007,hd.z+.098,.8));for(const k of [-1,1])S.push(ball(.026,hd.x+k*.099,hd.y-.018,hd.z,.85));H.push(ball(.112,hd.x,hd.y+.045,hd.z-.02,.78));return[A,L,S,H].map(a=>mergeGeometries(a));};
-  const POSE={stand:pose([[v3(.09,.84,0),v3(.1,.06,0)]],[v3(0,.9,0),v3(0,1.36,0)],[.23,1.36,0],[.27,.86,.03],v3(0,1.58,0)),
-    sit:pose([[v3(.09,.08,0),v3(.1,.08,.4)],[v3(.1,.08,.42),v3(.1,-.36,.46)]],[v3(0,.12,0),v3(0,.56,0)],[.22,.55,0],[.2,.22,.24],v3(0,.78,.02)),
-    lean:pose([[v3(.11,.84,-.05),v3(.13,.06,0)]],[v3(0,.88,-.02),v3(0,1.14,.36)],[.22,1.14,.34],[.17,.72,.55],v3(0,1.3,.54))};
-  const figs={stand:[],sit:[],lean:[]},umb=[];
+  const v3=(x,y,z)=>new THREE.Vector3(x,y,z),POSE=Object.fromEntries(Object.entries(CROWD).map(([k,f])=>[k,f()]));   // owner 2026-12-27: sculpted people in five poses, no more pegs (js/figure.js)
+  const figs={stand:[],stand2:[],sit:[],sit2:[],lean:[]},umb=[];
   const SHIRT=[0xd9d4c3,0xc8552b,0x35558a,0x7a8f9c,0xb9a36a,0x2c2c2c,0xa33a2e,0xe3d9b0,0x5d7a4a,0xcfcfcf,0x8a5a3a,0xd8b23c,0xe8e4d8,0x2f4f7f,0xc42a22,0xe8681c,0x1d2438,0x8fb4d8],TROU=[0x2a2a30,0x3a3a3c,0x4a4f66,0x6b5d48,0x8a8370,0xd8d4c6,0x35507a],SKIN=[0xd9a988,0xc99878,0xe2b99a,0xb98463],HAIR=[0x2a2018,0x4a3a28,0x8a6a3a,0x1a1a1a,0xb8a888,0xd8c896];
   const man=(i,lat,y,kind,face,o={})=>{const j=wrapI(Math.floor(i)),p=off(j,lat,y,v3(0,0,0)).addScaledVector(T[j],(i-Math.floor(i))*SEG),n=Nn[j];
-    figs[kind].push({p,h:Math.atan2(n.x*face,n.z*face)+(o.turn!=null?o.turn:qr(-.4,.4)),s:qr(.89,1.09),c:[o.shirt??pick(SHIRT),o.legs??pick(TROU),pick(SKIN),o.hair??pick(HAIR)]});
+    let nth=figs[kind].nth=(figs[kind].nth|0)+1;figs[kind].push({p,k2:nth%5<2,h:Math.atan2(n.x*face,n.z*face)+(o.turn!=null?o.turn:qr(-.4,.4)),s:qr(.89,1.09),c:[o.shirt??pick(SHIRT),o.legs??pick(TROU),pick(SKIN),o.hair??pick(HAIR),0x16110f]});
     if(o.umb||q()<(o.up??.16))umb.push({p:p.clone().setY(p.y+(kind==='sit'?1.35:2.12)),c:pick([0xe8681c,0xe8681c,0x2f4f9a,0xc42a22,0x1d1d1f,0xe3c94a,0x2f6b45,0xe8e4d8])});};
   // ---- grandstand: every tier has real seated/standing spectators; fences retain their existing 3D foreground figures
   for(let r=0;r<3;r++)for(let i=GS0+.4+r*.12;i<GS1-.4;i+=qr(.43,.65))if(q()<.83){const up=q()<.14;const lat=(up?14.92:15.12)+r*1.5+qr(-.05,.05);const turn=qr(-.55,.55);if((i-GS0)%12>=.65)man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn});else{const save=figs[up?'stand':'sit'].length,us=umb.length;man(i,lat,.7+r*.6+(up?0:.42),up?'stand':'sit',-1,{up:.08,turn});figs[up?'stand':'sit'].length=save;umb.length=us;}}
@@ -1246,6 +1240,7 @@ if(!DRIVE){ /* the owner's 1970 pit photos (2026-12-04): open pit boxes behind a
   bakeStatic(made,new Set());
   // ---- build the figures: one instanced mesh each for coats, legs, skin and hair in every pose
   const white=std({roughness:.85,emissive:0x1c1814}),M=new THREE.Matrix4(),Qt=new THREE.Quaternion(),Sc=v3(1,1,1),col=new THREE.Color();
+  for(const k of['stand','sit']){figs[k+'2']=figs[k].filter(f=>f.k2);figs[k]=figs[k].filter(f=>!f.k2);}   // two people in five take the other pose
   for(const kind in figs){const L=figs[kind];if(!L.length)continue;POSE[kind].forEach((geo,part)=>{const im=new THREE.InstancedMesh(geo,white,L.length);
       L.forEach((f,k)=>{Qt.setFromAxisAngle(YAX,f.h);M.compose(f.p,Qt,Sc.setScalar(f.s));im.setMatrixAt(k,M);im.setColorAt(k,col.setHex(f.c[part]));});im.receiveShadow=true;scene.add(im);splitInstanced(im,120);LMFIG.push({im,L,first:part===0});});}
   // ---- umbrellas, shown only when it rains or hails
@@ -3767,6 +3762,10 @@ MODELS.t50={...MODELS.ac,name:'Gordon Murray T.50',year:'2022',desc:'Gordon Murr
 MODELS.genesis={...MODELS.ac,name:'Genesis GMR-001 Hypercar',year:'2026',desc:'Genesis’s Le Mans hypercar: a carbon monocoque, a 3.5-litre twin-turbo V6 with a hybrid motor behind the driver, an active rear wing on swan-neck pillars and a shark fin down the engine cover. Number 10, in orange and red.',CL:4.98,top:112,grip:1.08,acc:1.14,camY:1.85,eye:0,plain:1,W:[.52,.92,.98,.87,.74,.70,.72,.92,1.04,.92,.36],B:[.42,.74,.78,.70,.60,.56,.58,.74,.83,.74,.29]};
 MODELS.xkss={...MODELS.ac,name:'Jaguar XKSS',year:'1957',desc:'The Le Mans-winning D-type made into a road car: a screen, a second door, a hood and a luggage rack. 3.4-litre straight-six, 250 bhp, under a tonne.',CL:3.990,top:67,grip:.91,acc:.82,camY:1.83,eye:0,plain:1,W:[.51,.69,.83,.79,.71,.70,.75,.81,.83,.72,.56],B:[.55,.68,.865,.81,.70,.69,.74,.82,.87,.66,.51]};
 MODELS.m6gt={...MODELS.ac,name:'McLaren M6GT',year:'1969',desc:'Bruce McLaren’s road car on the M6 Can-Am chassis: barely a metre high, butterfly doors and a 5.7-litre Chevrolet V8 behind the seats in a car of 800 kg.',CL:3.937,top:78,grip:1.02,acc:.95,camY:1.83,eye:0,plain:1,W:[.84,.88,.927,.90,.845,.805,.84,.905,.917,.84,.78],B:[.52,.62,.79,.73,.67,.64,.70,.75,.785,.56,.42]};
+/* owner 2026-12-27: new cars, one line each. key: [name, year, description, paint, paint name, length m, top m/s, half-width, engine, blip, number] */
+const NEXT_TEN={
+ bravo:["Lamborghini Bravo", "1974", "Bertone’s short, sharp wedge in olive green: louvres on the bonnet and tail, a V8 behind the seats and hardly any overhang.", "#6d7d38", "OLIVE GREEN METALLIC", 3.78, 75, 0.94, "3.0-litre V8 · 300 hp", 4, "74"]};
+for(const [k,[name,year,desc,,,CL,top,w]] of Object.entries(NEXT_TEN))MODELS[k]={...MODELS.ac,name,year,desc,CL,top,grip:1,acc:.9,camY:CL>5?2.5:1.9,eye:0,plain:1,W:[.80,.92,.98,1,.98,.97,.98,1,1,.95,.82].map(q=>q*w),B:[.45,.62,.70,.74,.74,.74,.74,.74,.72,.66,.50]};
 buildTables();for(const k in MODELS)MODELS[k].dyn=makeDyn(k==='f512m'?'f512':k,MODELS[k]);   // tyre and engine tables, and each car's weights, gearing and aerodynamics (js/sim/vehicle.js)
 // merge 2026-12-19: the ChatGPT build's categories (Le Mans / Classics / Prototypes / Miscellaneous) and its classics garage, with the Claude-built cars added; to be replaced by the new garage
 const RACERS=racing, CLASSIC_POOL=classic, CLASSICS=[...classic], FICTION=sports, TEST_SPORTS=[], MISC=utility;
@@ -3784,8 +3783,13 @@ const RACES=[
   {id:'offroad',t:'OFF-ROAD INVASION',s:'They took a wrong turning',cars:['sherp','firetruck'],pace:.68,n:3,util:1,c:'#6a5a2a',art:'sherp'},
   {id:'any',t:'ANYTHING GOES',s:'Every car, any car, all at once',cars:road,field:['lhs','p906','ghibli','lp400','toy','t87','lpi800'],pace:.72,c:'#8a2a5a',art:'toy'}];
 for(const q of RACES)q.cars=q.cars.filter(k=>MODELS[k]&&road.includes(k));
+/* owner 2026-12-27: the cars waiting in development go live. Each one joins the race it belongs to; the rivals stay the cars they were. fury approved by the owner the same day. Still held: p911, bmwe9, osceola (marked dated in the asset library) fleetwood (older double of cad66), and conceptc (owner: back in development) */
+const NEWCOMERS={lm70:['o','lh','f512m'],sixties:['p911s'],wedge:['bb','bravo'],hyper:['genesis','ac'],gt:['b507','e24'],limo:['cad66'],heavy:['greentruck','fury'],offroad:['manx','lr','lm002','d130','fury']};
+const LM_ROAD=[...road];
+for(const q of RACES){const add=(NEWCOMERS[q.id]||[]).filter(k=>MODELS[k]);if(!add.length)continue;q.field=q.field||[...q.cars];q.cars.push(...add);LM_ROAD.push(...add.filter(k=>!LM_ROAD.includes(k)));}
+RACES.find(q=>q.id==='any').cars=[...LM_ROAD];
 const raceBy=id=>RACES.find(q=>q.id===id),raceNow=()=>RACES.find(q=>q.cars===MKEYS);
-const GT_RACE=raceBy('gt').cars,OFFROAD_RACE=raceBy('offroad').cars,TRUCK_RACE=raceBy('heavy').cars,FREE_DRIVE=[...road];
+const GT_RACE=raceBy('gt').cars,OFFROAD_RACE=raceBy('offroad').cars,TRUCK_RACE=raceBy('heavy').cars,FREE_DRIVE=[...LM_ROAD];
 const categoryPools=Object.fromEntries([...RACES.map(q=>[q.id,q.cars]),['free',FREE_DRIVE]]);
 const categoryOrder=Object.keys(categoryPools);
 const categoryOf=()=>Object.keys(categoryPools).find(k=>categoryPools[k]===MKEYS)||(MKEYS===MISC||MKEYS===FICTION||MKEYS===CLASSICS?'free':'lm70');
@@ -3793,8 +3797,8 @@ const utilityRace=()=>!!raceNow()?.util;
 const classRivals=()=>MKEYS===CLASSICS||(!!raceNow()&&raceNow().id!=='lm70');
 const soloMode=()=>MKEYS===MISC||MKEYS===TEST_SPORTS||MKEYS===FREE_DRIVE;
 const utilityView=()=>utilityRace()||MKEYS===MISC||MKEYS===TEST_SPORTS||((MKEYS===FREE_DRIVE||MKEYS.length>8)&&MISC.includes(G.model));
-const RESERVE_CLASSICS=['bmwe9','fleetwood','osceola','p911','p911s','cad66','b507','bb','e24'];
-const UNDER_DEV=Object.keys(MODELS).filter(id=>!road.includes(id));for(const k of UNDER_DEV)if(!FREE_DRIVE.includes(k))FREE_DRIVE.push(k);   // owner 2026-12-27: the cars held back as 'view only' can all be driven, alone on the circuit
+const RESERVE_CLASSICS=[];
+const UNDER_DEV=Object.keys(MODELS).filter(id=>!LM_ROAD.includes(id));
 const ZF=2.2,WZ=[1.25,-1.3];let MKEYS=RACES[0].cars;
 // Retain saved favourites first, without making an approved car unreachable.
 let favourites=[...classic];
@@ -4333,8 +4337,10 @@ LIVS.fleetwood=[{name:'JET BLACK',d:'Formal black with chrome and whitewalls.',b
 LIVS.bmwe9=[{name:'DEEP METALLIC BLUE',d:'Original E9 reference colors and tan interior.',base:'#142e54',num:'',helmet:'#e6e1d0'}];
 LIVS.osceola=[{name:'FOREST GREEN & BRASS',d:'Green carriage, black roof and brass fittings.',base:'#123e2d',num:'',helmet:'#e6e1d0'}];
 for(const [k,a] of Object.entries(UTILITY_SPECS))LIVS[k]=[{name:a[7],d:a[7],base:a[6],num:'',helmet:'#e6e1d0',...(k==='manx'?{mp:'tangerine'}:{})}];
+LIVS.manx=[["DYLAN’S LIVERY",'dylan','#1c62b8'],['TANGERINE METAL-FLAKE','tangerine','#e66d19'],['YELLOW','yellow','#e6b414'],['LIME','lime','#6fa818'],['BLUE','blue','#1c62b8']].map(([name,mp,base])=>({name,mp,base,d:'The same Manx, and the same paints, as on Dylan’s track.',num:'',helmet:'#e6e1d0'}));   // owner 2026-12-27
 LIVS.lpi800=[{name:'BIANCO SATIN',d:'White satin with black wheels and red/black cabin.',base:'#f9f8f5',num:'',helmet:'#e6e1d0',rim:'black',mp:'white'},... [['BIANCO OPACO','#f9f8f5','matte_white'],['GRAFITE OPACO','#42464b','matte_graphite'],['ARGENTO OPACO','#adb1b5','matte_silver'],['ROSSO OPACO','#9b292b','matte_red']].map(([name,base,mp])=>({name,base,mp,d:'Matte body finish; black wheels and original cabin.',num:'',helmet:'#e6e1d0',rim:'black'}))];
 LIVS.t50=[{name:'SILVER',d:'Silver with a blue cabin, carbon splitter, sills and diffuser.',base:'#bcc0c4',num:'',helmet:'#e6e1d0'}];
+for(const [k,a] of Object.entries(NEXT_TEN))LIVS[k]=[{name:a[4],d:a[2],base:a[3],num:a[10],helmet:'#e6e1d0'}];
 LIVS.genesis=[{name:'ORANGE AND RED, NO. 10',d:'Orange nose and front wings, a red centre section, the number 10 and GENESIS lettering.',base:'#e5301f',num:'10',helmet:'#e6e1d0'}];
 LIVS.xkss=[{name:'BRITISH RACING GREEN',d:'British racing green with tan leather.',base:'#163322',num:'',helmet:'#e6e1d0'},{name:'BLACK',d:'Black with tan leather.',base:'#0d0e10',num:'',helmet:'#e6e1d0'},{name:'DARK BLUE',d:'Dark blue with tan leather.',base:'#151f3e',num:'',helmet:'#e6e1d0'}];
 LIVS.m6gt=[{name:'MSO CREAM',d:'Cream with green seats, as the MSO car.',base:'#ece7da',num:'',helmet:'#e6e1d0'},{name:'PAPAYA',d:'McLaren papaya orange with black seats.',base:'#e8701e',num:'',helmet:'#e6e1d0'}];
@@ -5842,7 +5848,7 @@ function refreshTitle(){const M=MODELS[G.model],W=WX[G.weather];$('oCls').textCo
 const ENG={lpi800:['6.5-litre V12 hybrid · 814 PS · 7-speed',6],lp400:['4.0-litre V12 · 375 bhp',6],e24:['3.2-litre straight-six · tuned to 680 bhp',3],t87:['3.0-litre air-cooled rear V8 · tuned to 640 bhp',3],k:['4.5-litre air-cooled flat-12 · 580 bhp',6],o:['4.5-litre air-cooled flat-12 · 520 bhp',6],lh:['4.9-litre air-cooled flat-12 · 600 bhp',6],lhs:['4.5-litre air-cooled flat-12 · 580 bhp',6],f512:['5.0-litre V12 · 550 bhp',6],gt40:['4.7-litre Ford V8 · 390 bhp',4],lm250:['3.3-litre V12 · 320 bhp',6],
   toy:['Solid cast iron · wound far past its spring',4],m1:['3.5-litre straight-six · 277 bhp',3],p904:['2.0-litre flat-eight · 240 bhp',4],p906:['2.0-litre flat-six · 220 bhp',6],carabo:['2.0-litre V8 · 230 bhp',4],c9:['5.0-litre twin-turbo V8 · 720 bhp',4],p911s:['2.0-litre air-cooled flat-six · 130 bhp',6],cad66:['7.0-litre V8 · 340 bhp',8],phantom:['7.7-litre straight-six · 120 bhp',6],conceptc:['All-electric · over 500 bhp (press estimate)',12],ghibli:['4.7-litre V8 · 330 bhp',4],bb:['4.9-litre flat-12 · 360 bhp',6],cw311:['5.0-litre Mercedes V8 · 330 bhp',4],f400:['4.0-litre V12 · 340 bhp',6],bz:['5.4-litre Chevrolet V8 · 365 bhp',4],b507:['3.2-litre V8 · 150 bhp',4]};ENG.m1r=ENG.m1;ENG.lm002=['5.2-litre V12 · 450 bhp',6];
 ENG.d130=['2.5-litre Tdi diesel · 111 bhp',4];
-ENG.t50=['3.9-litre V12 · 670 PS · 6-speed manual',6];ENG.genesis=['3.5-litre twin-turbo V6 hybrid · 1,071 hp · 7-speed sequential',7];ENG.xkss=['3.4-litre XK straight-six · 250 bhp · 4-speed',3];ENG.m6gt=['5.7-litre Chevrolet V8 · 370 bhp · 5-speed',4];ENG.p911=['2.7-litre flat-six · Carrera',3];ENG.f512m=['V12 · provisional 512 S tune',6];ENG.ac=['Concept · fictional entry',6];ENG.fleetwood=['429 cu in V8 · 340 hp gross · 3-speed automatic',4];ENG.osceola=['1.6-litre single-cylinder · 9 hp',.5];ENG.bmwe9=['3.0-litre inline-six · 180 hp · 4-speed manual',3];ENG.swing=['BMC A-series · 4-cylinder · provisional',2];ENG.cane=['460 hp game-tuned diesel · tandem rear axles',3];ENG.greentruck=['Commercial diesel · provisional',3];ENG.firetruck=['Series I utility · provisional',2];ENG.manx=['Air-cooled flat-four · provisional',2];ENG.fury=['383 V8 · 300 hp · provisional',4];ENG.sherp=['Diesel · skid steer',2];
+for(const [k,a] of Object.entries(NEXT_TEN))ENG[k]=[a[8],a[9]];ENG.t50=['3.9-litre V12 · 670 PS · 6-speed manual',6];ENG.genesis=['3.5-litre twin-turbo V6 hybrid · 1,071 hp · 7-speed sequential',7];ENG.xkss=['3.4-litre XK straight-six · 250 bhp · 4-speed',3];ENG.m6gt=['5.7-litre Chevrolet V8 · 370 bhp · 5-speed',4];ENG.p911=['2.7-litre flat-six · Carrera',3];ENG.f512m=['V12 · provisional 512 S tune',6];ENG.ac=['Concept · fictional entry',6];ENG.fleetwood=['429 cu in V8 · 340 hp gross · 3-speed automatic',4];ENG.osceola=['1.6-litre single-cylinder · 9 hp',.5];ENG.bmwe9=['3.0-litre inline-six · 180 hp · 4-speed manual',3];ENG.swing=['BMC A-series · 4-cylinder · provisional',2];ENG.cane=['460 hp game-tuned diesel · tandem rear axles',3];ENG.greentruck=['Commercial diesel · provisional',3];ENG.firetruck=['Series I utility · provisional',2];ENG.manx=['Air-cooled flat-four · provisional',2];ENG.fury=['383 V8 · 300 hp · provisional',4];ENG.sherp=['Diesel · skid steer',2];
 function titleGrid(){if(DRIVE||QS.has('auto')||QS.has('render')||QS.has('a'))return;if(LM_MOBILE_BOOT)releaseMobileShowCars(soloMode()||utilityRace()||MKEYS.length>8?[]:MKEYS);for(const k in SHOWC)SHOWC[k].visible=false;for(const e of ents)if(!e.player)e.car.visible=false;const pe=ents.find(e=>e.player);
   if(soloMode()||utilityRace()||MKEYS.length>8){at(pe.s,pe.lat,0,hero.position);hero.rotation.set(0,PL.h,0);seatCar(hero,PL.idx,PL.h);return;} // one utility vehicle at a time
   MKEYS.forEach((m,k)=>{const s=S0-6-k*7.5,lat=RW-2.2,i=wrapI(Math.floor(s/SEG));
@@ -12376,7 +12382,7 @@ function pickTrack(drive,from=""){if(!OLDFRONT)drive=false;else if(!drive){locat
 $('trk1').onclick=()=>pickTrack(false);$('trk2').onclick=()=>pickTrack(true);for(const b of document.querySelectorAll('#jmp button,#bonus button'))b.onclick=()=>pickTrack(true,b.dataset.j);showHome();
 const JKEY={Digit3:'bb',Numpad3:'bb',Digit4:'sf',Numpad4:'sf',Digit5:'gg',Numpad5:'gg',Digit6:'i80',Numpad6:'i80',Digit7:'i880',Numpad7:'i880',Digit8:'marin',Numpad8:'marin',Digit9:'richmond',Numpad9:'richmond',KeyH:''};
 if(!MODELS[G.model])G.model='k';   // an old link to a car that has gone (the window van) falls back to the 917K
-if(!road.includes(G.model))G.model='k';
+if(!LM_ROAD.includes(G.model))G.model='k';
 {const q=raceBy(QS.get('race'));if(QS.get('race')==='free'&&FREE_DRIVE.includes(G.model))MKEYS=FREE_DRIVE;else if(q&&q.cars.includes(G.model))MKEYS=q.cars;else if(TEST_SPORTS.includes(G.model))MKEYS=TEST_SPORTS;else{const h=RACES.find(q=>q.cars.includes(G.model));if(h)MKEYS=h.cars;else{G.model='k';MKEYS=RACES[0].cars;G.liv=0;}}}if(!Number.isInteger(G.liv)||G.liv<0)G.liv=0;
 function setSens(d){G.sens=clamp(Math.round((G.sens+d)*10)/10,.1,1);try{localStorage.setItem('vqh-sens',G.sens);}catch(e){}$('oSens').textContent=Math.round(G.sens*100)+'%';say('STEERING '+Math.round(G.sens*100)+'%','[ LESS SENSITIVE · MORE SENSITIVE ]',1.4);}
 addEventListener('keydown',e=>{if(document.getElementById('garageDialog')?.open)return;const c=codeOf(e);keys[c]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c))e.preventDefault();if(e.repeat)return;
@@ -12424,7 +12430,7 @@ if(!DRIVE){const RAYC=new THREE.Raycaster(),PTR=new THREE.Vector2();
   $('garageCancel').onclick=()=>gd.close();$('garageSave').onclick=()=>{const chosen=[...gl.querySelectorAll(':checked:not(:disabled)')].map(x=>x.value).filter(id=>CLASSIC_POOL.includes(id));if(!chosen.length){gs.textContent='Choose at least one car.';return;}favourites=chosen;CLASSICS.splice(0,CLASSICS.length,...chosen,...classic.filter(id=>!chosen.includes(id)));try{localStorage.setItem('vqh-classics10g',JSON.stringify(chosen));}catch(_){}gd.close();const model=chosen.includes(G.model)?G.model:chosen[0];MKEYS=GT_RACE.includes(model)?GT_RACE:FREE_DRIVE;pickModel(model);};
   $('raceStart10').onclick=()=>{if(G.state==='title'&&G.ready&&!HOME){if(startFilm())startIntro();else startRace();}};}   // merge: the garage and race button exist only on the Le Mans page
   /* owner 2026-12-19: the garage (js/garage.js): every car by group, with pictures */
-  window.VQH_GARAGE={race:categoryOf,groups:()=>[...RACES,{id:'free',t:'FREE PRACTICE',s:'The circuit to yourself, in any car',cars:FREE_DRIVE,c:'#6b6252',art:'xkss'},{id:'dev',t:development,s:'The newest cars · drive them alone on the circuit',cars:UNDER_DEV,c:'#3a362e',art:'conceptc'}].map(({id,t,s,cars,c,art,n,hour})=>({id,t,s,c,art,rivals:id==='free'||id==='dev'?0:n||7,night:!!hour,cars:cars.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*2.23694)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){if(id==='dev')id='free';const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
+  window.VQH_GARAGE={race:categoryOf,groups:()=>[...RACES,{id:'free',t:'FREE PRACTICE',s:'The circuit to yourself, in any car',cars:FREE_DRIVE,c:'#6b6252',art:'xkss'},{id:'dev',t:development,s:'Cars still being built · view only',cars:UNDER_DEV,c:'#3a362e',art:'conceptc'}].filter(g=>g.cars.length).map(({id,t,s,cars,c,art,n,hour})=>({id,t,s,c,art,rivals:id==='free'||id==='dev'?0:n||7,night:!!hour,cars:cars.filter(k=>MODELS[k]).map(k=>({k,name:MODELS[k].name,year:MODELS[k].year,eng:(ENG[k]||[''])[0],top:Math.round((MODELS[k].top||0)*2.23694)}))})),current:()=>G.model,ready:()=>G.state==='title'&&!!G.ready,pick(id,k){const l=categoryPools[id]||({fiction:FICTION,misc:MISC}[id]);if(G.state!=='title'||!l||!l.includes(k))return;MKEYS=l;pickModel(k);}};
   $('cPrev').onclick=()=>{$('cPrev').blur();stepModel(-1);};$('cNext').onclick=()=>{$('cNext').blur();stepModel(1);};}
 let lmViewW=0,lmViewH=0;
 function lmSyncViewport(){if(!LM_MOBILE_BOOT||DRIVE)return;const el=renderer.domElement,w=el.clientWidth,h=el.clientHeight;if(w<1||h<1)return;if(w!==lmViewW||h!==lmViewH){lmViewW=w;lmViewH=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();grade.uniforms.res.value.set(w,h);}}
