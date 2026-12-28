@@ -12,6 +12,7 @@ import {build as b507} from './b507.js';
 import {p911Restart} from './p911-restart.js';
 import {build as p911film} from './p911-film.js';
 import {p904Restart} from './p904-restart.js';
+import {m250f} from './m250f.js';
 import {gto} from './gto.js';
 import {isdera} from './isdera.js';
 import {p908} from './p908.js';
@@ -65,6 +66,7 @@ export const OFFROAD = {
   p911film: {build: p911film, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
   b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
   p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
+  m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
   gto: {build: gto, paint: o => o.mp || 'red', lamp: [.565, .505, 1.86]},
   isdera: {build: isdera, paint: o => o.mp || 'white', lamp: [.59, .60, 1.80]},
   p908: {build: p908, paint: o => o.mp || 'white', lamp: [.69, .43, 1.80]},
