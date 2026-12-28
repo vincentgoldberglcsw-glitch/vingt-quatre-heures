@@ -33,7 +33,7 @@ import {build as bz} from './bz.js';
 import {build as lm250} from './lm250.js';
 import {build as f512} from './f512.js';
 import {build as f512m} from './f512m.js';
-import {build as gt40} from './gt40.js';
+import {gt40Restart} from './gt40-restart.js';
 import {build as k917} from './k917.js';
 import {countachRestart} from './lp400-restart.js';
 import {build as toy} from './toy.js';
@@ -85,7 +85,7 @@ export const OFFROAD = {
   lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.6, .55, 1.8]},
   f512m: {build: f512m, paint: livery, lamp: [.66, .55, 1.82]},
   f512: {build: f512, paint: livery, lamp: [.66, .55, 1.82]},
-  gt40: {build: gt40, paint: livery, lamp: [.67, .45, 1.8]},
+  gt40: {build: gt40Restart, paint: o => o.mp || 'gulf', lamp: [.625, .49, 1.86]},
   k: {build: k917, paint: livery, lamp: [.72, .5, 1.88]},
   o: {build: k917, paint: o => livery({...o, tail: 'o'}), lamp: [.72, .5, 1.88]},
   lh: {build: k917, paint: o => livery({...o, tail: 'lh'}), lamp: [.72, .5, 1.88]},
