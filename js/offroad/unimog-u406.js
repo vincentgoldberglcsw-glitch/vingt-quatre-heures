@@ -15,7 +15,8 @@ export function build(M,{paint='olive'}={}){
  const w=curve(stations.map(q=>[q[0],q[1]])),lo=curve(stations.map(q=>[q[0],q[2]])),hi=curve(stations.map(q=>[q[0],q[3]])),v=[],idx=[];
  for(const z of zs)for(let i=0;i<N;i++){const t=i/N*Math.PI*2,cs=Math.cos(t),sn=Math.sin(t);v.push(w(z)*Math.sign(cs)*Math.pow(Math.abs(cs),.36),(lo(z)+hi(z))/2+(hi(z)-lo(z))/2*Math.sign(sn)*Math.pow(Math.abs(sn),.36),z);}
  for(let j=0;j<zs.length-1;j++)for(let i=0;i<N;i++){let k=j*N+i,k1=j*N+(i+1)%N,n=k+N,n1=k1+N;idx.push(k,k1,n,k1,n1,n);}
- for(const j of [0,zs.length-1]){const c=v.length/3,z=zs[j];v.push(0,(lo(z)+hi(z))/2,z);for(let i=0;i<N;i++){const k=j*N+i,k1=j*N+(i+1)%N;idx.push(...(j===0?[c,k1,k]:[c,k,k1]));}}
+ // Separate planar end-cap vertices keep cap normals from contaminating the curved skin.
+ for(const j of [0,zs.length-1]){const rim=v.length/3,z=zs[j];for(let i=0;i<N;i++){const k=3*(j*N+i);v.push(v[k],v[k+1],v[k+2]);}const c=v.length/3;v.push(0,(lo(z)+hi(z))/2,z);for(let i=0;i<N;i++){const k=rim+i,k1=rim+(i+1)%N;idx.push(...(j===0?[c,k1,k]:[c,k,k1]));}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return K.add(g,material);}
  // Chassis, differential housings, portal hubs, leaf-like driveline details.
  for(const s of [-1,1]){box(.12,.20,3.74,dark,s*.43,.67,-.09,.016);box(.12,.16,.52,dark,s*.42,.65,1.80);}
