@@ -16,6 +16,7 @@ import {p906Restart} from './p906-restart.js';
 import {build as carabo} from './carabo.js';
 import {build as c9} from './c9.js';
 import {build as cad66} from './cad66.js';
+import {w100Restart} from './w100-restart.js';
 import {build as phantom} from './phantom.js';
 import {build as conceptc} from './conceptc.js';
 import {build as cw311} from './cw311.js';
@@ -61,6 +62,7 @@ export const OFFROAD = {
   carabo: {build: carabo, paint: () => 'verde', lamp: [.5, .31, 2.04]},
   c9: {build: c9, paint: () => 'silver', lamp: [.68, .55, 2.0]},
   p911s: {build: p911Restart, paint: o => o.mp || 'classic', lamp: [.622, .655, 1.80]},
+  w100: {build: w100Restart, paint: o => o.mp || 'black', lamp: [.806, .835, 2.56]},
   cad66: {build: cad66, paint: () => 'black', lamp: [.84, .65, 2.9]},
   phantom: {build: phantom, paint: () => 'burgundy', lamp: [.45, 1.0, 2.3]},
   conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
