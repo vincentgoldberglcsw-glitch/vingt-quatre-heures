@@ -73,6 +73,7 @@ const SPEC = {
   lm250:  { m: 920,  hp: 399, cla: 0.35, wf: 0.43, mu: 1.547, h: 0.40 },   // 1960s 3.3 V12 berlinetta: lighter and less powerful than the 1970 cars, little downforce
   lp400: {m:1310,hp:831,cla:.08,wf:.42,mu:1.608,h:.45,aeroF:.62},
   esprit: { m: 980, hp: 410, cla: 0.10, wf: 0.43, mu: 1.58, h: 0.45, L: 2.44, R: 0.31 },   // Lotus Esprit S1: light and nimble; power raised past the factory's 160 bhp in step with the BMW M1 (a playing estimate)
+  db5:    { m: 1465, hp: 500, cla: 0.03, wf: 0.51, mu: 1.42, h: 0.52, L: 2.489, R: 0.335 },   // Aston Martin DB5: a heavy, strong grand tourer; power raised past the factory's 282 bhp in step with the other road cars (a playing estimate)
   xk120:  { m: 1295, hp: 430, cla: 0.02, wf: 0.50, mu: 1.36, h: 0.52, L: 2.591, R: 0.335 },   // Jaguar XK120: narrow tyres and a long bonnet; power raised past the factory's 160 bhp in step with the other road cars (a playing estimate)
   w100:   { m: 2600, hp: 620, cla: 0.00, wf: 0.53, mu: 1.22, h: 0.60, L: 3.2, tw: 1.6, R: 0.355, smooth: 1 },   // Mercedes 600: very heavy and calm on air springs; power raised past the factory's 250 bhp so it can race the other limousines (a playing estimate)
   m1:     { m: 1420, hp: 693, cla: 0.18, wf: 0.44, mu: 1.65, h: 0.47 },
