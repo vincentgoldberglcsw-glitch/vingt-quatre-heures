@@ -4,7 +4,7 @@ import {DIRT_MODELS} from './dirt-models.js';
 export {tyreLettering} from './dress-core.js';
 import {lpi800Restart} from './lpi800-restart.js';
 import {boxer512,bravo,jaguarXKSS} from './studio-wedges.js';   // 27 Dec 2026: rebuilt; the old files are kept, unused
-import {build as m1} from './m1.js';
+import {m1Restart} from './m1-restart.js';
 import {build as lm002} from './lm002.js';
 import {build as manx} from './manx.js';
 import {build as f400} from './f400.js';
@@ -49,7 +49,7 @@ export const OFFROAD = {
   genesis:{build:genesis,paint:()=>'livery',lamp:[.62,.40,2.1]},
   xkss:{build:jaguarXKSS,paint:o=>({'#0d0e10':'black','#151f3e':'blue'})[o.base]||'brg',lamp:[.49,.62,1.88]},
   m6gt:{build:m6gtRestart,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
-  m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : o.base === '#9a9ea2' ? 'silver' : 'orange', lamp: [.62, .5, 1.95]},
+  m1: {build: m1Restart, paint: o => o.mp || 'orange', lamp: [.53, .407, 2.10]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
   lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
