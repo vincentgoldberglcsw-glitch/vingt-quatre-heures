@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {baseMats, DETAIL} from './kit.js';
 import {gripHands, periodWheel, rimOf} from '../cockpit.js';
+import {racer} from '../figure.js';
 import {createCaneMotion,stepCaneMotion} from '../sim/cane-motion.js';
 
 const IDENT = new THREE.Matrix4();
@@ -57,6 +58,7 @@ function wheelDetail(key, paint, wheel, r, M) {
   // what can be seen looking into the wheel, a hand's breadth out from the hub: the spokes in front, the back of the dish behind
   const ray = new THREE.Raycaster(), dir = new THREE.Vector3(-1, 0, 0); let near = -9, far = 9;
   for (let i = 0; i < 90; i++) { const a = i / 90 * Math.PI * 2; ray.set(p.set(1, Math.cos(a) * bead * .58, Math.sin(a) * bead * .58), dir); const h = ray.intersectObject(wheel, true)[0]; if (h) { near = Math.max(near, h.point.x); far = Math.min(far, h.point.x); } }
+  if (near < -.5 || far > .5) return;   // the probe missed the wheel: leave it as modelled rather than draw a rim metres long
   const add = (geo, m, x = 0, y = 0, z = 0) => { const e = new THREE.Mesh(geo, m); e.position.set(x, y, z); e.castShadow = false; wheel.add(e); return e; };
   const along = g => g.rotateZ(-Math.PI / 2);
   if (near - far > .02) {   // open spokes: a drilled brake disc shows through them
@@ -206,9 +208,19 @@ export function dressVehicle(key, def, o, env) {
   }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
   const hands = steer && (env.casual || !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key)) ? driverHands(steer, key, env) : null;
-  // owner 2026-12-27: no drivers with plain balls for heads. The models' own are kept hidden; only the cast-iron toy keeps its toy driver.
+  // Reuse the livery's period helmet colour for the seated exterior driver on closed cars.
+  // Existing authored drivers remain untouched; never display a duplicate or a face mesh.
+  const ballHeads=key==='toy'?[]:driver.splice(0);for(const m of ballHeads)m.visible=false;   // owner 2026-12-27: no drivers with plain balls for heads
+  if(env.raceDriver&&key!=='toy'&&P.cockpit?.eye){
+    // 27 Dec 2026: a real seated driver in place of three stretched balls
+    const g=new THREE.Group(),mat=(color,roughness,more)=>new THREE.MeshStandardMaterial({color,roughness,...more,userData:{driver:true}});
+    const MT={shell:mat(o.helmet||'#e6e1d0',.24),suit:mat(0xe4dfd2,.86),skin:mat(0xc99474,.62),dark:mat(0x1d1a18,.6),lens:mat(0x39464a,.08,{metalness:.5}),scarf:mat(0x24407a,.9)};
+    const w=steer?steer.position.toArray():null;
+    for(const [k,geo] of racer(P.cockpit.eye,w&&Math.abs(w[0]-P.cockpit.eye[0])<.2?w:null)){const mesh=new THREE.Mesh(geo,MT[k]);mesh.castShadow=true;g.add(mesh);driver.push(mesh);}
+    root.add(g);
+  }
   let inside = false, seated = false;
-  const showDriver = () => { for (const m of driver) m.visible = key === 'toy' && seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
+  const showDriver = () => { for (const m of driver) m.visible = seated && !inside; if (fallback) steer.visible = inside; if (hands) hands.visible = inside; };
   showDriver();
   return {root, wheels, tail, setDoors, spillLoad, loseCab, openTransporter, get cabGone(){return cabGone;}, shed: stalks.length || hang.length || dews.length ? shed : null, motion(dt,ax,ay,speed,roll,pitch,bump){if(!load)return;stepCaneMotion(motion,dt,ax,ay,speed,roll,pitch,bump);root.position.y=motion.bob;load.position.set(motion.x,env.dirtDamage?1.25+.93*load.scale.y:2.18,-1.52+motion.z);load.rotation.set(motion.pitch,0,motion.roll);},lamp: def.lamp, cockpit: P.cockpit,
     seat(on) { if(!on)resetLoad();if (on !== seated) { seated = on; showDriver(); } },   // the driver is in the car only once the race is on

@@ -59,6 +59,7 @@ const SPEC = {
   manx:{m:612,hp:85,cla:0,wf:.41,mu:.91,h:.48,L:2.03,tw:1.35,R:.32,red:5200,idle:850,launch:2000,down:2600,gears:[.32,.53,.76,1.07],brakeG:.82,gov:1,spr:[40,6],roll:.011,pitch:.011,steer:.85},
   fury:{m:1940,hp:300,cla:0,wf:.55,mu:.82,h:.63,L:3.048,tw:1.594,R:.348,red:4900,idle:650,launch:1800,down:2300,gears:[.40,.69,1.07],brakeG:.72,gov:1,spr:[34,6],roll:.014,pitch:.011,steer:.65},
 
+  bravo:{m:1085,hp:300,cla:.05,wf:.43,mu:1.02,h:.44,L:2.25,tw:1.50,R:.294,red:7800,idle:900,launch:2800,down:3600,gears:[.32,.49,.67,.86,1.07],brakeG:.95,gov:1,spr:[42,6],roll:.010,pitch:.010,steer:.88},
   // Only the two Cadillac test vehicles use these new per-car engine and chassis overrides.
   bmwe9:{m:1400,hp:180,cla:0,wf:.53,mu:.87,h:.55,L:2.624,tw:1.424,R:.3143,red:6200,idle:800,launch:2200,down:3100,gears:[.35,.56,.79,1.07],brakeG:.79,gov:1,spr:[38,6],roll:.010,pitch:.010,steer:.75},
   fleetwood:{m:2130,hp:340,cla:0,wf:.54,mu:.82,h:.64,L:3.378,tw:1.63,R:.365,red:4900,idle:580,launch:1800,down:2500,gears:[.42,.71,1.07],brakeG:.67,gov:1,spr:[32,6],roll:.012,pitch:.012,steer:.65},

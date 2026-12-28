@@ -3,7 +3,7 @@ import {dressVehicle} from './dress-core.js';
 import {DIRT_MODELS} from './dirt-models.js';
 export {tyreLettering} from './dress-core.js';
 import {build as lpi800} from './countach-lpi.js';
-import {build as lp400} from './lp400.js';
+import {countachLP400,boxer512,bravo,jaguarXKSS} from './studio-wedges.js';   // 27 Dec 2026: rebuilt; the old files are kept, unused
 import {build as m1} from './m1.js';
 import {build as lm002} from './lm002.js';
 import {build as manx} from './manx.js';
@@ -18,7 +18,6 @@ import {build as c9} from './c9.js';
 import {build as cad66} from './cad66.js';
 import {build as phantom} from './phantom.js';
 import {build as conceptc} from './conceptc.js';
-import {build as bb512} from './bb512.js';
 import {build as cw311} from './cw311.js';
 import {build as d130} from './d130.js';
 import {build as gulf} from './gulf-transporter.js';
@@ -36,7 +35,6 @@ import {build as k917} from './k917.js';
 import {build as toy} from './toy.js';
 import {build as t50} from './t50.js';
 import {build as genesis} from './genesis.js';
-import {build as xkss} from './xkss.js';
 import {build as m6gt} from './m6gt.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
@@ -44,10 +42,11 @@ const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, 
 export const OFFROAD = {
   ...DIRT_MODELS,
   lpi800:{build:lpi800,paint:o=>o.mp||'white',lamp:[.66,.46,2.03]},
-  lp400:{build:lp400,paint:o=>o.mp||'giallo',lamp:[.55,.32,1.98]},
+  lp400:{build:countachLP400,paint:o=>o.mp||'giallo',lamp:[.56,.35,2.12]},
+  bravo:{build:bravo,paint:()=>'verde',lamp:[.60,.34,1.94]},
   t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
   genesis:{build:genesis,paint:()=>'livery',lamp:[.62,.40,2.1]},
-  xkss:{build:xkss,paint:o=>o.base||'brg',lamp:[.58,.585,1.86]},
+  xkss:{build:jaguarXKSS,paint:o=>({'#0d0e10':'black','#151f3e':'blue'})[o.base]||'brg',lamp:[.49,.62,1.88]},
   m6gt:{build:m6gt,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
   m1: {build: m1, paint: o => o.twin ? 'procar' : o.base === '#17181a' ? 'noir' : o.base === '#9a9ea2' ? 'silver' : 'orange', lamp: [.62, .5, 1.95]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
@@ -64,7 +63,7 @@ export const OFFROAD = {
   cad66: {build: cad66, paint: () => 'black', lamp: [.84, .65, 2.9]},
   phantom: {build: phantom, paint: () => 'burgundy', lamp: [.45, 1.0, 2.3]},
   conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
-  bb: {build: bb512, paint: o => o.mp || 'rosso', lamp: [.6, .6, 2.05]},
+  bb: {build: boxer512, paint: o => o.mp || 'rosso', lamp: [.46, .34, 2.30]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
   gulf: {build: gulf, paint: () => 'gulf', lamp: [.8, 1.0, 5.3]},
   gas: {build: gasTruck, paint: () => 'white', lamp: [.8, .9, 4.2]},
