@@ -60,7 +60,14 @@ export function build(M,{paint='olive'}={}){
  box(1.65,.15,.18,dark,0,.76,-2.43,.026);for(const s of [-1,1])box(.18,.10,.05,phys({color:0x9b1610,roughness:.4}),s*.76,.88,-2.54,.018);
  const tire=tyreParts([[-.11,.24],[-.15,.27],[-.17,.39],[-.135,.45],[-.08,.472],[0,.475],[.08,.472],[.135,.45],[.17,.39],[.15,.27],[.11,.24]]),blocks=[];
  for(let i=0;i<40;i++)for(const side of [0,1]){let a=i*Math.PI*2/40+side*.066;blocks.push(tire.block([[a,.18+side*.37],[a+.09,.20+side*.37],[a+.13,.43+side*.37],[a+.04,.41+side*.37]],.015,{nu:2,nv:2}));}
- const tread=tire.merge(blocks),template=new T.Group();K.add(tire.carcass,M.rubber,0,0,0,template);K.add(tread,M.rubber,0,0,0,template);K.cyl(.242,.242,.24,steel,0,0,0,'x',32,template);
+ const tread=tire.merge(blocks);
+ // Register the actual rubber envelope to the declared axle radius in both LODs.
+ // Keep bead/rim seating fixed; distribute the correction across the sidewall.
+ const rubberGeos=[tire.carcass,tread];let outer=0;
+ for(const g of rubberGeos){const p=g.getAttribute('position');for(let i=0;i<p.count;i++)outer=Math.max(outer,Math.hypot(p.getY(i),p.getZ(i)));}
+ if(!Number.isFinite(outer)||outer<=.27)throw new Error('Invalid U406 tire envelope');
+ for(const g of rubberGeos){const p=g.getAttribute('position');for(let i=0;i<p.count;i++){const y=p.getY(i),z=p.getZ(i),r=Math.hypot(y,z);if(r>.27){const k=(.27+(r-.27)*(R-.27)/(outer-.27))/r;p.setXYZ(i,p.getX(i),y*k,z*k);}}p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();}
+ const template=new T.Group();K.add(tire.carcass,M.rubber,0,0,0,template);K.add(tread,M.rubber,0,0,0,template);K.cyl(.242,.242,.24,steel,0,0,0,'x',32,template);
  for(const s of [-1,1]){K.torus(.226,.014,steel,s*.125,0,0,'x',template,32);K.cyl(.16,.16,.035,body,s*.14,0,0,'x',24,template);K.cyl(.08,.08,.045,steel,s*.168,0,0,'x',20,template);for(let i=0;i<6;i++){let a=i*Math.PI/3;K.cyl(.017,.017,.018,steel,s*.165,.12*Math.cos(a),.12*Math.sin(a),'x',8,template);}}
  const wheels=[];for(const z of [zf,zr])for(const s of [-1,1]){const node=template.clone();node.position.set(s*half,R,z);root.add(node);wheels.push({node,of:template,front:z===zf,r:R});}
  return {root,wheels,name:'UNIMOG U406',sub:'First sectional build · provisional',length:4.54,height:2.39,centre:1.15,cockpit:{eye:[-.33,2.01,-.07],fov:76}};
