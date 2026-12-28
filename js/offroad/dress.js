@@ -19,6 +19,7 @@ import {build as cad66} from './cad66.js';
 import {espritRestart} from './esprit-restart.js';
 import {e24Restart} from './e24-restart.js';
 import {w100Restart} from './w100-restart.js';
+import {xk120} from './xk120.js';
 import {build as phantom} from './phantom.js';
 import {build as conceptc} from './conceptc.js';
 import {build as cw311} from './cw311.js';
@@ -66,6 +67,7 @@ export const OFFROAD = {
   p911s: {build: p911Restart, paint: o => o.mp || 'classic', lamp: [.622, .655, 1.80]},
   esprit: {build: espritRestart, paint: o => o.mp || 'yellow', lamp: [.575, .470, 2.08]},
   e24: {build: e24Restart, paint: o => o.mp || 'graphite', lamp: [.49, .604, 2.21]},
+  xk120: {build: xk120, paint: o => o.mp || 'black', lamp: [.388, .665, 1.77]},
   w100: {build: w100Restart, paint: o => o.mp || 'black', lamp: [.806, .835, 2.56]},
   cad66: {build: cad66, paint: () => 'black', lamp: [.84, .65, 2.9]},
   phantom: {build: phantom, paint: () => 'burgundy', lamp: [.45, 1.0, 2.3]},
