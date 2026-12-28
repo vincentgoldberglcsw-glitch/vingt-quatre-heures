@@ -418,6 +418,10 @@ export function makeStudio(renderer, swFace, makeCars) {
       for (const o of [...this.scenes(), ...more]) await go(o.scene, o.camera, rt);
       const m = quad.material; quad.material = dof; await go(qs, qc, out); quad.material = grade; await go(qs, qc, null); quad.material = m;
     },
+    // owner 2026-12-27 (the crash stalled): the crash's eyes alone, built and compiled quietly ahead of time, so the first crash has nothing left to load
+    async warmEyes(grade) { if (this.we || !renderer.getContext().getExtension('KHR_parallel_shader_compile')) return; this.we = 1; E(); targets(); const o = E().frame(0, .5, .8, asp(), true), wait = p => p;
+      const comp = async (s, c, t) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(t); let p = null; try { p = renderer.compileAsync ? renderer.compileAsync(s, c) : renderer.compile(s, c); } finally { renderer.setRenderTarget(was); } await wait(p); };
+      await comp(o.scene, o.camera, rt); const m = quad.material; quad.material = dof; const a = comp(qs, qc, out); quad.material = m; await a; const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { renderer.render(o.scene, o.camera); } finally { renderer.setRenderTarget(was); } },
     // for the other sets: the studio's reflections, and its lens
     env() { ready(); return env; }, shoot,
     eyes(grade, v, u, t, push) { shoot(E().frame(v, u, t, asp()), grade, push); },
