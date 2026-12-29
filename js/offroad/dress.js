@@ -23,6 +23,7 @@ import {enzo} from './enzo.js';
 import {miura} from './miura.js';
 import {etype} from './etype.js';
 import {mclarenf1} from './mclarenf1.js';
+import {mazda787b} from './mazda787b.js';
 import {dtype} from './dtype.js';
 import {stratoszero} from './stratoszero.js';
 import {chap2d} from './chap2d.js';
@@ -95,6 +96,7 @@ export const OFFROAD = {
   miura: {build: miura, paint: o => o.mp || 'rosso', lamp: [.62, .62, 1.92]},
   etype: {build: etype, paint: o => o.mp || 'cream', lamp: [.59, .60, 1.80]},
   mclarenf1: {build: mclarenf1, paint: o => o.mp || 'silver', lamp: [.62, .50, 2.02]},
+  mazda787b: {build: mazda787b, paint: o => o.mp || 'winner', lamp: [.72, .42, 1.95]},
   dtype: {build: dtype, paint: o => o.mp || 'ecosse', lamp: [.61, .59, 1.80]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
   nuvolari: {build: nuvolari, paint: o => o.mp || 'titan', lamp: [.56, .555, 2.10]},

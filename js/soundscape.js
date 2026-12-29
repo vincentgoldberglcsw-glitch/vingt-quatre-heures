@@ -22,12 +22,13 @@ const TYPE = {
   i6q: {n: 6, bank: [0], p: [62, 120, 240, 420], d: .02, rough: .06, hiss: .12, bright: .5},
   f4: {n: 4, bank: [0, 1], at: [0, .235, .5, .735], p: [92, 205, 430, 900], d: .02, rough: .24, hiss: .5, bright: .9},
   i4: {n: 4, bank: [0], p: [88, 190, 400, 820], d: .021, rough: .15, hiss: .3, bright: .8},
+  r4: {n: 8, bank: [0], p: [240, 590, 1240, 2350], d: .0085, rough: .06, hiss: .5, bright: 1.6},   // four rotors: eight even beats where a V8 has them uneven
   one: {n: 1, bank: [0], p: [58, 122, 260, 480], d: .045, rough: .1, hiss: .4, bright: .6},
   d6: {n: 6, bank: [0], p: [48, 104, 215, 460], d: .028, rough: .16, hiss: .35, bright: .6, clack: .5, turbo: .035},
   d4: {n: 4, bank: [0], p: [64, 138, 290, 620], d: .024, rough: .18, hiss: .35, bright: .65, clack: .6},
 };
 export const ENGINE = {k: 'flat12', lhs: 'flat12', lh: 'flat12', o: 'flat12', f512: 'v12', f512m: 'v12', lm250: 'v12', gt40: 'v8x', p908: 'flat12', p906: 'f6', p904: 'f4', c9: 'v8t',
-  f400: 'v12', lp400: 'v12', bz: 'v8x', carabo: 'v8f', mclarenf1: 'v12', etype: 'i6', miura: 'v12', enzo: 'v12', fiat1100: 'vwpickup', vwpickup: 'f4', p550: 'f4', modulo: 'v12', gullwing: 'i6', stratoszero: 'v8f', phantom: 'i6q', ghibli: 'v8f', m1: 'i6', cw311: 'v8x', isdera: 'v8x', gto: 'v12', p330: 'v12', chap2d: 'v8x', p918: 'v8x', autounion: 'v12', nuvolari: 'v8f', m250f: 'i6', dtype: 'i6', bb: 'flat12', b507: 'v8x', p911: 'f6', p911s: 'f6', cad66: 'v8x', w100: 'v8x', xk120: 'i6', db5: 'i6', esprit: 'i4', fleetwood: 'v8x', bmwe9: 'i6', osceola: 'one',
+  f400: 'v12', lp400: 'v12', bz: 'v8x', carabo: 'v8f', mazda787b: 'r4', mclarenf1: 'v12', etype: 'i6', miura: 'v12', enzo: 'v12', fiat1100: 'i4', vwpickup: 'f4', p550: 'f4', modulo: 'v12', gullwing: 'i6', stratoszero: 'v8f', phantom: 'i6q', ghibli: 'v8f', m1: 'i6', cw311: 'v8x', isdera: 'v8x', gto: 'v12', p330: 'v12', chap2d: 'v8x', p918: 'v8x', autounion: 'v12', nuvolari: 'v8f', m250f: 'i6', dtype: 'i6', bb: 'flat12', b507: 'v8x', p911: 'f6', p911s: 'f6', cad66: 'v8x', w100: 'v8x', xk120: 'i6', db5: 'i6', esprit: 'i4', fleetwood: 'v8x', bmwe9: 'i6', osceola: 'one',
   lpi800: 'v12', t50: 'v12', genesis: 'v6t', xkss: 'i6', m6gt: 'v8x', ac: 'v8f', lm002: 'v12', d130: 'd4', lr: 'i4', firetruck: 'i4', greentruck: 'd4', swing: 'f4', cane: 'd6', transporter: 'd6', manx: 'f4', fury: 'v8x', bravo: 'v8f', sherp: 'd4', conceptc: 'ev'};
 
 /** One loop of the engine at a steady speed. */
