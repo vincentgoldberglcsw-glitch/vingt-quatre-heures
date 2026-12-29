@@ -96,6 +96,7 @@ const SPEC = {
   birdcage: { m: 700, hp: 320, cla: 0.45, wf: 0.44, mu: 1.12, h: 0.38, L: 2.20, R: 0.345 },   // Maserati Tipo 63: power and wheelbase published; sources disagree on weight, so that and the rest are a playing estimate
   sl280: { m: 1360, hp: 170, cla: 0.80, wf: 0.52, mu: 0.86, h: 0.50, L: 2.40, R: 0.325 },   // Mercedes 280 SL: weight, power and wheelbase published; the rest is a playing estimate
   c111: { m: 1290, hp: 350, cla: 0.60, wf: 0.44, mu: 0.98, h: 0.42, L: 2.62, R: 0.332 },   // Mercedes C111-II: power published; weight is uncertain, so that and the rest are a playing estimate
+  f400a: { m: 1800, hp: 340, cla: 0.72, wf: 0.52, mu: 0.88, h: 0.50, L: 2.70, R: 0.341 },   // Ferrari 400 Automatic: power published; weight and the rest are a playing estimate
   mclarenf1: { m: 1220, hp: 627, cla: 0.60, wf: 0.42, mu: 1.45, h: 0.40, L: 2.718, R: 0.345 },   // McLaren F1: weight, power and wheelbase published; the rest a playing estimate
   enzo: { m: 1365, hp: 651, cla: 0.42, wf: 0.44, mu: 1.60, h: 0.40, L: 2.650, R: 0.345 },   // Enzo: weight, power and wheelbase published; the rest a playing estimate
   p918: { m: 1640, hp: 887, cla: 0.55, wf: 0.43, mu: 1.62, h: 0.40, L: 2.730, R: 0.355 },   // 918: weight, power and wheelbase published; the rest a playing estimate
