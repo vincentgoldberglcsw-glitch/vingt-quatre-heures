@@ -48,7 +48,7 @@ import {gt40Restart} from './gt40-restart.js';
 import {p917 as k917} from './p917.js';
 import {countachRestart} from './lp400-restart.js';
 import {build as toy} from './toy.js';
-import {build as t50} from './t50.js';
+import {t50} from './t50-restart.js';
 import {build as genesis} from './genesis.js';
 import {m6gtRestart} from './m6gt-restart.js';
 
@@ -59,7 +59,7 @@ export const OFFROAD = {
   lpi800:{build:lpi800Restart,paint:o=>o.mp||'white',lamp:[.66,.46,2.03]},
   lp400:{build:countachRestart,paint:o=>o.mp||'giallo',lamp:[.365,.29,2.10]},
   bravo:{build:bravo,paint:()=>'verde',lamp:[.60,.34,1.94]},
-  t50:{build:t50,paint:()=>'silver',lamp:[.60,.66,1.86]},
+  t50:{build:t50,paint:o=>o.mp||'gelb',lamp:[.72,.57,2.0]},
   genesis:{build:genesis,paint:()=>'livery',lamp:[.62,.40,2.1]},
   xkss:{build:jaguarXKSS,paint:o=>({'#0d0e10':'black','#151f3e':'blue'})[o.base]||'brg',lamp:[.49,.62,1.88]},
   m6gt:{build:m6gtRestart,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
