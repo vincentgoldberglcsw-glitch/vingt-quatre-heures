@@ -216,7 +216,7 @@ export function dressVehicle(key, def, o, env) {
     const g=new THREE.Group(),mat=(color,roughness,more)=>new THREE.MeshStandardMaterial({color,roughness,...more,userData:{driver:true}});
     const MT={shell:mat(o.helmet||'#e6e1d0',.24),suit:mat(0xe4dfd2,.86),skin:mat(0xc99474,.62),dark:mat(0x1d1a18,.6),lens:mat(0x39464a,.08,{metalness:.5}),scarf:mat(0x24407a,.9)};
     const w=steer?steer.position.toArray():null;
-    for(const [k,geo] of racer(P.cockpit.eye,w&&Math.abs(w[0]-P.cockpit.eye[0])<.2?w:null)){const mesh=new THREE.Mesh(geo,MT[k]);mesh.castShadow=true;g.add(mesh);driver.push(mesh);}
+    for(const [k,geo] of racer(P.cockpit.seat||P.cockpit.eye,w&&Math.abs(w[0]-P.cockpit.eye[0])<.2?w:null)){const mesh=new THREE.Mesh(geo,MT[k]);mesh.castShadow=true;g.add(mesh);driver.push(mesh);}
     root.add(g);
   }
   let inside = false, seated = false;
