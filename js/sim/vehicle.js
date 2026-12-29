@@ -91,6 +91,7 @@ const SPEC = {
   autounion: { m: 960, hp: 560, cla: 0.03, wf: 0.44, mu: 1.45, h: 0.38, L: 2.800, R: 0.345 },   // Auto Union record car: a playing estimate
   etype: { m: 1240, hp: 265, cla: 0.70, wf: 0.51, mu: 1.10, h: 0.46, L: 2.438, R: 0.316 },   // E-Type: weight, power and wheelbase published; the rest a playing estimate
   miura: { m: 1245, hp: 385, cla: 0.60, wf: 0.44, mu: 1.20, h: 0.42, L: 2.505, R: 0.332 },   // Miura SV: weight, power and wheelbase published; the rest a playing estimate
+  mclarenf1: { m: 1220, hp: 627, cla: 0.60, wf: 0.42, mu: 1.45, h: 0.40, L: 2.718, R: 0.345 },   // McLaren F1: weight, power and wheelbase published; the rest a playing estimate
   enzo: { m: 1365, hp: 651, cla: 0.42, wf: 0.44, mu: 1.60, h: 0.40, L: 2.650, R: 0.345 },   // Enzo: weight, power and wheelbase published; the rest a playing estimate
   p918: { m: 1640, hp: 887, cla: 0.55, wf: 0.43, mu: 1.62, h: 0.40, L: 2.730, R: 0.355 },   // 918: weight, power and wheelbase published; the rest a playing estimate
   chap2d: { m: 925, hp: 770, cla: 0.36, wf: 0.43, mu: 1.70, h: 0.42, L: 2.310, R: 0.315 },   // Chaparral 2D: a playing estimate
