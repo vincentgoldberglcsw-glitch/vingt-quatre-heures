@@ -220,7 +220,7 @@ const VEHICLES = [
   {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 16, grip: 16, turn: 1.5, skid: false, spring: 62, damp: 6.5, pitch: 1.2, low: .5, exh: [[-.55, .45, -2.9]], ws: 1.2, ww: 1.5, lift: .3, travel: 1.7,
     paints: [['CONISTON GREEN', {mp: 'green'}], ['ARIZONA SAND', {mp: 'sand'}], ['ALPINE WHITE', {mp: 'white'}]]},
   {key: 'lm002', name: 'LAMBORGHINI LM002', top: 58, acc: 18, grip: 18, turn: 1.55, skid: false, spring: 88, damp: 9.5, pitch: 1.15, low: .6, v12: 1, exh: [[-.5, .38, -2.6], [.5, .38, -2.6]],
-    paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}]]},
+    paints: [['DESERT WHITE', {base: '#e8e0c6'}], ['ROSSO', {base: '#b3201a'}], ['BRONZE', {mp: 'bronze'}], ['BLACK', {mp: 'black'}], ['OLD SAND (MATT)', {mp: 'aged'}]]},
   // Meyers Manx: ~1,350 lb, 95-105 mph, tail-happy and nimble (owner's spec sheet, 2026-12-15)
   {key: 'manx', name: 'MEYERS MANX', top: 45.5, acc: 20, grip: 15, turn: 2.0, skid: false, spring: 70, damp: 5.5, pitch: 1.55, low: .5, travel: 1.4, exh: [[.6, .42, -1.9]],
     paints: [["DYLAN’S LIVERY", {mp: 'dylan'}], ['TANGERINE METAL-FLAKE', {mp: 'tangerine'}], ['YELLOW', {mp: 'yellow'}], ['LIME', {mp: 'lime'}], ['BLUE', {mp: 'blue'}]]},

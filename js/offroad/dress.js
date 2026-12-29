@@ -5,7 +5,7 @@ export {tyreLettering} from './dress-core.js';
 import {lpi800Restart} from './lpi800-restart.js';
 import {boxer512,bravo,jaguarXKSS} from './studio-wedges.js';   // 27 Dec 2026: rebuilt; the old files are kept, unused
 import {m1Restart} from './m1-restart.js';
-import {build as lm002} from './lm002.js';
+import {lm002} from './lm002-restart.js';
 import {build as manx} from './manx.js';
 import {build as f400} from './f400.js';
 import {b507} from './b507-restart.js';
@@ -25,7 +25,7 @@ import {p908} from './p908.js';
 import {p906Restart} from './p906-restart.js';
 import {build as carabo} from './carabo.js';
 import {c9Restart} from './c9-restart.js';
-import {build as cad66} from './cad66.js';
+import {cad66} from './cad66-restart.js';
 import {espritRestart} from './esprit-restart.js';
 import {e24Restart} from './e24-restart.js';
 import {w100Restart} from './w100-restart.js';
@@ -65,7 +65,7 @@ export const OFFROAD = {
   m6gt:{build:m6gtRestart,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
   m1: {build: m1Restart, paint: o => o.mp || 'orange', lamp: [.53, .407, 2.10]},
   manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
-  lm002: {build: lm002, paint: o => o.base === '#e8e0c6' ? 'white' : 'red', lamp: [.72, 1.0, 2.35]},
+  lm002: {build: lm002, paint: o => o.mp || (o.base === '#e8e0c6' ? 'white' : 'red'), lamp: [.706, .99, 2.2]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
   p911: {build: p911Restart, paint: o => o.mp || 'yellow', lamp: [.622, .655, 1.80]},
   p911film: {build: p911film, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
@@ -90,7 +90,7 @@ export const OFFROAD = {
   db5: {build: db5, paint: o => o.mp || 'silver', lamp: [.655, .688, 1.90]},
   xk120: {build: xk120, paint: o => o.mp || 'black', lamp: [.388, .665, 1.77]},
   w100: {build: w100Restart, paint: o => o.mp || 'black', lamp: [.806, .835, 2.56]},
-  cad66: {build: cad66, paint: () => 'black', lamp: [.84, .65, 2.9]},
+  cad66: {build: cad66, paint: o => o.mp || 'black', lamp: [.812, .68, 2.5]},
   phantom: {build: phantom, paint: () => 'burgundy', lamp: [.45, 1.0, 2.3]},
   conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
   bb: {build: boxer512, paint: o => o.mp || 'rosso', lamp: [.46, .34, 2.30]},
