@@ -15,6 +15,7 @@ import {p904Restart} from './p904-restart.js';
 import {transporter} from './transporter.js';
 import {m250f} from './m250f.js';
 import {chap2d} from './chap2d.js';
+import {nuvolari} from './nuvolari.js';
 import {p330} from './p330.js';
 import {gto} from './gto.js';
 import {isdera} from './isdera.js';
@@ -71,6 +72,7 @@ export const OFFROAD = {
   p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   transporter: {build: transporter, paint: o => o.mp || 'ferrari', lamp: [.80, .86, 3.95]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
+  nuvolari: {build: nuvolari, paint: o => o.mp || 'titan', lamp: [.56, .555, 2.10]},
   chap2d: {build: chap2d, paint: o => o.mp || 'white7', lamp: [.66, .51, 1.62]},
   p330: {build: p330, paint: o => o.mp || 'red27', lamp: [.69, .50, 1.80]},
   gto: {build: gto, paint: o => o.mp || 'red', lamp: [.565, .505, 1.86]},
