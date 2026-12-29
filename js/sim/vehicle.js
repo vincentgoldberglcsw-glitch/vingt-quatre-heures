@@ -85,6 +85,7 @@ const SPEC = {
   p904:   { m: 760,  hp: 371, cla: 0.10, wf: 0.44, mu: 1.555, h: 0.44 },
   ghibli: { m: 1650, hp: 1058, cla: 0.05, wf: 0.52, mu: 1.7, h: 0.52 },
   bb:     { m: 1580, hp: 824, cla: 0.12, wf: 0.43, mu: 1.632, h: 0.47 },
+  dtype:  { m: 865, hp: 560, cla: 0.05, wf: 0.50, mu: 1.50, h: 0.38, L: 2.294, R: 0.340 },   // Jaguar D-Type: a playing estimate
   m250f:  { m: 720, hp: 560, cla: 0.05, wf: 0.47, mu: 1.50, h: 0.36, L: 2.280, R: 0.340 },   // Maserati 250F: a playing estimate
   nuvolari: { m: 1650, hp: 1000, cla: 0.72, wf: 0.44, mu: 1.62, h: 0.44, L: 2.650, R: 0.350 },   // Audi Nuvolari show car: a playing estimate, no published figures
   autounion: { m: 960, hp: 560, cla: 0.03, wf: 0.44, mu: 1.45, h: 0.38, L: 2.800, R: 0.345 },   // Auto Union record car: a playing estimate
