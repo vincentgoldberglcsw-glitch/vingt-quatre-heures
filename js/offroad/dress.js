@@ -27,6 +27,7 @@ import {mazda787b} from './mazda787b.js';
 import {w12} from './w12.js';
 import {birdcage} from './birdcage.js';
 import {sl280} from './sl280.js';
+import {c111} from './c111.js';
 import {dtype} from './dtype.js';
 import {stratoszero} from './stratoszero.js';
 import {chap2d} from './chap2d.js';
@@ -103,6 +104,7 @@ export const OFFROAD = {
   w12: {build: w12, paint: o => o.mp || 'black', lamp: [.70, .50, 1.98]},
   birdcage: {build: birdcage, paint: o => o.mp || 'red', lamp: [.57, .50, 1.72]},
   sl280: {build: sl280, paint: o => o.mp || 'grey', lamp: [.700, .614, 2.0]},
+  c111: {build: c111, paint: o => o.mp || 'orange', lamp: [.485, .275, 2.23]},
   dtype: {build: dtype, paint: o => o.mp || 'ecosse', lamp: [.61, .59, 1.80]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
   nuvolari: {build: nuvolari, paint: o => o.mp || 'titan', lamp: [.56, .555, 2.10]},
