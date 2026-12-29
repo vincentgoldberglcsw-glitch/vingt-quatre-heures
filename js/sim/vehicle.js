@@ -94,6 +94,7 @@ const SPEC = {
   mazda787b: { m: 930, hp: 700, cla: 1.10, wf: 0.44, mu: 1.75, h: 0.32, L: 2.662, R: 0.345 },   // Mazda 787B: weight, power and wheelbase published; the rest a playing estimate
   w12: { m: 1200, hp: 591, cla: 0.62, wf: 0.43, mu: 1.45, h: 0.40, L: 2.53, R: 0.354 },   // Volkswagen W12: power and wheelbase published; weight and the rest a playing estimate
   birdcage: { m: 700, hp: 320, cla: 0.45, wf: 0.44, mu: 1.12, h: 0.38, L: 2.20, R: 0.345 },   // Maserati Tipo 63: power and wheelbase published; sources disagree on weight, so that and the rest are a playing estimate
+  sl280: { m: 1360, hp: 170, cla: 0.80, wf: 0.52, mu: 0.86, h: 0.50, L: 2.40, R: 0.325 },   // Mercedes 280 SL: weight, power and wheelbase published; the rest is a playing estimate
   mclarenf1: { m: 1220, hp: 627, cla: 0.60, wf: 0.42, mu: 1.45, h: 0.40, L: 2.718, R: 0.345 },   // McLaren F1: weight, power and wheelbase published; the rest a playing estimate
   enzo: { m: 1365, hp: 651, cla: 0.42, wf: 0.44, mu: 1.60, h: 0.40, L: 2.650, R: 0.345 },   // Enzo: weight, power and wheelbase published; the rest a playing estimate
   p918: { m: 1640, hp: 887, cla: 0.55, wf: 0.43, mu: 1.62, h: 0.40, L: 2.730, R: 0.355 },   // 918: weight, power and wheelbase published; the rest a playing estimate
