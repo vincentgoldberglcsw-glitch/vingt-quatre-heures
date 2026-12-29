@@ -43,8 +43,7 @@ import {swing,bmwe9} from './new-reference.js';
 import {build as ghibli} from './ghibli.js';
 import {build as bz} from './bz.js';
 import {build as lm250} from './lm250.js';
-import {build as f512} from './f512.js';
-import {build as f512m} from './f512m.js';
+import {f512s as f512, f512mm as f512m} from './f512-restart.js';
 import {gt40Restart} from './gt40-restart.js';
 import {build as k917} from './k917.js';
 import {countachRestart} from './lp400-restart.js';
@@ -54,7 +53,7 @@ import {build as genesis} from './genesis.js';
 import {m6gtRestart} from './m6gt-restart.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
-const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip});   // the racers carry the whole colour scheme
+const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip, aged: o.aged, mouth: o.mouth});   // the racers carry the whole colour scheme
 export const OFFROAD = {
   ...DIRT_MODELS,
   lpi800:{build:lpi800Restart,paint:o=>o.mp||'white',lamp:[.66,.46,2.03]},
@@ -107,8 +106,8 @@ export const OFFROAD = {
   ghibli: {build: ghibli, paint: o => o.mp || {'#141c36': 'blu', '#a8b02a': 'verde', '#b81f18': 'rosso'}[o.base] || 'chiaro', lamp: [.55, .5, 2.12]},
   bz: {build: bz, paint: o => o.patina ? 'patina' : o.mp || {'#b3201a': 'rosso', '#b8bcbe': 'argento', '#2a4a8a': 'blu'}[o.base] || 'notte', lamp: [.56, .52, 2.12]},
   lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.6, .55, 1.8]},
-  f512m: {build: f512m, paint: livery, lamp: [.66, .55, 1.82]},
-  f512: {build: f512, paint: livery, lamp: [.66, .55, 1.82]},
+  f512m: {build: f512m, paint: livery, lamp: [.74, .50, 1.86]},
+  f512: {build: f512, paint: livery, lamp: [.76, .52, 1.86]},
   gt40: {build: gt40Restart, paint: o => o.mp || 'gulf', lamp: [.625, .49, 1.86]},
   k: {build: k917, paint: livery, lamp: [.72, .5, 1.88]},
   o: {build: k917, paint: o => livery({...o, tail: 'o'}), lamp: [.72, .5, 1.88]},
