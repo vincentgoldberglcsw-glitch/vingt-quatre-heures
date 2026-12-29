@@ -42,7 +42,7 @@ import {build as greenTruck} from './green-truck.js';
 import {swing,bmwe9} from './new-reference.js';
 import {build as ghibli} from './ghibli.js';
 import {build as bz} from './bz.js';
-import {build as lm250} from './lm250.js';
+import {lm250} from './f250lm.js';
 import {f512s as f512, f512mm as f512m} from './f512-restart.js';
 import {gt40Restart} from './gt40-restart.js';
 import {p917 as k917} from './p917.js';
@@ -105,7 +105,7 @@ export const OFFROAD = {
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
   ghibli: {build: ghibli, paint: o => o.mp || {'#141c36': 'blu', '#a8b02a': 'verde', '#b81f18': 'rosso'}[o.base] || 'chiaro', lamp: [.55, .5, 2.12]},
   bz: {build: bz, paint: o => o.patina ? 'patina' : o.mp || {'#b3201a': 'rosso', '#b8bcbe': 'argento', '#2a4a8a': 'blu'}[o.base] || 'notte', lamp: [.56, .52, 2.12]},
-  lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.6, .55, 1.8]},
+  lm250: {build: lm250, paint: o => o.mp || (o.stripe ? 'stripe' : o.base === '#e8c21e' ? 'giallo' : 'corsa'), lamp: [.59, .45, 1.88]},
   f512m: {build: f512m, paint: livery, lamp: [.74, .50, 1.86]},
   f512: {build: f512, paint: livery, lamp: [.76, .52, 1.86]},
   gt40: {build: gt40Restart, paint: o => o.mp || 'gulf', lamp: [.625, .49, 1.86]},
