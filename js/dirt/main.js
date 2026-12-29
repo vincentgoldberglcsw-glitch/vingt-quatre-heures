@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
 import {p917 as build917} from '../offroad/p917.js';
-import {build as graveCarabo} from '../offroad/carabo.js';
+import {carabo as graveCarabo} from '../offroad/carabo-restart.js';
 import {countachRestart as graveLP400} from '../offroad/lp400-restart.js';
 import {boxer512 as graveBB} from '../offroad/studio-wedges.js';
 import {DIRT_MODELS} from '../offroad/dirt-models.js';
@@ -754,7 +754,7 @@ const q = new URLSearchParams(location.search);
 const requested=VEHICLES.findIndex(v=>v.key===q.get('veh'));if(allowed(CHOICES.indexOf(requested)))vi=requested;
 const stuntCloud=desertCloud(scene);
 let stunt=null;
-const graveDonors={carabo:{build:graveCarabo,paint:()=> 'verde',lamp:[.5,.31,2.04]},lp400:{build:graveLP400,paint:()=> 'rosso',lamp:[.55,.32,1.98]},bb:{build:graveBB,paint:()=> 'rosso',lamp:[.6,.6,2.05]}};
+const graveDonors={carabo:{build:graveCarabo,paint:()=> 'verde',lamp:[.6,.32,2.15]},lp400:{build:graveLP400,paint:()=> 'rosso',lamp:[.55,.32,1.98]},bb:{build:graveBB,paint:()=> 'rosso',lamp:[.6,.6,2.05]}};
 function graveRig(key){const index=VEHICLES.findIndex(v=>v.key===key);if(index>=0&&DIRT_MODELS[key])return makeRig(index,false,false);
  const def=graveDonors[key];if(!def)return null;try{const D=dressVehicle(key,def,{}, {shine() {},casual:false,dirtDamage:false}),root=new THREE.Group();root.add(D.root);D.seat(false);
  for(const w of D.wheels){const p=new THREE.Group();p.position.copy(w.at);p.add(w.node);root.add(p);}

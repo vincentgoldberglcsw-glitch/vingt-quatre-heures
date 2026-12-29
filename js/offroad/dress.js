@@ -23,7 +23,7 @@ import {gto} from './gto.js';
 import {isdera} from './isdera.js';
 import {p908} from './p908.js';
 import {p906Restart} from './p906-restart.js';
-import {build as carabo} from './carabo.js';
+import {carabo} from './carabo-restart.js';
 import {c9Restart} from './c9-restart.js';
 import {cad66} from './cad66-restart.js';
 import {espritRestart} from './esprit-restart.js';
@@ -84,7 +84,7 @@ export const OFFROAD = {
   isdera: {build: isdera, paint: o => o.mp || 'white', lamp: [.59, .60, 1.80]},
   p908: {build: p908, paint: o => o.mp || 'white', lamp: [.69, .43, 1.80]},
   p906: {build: p906Restart, paint: o => o.mp || 'white34', lamp: [.6, .5, 1.9]},
-  carabo: {build: carabo, paint: () => 'verde', lamp: [.5, .31, 2.04]},
+  carabo: {build: carabo, paint: o => o.mp || 'verde', lamp: [.60, .32, 2.15]},
   c9: {build: c9Restart, paint: o => o.mp || 'silver', lamp: [.73, .385, 1.96]},
   p911s: {build: p911Restart, paint: o => o.mp || 'classic', lamp: [.622, .655, 1.80]},
   esprit: {build: espritRestart, paint: o => o.mp || 'yellow', lamp: [.575, .470, 2.08]},
