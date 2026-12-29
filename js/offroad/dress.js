@@ -15,6 +15,7 @@ import {p904Restart} from './p904-restart.js';
 import {transporter} from './transporter.js';
 import {m250f} from './m250f.js';
 import {gullwing} from './gullwing.js';
+import {modulo} from './modulo.js';
 import {dtype} from './dtype.js';
 import {stratoszero} from './stratoszero.js';
 import {chap2d} from './chap2d.js';
@@ -79,6 +80,7 @@ export const OFFROAD = {
   transporter: {build: transporter, paint: o => o.mp || 'ferrari', lamp: [.80, .86, 3.95]},
   stratoszero: {build: stratoszero, paint: o => o.mp || 'rame', lamp: [.55, .257, 1.98]},
   gullwing: {build: gullwing, paint: o => o.mp || 'silver', lamp: [.655, .562, 1.90]},
+  modulo: {build: modulo, paint: o => o.mp || 'bianco', lamp: [.36, .50, 2.05]},
   dtype: {build: dtype, paint: o => o.mp || 'ecosse', lamp: [.61, .59, 1.80]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
   nuvolari: {build: nuvolari, paint: o => o.mp || 'titan', lamp: [.56, .555, 2.10]},
