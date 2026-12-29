@@ -33,7 +33,7 @@ import {xk120} from './xk120.js';
 import {db5} from './db5.js';
 import {build as phantom} from './phantom.js';
 import {build as conceptc} from './conceptc.js';
-import {build as cw311} from './cw311.js';
+import {cw311} from './cw311-restart.js';
 import {build as d130} from './d130.js';
 import {build as gulf} from './gulf-transporter.js';
 import {build as gasTruck} from './gas-truck.js';
