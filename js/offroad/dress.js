@@ -8,7 +8,7 @@ import {m1Restart} from './m1-restart.js';
 import {build as lm002} from './lm002.js';
 import {build as manx} from './manx.js';
 import {build as f400} from './f400.js';
-import {build as b507} from './b507.js';
+import {b507} from './b507-restart.js';
 import {p911Restart} from './p911-restart.js';
 import {build as p911film} from './p911-film.js';
 import {p904Restart} from './p904-restart.js';
@@ -69,7 +69,7 @@ export const OFFROAD = {
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
   p911: {build: p911Restart, paint: o => o.mp || 'yellow', lamp: [.622, .655, 1.80]},
   p911film: {build: p911film, paint: o => o.mp || 'slate', lamp: [.55, .72, 2.05]},   // the storyboard's 911, seen only in the opening film
-  b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.57, .65, 2.22]},
+  b507: {build: b507, paint: o => o.mp || 'navy', lamp: [.63, .64, 1.94]},
   p904: {build: p904Restart, paint: o => o.mp || (o.base === '#c4231a' ? 'red35' : 'olive63'), lamp: [.6, .5, 1.85]},
   transporter: {build: transporter, paint: o => o.mp || 'ferrari', lamp: [.80, .86, 3.95]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
