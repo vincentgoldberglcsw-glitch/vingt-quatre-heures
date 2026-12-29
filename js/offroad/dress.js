@@ -19,6 +19,7 @@ import {modulo} from './modulo.js';
 import {porsche550} from './p550.js';
 import {vwpickup} from './vwpickup.js';
 import {fiat1100} from './fiat1100.js';
+import {enzo} from './enzo.js';
 import {dtype} from './dtype.js';
 import {stratoszero} from './stratoszero.js';
 import {chap2d} from './chap2d.js';
@@ -87,6 +88,7 @@ export const OFFROAD = {
   p550: {build: porsche550, paint: o => o.mp || 'n17', lamp: [.592, .548, 1.56]},
   vwpickup: {build: vwpickup, paint: o => o.mp || 'cream', lamp: [.560, .775, 2.52]},
   fiat1100: {build: fiat1100, paint: o => o.mp || 'green', lamp: [.565, .775, 1.66]},
+  enzo: {build: enzo, paint: o => o.mp || 'rosso', lamp: [.82, .60, 1.95]},
   dtype: {build: dtype, paint: o => o.mp || 'ecosse', lamp: [.61, .59, 1.80]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
   nuvolari: {build: nuvolari, paint: o => o.mp || 'titan', lamp: [.56, .555, 2.10]},
