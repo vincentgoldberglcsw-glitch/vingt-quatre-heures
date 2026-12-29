@@ -73,7 +73,7 @@ export const OFFROAD = {
   xkss:{build:jaguarXKSS,paint:o=>({'#0d0e10':'black','#151f3e':'blue'})[o.base]||'brg',lamp:[.49,.62,1.88]},
   m6gt:{build:m6gtRestart,paint:o=>o.base||'cream',lamp:[.64,.42,1.98]},
   m1: {build: m1Restart, paint: o => o.mp || 'orange', lamp: [.53, .407, 2.10]},
-  manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.5, .93, 1.5]},
+  manx: {build: manx, paint: o => o.mp || 'tangerine', lamp: [.437, .83, 1.2]},
   lm002: {build: lm002, paint: o => o.mp || (o.base === '#e8e0c6' ? 'white' : 'red'), lamp: [.706, .99, 2.2]},
   f400: {build: f400, paint: o => o.mp || (o.base === '#5e1418' ? 'rosso' : 'navy'), lamp: [.58, .66, 2.2]},
   p911: {build: p911Restart, paint: o => o.mp || 'yellow', lamp: [.622, .655, 1.80]},
