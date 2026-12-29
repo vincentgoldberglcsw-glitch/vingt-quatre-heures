@@ -45,7 +45,7 @@ import {build as bz} from './bz.js';
 import {build as lm250} from './lm250.js';
 import {f512s as f512, f512mm as f512m} from './f512-restart.js';
 import {gt40Restart} from './gt40-restart.js';
-import {build as k917} from './k917.js';
+import {p917 as k917} from './p917.js';
 import {countachRestart} from './lp400-restart.js';
 import {build as toy} from './toy.js';
 import {build as t50} from './t50.js';
@@ -53,7 +53,7 @@ import {build as genesis} from './genesis.js';
 import {m6gtRestart} from './m6gt-restart.js';
 
 // paint: the model's paint option for one of the game's colour choices. lamp: [x, y, z] of the night glow.
-const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip, aged: o.aged, mouth: o.mouth});   // the racers carry the whole colour scheme
+const livery = o => JSON.stringify({base: o.base, factoryGreen: o.factoryGreen, band: o.band, stripe: o.stripe, pin: o.pin, twin: o.twin, nose: o.nose, edge: o.edge, num: o.num, rim: o.rim, gulf6: o.gulf6, helmet: o.helmet, swoop: o.swoop, austria: o.austria, roof: o.roof, sideF: o.sideF, martini: o.martini, logos: o.logos, swirl: o.swirl, bare: o.bare, tail: o.tail, filip: o.filip, aged: o.aged, mouth: o.mouth});   // the racers carry the whole colour scheme
 export const OFFROAD = {
   ...DIRT_MODELS,
   lpi800:{build:lpi800Restart,paint:o=>o.mp||'white',lamp:[.66,.46,2.03]},
@@ -109,11 +109,11 @@ export const OFFROAD = {
   f512m: {build: f512m, paint: livery, lamp: [.74, .50, 1.86]},
   f512: {build: f512, paint: livery, lamp: [.76, .52, 1.86]},
   gt40: {build: gt40Restart, paint: o => o.mp || 'gulf', lamp: [.625, .49, 1.86]},
-  k: {build: k917, paint: livery, lamp: [.72, .5, 1.88]},
-  o: {build: k917, paint: o => livery({...o, tail: 'o'}), lamp: [.72, .5, 1.88]},
-  lh: {build: k917, paint: o => livery({...o, tail: 'lh'}), lamp: [.72, .5, 1.88]},
+  k: {build: k917, paint: livery, lamp: [.74, .43, 1.88]},
+  o: {build: k917, paint: o => livery({...o, tail: 'o'}), lamp: [.74, .43, 1.88]},
+  lh: {build: k917, paint: o => livery({...o, tail: 'lh'}), lamp: [.74, .43, 1.88]},
   toy: {build: toy, paint: o => o.mp || 'cast', lamp: [.3, .55, 2.0]},
-  lhs: {build: k917, paint: o => livery({...o, tail: 'lhs'}), lamp: [.72, .5, 1.88]},
+  lhs: {build: k917, paint: o => livery({...o, tail: 'lhs'}), lamp: [.74, .43, 1.88]},
 };
 
 export function dressOffroad(key, o, env) {

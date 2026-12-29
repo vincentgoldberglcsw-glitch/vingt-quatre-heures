@@ -11,7 +11,7 @@ import {resolution, sizeInstrument} from '../resolution.js';
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {dressVehicle} from '../offroad/dress-core.js';
-import {build as build917} from '../offroad/k917.js';
+import {p917 as build917} from '../offroad/p917.js';
 import {build as graveCarabo} from '../offroad/carabo.js';
 import {countachRestart as graveLP400} from '../offroad/lp400-restart.js';
 import {boxer512 as graveBB} from '../offroad/studio-wedges.js';
