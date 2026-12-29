@@ -30,6 +30,7 @@ import {espritRestart} from './esprit-restart.js';
 import {e24Restart} from './e24-restart.js';
 import {w100Restart} from './w100-restart.js';
 import {xk120} from './xk120.js';
+import {t87} from './t87-restart.js';
 import {db5} from './db5.js';
 import {build as phantom} from './phantom.js';
 import {conceptc} from './conceptc-restart.js';
@@ -89,6 +90,7 @@ export const OFFROAD = {
   esprit: {build: espritRestart, paint: o => o.mp || 'yellow', lamp: [.575, .470, 2.08]},
   e24: {build: e24Restart, paint: o => o.mp || 'graphite', lamp: [.49, .604, 2.21]},
   db5: {build: db5, paint: o => o.mp || 'silver', lamp: [.655, .688, 1.90]},
+  t87: {build: t87, paint: o => o.mp || 'silver', lamp: [.604, .695, 1.98]},
   xk120: {build: xk120, paint: o => o.mp || 'black', lamp: [.388, .665, 1.77]},
   w100: {build: w100Restart, paint: o => o.mp || 'black', lamp: [.806, .835, 2.56]},
   cad66: {build: cad66, paint: o => o.mp || 'black', lamp: [.812, .68, 2.5]},
