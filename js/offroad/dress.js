@@ -32,7 +32,7 @@ import {w100Restart} from './w100-restart.js';
 import {xk120} from './xk120.js';
 import {db5} from './db5.js';
 import {build as phantom} from './phantom.js';
-import {build as conceptc} from './conceptc.js';
+import {conceptc} from './conceptc-restart.js';
 import {cw311} from './cw311-restart.js';
 import {build as d130} from './d130.js';
 import {build as gulf} from './gulf-transporter.js';
@@ -92,7 +92,7 @@ export const OFFROAD = {
   w100: {build: w100Restart, paint: o => o.mp || 'black', lamp: [.806, .835, 2.56]},
   cad66: {build: cad66, paint: o => o.mp || 'black', lamp: [.812, .68, 2.5]},
   phantom: {build: phantom, paint: () => 'burgundy', lamp: [.45, 1.0, 2.3]},
-  conceptc: {build: conceptc, paint: () => 'titanium', lamp: [.6, .66, 2.24]},
+  conceptc: {build: conceptc, paint: o => o.mp || 'titan', lamp: [.55, .57, 2.12]},
   bb: {build: boxer512, paint: o => o.mp || 'rosso', lamp: [.46, .34, 2.30]},
   cw311: {build: cw311, paint: o => o.mp || 'weiss', lamp: [.56, .5, 1.92]},
   gulf: {build: gulf, paint: () => 'gulf', lamp: [.8, 1.0, 5.3]},
