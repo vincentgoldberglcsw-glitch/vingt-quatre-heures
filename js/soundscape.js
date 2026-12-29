@@ -27,7 +27,7 @@ const TYPE = {
   d4: {n: 4, bank: [0], p: [64, 138, 290, 620], d: .024, rough: .18, hiss: .35, bright: .65, clack: .6},
 };
 export const ENGINE = {k: 'flat12', lhs: 'flat12', lh: 'flat12', o: 'flat12', f512: 'v12', f512m: 'v12', lm250: 'v12', gt40: 'v8x', p908: 'flat12', p906: 'f6', p904: 'f4', c9: 'v8t',
-  f400: 'v12', lp400: 'v12', bz: 'v8x', carabo: 'v8f', phantom: 'i6q', ghibli: 'v8f', m1: 'i6', cw311: 'v8x', isdera: 'v8x', gto: 'v12', p330: 'v12', chap2d: 'v8x', nuvolari: 'v8f', m250f: 'i6', bb: 'flat12', b507: 'v8x', p911: 'f6', p911s: 'f6', cad66: 'v8x', w100: 'v8x', xk120: 'i6', db5: 'i6', esprit: 'i4', fleetwood: 'v8x', bmwe9: 'i6', osceola: 'one',
+  f400: 'v12', lp400: 'v12', bz: 'v8x', carabo: 'v8f', phantom: 'i6q', ghibli: 'v8f', m1: 'i6', cw311: 'v8x', isdera: 'v8x', gto: 'v12', p330: 'v12', chap2d: 'v8x', autounion: 'v12', nuvolari: 'v8f', m250f: 'i6', bb: 'flat12', b507: 'v8x', p911: 'f6', p911s: 'f6', cad66: 'v8x', w100: 'v8x', xk120: 'i6', db5: 'i6', esprit: 'i4', fleetwood: 'v8x', bmwe9: 'i6', osceola: 'one',
   lpi800: 'v12', t50: 'v12', genesis: 'v6t', xkss: 'i6', m6gt: 'v8x', ac: 'v8f', lm002: 'v12', d130: 'd4', lr: 'i4', firetruck: 'i4', greentruck: 'd4', swing: 'f4', cane: 'd6', transporter: 'd6', manx: 'f4', fury: 'v8x', bravo: 'v8f', sherp: 'd4', conceptc: 'ev'};
 
 /** One loop of the engine at a steady speed. */

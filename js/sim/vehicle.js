@@ -87,6 +87,7 @@ const SPEC = {
   bb:     { m: 1580, hp: 824, cla: 0.12, wf: 0.43, mu: 1.632, h: 0.47 },
   m250f:  { m: 720, hp: 560, cla: 0.05, wf: 0.47, mu: 1.50, h: 0.36, L: 2.280, R: 0.340 },   // Maserati 250F: a playing estimate
   nuvolari: { m: 1650, hp: 1000, cla: 0.72, wf: 0.44, mu: 1.62, h: 0.44, L: 2.650, R: 0.350 },   // Audi Nuvolari show car: a playing estimate, no published figures
+  autounion: { m: 960, hp: 560, cla: 0.03, wf: 0.44, mu: 1.45, h: 0.38, L: 2.800, R: 0.345 },   // Auto Union record car: a playing estimate
   chap2d: { m: 925, hp: 770, cla: 0.36, wf: 0.43, mu: 1.70, h: 0.42, L: 2.310, R: 0.315 },   // Chaparral 2D: a playing estimate
   p330:   { m: 890, hp: 760, cla: 0.35, wf: 0.44, mu: 1.70, h: 0.40, L: 2.400, R: 0.320 },   // Ferrari 330 P3: a playing estimate
   gto:    { m: 950, hp: 720, cla: 0.12, wf: 0.48, mu: 1.58, h: 0.45, L: 2.400, R: 0.316 },   // Ferrari 250 GTO: a playing estimate
