@@ -3,7 +3,7 @@
 // The two games have different versions of some cars and separate workshop holds.
 export const racing = ['k','lhs','f512','gt40','lm250','p908','p906','p904','c9','mazda787b'];
 export const classic = ['f400','fiat1100','lp400','t87','bz','carabo','stratoszero','miura','modulo','phantom','ghibli','m1','cw311','isdera','p330','chap2d','gto','dtype','p550','m250f','autounion','toy','w100','xk120','etype','db5','gullwing','esprit','e24','p911s','p911'];
-export const sports = ['nuvolari','p918','enzo','mclarenf1','lpi800','t50','xkss','m6gt'];
+export const sports = ['nuvolari','p918','enzo','mclarenf1','w12','lpi800','t50','xkss','m6gt'];
 export const utility = ['swing','cane','transporter','vwpickup','firetruck','sherp'];
 export const road = [...racing,...classic,...sports,...utility];
 export const dirt = ['sherp','firetruck','cane','h1','lr','dump','manx','scg','greentruck','gulf','gas'];
