@@ -39,7 +39,8 @@ import {build as gulf} from './gulf-transporter.js';
 import {build as gasTruck} from './gas-truck.js';
 import {fleetwood, osceola} from './cadillacs.js';
 import {build as greenTruck} from './green-truck.js';
-import {swing,bmwe9} from './new-reference.js';
+import {swing} from './new-reference.js';
+import {bmwe9} from './bmwe9-restart.js';
 import {build as ghibli} from './ghibli.js';
 import {build as bz} from './bz.js';
 import {lm250} from './f250lm.js';
@@ -100,7 +101,7 @@ export const OFFROAD = {
   fleetwood: {build:fleetwood,paint:()=> 'jet-black',lamp:[.825,.71,2.86]},
   osceola: {build:osceola,paint:()=> 'forest-green',lamp:[.595,1.20,.39]},
   swing: {build:swing,paint:()=>'reference',lamp:[.566,.775,1.75]},
-  bmwe9: {build:bmwe9,paint:()=>'reference',lamp:[.65,.62,2.30]},
+  bmwe9: {build:bmwe9,paint:o=>o.mp||'turkis',lamp:[.57,.55,2.04]},
   greentruck: {build: greenTruck, paint: () => 'green-silver', lamp: [.78,1.03,3.20]},
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
   ghibli: {build: ghibli, paint: o => o.mp || {'#141c36': 'blu', '#a8b02a': 'verde', '#b81f18': 'rosso'}[o.base] || 'chiaro', lamp: [.55, .5, 2.12]},

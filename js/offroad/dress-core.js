@@ -207,7 +207,7 @@ export function dressVehicle(key, def, o, env) {
     root.add(steer);
   }
   const wheels = P.wheels.map(w => ({node: copy(w.node), at: w.at, front: w.front, r: w.r})), opacity = glass.opacity;
-  const hands = steer && (env.casual || !['p911','greentruck','fleetwood','osceola','swing','cane','bmwe9','fury','dump','gas','gulf'].includes(key)) ? driverHands(steer, key, env) : null;
+  const hands = steer && (env.casual || !['p911','greentruck','fleetwood','osceola','swing','cane','fury','dump','gas','gulf'].includes(key)) ? driverHands(steer, key, env) : null;
   // Reuse the livery's period helmet colour for the seated exterior driver on closed cars.
   // Existing authored drivers remain untouched; never display a duplicate or a face mesh.
   const ballHeads=key==='toy'?[]:driver.splice(0);for(const m of ballHeads)m.visible=false;   // owner 2026-12-27: no drivers with plain balls for heads

@@ -7,9 +7,9 @@ export const sports = ['nuvolari','p918','lpi800','t50','xkss','m6gt'];
 export const utility = ['swing','cane','transporter','firetruck','sherp'];
 export const road = [...racing,...classic,...sports,...utility];
 export const dirt = ['sherp','firetruck','cane','h1','lr','dump','manx','scg','greentruck','gulf','gas'];
-// owner 2026-12-28: the cars that already race at Le Mans can be driven in Alameda too. Still held in both: bmwe9, osceola, fleetwood. conceptc released 2026-12-29.
+// owner 2026-12-28: the cars that already race at Le Mans can be driven in Alameda too. Still held in both: osceola, fleetwood. conceptc, bmwe9 released 2026-12-29.
 export const alamedaRacing = [...racing,'o','lh','f512m'];
-export const alamedaClassic = [...classic,'bb','b507','cad66'];
+export const alamedaClassic = [...classic,'bb','b507','cad66','bmwe9'];
 export const alamedaSports = [...sports,'conceptc','bravo','genesis','ac'];
 export const alamedaUtility = [...utility,'greentruck','fury','manx','lr','lm002','d130'];
 export const alamedaRoad = [...new Set([...alamedaRacing,...alamedaClassic,...alamedaSports,...alamedaUtility])];
