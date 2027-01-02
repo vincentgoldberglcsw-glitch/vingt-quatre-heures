@@ -23,6 +23,7 @@ import {makeShoe} from './shoe.js';
 import {makeSwarms} from './swarm.js';
 import {makePlayground} from './playground.js';
 import {makePit} from './pit.js';
+import {makeGiantScorpion, SCORPION} from './giant-scorpion.js';
 import {gulp as gulpSound, spit as spitSound} from './gulp.js';
 import {makeToxicFauna} from './toxic-fauna.js';
 import {createWinged,poseWinged} from '../wildlife/avian.js';
@@ -101,6 +102,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
    float high=fbm(v.xz/(max(v.y,0.)+.38)*4.2+vec2(-drift*.3,13.));
    c=mix(c,vec3(.79,.84,.91)*mix(.06,1.,dayk),smoothstep(.57,.78,high)*.22*smoothstep(.05,.35,v.y)*(1.-cover*.5));
    c=mix(c,cc,m*.95);
+   c=pow(max(c,0.),vec3(.4545));   // the haze on the ground is drawn through the display curve: so is the sky, or the two never meet
    c+=fl*vec3(.75,.8,1.)*(.15+.45*m);gl_FragColor=vec4(c,1.);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1500,32,16),skyMat);scene.add(sky);
 const uSky = skyMat.uniforms, cloud = new THREE.Color(0xa9aaa6);
@@ -118,8 +120,8 @@ Object.assign(sun.shadow.camera, {left: -40, right: 40, top: 40, bottom: -40, ne
 // ---------- the ground ----------
 let desertSurface;
 {
-  const {H, D, X0, Z0, CELL, NX, NZ} = T.grid, P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), road = new Float32Array(NX * NZ), idx = [];
-  const sand = new THREE.Color(0xbda078), pale = new THREE.Color(0xd8c09a), dirt = new THREE.Color(0xb99a73), rut = new THREE.Color(0x8b7054), rock = new THREE.Color(0x9a7959), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
+  const {H, D, I, X0, Z0, CELL, NX, NZ} = T.grid, lane = new Float32Array(NX * NZ).fill(99), P = new Float32Array(NX * NZ * 3), C = new Float32Array(NX * NZ * 3), U = new Float32Array(NX * NZ * 2), road = new Float32Array(NX * NZ), idx = [];
+  const sand = new THREE.Color(0xb58a66), pale = new THREE.Color(0xccab88), dirt = new THREE.Color(0xab7c58), rut = new THREE.Color(0x8d5b3a), rock = new THREE.Color(0x9a623f), wet = new THREE.Color(0x8a5c3c), c = new THREE.Color();
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const n = j * NX + i, x = X0 + i * CELL, z = Z0 + j * CELL, d = D[n];
     P.set([x, H[n], z], n * 3); U.set([x / 6, z / 6], n * 2);
@@ -130,10 +132,11 @@ let desertSurface;
       if (t > 0) { c.lerp(wet, Math.min(1, t * 1.1)); c.multiplyScalar((1 - .72 * clamp(1 - pr / (PIT.R * .6), 0, 1)) * (1 + .16 * Math.sin(pr * 2.1) * t)); } }
     if (d < HALF + 2) { const edge = clamp((HALF + 2 - d) / 2.5, 0, 1); const t = clamp(edge + .30 * (noise(x/3.8,z/4.6)-.5) * Math.sin(Math.PI*edge), 0, 1); c.lerp(dirt, t); c.lerp(rut, t * clamp(1 - Math.abs(Math.abs(d - 3.4) - 1.1) / 1.3, 0, 1) * (.55 + noise(x / 9, z / 9) * .45)); }
     road[n] = Math.max(clamp((HALF + 5.5 - d) / 4, 0, 1), clamp((PIT.R + 9 - Math.hypot(x - PIT.x, z - PIT.z)) / 6, 0, 1));
+    if (d < HALF + 4) { const s = T.S[I[n]]; lane[n] = (x - s.x) * s.tz - (z - s.z) * s.tx; }   // metres left of the middle of the dirt, for the tyre tracks
     C.set([c.r, c.g, c.b], n * 3);
     if (i < NX - 1 && j < NZ - 1) idx.push(n, n + NX, n + 1, n + 1, n + NX, n + NX + 1);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('road', new THREE.BufferAttribute(road, 1)); g.setIndex(idx); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('road', new THREE.BufferAttribute(road, 1)); g.setAttribute('lane', new THREE.BufferAttribute(lane, 1)); g.setIndex(idx); g.computeVertexNormals();
   const tex = desertSurface = terrainMaps(mobileDirt);
   const m = new THREE.Mesh(g, dressGround(new THREE.MeshStandardMaterial({vertexColors: true, map: tex.albedo, bumpMap: tex.relief, bumpScale: .16, roughness: .99, envMapIntensity: .19}), tex)); m.receiveShadow = true; scene.add(m);
 }
@@ -161,17 +164,17 @@ const PUFFS = [];
   // Billowing puffs: soft, lumpy clouds rather than a small blurred disc, in four shapes so they never repeat side by side.
   const shapes=[0,1,2,3].map(v=>{const n=128,cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d'),im=x.createImageData(n,n);
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=i/n*2-1,w=j/n*2-1,r=Math.hypot(u,w),a=Math.atan2(w,u),f=.5*noise(u*2.6+v*9+20,w*2.6+20)+.3*noise(u*6+v*5+40,w*6+40)+.2*noise(u*13+60,w*13+v*7+60),edge=.62+.30*noise(Math.cos(a)*1.7+v*4+9,Math.sin(a)*1.7+9),o=Math.max(0,1-r/edge),k=(j*n+i)*4,l=205+90*(f-.5)-45*w;
-      im.data.set([l,l,l,255*Math.min(1,Math.pow(o,.85)*(.35+1.25*f))*Math.min(1,(1-r)*6>0?(1-r)*6:0)],k);}
+      im.data.set([l,l,l,255*Math.min(1,Math.pow(o,.55)*(.55+1.3*f))*Math.min(1,(1-r)*6>0?(1-r)*6:0)],k);}
     x.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;});
 
-  for (let i = 0; i < (safeDirt?120:560); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: shapes[i % 4], rotation: i * 2.4, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
+  for (let i = 0; i < (safeDirt?120:680); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: shapes[i % 4], rotation: i * 2.4, color: 0xd2aa78, transparent: true, depthWrite: false, opacity: 0})); s.visible = false; s.userData = {life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, o: 0}; scene.add(s); PUFFS.push(s); }
 }
 let puffAt = 0, impactShake=0, progressiveDamage=true, blastCount=0;
 const blastRock=boulder(91,{detail:2,planes:6,sharp:26,beds:2,fresh:.5}),blastRockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
 const blastLight=new THREE.PointLight(0xffa14b,0,28,2);scene.add(blastLight);let blastFlash=0;
 const LOOSE = [], UP = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), tv = new THREE.Vector3();   // pieces that come off a vehicle (below)
 function puff(x, y, z, vx, vz, size, life, o, col) { const s = PUFFS[puffAt++ % PUFFS.length], u = s.userData; s.position.set(x, y, z); s.material.color.setHex(col || 0xd2aa78); Object.assign(u, {life, max: life, vx, vy: R(.6, 2), vz, size, o}); s.visible = true; }
-function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8); } }
+function dust(dt) { for (const s of PUFFS) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } const k = 1 - u.life / u.max; s.position.x += u.vx * dt; s.position.y += u.vy * dt; s.position.z += u.vz * dt; s.scale.setScalar(u.size * (.6 + k * 2.6)); s.material.opacity = u.o * (1 - k) * Math.min(1, k * 8) * clamp((s.position.distanceTo(camera.position) - .8 - s.scale.x * .3) / 4, 0, 1); } }   // thins out round the lens, so a chase view sees the car through its own dust
 
 // ---------- scenery ----------
 const redRockKit=sandstone(scene,T,safeDirt,desertSurface);
@@ -487,8 +490,12 @@ function pose(dt, t) {
       const gap=dustWheelCenter.y-w.r-ground(cx,cz);
       if(!Number.isFinite(gap)||gap>Math.max(.18,w.r*.18))continue;
       const x=cx-dx*.35,z=cz-dz*.35,off=T.dist(x,z)>HALF+1,y=ground(x,z);
-      puff(x,y+.14,z,-dx*s*.13+fz*side*.10+R(-.7,.7),-dz*s*.13-fx*side*.10+R(-.7,.7),R(.65,1.15)*(off?1.25:1),R(mobileDirt?1.5:1.8,mobileDirt?2.7:3.1),clamp(s/38,.13,.43),off?0xcda97b:0xb99a73);
-      if(!mobileDirt&&s>12&&Math.random()<.35)puff(x,y+.12,z,-dx*s*.08+R(-1,1),-dz*s*.08+R(-1,1),R(1.3,2.1),R(2,3.3),.12,0xd2b58e);
+      const out=Math.sign(w.at.x)*R(.2,1)*Math.min(4.2,s*.2),lx=fz*out,lz=-fx*out;   // thrown outward as well as back, so it stands either side of the car
+      puff(x,y+.14,z,dx*s*.10+lx+fz*side*.10+R(-.7,.7),dz*s*.10+lz-fx*side*.10+R(-.7,.7),R(1.1,2)*(off?1.25:1),R(mobileDirt?1.4:1.5,mobileDirt?2.5:2.8),clamp(s/30,.16,.62),off?0xe6bd90:0xdcaa78);
+      // Roost: clods and sand flung up and back off the tyre, more when it is sliding. Then the wake: big soft banks that hang over the track.
+      const slip=Math.abs(side);
+      if(s>8&&Math.random()<.22+.05*slip){puff(x,y+.3,z,-dx*s*.22+fz*side*.3+R(-1,1),-dz*s*.22-fx*side*.3+R(-1,1),R(.5,.9),R(.6,1.1),.8,0xb5794a);PUFFS[(puffAt-1)%PUFFS.length].userData.vy=R(2,4.5);}
+      if(s>10&&Math.random()<(mobileDirt?.10:.24)){puff(x+lx*.5,y+.9,z+lz*.5,dx*s*.16+lx*1.1+R(-.8,.8),dz*s*.16+lz*1.1+R(-.8,.8),R(2.6,4.4),R(3,5),clamp((s+slip*2)/62,.16,.42),0xeccaa0);}
     }
   }
   // exhaust: a little light grey-blue smoke from the pipe, more under throttle
@@ -622,6 +629,8 @@ window.VQH = {state: 'desk', home: false};   // js/touch.js shows the phone cont
 
 // ---------- Dylan's desk: which vehicle would you like? ----------
 const desk = makeDesk(scene, T, ground), pit = makePit(scene, ground);
+scenery.clearWay((x,z,r)=>Math.hypot(x-SCORPION.x,z-SCORPION.z)<SCORPION.r+r);
+const giant = makeGiantScorpion(scene, T, {solid:scenery.parkedSolid, mobile:safeDirt});   // owner 2027-01-01: the storyboard scorpion, over the pit
 // Keep the established introduction and existing gameplay. Independently placed neon entrance.
 let entranceDamage=null;
 if(launchParams.get('entrance')==='1'){
@@ -767,6 +776,8 @@ const swarms=makeSwarms(scene,{ground,say:t=>say(t),puff,mobile:mobileDirt,audio
 const playground=makePlayground(scene,{ground,scenery,puff,say:t=>say(t),bump:v=>bump(v),thump:v=>thump(v),mobile:mobileDirt,sites:encounters.sites,audio:()=>AC});   // owner 2026-12-27: the bog, the geysers and the smash yard
 const burrows=makeBurrows(scene,T,scenery,{ground,puff,swarm:(x,z)=>swarms.burst(x,z,true),bump:v=>v&&bump(v),say,mobile:mobileDirt,sites:encounters.sites});
 const redRock=makeRedRock(scene,T,scenery,redRockKit,encounters.sites,safeDirt,[{x:parkCenter.x,z:parkCenter.z,r:52}]);
+// The forest goes in after everything else has found its place; jumps keep a clear run-off.
+scenery.growForest((x,z)=>Math.hypot(x-SCORPION.x,z-SCORPION.z)<SCORPION.r+8||Math.hypot(x-CLIFF.x,z-CLIFF.z)<44||encounters.sites.some(q=>Math.hypot(x-q.x,z-q.z)<(q.type==='jump'?10:q.type==='cemetery'?34:11)),safeDirt);
 const bigfoot=bigfootRider({scene,T,ground,bump,say});   // owner 2026-12-22: the toy trike, riding laps
 // ---------- one rival who laps, chases, takes damage and comes back (L turns him off) ----------
 /* owner 2026-12-27: an optional rival who is a moderate nuisance: he comes for you in short bouts, nudges, cuts across your nose, then peels away and leaves you be */const RIVAL_BACK=14;let rivalSaid=0;let rivalOn=!safeDirt,rival=null,rivalRig=null,rivalOut=0;
@@ -788,7 +799,7 @@ function rivalTick(dt,open){
   if(q.dead){if(!was)say('RIVAL OUT!');rivalOut+=dt;if(Math.random()<dt*7)puff(q.x+Math.sin(q.h),q.y+1.1,q.z+Math.cos(q.h),R(-.3,.3),R(-.3,.3),R(1.2,2.4),R(1,2),.5);if(rivalOut>RIVAL_BACK&&Math.hypot(P.x-q.x,P.z-q.z)>45){rivalSpawn();say('RIVAL IS BACK');}}
   const r=rivalRig;r.root.visible=true;r.root.position.set(q.x,q.y,q.z);r.root.rotation.set(q.pitch,q.h,q.roll,'YXZ');
   const sp=Math.hypot(q.vx,q.vz);for(const w of r.wheels){w.spin.rotation.x+=sp*dt/w.r;if(w.front)w.pivot.rotation.y=q.steer*.42;}
-  if(sp>7&&!q.air&&Math.random()<dt*9)puff(q.x-Math.sin(q.h)*r.collisionHalf,q.y+.2,q.z-Math.cos(q.h)*r.collisionHalf,-q.vx*.1,-q.vz*.1,R(.5,1.2),R(.8,1.5),.3);
+  if(sp>7&&!q.air&&Math.random()<dt*(mobileDirt?9:24))puff(q.x-Math.sin(q.h)*r.collisionHalf,q.y+.3,q.z-Math.cos(q.h)*r.collisionHalf,-q.vx*.1,-q.vz*.1,R(1,2.2),R(1.3,2.8),.42,0xdcaa78);
 }
 function setRival(on){rivalOn=on;$('rival').textContent=on?'RIVAL · ON':'RIVAL · OFF';$('rival').setAttribute('aria-pressed',String(on));if(!on)rivalHide();if(mode==='drive')say(on?'RIVAL ON':'RIVAL OFF');}
 $('rival').addEventListener('click',()=>setRival(!rivalOn));if(!rivalOn)setRival(false);
@@ -916,7 +927,7 @@ function advance(dt, t) {
   encounters.cemeteryScene.wind(t);graveReplay.style.display='none';   /* 2026-12-26: the graveyard film no longer starts from the driving screen */
   if (mode === 'desk') {
     if(introTime>6)encounters.prepare?.(1);
-    desk.update(dt,t);pit.update(dt,t,0);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);finishIntro();lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
+    desk.update(dt,t);pit.update(dt,t,0);giant.update(dt,t,null);if(introTime<24){try{paddockIntro(dt);scenery.escort?.(introTime>=9.5,desk.hostWorld(),desk.hostHeading(),t);}catch(e){console.warn('Intro skipped:',e);finishIntro();lineupCamera(dt);}}else{lineupCamera(dt);}const focus=introTime<24?desk.position:(parked.get(sel)?.root.position||desk.position);sun.target.position.set(focus.x,0,focus.z); sun.position.copy(sun.target.position).addScaledVector(SUNDIR, 120); dust(dt); glare(); return;
   }
   scenery.escort?.(false,null,0,t);
   if (paused) {
@@ -932,7 +943,7 @@ function advance(dt, t) {
   stuntCloud.tick(dt);
   blastFlash=Math.max(0,blastFlash-dt*3.8);blastLight.intensity=blastFlash*180;
   acc += dt; while (acc >= H) { step(H); acc -= H; }
-  pit.update(dt, t, sw ? (sw.fly ? Math.max(0, 1 - sw.u * 2) : Math.min(1, sw.t / 1.2)) : pitLocked ? .75 : 0, P, car);
+  pit.update(dt, t, sw ? (sw.fly ? Math.max(0, 1 - sw.u * 2) : Math.min(1, sw.t / 1.2)) : pitLocked ? .75 : 0, P, car); giant.update(dt, t, P, sw && sw.fly ? 1 : 0);
   entranceDamage?.tick(dt); looseStep(dt); wrecks.tick(dt); millipedes.tick(dt,P,car,!sw&&!stunt); swarms.tick(dt,P);playground.tick(dt,P,car,!sw&&!stunt&&!pitLocked&&mode==='drive',t);burrows.tick(dt,P,!sw&&!stunt&&!pitLocked,t); pose(dt, t); transporterTick(dt); dust(dt); scenery.update(dt, P, t); encounters.tick(dt,P,!sw&&!pitLocked,t,car);shoe.tick(dt,P);burgers.tick(dt,P,car);bigfoot.tick(dt,P,car,!sw&&!pitLocked&&!stunt);rivalTick(dt,!sw&&!pitLocked&&!stunt);if(!stunt){view(dt);const shot=encounters.cloudView();if(shot){const dx=P.x-shot.x,dz=P.z-shot.z,len=Math.hypot(dx,dz)||1,dirX=len>1?dx/len:Math.sin(P.h),dirZ=len>1?dz/len:Math.cos(P.h);const linearBlend=Math.min(1,Math.max(0,shot.t/.8),Math.max(0,(6-shot.t)/.65)),blend=linearBlend*linearBlend*(3-2*linearBlend);if(blend>0){const q=camera.quaternion.clone(),eye=new THREE.Vector3(shot.x+dirX*340-dirZ*100,shot.y+110,shot.z+dirZ*340+dirX*100);camera.position.lerp(eye,blend);camera.up.set(0,1,0);camera.lookAt(new THREE.Vector3(shot.x,shot.y+100,shot.z));camera.quaternion.copy(q.slerp(camera.quaternion,blend));camera.fov=lerp(camera.fov,68,blend);camera.updateProjectionMatrix();}}} glare(); first = false;
 }
 // Expandable course atlas. All coordinates come from the actual gameplay objects.
@@ -1072,7 +1083,7 @@ function swHand(g,a,len,wd,tail,c){g.save();g.rotate(a);g.shadowColor='rgba(0,0,
 function swGlass(g,R){const q=g.createLinearGradient(-R,-R,R*.4,R*.6);q.addColorStop(0,'rgba(255,255,255,.2)');q.addColorStop(.42,'rgba(255,255,255,.05)');q.addColorStop(.43,'rgba(255,255,255,0)');swRing(g,R*.855,q);}
 if(mode==='desk'&&introTime===0){desk.present(0);desk.introductionCamera(camera,0);sky.position.copy(camera.position);}
 advance(H, 0); try{renderer.render(scene,camera);if(dirtGL.isContextLost())dirtGraphicsFailure();else{if(!openingPending&&!gravePreviewPending)$('load')?.remove();requestAnimationFrame(frame);}}catch(e){console.error(e);dirtGraphicsFailure();}
-window.__dirt = {playground,swarms,shoe,millipedes,burrows,wrecks,LOOSE,step,advance,damageImpact,releaseCanisters,parkedAt:i=>parked.get(i)?.root,lightAt:p=>{sun.target.position.set(p.x,0,p.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);sun.target.updateMatrixWorld();},bigfoot,redRock,rivalTick,setRival,get rival(){return rival;},get rivalRig(){return rivalRig;},get neonSign(){return entranceDamage?{position:entranceDamage.position.clone(),state:entranceDamage.state()}:null;},scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
+window.__dirt = {giant,puffs:PUFFS,playground,swarms,shoe,millipedes,burrows,wrecks,LOOSE,step,advance,damageImpact,releaseCanisters,parkedAt:i=>parked.get(i)?.root,lightAt:p=>{sun.target.position.set(p.x,0,p.z);sun.position.copy(sun.target.position).addScaledVector(SUNDIR,120);sun.target.updateMatrixWorld();},bigfoot,redRock,rivalTick,setRival,get rival(){return rival;},get rivalRig(){return rivalRig;},get neonSign(){return entranceDamage?{position:entranceDamage.position.clone(),state:entranceDamage.state()}:null;},scenery, toxicFauna, cemetery:encounters.cemeteryScene, playCemetery:beginCemeteryFilm, get cemeteryActive(){return !!cemeteryFilm;}, P, T, auto, place, camera, start, toDesk, pick, desk, pit, PIT, get sw() { return sw; }, get lastK() { return lastK; }, get pitCaptures(){return pitCaptures;},get blastCount(){return blastCount;},get damageMode(){return progressiveDamage;},get loose() { return LOOSE.length; }, get looseAt() { return LOOSE.length ? LOOSE[0].m.position : null; }, get mode() { return mode; }, renderer, scene, get car() { return car; }, set cam(v) { cam = v; },
   run(sec) { for (let i = 0; i < sec * 60; i++) advance(1 / 60, i / 60); renderer.render(scene, camera); },
   sim(sec, cb) { for (let i = 0; i < sec * 60; i++) { advance(1 / 60, i / 60); cb && cb(); } }};
 // ---------- pieces that come off a vehicle: the sugarcane that spills on a hard landing ----------

@@ -220,11 +220,12 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
       g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})));
     };
-    range(560,112,0xa47f60,.20,3);
-    range(860,190,0x77778b,.48,17);
+    range(560,112,0x8d4f36,.05,3);      // red-brown, then violet-brown behind (storyboard, 2027-01-01); the scene's own haze does the rest
+    range(860,190,0x6e5566,.16,17);
   }
 
   // ---------- saguaros ----------
+  const SAGE = 0xead2b4;   // takes the lime out of the green: dusty olive, as in the storyboards
   // a ribbed column swept along a path: every other vertex round it is a groove
   function column(pts, r, ribs, segs, tint) {
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), fr = curve.computeFrenetFrames(segs, false), len = curve.getLength(), n = ribs * 2;
@@ -278,7 +279,7 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     return mergeGeometries(list);
   }
   {
-    const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .84, flatShading: false, envMapIntensity: .3});
+    const mat = new THREE.MeshStandardMaterial({color: SAGE, vertexColors: true, roughness: .84, flatShading: false, envMapIntensity: .3});
     const near = [0, 1, 2, 3, 4].map(() => []), far = [0, 1, 2, 3, 4].map(() => []), taken = [];
     const plant = (x, z, s) => {
       if (taken.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < 20)) return false;
@@ -1080,7 +1081,23 @@ export function makeScenery(scene, T, {sunDir, haze, onHit, looseStones = []}) {
     return true; }
   // clear(test): takes away for good the loose rocks and plants standing where test(x,z,r) is true (the road to the graveyard)
   function clearWay(test){let n=0;for(const l of solid.values())for(const o of l)if((o.boulder||o.plantHeight||o.treeHeight)&&!o.hit&&test(o.x,o.z,o.r)){o.hit=1;n++;for(const p of o.parts||[])if(p.mesh){p.mesh.setMatrixAt(p.i,new THREE.Matrix4().makeScale(0,0,0));p.mesh.instanceMatrix.needsUpdate=true;}else if(p.obj)p.obj.visible=false;}return n;}
-  return {collide, update, free, clearWay, gantryState:()=>gantry?{hits:gantry.damage.s.hits,collapsed:gantry.damage.s.collapsed,angles:[...gantry.damage.s.angle]}:null, ...(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-contact')?{contactSnapshot:()=>({debrisContacts:contactStats.debris,parts:loose.flatMap(o=>o.parts.map(p=>({x:p.x,y:p.y,z:p.z,radius:p.radius||.18,live:!!p.live})))})}:{}), bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
+  // The saguaro forest of the storyboards: tall ones in stands beside the dirt and thicker ranks behind them. Planted last, from its own random
+  // sequence and only on open ground, so nothing that was already on the course moves. avoid(x,z): true where it must stay open.
+  function growForest(avoid, mobile = false) {
+    let s3 = 60317; const r = () => (s3 = s3 * 16807 % 2147483647) / 2147483647, q = (a, b) => a + r() * (b - a);
+    const mat = new THREE.MeshStandardMaterial({color: SAGE, vertexColors: true, roughness: .84, envMapIntensity: .3}), near = [0, 1, 2, 3, 4].map(() => []), far = [0, 1, 2, 3, 4].map(() => []), all = [];
+    const plant = (x, z, s, m, gap, fine) => {
+      if (!clear(x, z, m) || avoid(x, z) || !free(x, z, 1.5 + s * .5) || all.some(t => (t.x - x) ** 2 + (t.z - z) ** 2 < gap * gap)) return false;
+      const v = r() * 5 | 0, p = {x, z, y: yAt(x, z) - .1, ry: q(0, 6.3), s, rz: q(-.04, .04)}, h = (6 + ((101 + v * 977) * 16807 % 2147483647) / 2147483647 * 5) * s;
+      all.push(p); (fine ? near : far)[v].push(p); knock(x, z, .52 * s, h, [p], .985).plantHeight = h; return true;
+    };
+    for (let n = 0, k = 0; n < (mobile ? 30 : 78) && k < 3000; k++) { const p = side(r() * T.N | 0, (r() < .5 ? -1 : 1) * q(HALF + 5, HALF + 13)); if (plant(p.x, p.z, q(.85, 1.55), 4.6, 6, true)) n++; }
+    for (let n = 0, k = 0; n < (mobile ? 60 : 190) && k < 7000; k++) { const p = side(r() * T.N | 0, (r() < .5 ? -1 : 1) * q(HALF + 13, HALF + 48)); if (plant(p.x, p.z, q(.5, 1.5), 9, 5.5, false)) n++; }
+    for (let n = 0, k = 0; n < (mobile ? 50 : 230) && k < 7000; k++) { const a = q(0, 6.283), e = Math.sqrt(q(.12, .8)); if (plant(Math.cos(a) * EDGE_X * e, Math.sin(a) * EDGE_Z * e, q(.45, 1.6), 12, 7, false)) n++; }
+    for (let v = 0; v < 5; v++) { if (near[v].length) scatter(saguaro(v, true), mat, near[v], {cast: true, cell: 90}); if (far[v].length) scatter(saguaro(v, false), mat, far[v], {cast: !mobile, cell: 130}); }
+    return all.length;
+  }
+  return {collide, update, free, clearWay, growForest, gantryState:()=>gantry?{hits:gantry.damage.s.hits,collapsed:gantry.damage.s.collapsed,angles:[...gantry.damage.s.angle]}:null, ...(typeof location!=='undefined'&&new URLSearchParams(location.search).has('qa-contact')?{contactSnapshot:()=>({debrisContacts:contactStats.debris,parts:loose.flatMap(o=>o.parts.map(p=>({x:p.x,y:p.y,z:p.z,radius:p.radius||.18,live:!!p.live})))})}:{}), bendPlants, clearVultureView, restoreVultureView, fenceShock, parkedSolid:wall, rockContacts:()=>[...solid.values()].flat().filter(o=>o.boulder&&!o.gravel).map(o=>({x:o.x,z:o.z,r:o.r,top:o.top,hit:o.hit,breakSpeed:o.breakSpeed})), escort:scorpion.escort, scorpions: scorpion.spots, crawlers: scorpion.live, powerSites:()=>poles.filter(p=>p.tr).map(p=>({x:p.x,z:p.z,label:'TRANSFORMER',type:'power',done:p.fallen}))};
 }
 
 const clamp01 = v => Math.max(0, Math.min(1, v));

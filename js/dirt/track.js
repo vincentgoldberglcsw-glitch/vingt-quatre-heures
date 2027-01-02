@@ -143,5 +143,5 @@ export function makeTrack() {
     return (A[n] * (1 - u) + A[n + 1] * u) * (1 - v) + (A[n + NX] * (1 - u) + A[n + NX + 1] * u) * v;
   };
   const nearest = (x, z) => { let k = 0, q = 1e12; for (let i = 0; i < N; i++) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < q) { q = d; k = i; } } return k; };
-  return {S, N, length, ds, ground: (x, z) => bil(H, x, z), dist: (x, z) => bil(D, x, z), nearest, grid: {H, D, X0, Z0, CELL, NX, NZ}};
+  return {S, N, length, ds, ground: (x, z) => bil(H, x, z), dist: (x, z) => bil(D, x, z), nearest, grid: {H, D, I, X0, Z0, CELL, NX, NZ}};
 }

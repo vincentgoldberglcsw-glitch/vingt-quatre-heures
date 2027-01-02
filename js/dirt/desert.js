@@ -81,9 +81,9 @@ export function terrainMaps(small=false){
 // Sand lies in drifts over stony red ground. The course keeps its packed dirt (attribute road = 1).
 export function dressGround(mat,tex){
  mat.onBeforeCompile=s=>{s.uniforms.hardMap={value:tex.hard};
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float road;varying float vRoad;varying vec3 vLand;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRoad=road;vLand=position;');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float road;attribute float lane;varying float vRoad;varying float vLane;varying vec3 vLand;varying vec3 vUpN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRoad=road;vLane=lane;vLand=position;vUpN=normal;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D hardMap;varying float vRoad;varying vec3 vLand;
+uniform sampler2D hardMap;varying float vRoad;varying float vLane;varying vec3 vLand;varying vec3 vUpN;
 float lh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float ln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lh(i),lh(i+vec2(1,0)),f.x),mix(lh(i+vec2(0,1)),lh(i+vec2(1,1)),f.x),f.y);}`)
   .replace('#include <map_fragment>',`vec2 lu=vMapUv;mat2 turn=mat2(.8,.6,-.6,.8);
@@ -92,7 +92,19 @@ vec3 stony=mix(texture2D(hardMap,lu).rgb,texture2D(hardMap,turn*lu*.37+.4).rgb,.
 vec2 w=vLand.xz;float drift=.50*ln(w*.034+7.)+.30*ln(w*.11)+.20*ln(w*.52);float grit=ln(w*3.1);
 float bare=smoothstep(.40,.53,drift+(grit-.5)*.10)*(1.-vRoad);
 float lum=dot(vColor,vec3(.33));stony*=.62+.95*lum;
-diffuseColor.rgb*=mix(sandy,stony,bare*.94);`)
+vec3 land=mix(sandy,stony,bare*.94);
+// Tyre tracks: pairs of wandering ruts along the dirt, dark and damp in the bottom with a pale shoulder thrown up beside them.
+float roll=ln(w*.021+3.)*5.-2.5,rutted=0.,ridge=0.;
+for(int i=0;i<5;i++){float fi=float(i),lineAt=-7.6+fi*3.7+roll*(.35+.28*fi)+1.3*(ln(w*.06+fi*17.)-.5);
+ float a=abs(abs(vLane-lineAt)-.82),worn=smoothstep(.34,.78,ln(w*.045+fi*31.))*(.55+.45*ln(w*.9+fi*5.));
+ rutted=max(rutted,(1.-smoothstep(.04,.24,a+(grit-.5)*.10))*worn);ridge=max(ridge,(1.-smoothstep(.0,.13,abs(a-.33)))*worn);}
+float onDirt=1.-smoothstep(11.5,13.5,abs(vLane));
+land*=1.-onDirt*rutted*(.20+.16*grit);land*=1.+onDirt*ridge*.15;
+// Cut banks and jump faces: rain rills down the slope and the red beds showing through.
+float steep=smoothstep(.10,.42,1.-normalize(vUpN).y);
+float rill=ln(vec2((w.x+w.y)*.9,vLand.y*.16))*.6+ln(vec2((w.x-w.y)*2.1+9.,vLand.y*.3))*.4,bed=.5+.5*sin(vLand.y*2.3+2.2*ln(w*.12));
+land*=mix(vec3(1.),mix(vec3(.60,.47,.40),vec3(1.14,.98,.88),smoothstep(.30,.68,rill))*(.90+.16*bed),steep*.85);
+diffuseColor.rgb*=land;`)
   .replace('#include <color_fragment>','');};
  return mat;
 }
@@ -137,8 +149,8 @@ export function desertLight(scene,track,sun,hemi,sky,dir){
     const l=new T.SpotLight(0xffebcc,0,52,.93,.78,2);scene.add(l,l.target);return l;
   });
   const presets=[
-    [0xded6be,0x5387bb,0xffedd0,0xc1dbef,0x84543d,4.2,1.23,.48,.43,.21],
-    [0xd9b49a,0x7e8da9,0xffd5ac,0xc4c9d8,0x99785c,2.8,1.12,.35,.15,.32],
+    [0xecd9b8,0x6ba3d6,0xffdca6,0xc9dcec,0x9a5f3e,4.6,1.12,.48,.37,.07],
+    [0xf0ab78,0x6c7199,0xffb679,0xc3b9cf,0x8f5a42,3.0,.98,.33,.13,.24],
     [0x334260,0x080f24,0x98bafd,0x7e96d3,0x424c6e,.45,.58,.1,.6,.09]
   ];
   const blend=new T.Color();let elapsed=0;
@@ -151,7 +163,7 @@ export function desertLight(scene,track,sun,hemi,sky,dir){
     color(sky.hz.value,0);color(sky.zn.value,1);color(sun.color,2);color(hemi.color,3);color(hemi.groundColor,4);
     const dark=T.MathUtils.smoothstep(phase,1,1.95);
     sky.dayk.value=1-dark;sky.night.value=dark;sky.dk.value=dark;sky.cov.value=mix(9);
-    scene.fog.color.copy(sky.hz.value);scene.fog.near=90;scene.fog.far=1020-dark*480;
+    scene.fog.color.copy(sky.hz.value);scene.fog.near=90;scene.fog.far=1250-dark*710;
     sun.intensity=mix(5);hemi.intensity=mix(6);scene.environmentIntensity=mix(7);
     dir.set(.5,mix(8),-.45).normalize();
     lamp.emissiveIntensity=dark*4;
