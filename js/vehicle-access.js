@@ -6,7 +6,7 @@ export const classic = ['f400','fiat1100','lp400','t87','bz','carabo','stratosze
 export const sports = ['nuvolari','p918','enzo','mclarenf1','w12','lpi800','t50','xkss','m6gt'];
 export const utility = ['swing','cane','transporter','vwpickup','firetruck','sherp'];
 export const road = [...racing,...classic,...sports,...utility];
-export const dirt = ['trophy','sherp','firetruck','cane','h1','lr','dump','manx','scg','greentruck','gulf','gas'];
+export const dirt = ['trophy','beast','sherp','firetruck','cane','h1','lr','dump','manx','scg','greentruck','gulf','gas'];
 // owner 2026-12-28: the cars that already race at Le Mans can be driven in Alameda too. Still held in both: osceola, fleetwood. conceptc, bmwe9 released 2026-12-29.
 export const alamedaRacing = [...racing,'o','lh','f512m'];
 export const alamedaClassic = [...classic,'bb','b507','cad66','bmwe9'];

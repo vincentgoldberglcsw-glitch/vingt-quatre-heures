@@ -1,27 +1,29 @@
 // "Speed Vegas", the Class 1 trophy truck of the owner's storyboard (playable roster, vehicle 01).
-// Built from that drawing: a wide-arched race pickup, black and gold, on 40 inch tyres with long-travel suspension and two spares in the bed.
+// The Beast, vehicle 04 and the unlimited racer, is the same truck in charcoal and acid green with red wheels and a seven-lamp roof bar: build(M, {paint: 'beast'}).
+// Built from those drawings: a wide-arched race pickup, black and gold, on 40 inch tyres with long-travel suspension and two spares in the bed.
 // The drawing gives no figures: every dimension here is provisional, taken from the usual size of the class (124 in wheelbase, 92 in wide).
 // The drawing's small sponsor marks cannot be read, so they carry the names already painted on the signs round Dylan's track.
 import * as T from 'three';
 import {makeKit, phys, tyreParts, canvasTex, dust, DETAIL, curve, arc2, loft} from './kit.js';
 
 const ZF = 1.60, ZR = -1.55, R = .535, HALF = .93, ARCH = .71, AY = .56;
-const GOLD = '#e9b220', COAL = '#26282b', INK = '#0d0e10';
+const SLATE = '#2c3134', ACID = '#74d42a', GOLD = '#e9b220', COAL = '#26282b', INK = '#0d0e10';
 
 // ---------- the paint: one sheet, in metres, holding both sides, the top of the nose, the front, the tail and the roof ----------
 const PX = 400, SHEET = [2048, 2560];
 const CELL = {left: [0, 0], right: [0, 620], top: [0, 1250], front: [960, 1250], tail: [960, 1700], roof: [0, 2040]};
 const SIDE = {z1: 2.5, y1: 1.98};                                       // the nose end of a side cell, and its top edge
 const uvAt = (cell, x, y) => [(CELL[cell][0] + x * PX) / SHEET[0], 1 - (CELL[cell][1] + y * PX) / SHEET[1]];
-function paintSheet() {
+function paintSheet(beast) {
   return canvasTex(...SHEET, g => {
-    g.fillStyle = GOLD; g.fillRect(0, 0, ...SHEET);
+    g.fillStyle = beast ? SLATE : GOLD; g.fillRect(0, 0, ...SHEET);
     const poly = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
     const text = (s, x, y, size, fill, {font = '"Arial Black", Arial, sans-serif', rot = 0, skew = 0, line, lw = .03, width, style = '900'} = {}) => {
       g.save(); g.translate(x, y); g.rotate(rot); g.transform(1, 0, skew, 1, 0, 0); g.scale(.01, .01); g.font = `${style} ${size * 100}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       if (width) { const w = g.measureText(s).width / 100; g.scale(width / w, 1); }
       if (line) { g.strokeStyle = line; g.lineWidth = lw * 100; g.strokeText(s, 0, 0); } g.fillStyle = fill; g.fillText(s, 0, 0); g.restore(); };
     const cell = (k, w, h, fn) => { g.save(); g.beginPath(); g.rect(CELL[k][0], CELL[k][1], w * PX, h * PX); g.clip(); g.translate(...CELL[k]); g.scale(PX, PX); fn(); g.restore(); };
+    if (beast) { beastSheet(g, {poly, text, cell}); return; }
     // A side, nose at the left as drawn. X = metres back from the nose end, Y = metres down. The right-hand side is the same drawing turned round, with its words still readable.
     for (const k of ['left', 'right']) cell(k, 4.95, 1.54, () => {
       const turn = k === 'right', at = x => turn ? 4.95 - x : x, pp = (c, ...p) => poly(c, ...p.map(([x, y]) => [at(x), y])), sg = turn ? -1 : 1;
@@ -49,6 +51,44 @@ function paintSheet() {
     cell('roof', 1.6, 1.25, () => { poly(COAL, [.36, 0], [1.24, 0], [1.24, 1.3], [.36, 1.3]); text('24', .8, .74, .62, '#f6f4ec', {style: 'italic 900', line: INK, lw: .05}); });
   });
 }
+// The Beast: torn lettering, a green band round the rear arch, scratches across the nose
+function beastSheet(g, {poly, text, cell}) {
+  const MOSS = '#4f8a35', BLOOD = '#c3271d', DEEP = '#1c2022';
+  // a claw mark: a long sliver, thick in the middle
+  const claw = (c, x0, y0, x1, y1, w) => { const nx = -(y1 - y0), ny = x1 - x0, l = Math.hypot(nx, ny) || 1, mx = x0 + (x1 - x0) * .4, my = y0 + (y1 - y0) * .4; poly(c, [x0, y0], [mx + nx / l * w, my + ny / l * w], [x1, y1], [mx - nx / l * w, my - ny / l * w]); };
+  // letters cut from straight slashes, each stroke thick at the top and torn to a point (the drawing's brush hand)
+  const L = {
+    B: [[0, 0, .05, 1.12, .17], [.02, .02, .56, .16, .13], [.56, .12, .10, .50, .12], [.08, .46, .64, .68, .13], [.64, .62, .0, 1.02, .13]],
+    E: [[.04, .0, .02, 1.06, .17], [.02, .03, .66, -.05, .13], [.04, .50, .54, .42, .12], [.0, .97, .66, .86, .14]],
+    A: [[.34, -.04, -.04, 1.14, .16], [.30, -.02, .62, 1.06, .17], [.10, .66, .56, .58, .11]],
+    S: [[.62, -.02, .06, .20, .15], [.06, .12, .56, .60, .16], [.60, .52, -.06, 1.04, .16]],
+    T: [[-.04, .06, .78, -.10, .15], [.36, .0, .24, 1.22, .17]],
+  };
+  const torn = (word, x, y, h, c, step = .74) => [...word].forEach((ch, i) => { for (const [a, b, d, e, w] of L[ch]) { const X = x + (i * step + a) * h, Y = y + b * h, X1 = x + (i * step + d) * h, Y1 = y + e * h, nx = -(Y1 - Y), ny = X1 - X, l = Math.hypot(nx, ny), k = w * h * .5;
+    poly(c, [X + nx / l * k, Y + ny / l * k], [X + (X1 - X) * .7 + nx / l * k * .9, Y + (Y1 - Y) * .7 + ny / l * k * .9], [X1, Y1], [X + (X1 - X) * .8 - nx / l * k * .6, Y + (Y1 - Y) * .8 - ny / l * k * .6], [X - nx / l * k, Y - ny / l * k]); } });
+  for (const k of ['left', 'right']) cell(k, 4.95, 1.54, () => {
+    const turn = k === 'right', at = x => turn ? 4.95 - x : x, sg = turn ? -1 : 1, mark = (c, x0, y0, x1, y1, w) => claw(c, at(x0), y0, at(x1), y1, w), pp = (c, ...p) => poly(c, ...p.map(([x, y]) => [at(x), y]));
+    pp(DEEP, [1.2, 1.17], [3.7, 1.13], [3.7, 1.6], [1.2, 1.6]); pp(MOSS, [1.72, 1.335], [3.6, 1.30], [3.6, 1.40], [1.72, 1.43]);
+    pp(BLOOD, [1.85, 1.24], [2.52, 1.225], [2.44, 1.30], [1.80, 1.315]); text('RED MESA', at(2.69), 1.265, .062, '#d8412c', {style: 'italic 900', width: .32});
+    text('SCORPION', at(3.06), 1.257, .075, ACID, {style: 'italic 900', width: .36});
+    // the green band over the rear wheel
+    g.strokeStyle = MOSS; g.lineWidth = .10; g.beginPath(); g.ellipse(at(SIDE.z1 - ZR), SIDE.y1 - AY, .675, .655, 0, Math.PI, Math.PI * 2); g.stroke();
+    // the name, climbing towards the tail
+    g.save(); g.translate(at(2.38), turn ? 1.0 : .955); g.rotate(-.13 * sg); g.transform(1, 0, -.17, 1, 0, 0); torn('BEAST', -.60, -.235, .40, '#14300a', .76); torn('BEAST', -.615, -.25, .40, ACID, .76); text('THE', -.40, turn ? -.30 : -.325, .115, ACID, {style: 'italic 900', width: .30}); g.restore();
+    for (const i of [0, 1, 2]) mark(MOSS, 1.50 + i * .07, .80 + i * .03, 1.60 + i * .06, 1.10 + i * .01, .011);
+    text('SAGUARO TIRE CO.', at(1.02), .655, .065, '#e9ebe6', {style: '900', rot: .05 * sg, width: .46});
+    text('CRAB COLA', at(4.08), .632, .105, ACID, {style: 'italic 900', rot: -.02 * sg, width: .60});
+    for (const i of [0, 1, 2]) mark(ACID, 4.48 + i * .09, .58, 4.40 + i * .09, .80, .011);
+  });
+  cell('top', 2.35, 1.95, () => {
+    poly(DEEP, [.72, 0], [1.63, 0], [1.44, 1.95], [.91, 1.95]);
+    for (const [x0, y0, x1, y1, w] of [[.60, 1.30, 1.02, .34, .045], [.78, 1.42, 1.22, .30, .055], [.99, 1.46, 1.42, .34, .05], [1.22, 1.40, 1.60, .46, .04]]) claw(MOSS, x0, y0, x1, y1, w);
+    text('THE BEAST', 1.175, .42, .17, ACID, {style: 'italic 900', width: .74});
+  });
+  cell('front', 2.35, 1.1, () => { g.fillStyle = COAL; g.fillRect(0, .62, 2.4, .6); g.fillStyle = INK; g.beginPath(); g.roundRect ? g.roundRect(.615, .345, 1.12, .29, .09) : g.rect(.63, .36, 1.09, .26); g.fill(); });
+  cell('tail', 2.35, .84, () => { g.save(); g.transform(1, 0, -.15, 1, .06, 0); torn('BEAST', .55, .20, .34, ACID, .82); g.restore(); });
+  cell('roof', 1.6, 1.25, () => { poly(DEEP, [.30, 0], [1.30, 0], [1.30, 1.3], [.30, 1.3]); for (const i of [0, 1, 2, 3]) claw(ACID, .40 + i * .19, 1.08, .60 + i * .19, .34, .035); });
+}
 // lays the sheet on a piece of bodywork: sides from the side, the rest from above, ahead or behind
 function dress(geo, how) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, U = [];
@@ -60,11 +100,12 @@ function dress(geo, how) {
   g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); return g;
 }
 
-export function build(M) {
+export function build(M, {paint: scheme = 'speedvegas'} = {}) {
+  const beast = scheme === 'beast', accent = beast ? ACID : GOLD;
   const full = !DETAIL.low, K = makeKit(M), {root, box, cyl, torus, tube} = K;
-  const paint = phys({map: paintSheet(), metalness: .12, roughness: .34, clearcoat: .7, clearcoatRoughness: .2});
+  const paint = phys({map: paintSheet(beast), metalness: .12, roughness: beast ? .46 : .34, clearcoat: .7, clearcoatRoughness: .2});
   const coal = phys({color: 0x1b1d1f, roughness: .62, metalness: .15}), liner = phys({color: 0x0b0b0c, roughness: .92}), cage = phys({color: 0x8b9093, metalness: .75, roughness: .34}), steel = phys({color: 0x4b5053, metalness: .75, roughness: .4}),
-    gold = phys({color: 0xd79c1c, metalness: .7, roughness: .3}), spring = phys({color: 0xd8a11a, metalness: .3, roughness: .4}), shaft = phys({color: 0xd5d8d8, metalness: 1, roughness: .16}), rim = phys({color: 0x17191b, metalness: .6, roughness: .42}),
+    gold = phys({color: beast ? 0xb3150f : 0xd79c1c, metalness: .7, roughness: .3}), spring = phys({color: beast ? 0xb81c12 : 0xd8a11a, metalness: .3, roughness: .4}), shaft = phys({color: 0xd5d8d8, metalness: 1, roughness: .16}), rim = phys({color: beast ? 0x8f120d : 0x17191b, metalness: .6, roughness: .42}),
     spot = phys({color: 0xd8401c, roughness: .15, clearcoat: 1, emissive: 0xa82408, emissiveIntensity: .7}), fabric = phys({color: 0x191a1c, roughness: .95});
   const strut = (a, b, r, m, seg = 12) => { const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), e = cyl(r, r, d.length(), m, A.x + d.x / 2, A.y + d.y / 2, A.z + d.z / 2, 'y', seg); e.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); return e; };
 
@@ -138,7 +179,7 @@ export function build(M) {
     for (let i = 0; i <= N; i++) { plan.getPointAt(i / N, p); plan.getTangentAt(i / N, t); const nx = -t.z, nz = t.x, sg = nx * p.x + nz * (p.z - 1.5) > 0 ? 1 : -1; for (const [o, y] of prof) P.push(p.x + nx * sg * o, y + .03 * Math.abs(p.x) ** 2, p.z + nz * sg * o); }
     for (let i = 0; i < N; i++) for (let j = 0; j < prof.length - 1; j++) { const a = i * prof.length + j, b = a + prof.length; ix.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); K.add(g, coal);
-    K.label(.66, .13, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = GOLD; c.font = `italic 900 ${h * .8}px "Arial Black", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SPEED VEGAS', w / 2, h * .54, w * .96); }, 0, .785, 2.568, {px: 768});
+    K.label(.66, .13, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = accent; c.font = `italic 900 ${h * .8}px "Arial Black", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(beast ? 'THE BEAST' : 'SPEED VEGAS', w / 2, h * .54, w * .96); }, 0, .785, 2.568, {px: 768});
     K.plate([[-.36, .68, 2.50], [.36, .68, 2.50], [.30, .40, 1.98], [-.30, .40, 1.98]], .012, steel, {r: .03, inside: [0, 1.2, 1.5]}); }
   box(.62, .03, 2.9, steel, 0, .415, .53, .012); box(.80, .16, 3.0, liner, 0, .52, .1, .03);
 
@@ -155,6 +196,11 @@ const helm = new T.Group(); helm.position.set(.40, 1.27, .27); helm.rotation.x =
     tube([[s * .05, 1.43, .76], [s * .33, 1.86, .15]], .018, cage); tube([[s * .76, .70, .60], [s * .72, 1.05, -.86]], r, cage);
   }
   for (const [y, z, w] of [[1.86, .13, .61], [1.865, -.60, .61], [1.38, -.90, .70], [1.30, -1.75, .62]]) strut([-w, y, z], [w, y, z], r, cage); strut([-.61, 1.86, -.60], [.68, .68, -.88], r * .9, cage);
+
+  // The Beast's roof bar: seven round lamps in one black housing over the screen
+  if (beast) { const glow = phys({color: 0xf6f3e6, metalness: .4, roughness: .1, clearcoat: 1, emissive: 0xfff0cc, emissiveIntensity: 1.5}), y = 2.035, z = .215;
+    box(1.30, .175, .10, coal, 0, y, z, .045); box(1.24, .012, .115, liner, 0, y + .084, z, .005); for (let i = 0; i < 7; i++) K.lamp(.066, (i - 3) * .174, y, z + .058, {bezel: coal, lensM: glow, rings: 2});
+    for (const s of [-1, 1]) { box(.05, .13, .12, coal, s * .52, 1.965, z - .05, .012); strut([s * .52, 2.06, z - .05], [s * .50, 1.955, -.22], .013, coal); } }
 
   // ---------- the bed: liner, two spares strapped down, tall rear shocks ----------
   for (const s of [-1, 1]) { K.plate([[s * .84, 1.37, -1.02], [s * .90, 1.38, -2.33], [s * .90, 1.06, -2.33], [s * .84, 1.06, -1.02]], .01, liner, {r: .01, bev: .002}); box(.07, .03, 1.28, coal, s * .875, 1.395, -1.68, .012); } box(1.74, .03, 1.34, liner, 0, 1.10, -1.68, .008); box(1.72, .30, .03, liner, 0, 1.22, -2.35, .008);
@@ -192,5 +238,5 @@ const helm = new T.Group(); helm.position.set(.40, 1.27, .27); helm.rotation.x =
   for (const z of [ZF, ZR]) for (const s of [-1, 1]) { const node = one.clone(); if (s < 0) node.rotation.y = Math.PI; node.position.set(s * HALF, R, z); node.scale.setScalar(1.055); root.add(node); wheels.push({node, of: one, front: z === ZF, r: R}); }
   for (const [x, y, z, a] of [[0, 1.27, -1.74, .05], [0, 1.50, -1.80, .15]]) { const w = one.clone(); w.scale.setScalar(.86); w.rotation.set(-a, 0, Math.PI / 2, 'YXZ'); w.position.set(x, y, z); root.add(w); }
   dust(root, M, {low: .22, high: 1.02, color: 0xb07a50});
-  return {root, wheels, steer: helm, name: 'SPEED VEGAS', sub: 'Class 1 trophy truck · provisional', length: 5.05, height: 1.97, centre: .9, cockpit: {eye: [.40, 1.60, -.22], fov: 76, hood: 1.66}};
+  return {root, wheels, steer: helm, name: beast ? 'THE BEAST' : 'SPEED VEGAS', sub: (beast ? 'Unlimited racer' : 'Class 1 trophy truck') + ' · provisional', length: 5.05, height: beast ? 2.13 : 1.97, centre: .9, cockpit: {eye: [.40, 1.60, -.22], fov: 76, hood: 1.66}};
 }
