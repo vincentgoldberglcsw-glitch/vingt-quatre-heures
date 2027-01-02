@@ -1,9 +1,9 @@
 // Dylan's Off Road Track: the rental hut beside the start straight. Dylan, eight years old and fair-haired, sits at a trestle desk and
-// asks which vehicle you want. He is built like the crowd (faceted, jointed, sculpted head from people.js), sized for a child of about 1.3 m.
+// asks which vehicle you want. He is the family puppet who drives in Alameda (family.js).
 import * as THREE from 'three';
 import {plankTexture} from './weathered.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {head, limbGeo, trunkGeo, join} from '../people.js';
+import {figure} from '../family.js';
 import {HALF, TENT_K} from './track.js';
 
 export function makeDesk(scene, T, ground) {
@@ -147,56 +147,17 @@ export function makeDesk(scene, T, ground) {
 
   // The original house geometry is retained until impact; horns and banked sand are independent.
   const housePieces=root.children.filter(o=>!horns.some(h=>h.mesh===o)&&o.material!==sandMat);
-  // Dylan: the crowd's build at 0.77 of an adult's, seated, fair hair, a red shirt and khaki shorts
-  const skin = 0xc4906c, shirt = 0x191a1c, shorts = 0x9c8a62, shoe = 0xe0dccf, sock = 0xe9e5da, wide = .86;
-  const T_ = [[.90, .140, .09, .11], [1.0, .165, .105, .11], [1.1, .150, .10, .09], [1.22, .165, .118, .10], [1.36, .195, .128, .112], [1.45, .19, .10, .10], [1.50, .10, .07, .07]].map(([y, w, f, b]) => [y, w * wide * 1.10, f * wide * 1.08, b * wide * 1.08]);
-  const list = [trunkGeo(T_, i => i < 1 ? shorts : i === 1 ? 0x3a3026 : shirt)];
-  for (const x of [-1, 1]) {
-    list.push(limbGeo([[x * .085, .94, 0, .085 * wide], [x * .095, .92, .22, .07], [x * .10, .90, .42, .052]], () => shorts));                                      // thigh, forward
-    list.push(limbGeo([[x * .10, .90, .42, .05], [x * .10, .70, .45, .04], [x * .10, .56, .46, .03]], i => i ? sock : skin));                                       // shin down
-    list.push(limbGeo([[x * .10, .53, .40, .04, .04], [x * .10, .50, .48, .05, .05], [x * .10, .485, .59, .04, .028]], () => shoe, 7));
-    const sh = [x * .2 * wide, 1.40, 0], el = [x * .27, 1.13, .13], wr = [x * .15, 1.29, .50];
-    list.push(limbGeo([[...sh, .06], [(sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, el[2] / 2, .048], [...el, .036]], () => shirt, 7));
-    list.push(limbGeo([[...el, .037], [(el[0] + wr[0]) / 2, (el[1] + wr[1]) / 2, (el[2] + wr[2]) / 2, .031], [...wr, .026]], () => shirt, 7));
-    list.push(limbGeo([[...wr, .024], [wr[0] - x * .01, wr[1] - .005, wr[2] + .06, .03, .014], [wr[0] - x * .02, wr[1] - .01, wr[2] + .12, .008, .008]], () => skin, 7));
+  // Dylan, owner 2027-01-02: the same puppet who drives in Alameda (js/family.js), life size, in place of the older, rounder figure. His knees get a pivot of their own so he can walk.
+  const host=new THREE.Group();root.add(host);host.visible=false;
+  const fig=figure('dylan',.7156,{splay:.1,bend:.2});host.add(fig.G);fig.G.userData={};
+  const standingHead=fig.head,legs=[],arms=[];
+  for(const [n,side] of [[0,-1],[1,1]]){
+    const leg=fig.legs[n],kn=leg.getObjectByName('kn'+(side>0?0:1)),shin=new THREE.Group();shin.position.copy(kn.position);kn.parent.add(shin);kn.position.set(0,0,0);shin.add(kn);
+    shin.updateWorldMatrix(true,true);const inv=shin.matrixWorld.clone().invert(),box=new THREE.Box3();   // the sole of his shoe, to keep his feet on the ground
+    shin.traverse(o=>{if(!o.isMesh)return;o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)));});
+    const probes=[.15,.5,.85].map(k=>new V3((box.min.x+box.max.x)/2,box.min.y+.004,box.min.z+(box.max.z-box.min.z)*k));
+    legs.push({leg,shin,side,probes});arms.push({arm:fig.arms[n],side});fig.arms[n].userData={};
   }
-  list.push(limbGeo([[0, 1.47, 0, .046], [0, 1.58, .005, .04]], () => skin));
-  const boy = new THREE.Group(); boy.scale.setScalar(.77); boy.position.set(0, -.373, -.76); root.add(boy);
-  const body = new THREE.Mesh(join(list), new THREE.MeshStandardMaterial({vertexColors: true, roughness: .85, flatShading: true})); body.castShadow = true; boy.add(body);
-  const hd = head('dylan',true); hd.position.set(0, 1.674, .005); hd.scale.multiplyScalar(1.13); boy.add(hd);
-
-  // Standing host uses the identical sculpted head and child proportions; articulated limbs walk and gesture.
-  const host=new THREE.Group();root.add(host);host.scale.setScalar(.77);host.visible=false;
-  const sm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
-  function segment(parent,geo){const m=new THREE.Mesh(geo,sm);m.castShadow=true;parent.add(m);return m;}
-  segment(host,join([trunkGeo(T_,i=>i<1?shorts:i===1?0x3a3026:shirt),limbGeo([[0,1.47,0,.046],[0,1.58,.005,.04]],()=>skin)]));
-  const standingHead=head('dylan',true);standingHead.position.set(0,1.674,.005);standingHead.scale.multiplyScalar(1.13);host.add(standingHead);
-  const legs=[],arms=[];
-  for(const side of [-1,1]){
-    const leg=new THREE.Group();leg.position.set(side*.085,.94,0);host.add(leg);
-    segment(leg,limbGeo([[0,0,0,.075],[0,-.23,.015,.065],[0,-.44,.025,.045]],()=>shorts));
-    const shin=new THREE.Group();shin.position.set(0,-.44,.025);leg.add(shin);
-    segment(shin,join([limbGeo([[0,0,0,.045],[0,-.22,0,.04],[0,-.36,0,.03]],i=>i?sock:skin),limbGeo([[0,-.37,-.04,.045,.04],[0,-.40,.045,.055,.04],[0,-.41,.14,.04,.024]],()=>shoe,7)]));legs.push({leg,shin,side});
-    const arm=new THREE.Group();arm.position.set(side*.17,1.40,0);host.add(arm);
-    segment(arm,join([limbGeo([[0,0,0,.06],[side*.06,-.18,0,.048],[side*.075,-.29,.025,.036]],()=>shirt,7),limbGeo([[side*.075,-.29,.025,.035],[side*.065,-.44,.035,.026],[side*.055,-.53,.05,.026]],()=>shirt,7),limbGeo([[side*.055,-.53,.05,.025],[side*.055,-.61,.08,.013]],()=>skin,7)]));arms.push({arm,side});
-  }
-  // Same hoodie in both poses, with a hood folded behind the neck, drawstrings, pocket and a flame-style skate graphic.
-  const hoodieMat=std({color:0x191a1c,roughness:1}),seamMat=std({color:0x28292a,roughness:1}),cordMat=std({color:0x3d3c3a});
-  const graphic=document.createElement('canvas');graphic.width=512;graphic.height=256;const gc=graphic.getContext('2d');
-  gc.clearRect(0,0,512,256);gc.textAlign='center';gc.textBaseline='middle';gc.font='italic 900 86px Impact,Arial Black,sans-serif';
-  const fire=gc.createLinearGradient(0,28,0,158);fire.addColorStop(0,'#ffef38');fire.addColorStop(.45,'#ffd52d');fire.addColorStop(1,'#f0441b');
-  for(let i=0;i<17;i++){const x=36+i*27,y=74+9*Math.sin(i*2.2),h=28+24*Math.abs(Math.sin(i*3.1));gc.beginPath();gc.moveTo(x-9,y+20);gc.bezierCurveTo(x-18,y-9,x+13,y-h*.55,x+3,y-h);gc.bezierCurveTo(x+26,y-h*.55,x+3,y-2,x+13,y+20);gc.closePath();gc.fillStyle=fire;gc.strokeStyle='#d73314';gc.lineWidth=2;gc.stroke();gc.fill();}
-  gc.lineWidth=5;gc.strokeStyle='#e53816';gc.strokeText('THRASHER',256,117,460);gc.fillStyle=fire;gc.fillText('THRASHER',256,117,460);gc.font='italic 700 26px Arial';gc.fillStyle='#f96b25';gc.fillText('M A G A Z I N E',256,182);
-  const tex=new THREE.CanvasTexture(graphic);tex.colorSpace=THREE.SRGBColorSpace;
-  const decalMat=new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2});
-  function dressHoodie(g){
-    const hood=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),hoodieMat);hood.scale.set(.145,.18,.085);hood.position.set(0,1.49,-.105);hood.rotation.x=-.22;g.add(hood);
-    const collar=new THREE.Mesh(new THREE.TorusGeometry(.077,.016,8,22),seamMat);collar.rotation.x=Math.PI/2;collar.position.set(0,1.505,0);g.add(collar);
-    const art=new THREE.Mesh(new THREE.PlaneGeometry(.34,.17,12,6),decalMat);const p=art.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,.003-.052*(Math.abs(x)/.17)**2-.018*Math.max(0,y/.085));}p.needsUpdate=true;art.position.set(0,1.325,.131);g.add(art);
-    const pocket=new THREE.Mesh(new THREE.SphereGeometry(1,14,8),hoodieMat);pocket.scale.set(.133,.067,.022);pocket.position.set(0,1.115,.101);g.add(pocket);
-    for(const side of [-1,1]){const curve=new THREE.CatmullRomCurve3([new V3(side*.037,1.492,.088),new V3(side*.046,1.45,.117),new V3(side*.038,1.416,.123)]);g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,8,.004,5,false),cordMat));}
-  }
-  boy.visible=false;dressHoodie(host);
   // Exterior-only introduction. Dylan begins just inside the open skull doorway.
   const route=[new V3(0,0,1.08),new V3(0,0,2.75),new V3(2.0,0,3.8),new V3(4.3,0,3.6),new V3(5.0,0,.6),new V3(5.3,0,-4.8)];
   const routeCurve=new THREE.CatmullRomCurve3(route),wp=new V3(),dp=new V3();
@@ -209,7 +170,7 @@ export function makeDesk(scene, T, ground) {
   const windDust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd6b88a,map:new THREE.CanvasTexture(dustCanvas),size:.24,transparent:true,opacity:.55,depthWrite:false}));windDust.frustumCulled=false;windDust.visible=false;root.add(windDust);
   function present(time){
     const walking=time>=8&&time<21;
-    boy.visible=false;host.visible=time>=8;
+    host.visible=time>=8;
     const u=Math.max(0,Math.min(1,(time-8)/13));routeCurve.getPointAt(u,wp);routeCurve.getTangentAt(u,dp);
     windDust.visible=walking;
     if(walking){for(let i=0;i<dustCount;i++){const u=((i*.618033+time*.38)%1),x=wp.x-4+u*8,z=wp.z+2.8*Math.sin(i*2.39+time*.75)+.45*Math.sin(u*9);const w=root.localToWorld(new V3(x,0,z));dustPositions[i*3]=x;dustPositions[i*3+1]=ground(w.x,w.z)-root.position.y+.08+.65*Math.pow(Math.sin(u*Math.PI),2)*(.3+.7*Math.abs(Math.sin(i*1.7)));dustPositions[i*3+2]=z;}dustGeo.attributes.position.needsUpdate=true;}
@@ -219,7 +180,7 @@ export function makeDesk(scene, T, ground) {
     for(const {leg,shin,side} of legs){const swing=Math.sin(phase)*side,kick=Math.pow(Math.max(0,swing),4),accent=.7+.3*Math.sin(phase*.25+side);leg.rotation.x=walking?-.46*swing-.26*kick*accent:0;leg.rotation.z=walking?side*(.06+.05*kick):0;shin.rotation.x=walking?Math.max(0,-swing)*.66:0;}
     for(const {arm,side} of arms){arm.rotation.x=walking?Math.sin(phase)*side*.21+.06:0;arm.rotation.z=walking?side*(.10+.055*Math.sin(phase*.5+side)):side*(side===1?.85+.1*Math.sin(time*3):.12);}
     standingHead.rotation.y=walking?.09*Math.sin(phase*.3):.27;standingHead.rotation.z=walking?.025*swagger:0;
-    host.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs){for(const z of [-.04,.07,.14]){const foot=shin.localToWorld(new V3(0,-.43,z));const local=root.worldToLocal(foot.clone());const deck=Math.abs(local.x)<2.9&&Math.abs(local.z)<1.9;const floor=deck?Math.max(root.position.y,ground(foot.x,foot.z)):ground(foot.x,foot.z);correction=Math.min(correction,foot.y-floor);}}if(Number.isFinite(correction))host.position.y-=correction;
+    host.updateMatrixWorld(true);let correction=Infinity;for(const {shin,probes} of legs){for(const q of probes){const foot=shin.localToWorld(q.clone());const local=root.worldToLocal(foot.clone());const deck=Math.abs(local.x)<2.9&&Math.abs(local.z)<1.9;const floor=deck?Math.max(root.position.y,ground(foot.x,foot.z)):ground(foot.x,foot.z);correction=Math.min(correction,foot.y-floor);}}if(Number.isFinite(correction))host.position.y-=correction;
   }
   // A separate animated copy for location films. The desk host never moves out of its approved opening.
   function cinematicWalker(){
@@ -228,7 +189,7 @@ export function makeDesk(scene, T, ground) {
       for(const {leg,shin,side} of legs){const swing=Math.sin(phase)*side,kick=Math.pow(Math.max(0,swing),4);map.get(leg).rotation.set(-.46*swing-.26*kick,0,side*(.06+.05*kick));map.get(shin).rotation.x=Math.max(0,-swing)*.66;}
       for(const {arm,side} of arms){map.get(arm).rotation.set(Math.sin(phase)*side*.21+.06,0,side*(.10+.055*Math.sin(phase*.5+side)));}
       map.get(standingHead).rotation.set(0,.09*Math.sin(phase*.3),.025*swagger);
-      actor.updateMatrixWorld(true);let correction=Infinity;for(const {shin} of legs)for(const d of [-.04,.07,.14]){const foot=map.get(shin).localToWorld(new V3(0,-.43,d));correction=Math.min(correction,foot.y-ground(foot.x,foot.z));}if(Number.isFinite(correction))actor.position.y-=correction;
+      actor.updateMatrixWorld(true);let correction=Infinity;for(const {shin,probes} of legs)for(const d of probes){const foot=map.get(shin).localToWorld(d.clone());correction=Math.min(correction,foot.y-ground(foot.x,foot.z));}if(Number.isFinite(correction))actor.position.y-=correction;
       return actor.position.clone();}
     return {walk,hide(){actor.visible=false;}};
   }
@@ -303,6 +264,6 @@ export function makeDesk(scene, T, ground) {
     return reaction;
   }
   function resetDamage(){broken=false;reaction=0;housePieces.forEach(o=>o.visible=true);horns.forEach(h=>{h.mesh.visible=true;h.mesh.position.y=0;});}
-  const busy = () => { boy.visible=false; };   // he looks round at you, and about
+  const busy = () => {};
   return {cameraAt, introductionCamera,present,hostWorld,cinematicWalker,smash,reactionTick,resetDamage,get reaction(){return reaction;},hostHeading:()=>root.rotation.y+host.rotation.y,update:busy,position:root.position,displayPoint:()=>root.localToWorld(new V3(5.5,0,-.6)),yaw:ry};
 }
