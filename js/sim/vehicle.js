@@ -102,6 +102,7 @@ const SPEC = {
   enzo: { m: 1365, hp: 651, cla: 0.42, wf: 0.44, mu: 1.60, h: 0.40, L: 2.650, R: 0.345 },   // Enzo: weight, power and wheelbase published; the rest a playing estimate
   p918: { m: 1640, hp: 887, cla: 0.55, wf: 0.43, mu: 1.62, h: 0.40, L: 2.730, R: 0.355 },   // 918: weight, power and wheelbase published; the rest a playing estimate
   chap2d: { m: 925, hp: 770, cla: 0.36, wf: 0.43, mu: 1.70, h: 0.42, L: 2.310, R: 0.315 },   // Chaparral 2D: a playing estimate
+  p4:     { m: 880, hp: 790, cla: 0.34, wf: 0.43, mu: 1.74, h: 0.39, L: 2.400, R: 0.325 },   // Ferrari 330 P4: a playing estimate, set against our 330 P3
   p330:   { m: 890, hp: 760, cla: 0.35, wf: 0.44, mu: 1.70, h: 0.40, L: 2.400, R: 0.320 },   // Ferrari 330 P3: a playing estimate
   gto:    { m: 950, hp: 720, cla: 0.12, wf: 0.48, mu: 1.58, h: 0.45, L: 2.400, R: 0.316 },   // Ferrari 250 GTO: a playing estimate
   isdera: { m: 1250, hp: 780, cla: 0.12, wf: 0.43, mu: 1.60, h: 0.44, L: 2.500, R: 0.308 },   // Isdera Imperator 108i: set beside the CW311 it grew from (a playing estimate)
