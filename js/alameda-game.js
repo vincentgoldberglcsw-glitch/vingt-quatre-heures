@@ -4409,7 +4409,7 @@ function makeCar(o){
     const w=wheel(k,M.wh==='cap'||T87?paintOf(o.base):o.rim==='gold'?rimGold:o.rim==='black'?rimDark:rimSilver,M.wh,SHOW[o.model]);if(M.road){if(!SHOW[o.model])w.children.pop();w.scale.y=M.road;}if(E24){const t=tyreLettering('MICHELIN',.232,.305,0);t.rotation.z=Math.PI/2;t.position.y=WHEELG[k].h+.004;w.add(t);}holder.add(w);kn.add(holder);car.add(kn);w.userData.dir=sd;car.wheels.push(w);car.corners.push(kn);if(!k)car.knuckles.push(kn);}});
   if(T87)dressT87(M,o,{THREE,FL,car,add,body,can,paint:bodyPaint(bodyMat,o),chrome,dark,tailM,std,canvas,env:reflEnv(),REFL,zR});
   if(E24)dressE24(M,o,{THREE,FL,car,add,body,can,paint:bodyPaint(bodyMat,o),chrome,dark,tailM,std,canvas,env:reflEnv(),REFL,zR});
-  if(o.model==='p911'||o.model==='lr'||CNT)for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool&&!car.corners.includes(c))c.visible=false;   // 911: only its own body and the wheels
+  if((o.model==='p911'&&!OFFROAD.p911)||o.model==='lr'||CNT)for(const c of car.children)if(!c.userData.sh&&!c.isSprite&&c!==pool&&!car.corners.includes(c))c.visible=false;   // 911: only its own body and the wheels
   if(OFFROAD[o.model]){   // the modelled vehicles (js/offroad): everything generic is hidden and the model, with its own wheels, goes in its place
     car.remove(can);for(const c of car.children)if(!c.isSprite&&c!==pool)c.visible=false;
     const D=car.gm=dressOffroad(o.model,o,{shine:m=>{if(!REFL.has(m)){m.userData.k??=m.envMapIntensity;m.envMap=reflEnv();m.envMapIntensity=m.userData.k*REFK*scene.environmentIntensity;REFL.add(m);}}});car.add(D.root);car.tail=D.tail;car.wheels=[];car.corners=[];car.knuckles=[];

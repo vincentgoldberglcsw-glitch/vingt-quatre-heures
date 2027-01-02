@@ -91,6 +91,7 @@ const SPEC = {
   autounion: { m: 960, hp: 560, cla: 0.03, wf: 0.44, mu: 1.45, h: 0.38, L: 2.800, R: 0.345 },   // Auto Union record car: a playing estimate
   etype: { m: 1240, hp: 265, cla: 0.70, wf: 0.51, mu: 1.10, h: 0.46, L: 2.438, R: 0.316 },   // E-Type: weight, power and wheelbase published; the rest a playing estimate
   miura: { m: 1245, hp: 385, cla: 0.60, wf: 0.44, mu: 1.20, h: 0.42, L: 2.505, R: 0.332 },   // Miura SV: weight, power and wheelbase published; the rest a playing estimate
+  genesis: { m: 1030, hp: 680, cla: 2.88, wf: 0.465, mu: 1.62, h: 0.34, L: 3.150, R: 0.345 },   // Genesis GMR-001: weight, balance, wheelbase, 680 hp race limit and 1,250 kg of downforce at 300 km/h from the owner's sheet; grip and centre of gravity are playing estimates
   mazda787b: { m: 930, hp: 700, cla: 1.10, wf: 0.44, mu: 1.75, h: 0.32, L: 2.662, R: 0.345 },   // Mazda 787B: weight, power and wheelbase published; the rest a playing estimate
   w12: { m: 1200, hp: 591, cla: 0.62, wf: 0.43, mu: 1.45, h: 0.40, L: 2.53, R: 0.354 },   // Volkswagen W12: power and wheelbase published; weight and the rest a playing estimate
   birdcage: { m: 700, hp: 320, cla: 0.45, wf: 0.44, mu: 1.12, h: 0.38, L: 2.20, R: 0.345 },   // Maserati Tipo 63: power and wheelbase published; sources disagree on weight, so that and the rest are a playing estimate
