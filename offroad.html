@@ -108,6 +108,7 @@
   #desk .park-controls .classes button{width:auto;min-width:clamp(78px,14vw,124px);min-height:40px;padding:7px 14px;font:800 13px Arial,sans-serif;letter-spacing:.12em;border-radius:20px;touch-action:manipulation}
   #desk .park-controls .classes button[aria-selected="true"]{background:#f0a324;color:#1d140e;border-color:#fff0c4}
   #desk .row button.away{display:none}
+  @media(min-width:1000px){#desk .row button{flex:0 1 auto;min-width:112px}}
   @media(max-height:450px){#desk .row{flex:0 0 auto}}
 </style>
 <script src="js/touch.js"></script>
@@ -127,17 +128,19 @@
 <!-- LM002, Defender 130 and Plymouth Fury are off the desk until they are finished (owner 2027-01-02); their builders and tunes are kept. -->
 <div class="row"><button data-key="trophy" data-group="racers"><b>1 · SPEED VEGAS</b><span>Class 1 trophy truck, long-travel suspension · 140 mph</span></button>
 <button data-key="beast" data-group="racers"><b>2 · THE BEAST</b><span>Unlimited racer, more engine and a loose tail · 150 mph</span></button>
-<button data-key="manx" data-group="racers"><b>3 · MEYERS MANX</b><span>Dune buggy, 1,350 lb of fibreglass, tail-happy · 100 mph</span></button>
-<button data-key="scg" data-group="racers"><b>4 · SCG BOOT</b><span>Baja desert racer with a rear engine · provisional tune</span></button>
-<button data-key="sherp" data-group="racers"><b>5 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
-<button data-key="h1" data-group="racers"><b>6 · HUMMER H1</b><span>Lifted wagon on mud tyres, heavy and sure-footed · 110 mph</span></button>
-<button data-key="lr" data-group="trucks"><b>7 · LAND ROVER SERIES I</b><span>1950 80-inch pickup with a canvas tilt · slow, tough, provisional tune</span></button>
-<button data-key="firetruck" data-group="trucks"><b>8 · CHESHIRE FIRE BRIGADE</b><span>Vintage Land Rover pickup · photo-based model test</span></button>
-<button data-key="greentruck" data-group="trucks"><b>9 · VINTAGE GREEN TRANSPORT</b><span>JMD 728 · green/silver box truck · provisional reference model</span></button>
-<button data-key="cane" data-group="trucks"><b>10 · SUGARCANE HAULAGE</b><span>6×4 loaded timber cage truck · new model test</span></button>
-<button data-key="gulf" data-group="trucks"><b>11 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
-<button data-key="dump" data-group="trucks"><b>12 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
-<button data-key="gas" data-group="trucks"><b>13 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
+<button data-key="baja" data-group="racers"><b>3 · BAJA BUGGY</b><span>Lightweight tube buggy, quick to turn and sure-footed · 120 mph</span></button>
+<button data-key="rail" data-group="racers"><b>4 · SAND RAIL</b><span>Bare tube frame on paddle tyres, all push and slide · 125 mph</span></button>
+<button data-key="manx" data-group="racers"><b>5 · MEYERS MANX</b><span>Dune buggy, 1,350 lb of fibreglass, tail-happy · 100 mph</span></button>
+<button data-key="scg" data-group="racers"><b>6 · SCG BOOT</b><span>Baja desert racer with a rear engine · provisional tune</span></button>
+<button data-key="sherp" data-group="racers"><b>7 · SHERP N 1200</b><span>Tracked ice-and-mud climber, spins on the spot · 120 mph</span></button>
+<button data-key="h1" data-group="racers"><b>8 · HUMMER H1</b><span>Lifted wagon on mud tyres, heavy and sure-footed · 110 mph</span></button>
+<button data-key="lr" data-group="trucks"><b>9 · LAND ROVER SERIES I</b><span>1950 80-inch pickup with a canvas tilt · slow, tough, provisional tune</span></button>
+<button data-key="firetruck" data-group="trucks"><b>10 · CHESHIRE FIRE BRIGADE</b><span>Vintage Land Rover pickup · photo-based model test</span></button>
+<button data-key="greentruck" data-group="trucks"><b>11 · VINTAGE GREEN TRANSPORT</b><span>JMD 728 · green/silver box truck · provisional reference model</span></button>
+<button data-key="cane" data-group="trucks"><b>12 · SUGARCANE HAULAGE</b><span>6×4 loaded timber cage truck · new model test</span></button>
+<button data-key="gulf" data-group="trucks"><b>13 · GULF TRANSPORTER</b><span>1970 JW Automotive race-car transporter · big and heavy, provisional tune</span></button>
+<button data-key="dump" data-group="trucks"><b>14 · GREEN TIPPER</b><span>Cab-over dump truck · scaled from a render, provisional</span></button>
+<button data-key="gas" data-group="trucks"><b>15 · GAS CYLINDER TRUCK</b><span>Stake-side delivery truck with 32 dewars · provisional</span></button></div>
 <div id="info"></div><div class="park-controls"><button id="prevParked" aria-label="Previous vehicle">◀ PREVIOUS</button><div class="classes" role="tablist" aria-label="Vehicle class"><button type="button" role="tab" data-class="racers">RACERS</button><button type="button" role="tab" data-class="trucks">TRUCKS</button></div><button id="nextParked" aria-label="Next vehicle">NEXT ▶</button></div>
 <div class="hint">← → CHOOSE · ENTER TO DRIVE · ESC TITLE</div><a href="demo.html?game=offroad" style="display:block;text-align:center;margin:7px 0;padding:10px 12px;min-height:40px;box-sizing:border-box;background:#211d17;color:#ffe5ad;border:1px solid #ac8953;font:700 12px Arial;letter-spacing:.07em;text-decoration:none;pointer-events:auto;touch-action:manipulation">DEMO / TEST MODE</a></div>
 <button id="driveSelected" type="button" aria-label="Start driving selected vehicle">START / DRIVE ▶</button>

@@ -40,11 +40,14 @@ export function build(M, {paint = 'baja'} = {}) {
     if (!rail) { sheet(low(s), skin, 22, 4); sheet(high(s), skin, 22, 4); sheet((u, v) => { const a = high(s)(u, 1); return [a[0] - s * .03 * v, a[1] - .01 * v, a[2]]; }, skin, 22, 1, U(.62), 1);
       // the folded door: a flatter facet raised off the side, with its diagonal crease
       const off = (f, o) => (u, v) => { const a = f(u, v); return [a[0] + s * o, a[1], a[2]]; }, A = U(.12), B = U(-.80);
-      sheet((u, v) => { const a = A + (B - A) * (u * (1 - (1 - v) * .0)), t = A + (B - A) * (u + (1 - u) * (1 - v) * .62); return off(low(s), .004 + .022 * v * (1 - Math.abs(u - .5) * .6))(t, .04 + .94 * v); }, trim, 14, 4);
+      sheet((u, v) => { const a = A + (B - A) * (u * (1 - (1 - v) * .0)), t = A + (B - A) * (u + (1 - u) * (1 - v) * .62); return off(low(s), .008 + .034 * v * (1 - Math.abs(u - .5) * .5))(t, .04 + .94 * v); }, trim, 14, 4);
       const L = (z, f, v, o = .006) => off(f, o)(U(z), v); for (const q of [[L(.40, low(s), .0), L(.34, low(s), .9), L(.42, high(s), .98)], [L(-.80, low(s), .04), L(-.80, low(s), 1), L(-.80, high(s), .96)]]) tube(q, .005, dark, {bend: .03}); tube([L(.12, low(s), .98, .010), L(-.45, low(s), .05, .010)], .004, dark); cyl(.026, .026, .012, trim, ...L(.72, high(s), .35, .0), 'x', 14); }
-    else { sheet(low(s), skin, 14, 4, U(1.28), U(-.02)); sheet((u, v) => { const z = -.02 - .84 * u; return [s * (wb(z) + (wm(z) - wb(z)) * v * (.18 + .62 * u)) , yb(z) + (ym(z) - yb(z)) * v * (.18 + .62 * u), z]; }, skin, 8, 3);
-      sheet(low(s), dark, 8, 3, 0, U(1.28)); sheet((u, v) => { const a = high(s)(u, v); return [a[0] - s * .03, a[1], a[2]]; }, dark, 10, 2, U(1.5), U(.30));
-      sheet((u, v) => { const t = U(.50 - 1.26 * u), a = low(s)(t, .05 + .16 * v); return [a[0] + s * .006, a[1], a[2]]; }, trim, 10, 1);                            // orange flash along the sill
+    else { const hp = curve([[-.88, .86], [-.55, .66], [-.15, .48], [.25, .58], [.70, .90], [1.0, .99], [1.5, .99]]);
+      sheet((u, v) => { const z = 1.36 - 2.24 * u - .16 * (1 - v) * (1 - u), a = low(s)(U(z), v * hp(z)); return [a[0] + s * .012 * Math.sin(v * Math.PI), a[1], a[2]]; }, skin, 30, 6);
+      tube([1.3, 1.0, .7, .45, .25, .05, -.15, -.35, -.55, -.86].map(z => low(s)(U(z), hp(z))), .009, frame, {bend: .05});
+      sheet(low(s), dark, 8, 3, 0, U(1.20)); sheet((u, v) => { const z = 1.5 - u * (1.5 - .267 - .333 * v), a = high(s)(U(z), v); return [a[0] - s * .022, a[1], a[2]]; }, dark, 14, 3);
+      sheet((u, v) => { const z = .90 - u * .633, a = low(s)(U(z), hp(z) + (1 - hp(z)) * v); return [a[0] - s * .022, a[1], a[2]]; }, dark, 10, 2);
+      sheet((u, v) => { const t = U(.50 - 1.26 * u), a = low(s)(t, .05 + .16 * v); return [a[0] + s * .022, a[1], a[2]]; }, trim, 10, 1);                            // orange flash along the sill
       sheet((u, v) => { const w = .95 - .32 * u + .17 * v * (1 - u * .4); return hood(.005)(.12 + .86 * u, s > 0 ? w - .12 : 1.12 - w); }, trim, 10, 2); }
     // shock towers: a hoop either side of the nose
     tube([p(.34, .96, 1.44), p(.44, 1.20, 1.36), p(.50, 1.22, 1.28), p(.46, 1.0, 1.10)], .021, frame, {bend: .07});
@@ -84,13 +87,12 @@ export function build(M, {paint = 'baja'} = {}) {
   const pod = (s, o = 0) => (u, v) => { const z = -1.52 - .66 * u, w = .36 - .10 * u * u, a = v * Math.PI * .5; return [s * (w * Math.pow(Math.cos(a), .55) + o), 1.115 + (.215 - .115 * u * u) * Math.pow(Math.sin(a), .8) + o * .5, z]; };
   both(s => { sheet(pod(s), skin, 10, 8); sheet((u, v) => { const a = pod(s)(u, 0); return [a[0] * (1 - .28 * v), a[1] - .17 * v * (1 - .55 * u), a[2]]; }, rail ? skin : trim, 10, 2); sheet((u, v) => { const a = pod(s)(1, v); return [a[0] * (1 - u), a[1] - (a[1] - 1.115) * 0, a[2] - .02 * u]; }, rail ? trim : skin, 3, 8); box(.11, .035, .02, M.red, s * .15, 1.145, -2.195, .008); });
   if (rail) both((s, p) => strut(p(.36, 1.12, -1.54), p(.27, 1.12, -2.19), .018, frame));
-  K.tube([[.42, 1.37, -1.48], [.43, 2.06, -1.60]], .005, black); { const f = sheet((u, v) => [.43, 1.90 + .14 * v, -1.60 - .24 * u - .01 * Math.sin(u * 6)], rail ? trim : belt, 6, 2); f.castShadow = false; }
 
   // ---------- running gear ----------
   const coil = (a, b, R, turns, m, t0, t1) => { const A = new T.Vector3(...a), d = new T.Vector3(...b).sub(A), u = new T.Vector3(0, 0, 1).cross(d).normalize(), v = d.clone().normalize().cross(u), N = full ? 130 : 76, q = []; for (let i = 0; i <= N; i++) { const th = i / N * Math.PI * 2 * turns; q.push(A.clone().addScaledVector(d, t0 + (t1 - t0) * i / N).addScaledVector(u, R * Math.cos(th)).addScaledVector(v, R * Math.sin(th))); } K.add(new T.TubeGeometry(new T.CatmullRomCurve3(q), N * 2, .0085, 6), m); };
   both((s, p) => {
     // front: two long wishbones, a coil-over standing up past the nose with its reservoir beside it
-    const hub = s * (HF - .135); for (const [x, y, z0, z1, y1, rr] of [[.22, .47, 1.72, 1.22, .35, .021], [.28, .66, 1.68, 1.24, .53, .018]]) { strut([s * x, y, z0], [hub, y1, ZF + .03], rr, rail && rr > .02 ? frame : black); strut([s * (x + .09), y - .02, z1], [hub, y1, ZF - .03], rr, rail && rr > .02 ? frame : black); }
+    const hub = s * (HF - .135); for (const [x, y, z0, z1, y1, rr] of [[.215, .535, 1.58, 1.20, .35, .021], [.245, .70, 1.72, 1.24, .53, .018]]) { strut([s * x, y, z0], [hub, y1, ZF + .03], rr, rail && rr > .02 ? frame : black); cyl(.034, .034, .07, steel, s * x, y, z0, 'z', 14); cyl(.034, .034, .07, steel, s * (x + .09), rr > .02 ? .425 : y - .02, z1, 'z', 14); strut([s * (x + .09), rr > .02 ? .425 : y - .02, z1], [hub, y1, ZF - .03], rr, rail && rr > .02 ? frame : black); }
     box(.07, .26, .09, steel, hub, RF + .02, ZF, .02); cyl(.11, .11, .016, steel, hub + s * .03, RF, ZF, 'x', 28); strut([s * .22, .56, ZF - .15], [hub, .46, ZF - .12], .012, shaft);
     const a = p(.475, 1.17, 1.32), b = p(.66, .44, 1.50), m = mix(a, b, .5); strut(a, m, .034, alu, 16); strut(m, b, .015, shaft); coil(a, b, .052, 9, spring, .06, .86); cyl(.045, .045, .04, black, ...a, 'x', 14); strut(p(.56, 1.13, 1.33), p(.63, .86, 1.40), .027, shaft, 14);
     // rear: a boxed trailing arm, two tall shocks leaning on the cage, and the drive shaft
@@ -100,14 +102,19 @@ export function build(M, {paint = 'baja'} = {}) {
   });
 
   // ---------- wheels: ribbed fronts, blocks or paddles behind, bright steel rims ----------
-  const rimOn = (g, R, x, w) => { cyl(R, R, w, alu, 0, 0, 0, 'x', 40, g); torus(R + .004, .011, alu, x, 0, 0, 'x', g, 48); torus(R + .004, .011, alu, -x, 0, 0, 'x', g, 48); cyl(R * .95, R * .95, .012, steel, w / 2 + .002, 0, 0, 'x', 36, g); torus(R * .80, .018, alu, w / 2 + .004, 0, 0, 'x', g, 44); cyl(R * .46, R * .60, .03, alu, w / 2 + .012, 0, 0, 'x', 28, g); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; cyl(R * .105, R * .105, .012, dark, w / 2 + .010, R * .70 * Math.cos(a), R * .70 * Math.sin(a), 'x', 12, g); } cyl(.030, .034, .05, black, w / 2 + .035, 0, 0, 'x', 18, g); for (let i = 0; i < 5; i++) { const a = i * 1.2566; cyl(.008, .008, .014, shaft, w / 2 + .032, .058 * Math.cos(a), .058 * Math.sin(a), 'x', 8, g); } };
+  const rimOn = (g, R, w) => { const e = w / 2, lathe = (q, m) => { const o = new T.LatheGeometry(q.map(p => new T.Vector2(...p)), full ? 72 : 44); o.rotateZ(-Math.PI / 2); m = m.clone(); m.side = T.DoubleSide; return K.add(o, m, 0, 0, 0, g); };
+    // the lathe's axis runs along the axle, outboard positive: lip, deep barrel, drilled face, hub dome; then the plain back
+    lathe([[R + .012, e - .004], [R + .010, e + .010], [R - .004, e + .012], [R * .93, e - .006], [R * .875, e - .062], [R * .80, e - .070], [R * .50, e - .050], [R * .42, e - .022], [R * .30, e - .014], [.001, e - .012]], alu);
+    lathe([[R + .012, -e + .004], [R + .010, -e - .008], [R * .95, -e - .006], [R * .90, -e + .07], [R * .86, e - .09], [.001, e - .09]], steel);
+    for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, h = cyl(R * .082, R * .082, .010, dark, e - .057, R * .655 * Math.cos(a), R * .655 * Math.sin(a), 'x', 16, g); void h; }
+    cyl(.034, .038, .05, black, e + .008, 0, 0, 'x', 20, g); for (let i = 0; i < 5; i++) { const a = i * 1.2566; cyl(.009, .009, .016, shaft, e - .008, .062 * Math.cos(a), .062 * Math.sin(a), 'x', 8, g); } };
   const front = new T.Group(), back = new T.Group(); for (const g of [front, back]) { g.userData.wheel = true; root.add(g); }
   { const t = tyreParts([[-.085, .215], [-.118, .245], [-.130, .315], [-.116, .378], [-.075, .402], [0, .410], [.075, .402], [.116, .378], [.130, .315], [.118, .245], [.085, .215]]); K.add(t.carcass, M.rubber, 0, 0, 0, front);
-    for (const [x, R, w] of [[0, RF, .030], [-.043, RF - .002, .030], [.043, RF - .002, .030], [-.084, RF - .013, .026], [.084, RF - .013, .026]]) { const g = new T.LatheGeometry([[R - .016, -w / 2], [R - .002, -w / 2 + .003], [R, 0], [R - .002, w / 2 - .003], [R - .016, w / 2]].map(q => new T.Vector2(...q)), full ? 96 : 56); g.rotateZ(-Math.PI / 2); K.add(g, M.rubber, x, 0, 0, front); } rimOn(front, .205, .098, .19); }
+    for (const [x, R, w] of [[0, RF, .030], [-.043, RF - .002, .030], [.043, RF - .002, .030], [-.084, RF - .013, .026], [.084, RF - .013, .026]]) { const g = new T.LatheGeometry([[R - .016, -w / 2], [R - .002, -w / 2 + .003], [R, 0], [R - .002, w / 2 - .003], [R - .016, w / 2]].map(q => new T.Vector2(...q)), full ? 96 : 56); g.rotateZ(-Math.PI / 2); K.add(g, M.rubber, x, 0, 0, front); } rimOn(front, .215, .19); }
   { const H = rail ? .034 : .020, c = RR - H, t = tyreParts([[-.125, .215], [-.168, .245], [-.184, .325], [-.170, c - .042], [-.120, c - .012], [0, c], [.120, c - .012], [.170, c - .042], [.184, .325], [.168, .245], [.125, .215]]), L = [], D = Math.PI * 2; K.add(t.carcass, M.rubber, 0, 0, 0, back);
     if (rail) for (let i = 0; i < 16; i++) { const a = i / 16 * D, w = .075; L.push(t.block([[a + .13, .27], [a + .13 + w, .27], [a + w, .5], [a, .5]], H, {nu: 1, nv: 6, ch: .1}), t.block([[a, .5], [a + w, .5], [a + .13 + w, .73], [a + .13, .73]], H, {nu: 1, nv: 6, ch: .1})); }
     else for (let i = 0; i < 24; i++) { const d = D / 24; for (const [o, s0, s1, w, k] of [[0, .46, .54, .62, 0], [.5, .37, .455, .66, -.14], [.5, .545, .63, .66, .14], [0, .275, .365, .6, .1], [0, .635, .725, .6, -.1]]) { const a = (i + o) * d; L.push(t.block([[a, s0], [a + w * d, s0 + .01], [a + (w + k) * d, s1], [a + k * d, s1 - .01]], H, {nu: 2, nv: 2, ch: .2})); } }
-    K.add(t.merge(L), M.rubber, 0, 0, 0, back); rimOn(back, .205, .140, .27); }
+    K.add(t.merge(L), M.rubber, 0, 0, 0, back); rimOn(back, .215, .27); }
   root.remove(front, back); const wheels = [];
   for (const [of, z, h, R] of [[front, ZF, HF, RF], [back, ZR, HR, RR]]) for (const s of [-1, 1]) { const node = of.clone(); if (s < 0) node.rotation.y = Math.PI; node.position.set(s * h, R, z); root.add(node); wheels.push({node, of, front: z === ZF, r: R}); }
   dust(root, M, {low: .18, high: .86, color: 0xb07a50});

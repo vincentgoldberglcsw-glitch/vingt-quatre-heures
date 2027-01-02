@@ -224,6 +224,11 @@ const VEHICLES = [
   // The Beast, vehicle 04, unlimited class: more engine than Speed Vegas, looser at the back. Also a provisional tune.
   {key: 'beast', name: 'THE BEAST · UNLIMITED RACER', top: 67, acc: 24, grip: 15.5, turn: 1.65, skid: false, spring: 46, damp: 5.0, pitch: 1.9, sqmax: .32, low: .36, travel: 2.1, v12: 1, exh: [[-.4, .74, -2.5], [.4, .74, -2.5]],
     paints: [['CHARCOAL / ACID GREEN', {base: '#2c3134'}]]},
+  // The two storyboard buggies, vehicles 02 and 03, on one tube frame. The Baja buggy is light and turns in hard; the sand rail has more push and, on paddles, less side grip. Provisional tunes.
+  {key: 'baja', name: 'BAJA BUGGY', top: 53.6, acc: 20, grip: 17.5, turn: 1.85, skid: false, spring: 52, damp: 5.6, pitch: 1.7, sqmax: .30, low: .42, travel: 1.7, exh: [[-.3, .9, -2.2], [.3, .9, -2.2]],
+    paints: [['DESERT YELLOW', {base: '#f0b81c'}]]},
+  {key: 'rail', name: 'SAND RAIL', top: 55.9, acc: 23, grip: 14.5, turn: 1.95, skid: false, spring: 48, damp: 5.0, pitch: 2.0, sqmax: .32, low: .34, travel: 1.7, exh: [[-.3, .9, -2.2], [.3, .9, -2.2]],
+    paints: [['ORANGE / WHITE', {base: '#db5117'}]]},
   {key: 'sherp', name: 'SHERP N 1200', top: 53.65, acc: 17, grip: 17, turn: 1.9, skid: true, low: .46, exh: [[.55, 1.35, -1.9]], spring: 75, damp: 6.5, pitch: 1.5,
     paints: [['MATTE BLACK', {base: '#34363a'}], ['YELLOW', {base: '#e8b52a'}], ['OLIVE', {base: '#5e6438'}], ['ORANGE', {base: '#e0602a'}]]},
   {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 16, grip: 16, turn: 1.5, skid: false, spring: 62, damp: 6.5, pitch: 1.2, low: .5, exh: [[-.55, .45, -2.9]], ws: 1.2, ww: 1.5, lift: .3, travel: 1.7,

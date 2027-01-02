@@ -16,10 +16,13 @@ import {build as d130} from './d130.js';
 
 import {build as scgBoot} from './scg-boot.js';
 import {build as trophyTruck} from './trophy-truck.js';
+import {build as sandBuggy} from './sand-buggy.js';
 
 export const DIRT_MODELS = {
   trophy: {build: trophyTruck, paint: () => 'speedvegas', lamp: [.735,1.03,2.38]},
   beast: {build: trophyTruck, paint: () => 'beast', lamp: [.735,1.03,2.38]},
+  baja: {build: sandBuggy, paint: () => 'baja', lamp: [.325,.735,1.79]},
+  rail: {build: sandBuggy, paint: () => 'rail', lamp: [.325,.735,1.79]},
   scg: {build: scgBoot, paint: () => 'red', lamp: [.42,1.13,1.0]},
   lm002: {build: lm002, paint: o => o.mp || (o.base === '#e8e0c6' ? 'white' : 'red'), lamp: [.706, .99, 2.2]},
   d130: {build: d130, paint: o => o.mp || 'green', lamp: [.6, .88, 2.2]},
