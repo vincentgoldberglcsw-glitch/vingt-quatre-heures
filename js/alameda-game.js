@@ -17,7 +17,7 @@ import {garden1611,shingleTexture} from './world/garden1611.js';import {fuzzyCat
 const strideOn=(node,U,t,free,o)=>{const q=step(node,{legs:U.legs,hip:U.legs[0].userData.y0??U.legs[0].position.y,tor:U.tor},t,o);sway(q,{tor:U.tor,arms:U.arms,head:U.head,free});return q;};
 
 import {goldenGate,sfStreets} from './world/sfdetails.js';
-import {homaMonument} from './world/homa-monument.js';
+import {homaMonument} from './world/homa-monument.js';import {blueGoat} from './world/blue-goat.js';
 import {shapeT87,dressT87,wheelT87,soundT87} from './t87.js';
 import {head as personHead,driverGeo,armGeo,gripRafe,rafeHold,debbieBody,crowdParts,chopperRider} from './people.js';import {filmHead,figure as filmFigure,grandpa as filmGrandpa,dressFilmRafe,driverAtWheel,DRIVERS,lifeSize} from './family.js';import {portrait,CROWD,WHO} from './world/portraits.js';
 import {manShape,onBody,sleeve,elbow,handGeo,SHOULDER,WRIST_L} from './body.js';
@@ -6281,7 +6281,7 @@ function sfxCock(v=1,lo=1){if(!AC)return;const t=AC.currentTime,o={lp:2400*lo,ft
 function sfxHaw(){if(!AC)return;const t=AC.currentTime;for(let k=0;k<6;k++)tone('sawtooth',R(120,150)-k*6,t+k*.21,.16,.2,master,{to:R(80,95),lp:900,ft:'bandpass',q:1.5,a:.02,h:.4});}   // a deep bellowing guffaw
 function sfxBleat(){if(!AC||voice('bleat'))return;const t=AC.currentTime;for(let k=0;k<5;k++)tone('sawtooth',R(380,430),t+k*.07,.08,.05,master,{to:R(320,360),a:.01,h:.5,lp:1800,ft:'bandpass',q:3});}
 const ROO={g:null,hd:null,t:0,said:0,ry:0};
-function roosterTick(rdt){if(!CRUDE_ANIMALS)return;if(!DRIVE||!Z.marina||!Z.gg0)return;const K=ROO,i=PL.idx,m_=x=>Math.round(x/SEG),near=i>Z.marina-m_(400)&&i<Z.gg0;
+function roosterTick(rdt){{const K=MAR.goat;if(K){const d=Math.hypot(K.g.position.x-PL.x,K.g.position.z-PL.z);K.g.visible=d<2200;if(d>400)K.said=0;else if(d<130&&!K.said&&DRIVE){K.said=1;sfxBleat();say('THE BLUE GOAT','THE WOODEN COLOSSUS OF THE MARINA',2.4);}}}if(!CRUDE_ANIMALS)return;if(!DRIVE||!Z.marina||!Z.gg0)return;const K=ROO,i=PL.idx,m_=x=>Math.round(x/SEG),near=i>Z.marina-m_(400)&&i<Z.gg0;
   if(!K.g){if(!near)return;const g=roosterTemplate().clone();K.hd=g.getObjectByName('hd');const j=Z.marina+m_(MR*1.571+170);at(j*SEG,edgeAt[j]+5,.06,g.position);const W=at(j*SEG,0,0);K.ry=Math.atan2(W.x-g.position.x,W.z-g.position.z)+.5;g.rotation.order='YXZ';g.rotation.y=K.ry;g.scale.setScalar(16);scene.add(g);K.g=g;}
   K.g.visible=near;if(!near){K.said=0;return;}K.t+=rdt;const t=K.t,p=K.g.position,d=Math.hypot(p.x-PL.x,p.z-PL.z);
   let look=d<170?Math.atan2(PL.x-p.x,PL.z-p.z)-K.ry:Math.sin(Math.floor(t*.8)*2.1)*.6;look=clamp(Math.atan2(Math.sin(look),Math.cos(look)),-1,1);   // a sharp look about; once the car is near, it watches you
@@ -9196,6 +9196,10 @@ if(DRIVE){const m_=x=>Math.round(x/SEG),lr=(()=>{let s=4471;return()=>(s=(s*1680
   // bobs its head and now and then takes a few slow steps round. When a car comes along Marina Blvd it turns to the road and scuttles over until its head is
   // poking out just past the edge of the road, low and curious, tilting to follow the car by; once the car has gone it backs off into the field again (MAR.xig, marinaTick)
   // owner 2026-12-12: the giant iguana that lay in this field by Marina Blvd is gone
+  // owner 2027-01-01: the colossal painted-wood blue goat (40 m, js/world/blue-goat.js) stands in the open field where the giant rooster was, looking at the cars coming along. Only its four legs are solid.
+  {const i=Math.round(lerp(a,b,.33)),g=blueGoat(),V=off(i,edgeAt[i]+21,0);g.position.set(V.x,V.y-.1,V.z);{const t=P[i+1],u=P[i-1],l=Math.hypot(t.x-u.x,t.z-u.z),c=Math.cos(.34),k=Math.sin(.34);g.rotation.y=Math.atan2(-(t.x-u.x)/l*c-Nn[i].x*k,-(t.z-u.z)/l*c-Nn[i].z*k);}scene.add(g);g.updateMatrixWorld(true);
+   for(const[x,z,r]of g.userData.legs){const q=new THREE.Vector3(x,0,z).applyMatrix4(g.matrixWorld);OBST.push({x:q.x,z:q.z,r});}MAR.goat={g,i,said:0};
+   for(const c of MAR.cows){const d=Math.hypot(c.x-g.position.x,c.z-g.position.z);if(d<26)console.warn('cow under goat',d);}}
   // the sea wall: a plain concrete wall just beyond the lamps, with the water lapping high against it
   const concM=std({color:0x8c8a84,roughness:.95,side:D2}),w0=i=>-(edgeAt[i]+.6),w1=i=>-(edgeAt[i]+1.3);
   add(ribbon(w0,w0,0,1.05,concM,8,a,b));add(ribbon(w0,w1,1.05,1.05,concM,8,a,b));add(ribbon(w1,w1,-1,1.05,concM,8,a,b));
