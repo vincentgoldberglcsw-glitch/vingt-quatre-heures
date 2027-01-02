@@ -2,7 +2,7 @@
    Opens by itself on the title page, and with G or CHANGE RACE. Arrows move, Enter chooses, Esc goes back.
    Talks to the game only through window.VQH_GARAGE (js/lemans-game.js). Pictures: assets/inventory/<key>.jpg */
 (() => {
-  const NOPIC = new Set(['dump', 'gulf', 'gas', 'scg']);
+  const NOPIC = new Set(['dump', 'gulf', 'gas', 'scg', 'trophy']);
   const css = document.createElement('style');
   css.textContent = `
   #gar{position:fixed;inset:0;z-index:9000;background:rgba(10,8,6,.86);display:none;font-family:Georgia,'Times New Roman',serif;color:#1d1a15}

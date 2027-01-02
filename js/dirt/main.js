@@ -218,6 +218,9 @@ function flyVultures(dt,t){
 // ---------- vehicles ----------
 // top in m/s (the owner's figures: Sherp 120 mph, Defender 150 mph); acc and grip in m/s2; lift lets the body ride over its wheels
 const VEHICLES = [
+  // Speed Vegas, vehicle 01 of the owner's storyboard. Quick, soft and long-legged over the jumps; a provisional tune, not a measured one.
+  {key: 'trophy', name: 'SPEED VEGAS · TROPHY TRUCK', top: 62.6, acc: 21, grip: 17, turn: 1.6, skid: false, spring: 46, damp: 5.4, pitch: 1.7, sqmax: .30, low: .42, travel: 2.1, v12: 1, exh: [[-.4, .74, -2.5], [.4, .74, -2.5]],
+    paints: [['BLACK / GOLD', {base: '#e9b220'}]]},
   {key: 'sherp', name: 'SHERP N 1200', top: 53.65, acc: 17, grip: 17, turn: 1.9, skid: true, low: .46, exh: [[.55, 1.35, -1.9]], spring: 75, damp: 6.5, pitch: 1.5,
     paints: [['MATTE BLACK', {base: '#34363a'}], ['YELLOW', {base: '#e8b52a'}], ['OLIVE', {base: '#5e6438'}], ['ORANGE', {base: '#e0602a'}]]},
   {key: 'd130', name: 'LAND ROVER DEFENDER 130', top: 67.06, acc: 16, grip: 16, turn: 1.5, skid: false, spring: 62, damp: 6.5, pitch: 1.2, low: .5, exh: [[-.55, .45, -2.9]], ws: 1.2, ww: 1.5, lift: .3, travel: 1.7,
@@ -258,7 +261,7 @@ function setGear(on) { hiGear = on;
   const touchGear = document.querySelector('#tc [data-t="KeyG"]');
   if (touchGear) touchGear.textContent = on ? 'HIGH' : 'LOW';
   const b = document.getElementById('gear'); if (b) { b.setAttribute('aria-pressed', String(on)); b.querySelector('em').textContent = on ? 'ON' : 'OFF'; } }
-let vi = 0, pi = VEHICLES.map((_,i)=>i===0?1:0), car = null;
+let vi = 0, pi = VEHICLES.map(v=>v.key==='sherp'?1:0), car = null;
 const burgers=makeBurgerSystem(scene,ground);
 const released917=[];
 function clear917(){for(const a of released917)scene.remove(a.root);released917.length=0;}
@@ -531,7 +534,7 @@ function view(dt) {
     const target = ck.look || [eye[0], eye[1] - 4.5, 30];
     car.body.localToWorld(look.set(target[0] + P.steer * (ck.look ? .3 : 3), target[1], target[2]));
   } else if (cam === 4 || cam === 5) {   // bonnet and bumper: sized to the actual vehicle
-    const hood = cam === 4, cab = ['cane', 'greentruck', 'firetruck', 'd130', 'sherp', 'h1', 'lr', 'gulf', 'dump', 'gas'].includes(car.V.key), hgt = hood ? Math.max(.58, ck.eye[1] * (cab ? .79 : .82)) : .34, fr = car.front;
+    const hood = cam === 4, cab = ['cane', 'greentruck', 'firetruck', 'd130', 'sherp', 'h1', 'lr', 'gulf', 'dump', 'gas'].includes(car.V.key), hgt = hood ? ck.hood || Math.max(.58, ck.eye[1] * (cab ? .79 : .82)) : .34, fr = car.front;
     car.root.updateMatrixWorld(true); camera.up.set(0, 1, 0);
     camera.position.copy(car.body.localToWorld(tmp.set(0, hgt, hood ? fr * (cab ? .83 : .54) : fr + .14)));
     camera.fov = lerp(hood ? 64 : 69, hood ? 74 : 83, speedK);
@@ -675,7 +678,7 @@ const ledgeMat=rockMaterial({side:THREE.DoubleSide});
 // The vehicles stand on natural sandstone ledges, cut from the same beds as the towers (owner 2026-12-26).
 function makeHardstand(p,w,l,top,seed,yaw){const m=new THREE.Mesh(ledge(p,w,l,top,yaw,baseGround,seed,mobileDirt),ledgeMat);m.name='Rock ledge';m.castShadow=m.receiveShadow=true;scene.add(m);}
 function buildLineup(only=null){
-  const choices=CHOICES.map((_,i)=>i).filter(allowed),rad=Math.max(25,choices.length*2.25);
+  const choices=CHOICES.map((_,i)=>i).filter(allowed),rad=Math.max(31.5,choices.length*2.25);
   for(const [j,i] of choices.entries()){
     if(parked.has(i)||(only!==null&&i!==only))continue;
     const rig=makeRig(CHOICES[i],false,false);rig.root.updateMatrixWorld(true);
@@ -687,7 +690,7 @@ function buildLineup(only=null){
     const heights=[];for(const u of [-w,0,w])for(const v of [-l,0,l])heights.push(baseGround(p.x+across.x*u+forward.x*v,p.z+across.z*u+forward.z*v));
     const top=Math.max(...heights)+.16;
     parkingPads.push({x:p.x,z:p.z,w,l,top,cos:Math.cos(yaw),sin:Math.sin(yaw)});
-    makeHardstand(p,w,l,top,i+1,yaw);scenery.clearWay((x,z,r)=>Math.hypot(x-p.x,z-p.z)<Math.max(w,l)*.5+2.4+r);p.y=top-Math.min(0,bounds.min.y);
+    makeHardstand(p,w,l,top,i+1,yaw);scenery.clearWay((x,z,r)=>Math.hypot(x-p.x,z-p.z)<Math.max(w,l)*.5+2.4+r);p.y=top-.015-Math.min(...rig.wheels.map(w=>w.at.y-w.r));   // stands on its tyres: a box round a turned wheel reaches lower than the wheel does
     rig.root.position.copy(p);rig.root.rotation.y=yaw;rig.root.updateMatrixWorld(true);
     rig.colliders=[];for(let z=bounds.min.z+half;z<=bounds.max.z-half;z+=Math.max(1,half*1.4)){const a=p.clone().addScaledVector(forward,z);rig.colliders.push(scenery.parkedSolid(a.x,a.z,half,rig.camY));}
     if(!rig.colliders.length)rig.colliders.push(scenery.parkedSolid(p.x,p.z,half,rig.camY));
@@ -737,9 +740,13 @@ cards.forEach((c,i) => {
   badge.textContent = allowed(i) ? development + ' · TEST DRIVE' : development;
   c.append(badge);
 });
+// Racers and trucks share the paddock; the desk shows one class at a time, and stepping past the end of one opens the other.
+const tabs = [...menu.querySelectorAll('[data-class]')];
+function showClass(g) { for (const c of cards) c.classList.toggle('away', c.dataset.group !== g); for (const b of tabs) b.setAttribute('aria-selected', String(b.dataset.class === g)); }
+for (const b of tabs) b.onclick = () => { if (cards[sel].dataset.group !== b.dataset.class) pick(cards.findIndex((c, i) => c.dataset.group === b.dataset.class && allowed(i))); b.blur(); };
 function pick(i) {
   if (!allowed(i)) return;
-  sel = clamp(i, 0, CHOICES.length - 1); if(safeDirt&&mode==='desk'&&!directDirtDemo)buildLineup(sel); cards.forEach((c, n) => c.classList.toggle('on', n === sel));
+  sel = clamp(i, 0, CHOICES.length - 1); showClass(cards[sel].dataset.group); if(safeDirt&&mode==='desk'&&!directDirtDemo)buildLineup(sel); cards.forEach((c, n) => c.classList.toggle('on', n === sel));
   const c = cards[sel]; $('info').textContent = c.querySelector('b').textContent + ' — ' + c.querySelector('span').textContent;
   c.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
@@ -777,7 +784,7 @@ const playground=makePlayground(scene,{ground,scenery,puff,say:t=>say(t),bump:v=
 const burrows=makeBurrows(scene,T,scenery,{ground,puff,swarm:(x,z)=>swarms.burst(x,z,true),bump:v=>v&&bump(v),say,mobile:mobileDirt,sites:encounters.sites});
 const redRock=makeRedRock(scene,T,scenery,redRockKit,encounters.sites,safeDirt,[{x:parkCenter.x,z:parkCenter.z,r:52}]);
 // The forest goes in after everything else has found its place; jumps keep a clear run-off.
-scenery.growForest((x,z)=>Math.hypot(x-SCORPION.x,z-SCORPION.z)<SCORPION.r+8||Math.hypot(x-CLIFF.x,z-CLIFF.z)<44||encounters.sites.some(q=>Math.hypot(x-q.x,z-q.z)<(q.type==='jump'?10:q.type==='cemetery'?34:11)),safeDirt);
+scenery.growForest((x,z)=>Math.hypot(x-parkCenter.x,z-parkCenter.z)<38||Math.hypot(x-SCORPION.x,z-SCORPION.z)<SCORPION.r+8||Math.hypot(x-CLIFF.x,z-CLIFF.z)<44||encounters.sites.some(q=>Math.hypot(x-q.x,z-q.z)<(q.type==='jump'?10:q.type==='cemetery'?34:11)),safeDirt);
 const bigfoot=bigfootRider({scene,T,ground,bump,say});   // owner 2026-12-22: the toy trike, riding laps
 // ---------- one rival who laps, chases, takes damage and comes back (L turns him off) ----------
 /* owner 2026-12-27: an optional rival who is a moderate nuisance: he comes for you in short bouts, nudges, cuts across your nose, then peels away and leaves you be */const RIVAL_BACK=14;let rivalSaid=0;let rivalOn=!safeDirt,rival=null,rivalRig=null,rivalOut=0;
