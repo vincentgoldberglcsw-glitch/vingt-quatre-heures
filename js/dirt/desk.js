@@ -147,9 +147,9 @@ export function makeDesk(scene, T, ground) {
 
   // The original house geometry is retained until impact; horns and banked sand are independent.
   const housePieces=root.children.filter(o=>!horns.some(h=>h.mesh===o)&&o.material!==sandMat);
-  // Dylan, owner 2027-01-02: the same puppet who drives in Alameda (js/family.js), life size, in place of the older, rounder figure. His knees get a pivot of their own so he can walk.
+  // Dylan, owner 2027-01-02: the same puppet who drives in Alameda (js/family.js), life size and at full film detail, in place of the older, rounder figure. His knees get a pivot of their own so he can walk.
   const host=new THREE.Group();root.add(host);host.visible=false;
-  const fig=figure('dylan',.7156,{splay:.1,bend:.2});host.add(fig.G);fig.G.userData={};
+  const fig=figure('dylan',.7156,{splay:.1,bend:.2,fine:true});host.add(fig.G);fig.G.userData={};
   const standingHead=fig.head,legs=[],arms=[];
   for(const [n,side] of [[0,-1],[1,1]]){
     const leg=fig.legs[n],kn=leg.getObjectByName('kn'+(side>0?0:1)),shin=new THREE.Group();shin.position.copy(kn.position);kn.parent.add(shin);kn.position.set(0,0,0);shin.add(kn);

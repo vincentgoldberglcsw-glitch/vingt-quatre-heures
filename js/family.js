@@ -1,6 +1,6 @@
 // The owner's family in Alameda, as film puppets (js/film-puppets.js) fitted to the figures the game already animates.
 import * as T from 'three';
-import {marionette, game, CAST} from './film-puppets.js';
+import {marionette, game, FINE, CAST} from './film-puppets.js';
 game();
 const DOWN = new T.Vector3(0, -1, 0), v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const MOULD = 1.62, HIP = .87, WAIST = .92;   // the puppet's own head mould size, hip joint and waist heights
@@ -8,7 +8,9 @@ const move = (from, to) => { for (const c of [...from.children]) to.add(c); retu
 
 /** A little light of their own colour, so faces still read in the shade of a house or under a car roof. */
 const LIFT = .3, lit = g => { g.traverse(o => { const m = o.material; if (!o.isMesh || m.userData.lift) return; m.userData.lift = LIFT; const own = m.onBeforeCompile, key = own.toString(); m.onBeforeCompile = (h, r) => { own.call(m, h, r); h.fragmentShader = h.fragmentShader.replace('#include <lights_fragment_begin>', `totalEmissiveRadiance += diffuseColor.rgb * ${LIFT.toFixed(2)};\n#include <lights_fragment_begin>`); }; m.customProgramCacheKey = () => key + LIFT; m.needsUpdate = true; }); return g; };
-const build = (name, bare = false) => { const q = marionette(name, 'rig', {rigged: true, bare}); lit(q.root); lit(q.head); for (const j of Object.values(q.joints)) lit(j); return q; };
+/** Film-quality build of one figure; everyone else stays at game detail. */
+const fully = make => { const was = {...FINE}; Object.assign(FINE, {step: 1, hair: 1, wide: 1, sub: 1, round: 1, len: 1}); try { return make(); } finally { Object.assign(FINE, was); } };
+const build = (name, bare = false, fine = false) => { const make = () => marionette(name, 'rig', {rigged: true, bare}); if (fine) return fully(make); const q = make(); lit(q.root); lit(q.head); for (const j of Object.values(q.joints)) lit(j); return q; };
 const built = {}, copy = name => (built[name] || (built[name] = build(name).head)).clone(true);
 
 /** A head alone, life size, with the eyes a little above the origin like the portraits it replaces. */
@@ -18,8 +20,8 @@ export function filmHead(name) { const g = new T.Group(), h = copy(name), k = h.
 export const lifeSize = (name, hip) => HIP * CAST[name].tall[1] / hip;
 
 /** A whole figure with its hips at a given height: legs [right, left], a torso group, arms (each with a forearm group in userData.f) and a head. */
-export function figure(name, hip = .88, {splay = .14, bend = .36, bare = false} = {}) {
-  const q = build(name, bare), J = q.joints, tall = J.hi0.position.y / HIP, f = hip / J.hi0.position.y, G = new T.Group();
+export function figure(name, hip = .88, {splay = .14, bend = .36, bare = false, fine = false} = {}) {
+  const q = build(name, bare, fine), J = q.joints, tall = J.hi0.position.y / HIP, f = hip / J.hi0.position.y, G = new T.Group();
   const legs = [1, 0].map(i => { const l = new T.Group(), inner = new T.Group(); l.position.copy(J['hi' + i].position).multiplyScalar(f); inner.scale.setScalar(f); inner.add(J['hi' + i]); J['hi' + i].position.set(0, 0, 0); l.add(inner); G.add(l); return l; });
   const tor = new T.Group(); tor.position.y = hip; G.add(tor);
   const arms = [1, 0].map(i => {
