@@ -31,6 +31,7 @@ import {c111} from './c111.js';
 import {f400a} from './f400a.js';
 import {f40} from './f40.js';
 import {p4} from './p4.js';
+import {xj13} from './xj13.js';
 import {dtype} from './dtype.js';
 import {stratoszero} from './stratoszero.js';
 import {chap2d} from './chap2d.js';
@@ -111,6 +112,7 @@ export const OFFROAD = {
   f400a: {build: f400a, paint: o => o.mp || 'red', lamp: [.55, .62, 2.12]},
   f40: {build: f40, paint: o => o.mp || 'red', lamp: [.74, .56, 1.95]},
   p4: {build: p4, paint: o => o.mp || 'red3', lamp: [.71, .50, 1.80]},
+  xj13: {build: xj13, paint: o => o.mp || 'green', lamp: [.71, .56, 1.95]},
   dtype: {build: dtype, paint: o => o.mp || 'ecosse', lamp: [.61, .59, 1.80]},
   m250f: {build: m250f, paint: o => o.mp || 'red', lamp: [.16, .36, 1.90]},
   nuvolari: {build: nuvolari, paint: o => o.mp || 'titan', lamp: [.56, .555, 2.10]},
