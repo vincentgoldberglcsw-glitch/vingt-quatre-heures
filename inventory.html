@@ -150,7 +150,7 @@ function draw() {
     const sec = document.createElement('section'); sec.innerHTML = `<h2>${G[g][0]}<span>${G[g][1]} · ${rows.length}</span></h2><div class="grid"></div>`;
     for (const [k, name, year, , src, st, where, note] of rows) {
       const c = document.createElement('div'); c.className = 'c';
-      c.innerHTML = `<div class="pic" style="${NOPIC.has(k) ? '' : `background-image:url(assets/inventory/${['gulf','dump','gas'].includes(k)?'menu/':''}${k}.jpg)`}">${NOPIC.has(k) ? (models[k]?'<i>Loading actual 3D preview…</i>':'<i>Archive · no standalone preview</i>') : ''}</div>
+      c.innerHTML = `<div class="pic" style="${NOPIC.has(k) ? '' : `background-image:url(assets/inventory/${['gulf','dump','gas'].includes(k)?'menu/':''}${k}.jpg?v=20261229)`}">${NOPIC.has(k) ? (models[k]?'<i>Loading actual 3D preview…</i>':'<i>Archive · no standalone preview</i>') : ''}</div>
         <div class="t"><h3>${name}<em>${year}</em></h3><div class="tags"><span class="tag ${S[st][1]}">${S[st][0]}</span><span class="tag src">${src.toUpperCase()}</span></div>
         <div class="where">${where}</div>${note ? `<p>${note}</p>` : ''}</div>`;
       const pic=c.querySelector('.pic');if(models[k]){

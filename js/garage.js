@@ -43,7 +43,7 @@
   const $ = q => box.querySelector(q), nav = $('nav'), grid = $('.grid'), sub = $('.sub');
   let groups = [], step = 0, gi = 0, sel = 0;   // step 0: the race; step 1: the car
   const api = () => window.VQH_GARAGE, items = () => step ? groups[gi].cars : groups;
-  const pic = k => NOPIC.has(k) ? '' : `background-image:url(assets/inventory/${k}.jpg)`;
+  const pic = k => NOPIC.has(k) ? '' : `background-image:url(assets/inventory/${k}.jpg?v=20261229)`;
   function cols() { const c = grid.children; if (c.length < 2) return 1; const y = c[0].offsetTop; let n = 0; for (const e of c) { if (e.offsetTop !== y) break; n++; } return n || 1; }
   function draw() {
     box.classList.toggle('races', !step); const g = groups[gi], cur = api().current();
